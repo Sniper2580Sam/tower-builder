@@ -89,7 +89,7 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 
 Follow "Biomes" and "Art direction" in DESIGN.md: six biomes, each with its own landscape, colours and trees, and a different colour of wood from each tree. Players start in the Heartlands. Get that one looking right first, then the other five. Biomes blend into each other gradually.
 
-Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
+Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. The land should feel wild and open: see "Wild land and enemy bases" in DESIGN.md. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
 
 Untested draft code is on the branch `draft-biomes-and-trees`. It was written for an earlier list of eight biomes, but its region layout, blending, rivers and tree shapes can be reused. Roughly: meadow becomes Heartlands, mountains become Highlands, and desert and bushland become Badlands. The Southern Coast, Frostlands and Ancient Forest are new.
 
@@ -223,7 +223,7 @@ Carried as a kit, built on site, used on gates and walls.
 - Area: World
 - Needs: 2.7
 
-One fort with a banner core and defenders. The ground around it can't be dug.
+One kind of fort with a banner core and defenders. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
 ### 3.7 Raid camp and respawns
 
@@ -245,9 +245,9 @@ Passes if you want to play it a second time.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, and a larger world.
 
@@ -263,3 +263,4 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
+7. Is 2560 by 2560 blocks big enough? Sprinting from the middle to an edge takes a little over three minutes, before any horses or boats. Ben wants the map to feel expansive.
