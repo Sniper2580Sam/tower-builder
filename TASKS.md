@@ -171,6 +171,14 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 
 Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
 
+### 1.18 Sky, clouds and warmer light
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.9
+
+Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
