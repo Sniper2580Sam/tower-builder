@@ -186,9 +186,10 @@ Ben's request, 1 January 2027. The sky is plain blue now and fills about half th
 
 ### 1.19 Block pictures on the hotbar
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Scroll through the blocks and use keys 1 to 8. Can you tell every block apart at a glance?
 
 Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of its block, drawn from the same textures as the world, as well as its number. The chosen block's name still shows, and it must be clear which one is chosen. Carrying and build mode come later, in 3.2.
 
