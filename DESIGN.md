@@ -218,6 +218,13 @@ Weight is the limit, not slots. Players can carry any number of different items 
 | Catapult | Carried as a kit and built on site. Used against walls at range |
 | Mounted artillery | Mainly for base defence, and uses crafted ammo |
 
+How TNT works *(proposed)*:
+
+- Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
+- It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
+- It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
+- It throws nearby players back. How much it hurts comes with health.
+
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 
 ## 6. Raiding enemy bases

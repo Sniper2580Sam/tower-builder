@@ -268,6 +268,7 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 
 - **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. Samuel's branch `join-1.5-and-1.8` already combines them. Merge 1.5 first, then 1.8 from that branch, adding any later fixes to 1.5.
 - **A stray `node_modules` link** is committed on `join-1.5-and-1.8`. Take it out before merging 1.8, and change `node_modules/` to `node_modules` in `.gitignore` so it can't happen again.
+- **TNT (1.6) and 1.8 both add blocks to choose from.** TNT is block 49, after 1.8's 48. Whichever merges second puts TNT last in `PLACEABLE` in `src/players/build.ts` and on the bar in `index.html`, gives it its two pictures, and makes blasts leave water alone.
 - **Who builds 1.12, the bigger world?** It's in Samuel's area and builds on his 1.8 layout. Ben asked for it.
 - **Smoother natural textures (1.11)** are Ben's change to an earlier decision. Samuel still has to confirm.
 

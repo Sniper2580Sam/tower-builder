@@ -2,6 +2,8 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial,
   type MeshLambertMaterial, MeshLambertMaterial as Lambert, NormalBlending, Points, Quaternion, type Scene, ShaderMaterial, Vector3,
 } from 'three';
+import type { Blast } from '../players/tnt';
+import { BLOCK } from '../world/blocks';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
 import { crackTexture } from './textures';
@@ -132,6 +134,29 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
       }
       for (const { x, y, z, block } of fell) if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+    },
+
+    /** Throws what a blast destroyed outwards, with smoke. */
+    blast({ at, gone }: Blast): void {
+      const share = Math.min(1, 90 / gone.length);
+      for (const { x, y, z, block } of gone) {
+        if (Math.random() > share) continue;
+        const first = bits.length;
+        shatter(x, y, z, block, 2, 3);
+        const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
+        const by = random(5, 11) / (1 + Math.hypot(dx, dy, dz));
+        for (const bit of bits.slice(Math.min(first, bits.length - 2))) {
+          bit.vx += dx * by;
+          bit.vy += Math.abs(dy) * by + 2;
+          bit.vz += dz * by;
+        }
+      }
+      for (let i = 0; i < 26; i++) {
+        puff(at.x + 0.5 + random(-1.5, 1.5), at.y + 0.5 + random(-0.5, 1.5), at.z + 0.5 + random(-1.5, 1.5), BLOCK.rock, random(1.8, 3.6), 5);
+        const smoke = puffs.at(-1)!;
+        smoke.vy = random(0.5, 3);
+        smoke.colour.multiplyScalar(random(0.35, 0.8));
+      }
     },
 
     step(dt: number, collapses: Collapses): void {

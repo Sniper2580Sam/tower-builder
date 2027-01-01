@@ -83,3 +83,20 @@ export const woodTexture = () => texture(42001, (x, y, random) => {
   const gap = y % 4 === 3 || x === (plank * 7 + 3) % 16;
   return shade(166, 122, 74, (gap ? 0.68 : 0.9 + (plank % 2) * 0.06) + random() * 0.1);
 });
+
+/** A red powder crate with dark iron bands and a pale diamond, so it can't be mistaken for anything else. */
+export const tntTexture = () => texture(53001, (x, y, random) => {
+  const light = 0.9 + random() * 0.14;
+  if (y < 2 || y > 13) return shade(62, 60, 64, light);
+  const far = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+  if (far < 4.5) return far < 2.5 ? shade(52, 36, 34, light) : shade(236, 214, 168, light);
+  return shade(176, 52, 42, light * (x % 4 === 3 ? 0.78 : 1));
+});
+/** The lid, with the fuse in the middle. */
+export const tntTopTexture = () => texture(54001, (x, y, random) => {
+  const light = 0.9 + random() * 0.14;
+  const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+  if (edge > 6) return shade(62, 60, 64, light);
+  if (edge < 1) return shade(240, 220, 170, light);
+  return edge < 2 ? shade(52, 36, 34, light) : shade(176, 52, 42, light * (x % 4 === 3 ? 0.78 : 1));
+});

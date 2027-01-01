@@ -1,3 +1,4 @@
+import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
 
@@ -14,6 +15,7 @@ export function createSound() {
   let ear: Ear = { x: 0, y: 0, z: 0, yaw: 0 };
   /** How many sounds are playing, so that a big collapse doesn't turn into mush. */
   let playing = 0;
+  let fizz = 0;
 
   /** Somewhere to send a sound, quieter with distance and to the correct side. Null if it's too far or too busy. */
   function place(x: number, y: number, z: number, loudness: number): { to: AudioNode; now: number; audio: AudioContext } | null {
@@ -104,6 +106,20 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** Call every step, with the lit fuses and whatever has just blown up. */
+    blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
+      for (const { at: { x, y, z } } of blasts.slice(0, 4)) {
+        burst(x, y, z, 2.2, 3200, 0.3);
+        burst(x, y, z, 2.6, 240, 1.3, 0.01);
+        burst(x, y, z, 1.2, 700, 1.8, 0.08);
+      }
+      fizz -= dt;
+      const [first] = fuses;
+      if (!first || fizz > 0) return;
+      fizz = 0.07;
+      const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
+      burst(nearest.x, nearest.y, nearest.z, 0.1, 9000, 0.1);
+    },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {
         const [x, y, z] = middle(warned);

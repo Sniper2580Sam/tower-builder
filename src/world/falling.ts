@@ -8,8 +8,8 @@ export interface FallTuning { gravity: number; maxFallSpeed: number; collapseWar
 /** A block on its way down. x and z are whole numbers, and y is the height of its underside. */
 export interface Piece { x: number; y: number; z: number; block: number; speed: number; from: number }
 
-/** A block that hit something and shattered. `force` is its weight times how far it fell. */
-export interface Landing extends Cell { block: number; force: number }
+/** A block that hit something and shattered. `force` is its weight times how far it fell, and `from` is the height it fell from. */
+export interface Landing extends Cell { block: number; force: number; from: number }
 
 /** Something that's about to come down. `left` runs from `warning` seconds to 0. */
 export interface Warning { doomed: FallingBlock[]; left: number; warning: number }
@@ -104,7 +104,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
         continue;
       }
       const force = (MATERIAL[piece.block]?.weight ?? 1) * (piece.from - below - 1);
-      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force });
+      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force, from: piece.from });
       const smashed = hit({ x: piece.x, y: below, z: piece.z }, force);
       if (smashed) broken.push(smashed);
     }
