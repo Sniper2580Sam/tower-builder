@@ -5,6 +5,7 @@ import { BASES } from './examples';
 import { grow } from './grow';
 import { Build } from './kit/grid';
 import { createStage, type Mood, type Shot } from './kit/stage';
+import { landmark, landmarkNames, LANDMARKS } from './landmarks';
 import { type Region, REGIONS, styleFor, type Tier, TIER_NAMES } from './kit/style';
 import { steady } from './stands';
 
@@ -13,16 +14,17 @@ const asked = new URLSearchParams(location.search);
 const number = (name: string, other: number) => (asked.has(name) && Number.isFinite(Number(asked.get(name))) ? Number(asked.get(name)) : other);
 const oneOf = <T extends string>(name: string, list: readonly T[], other: T) => (list.includes(asked.get(name) as T) ? (asked.get(name) as T) : other);
 
-const VIEWS = { random: 'Random', example: 'Hand-made', piece: 'Buildings' } as const;
+const VIEWS = { random: 'Bases', example: 'Hand-made', piece: 'Buildings', landmark: 'Landmarks' } as const;
 type View = keyof typeof VIEWS;
 const regions = Object.keys(REGIONS) as Region[];
 const choice = {
-  view: oneOf<View>('view', ['random', 'example', 'piece'], asked.has('piece') ? 'piece' : asked.has('example') ? 'example' : 'random'),
+  view: oneOf<View>('view', ['random', 'example', 'piece', 'landmark'], asked.has('landmark') ? 'landmark' : asked.has('piece') ? 'piece' : asked.has('example') ? 'example' : 'random'),
   seed: Math.max(0, Math.floor(number('seed', 1))),
   tier: Math.min(4, Math.max(1, Math.floor(number('tier', 3)))) as Tier,
   region: oneOf<Region>('region', regions, 'heartlands'),
   example: oneOf('example', Object.keys(BASES), 'village'),
   piece: oneOf('piece', Object.keys(PIECES), 'house'),
+  landmark: oneOf('landmark', Object.keys(LANDMARKS), 'campsite'),
   mood: oneOf<Mood>('mood', ['day', 'evening', 'plain', 'inside'], 'day'),
   /** Everything more than this far above the ground is left off. */
   above: number('above', Infinity),
@@ -58,6 +60,13 @@ function make(): void {
     steady(whole);
     shot = base.shot;
     words = { title: `${base.name} in the ${where}`, about: `${base.about} ${base.size} blocks.` };
+  } else if (view === 'landmark') {
+    const made = landmark(choice.landmark, choice.seed, region);
+    choice.region = LANDMARKS[choice.landmark]!.home ?? region;
+    steady(made.build);
+    whole = made.build;
+    shot = made.shot;
+    words = { title: `${made.name} in the ${REGIONS[choice.region].name}`, about: `${made.about} Seed ${choice.seed}.` };
   } else {
     const s = styleFor(region, tier);
     const piece = PIECES[choice.piece]!(s);
@@ -152,10 +161,13 @@ const slider = find('cut').querySelector('input')!;
 function label(): void {
   const { view } = choice;
   find('which').hidden = view === 'random';
-  find('tiers').hidden = view === 'example';
-  find('again').hidden = view !== 'random';
+  find('tiers').hidden = view === 'example' || view === 'landmark';
+  find('again').hidden = view !== 'random' && view !== 'landmark';
+  // Some landmarks only belong in one biome.
+  find('regions').hidden = view === 'landmark' && LANDMARKS[choice.landmark]!.home !== null;
   if (view === 'example') markWhich = buttons('which', Object.entries(BASES).map(([key, b]) => [key, b.name] as const), () => choice.example, (v) => { choice.example = v; choice.region = BASES[v]!.region; choice.above = Infinity; refresh(true); });
   if (view === 'piece') markWhich = buttons('which', Object.entries(pieceNames), () => choice.piece, (v) => { choice.piece = v; choice.above = Infinity; refresh(true); });
+  if (view === 'landmark') markWhich = buttons('which', Object.entries(landmarkNames), () => choice.landmark, (v) => { choice.landmark = v; choice.above = Infinity; refresh(true); });
   for (const mark of marks) mark();
   markWhich();
   const cut = choice.above < tallest;
@@ -167,8 +179,8 @@ function label(): void {
   find('title').textContent = words.title;
   find('about').textContent = words.about;
   const address = new URLSearchParams({ view, region: choice.region });
-  if (view === 'random') address.set('seed', String(choice.seed));
-  if (view !== 'example') address.set('tier', String(choice.tier));
+  if (view === 'random' || view === 'landmark') address.set('seed', String(choice.seed));
+  if (view !== 'example' && view !== 'landmark') address.set('tier', String(choice.tier));
   if (view !== 'random') address.set(view, choice[view]);
   if (choice.mood === 'evening') address.set('mood', 'evening');
   if (cut) address.set('above', String(choice.above));
