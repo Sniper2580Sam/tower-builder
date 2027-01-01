@@ -4,6 +4,7 @@ import { facing, findTarget } from '../src/players/aim';
 import { aim, canBreak, createBuilder, type Hands, hitsFor, PLACEABLE, touchesPlayer } from '../src/players/build';
 import { createPlayer } from '../src/players/player';
 import { BLOCK } from '../src/world/blocks';
+import { createCollapses } from '../src/world/falling';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from '../src/world/generate';
 import { MATERIAL } from '../src/world/materials';
 import { formOf, SHAPE } from '../src/world/shapes';
@@ -23,7 +24,7 @@ const DT = 1 / 60;
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
 const hold = { clicked: false, held: true };
-const none: Hands = { breaking: up, placing: up, slot: 0, shape: 'full', lighting: false, heart: { clicked: false, held: false } };
+const none: Hands = { breaking: up, placing: up, slot: 0, shape: 'full', lighting: false, heart: { clicked: false, held: false }, raid: false };
 const DOWN = -Math.PI / 2 + 0.01;
 
 function setUp() {
@@ -196,6 +197,17 @@ describe('breaking and placing', () => {
   it('takes fewer hits if something has already damaged the block', () => {
     expect(stony(0.5).clicks()).toBe(3);
     expect(stony(0.99).clicks()).toBe(1);
+  });
+  it('finishes off a block that a raider has been hitting', () => {
+    const world = new World(flat);
+    const player = createPlayer(flat.start());
+    world.set(0, 9, 0, BLOCK.iron);
+    const collapses = createCollapses(world, tuning);
+    const builder = createBuilder(world, tuning, undefined, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
+    while ((collapses.damaged()[0]?.hurt ?? 0) < 0.5) collapses.strike({ x: 0, y: 9, z: 0 }, tuning.raiderBreaks);
+    let clicks = 1;
+    while (!builder.step(player, aim(player, 0, DOWN, world, tuning), { ...none, breaking: click }, DT)) clicks++;
+    expect(clicks).toBe(4);
   });
   it.each([['a lamp', PLACEABLE.indexOf('lamp')], ['a block in the same space', 0]])('never lets %s go on and off fast enough to flash', (_, slot) => {
     const { world, step } = setUp();

@@ -8,7 +8,7 @@ import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
 import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
-import { createFight } from './players/fight';
+import { createFight, type Foe } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
@@ -27,7 +27,11 @@ import { HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
+import { createRaiders } from './world/raiders';
 import { World } from './world/world';
+
+/** How many raiders the testing key sends. */
+const RAIDERS = 5;
 
 const asked = new URLSearchParams(location.search);
 
@@ -57,11 +61,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
   const dummies = createDummies(world, home, tuning);
-  const fight = createFight(world.isSolid, dummies.foes, tuning, world.boxes);
+  const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
+  /** Everyone the sword and the bow can hit. */
+  const foes: Foe[] = [];
+  const fight = createFight(world.isSolid, foes, tuning, world.boxes);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, effects, settings, start);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, raid.raiders, effects, settings, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -114,33 +121,41 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         hands = input.hands();
         const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held) }, dt);
+        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
+        if (heart.lost) raid.leave();
+        if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
         const built = builder.step(player, heart.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
         const weapon = up ? weaponIn(hands.slot) : null;
+        foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
         changed.forEach(view.changed);
         collapses.changed(changed);
+        const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
+        const raided = raid.step(dt, heart.at, up ? [body] : []);
         const happened = collapses.step(dt);
         const blasts = tnt.step(dt, happened);
         const { x, y, z } = player;
         const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
-        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health }, collapses.pieces, blasts, dt);
-        for (const foe of dummies.foes) dangers(foe, collapses.pieces, blasts, dt);
+        const struck = raided.blows.reduce((sum, { on, by }) => sum + (on === 'player' ? by : 0), 0);
+        const lost = struck + hurt(life.health, landed) + dangers(body, collapses.pieces, blasts, dt);
+        for (const foe of foes) dangers(foe, collapses.pieces, blasts, dt);
+        raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
         view.dug(builder.struck, builder.dug);
         if (builder.struck) sound.dig(builder.struck);
         view.step(dt, happened, blasts);
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
-        if (different.length) view.relit(light.changed(different));
+        if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
         healthView.step(dt, lost, life.health);
         sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
         sound.play(happened);
         sound.fight(blows, fight.drawn, lost);
+        sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
@@ -164,7 +179,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

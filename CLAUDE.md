@@ -8,6 +8,8 @@ DESIGN.md says what the game is. Read it before changing gameplay. Items marked 
 
 TASKS.md is the only list of what's left to build. **Claiming is the first thing you do.** As soon as a brother wants an item, run `npm run task claim <item>`, before you ask him questions, plan, read further or write any code. Two Claudes have already nearly built the same item because one asked questions first. If it's in progress for someone else, leave it alone. If you claim one and then don't build it, release it.
 
+Straight after claiming, ask your brother anything with his name on it under "Questions for the brothers" in TASKS.md, before you build. `npm run task claim` and `npm run task list` show them. That's also how to ask the other brother something.
+
 This is enforced: you can't edit `src/` without a claim, and a pull request that changes the game fails its check if its author hasn't claimed anything. A playtest item is only done when the brothers say it passed.
 
 **Nothing ships until a second agent has checked it.** After building an item, start the `playtester` agent. It reviews the code, plays the game, and records pictures and a clip. Fix what it finds, then merge. `/ship-task` has the steps.

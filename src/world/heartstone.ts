@@ -14,15 +14,16 @@ import { isPlant, MATERIAL, SOLID } from './materials';
 /** How many blocks high it stands. */
 export const TALL = 3;
 /** What this needs from src/data/tuning.json. */
-export interface HeartTuning { heartGround: number; heartRoom: number; packUpTime: number; heartAgain: number }
+export interface HeartTuning { heartGround: number; heartRoom: number; packUpTime: number; heartAgain: number; heartHealth: number; heartHeals: number; healAfter: number }
 
 /** Why the Heartstone can't go somewhere. */
-export type Refusal = 'blocked' | 'water' | 'ground' | 'hollow' | 'sky' | 'cut off' | 'you';
+export type Refusal = 'blocked' | 'water' | 'ground' | 'hollow' | 'ice' | 'sky' | 'cut off' | 'you';
 const REFUSALS: Record<Refusal, string> = {
   blocked: "Something's in the way",
   water: "It can't stand in water",
   you: "You're standing in the way",
   hollow: 'The ground under it is hollow',
+  ice: "There's water under the ice here",
   ground: 'It needs natural ground under it',
   sky: 'It needs open sky above it',
   'cut off': 'Too cut off. It must be a place raiders can walk to',
@@ -109,7 +110,10 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
   for (let dx = -ground; dx <= ground; dx++) for (let dz = -ground; dz <= ground; dz++) {
     let under = y - 1;
     while (under >= 0 && kindOf(world.get(x + dx, under, z + dz)) !== 'terrain') under--;
-    for (; under >= 0; under--) if (kindOf(world.get(x + dx, under, z + dz)) !== 'terrain') return 'hollow';
+    for (; under >= 0; under--) {
+      const block = world.get(x + dx, under, z + dz);
+      if (kindOf(block) !== 'terrain') return block === BLOCK.water ? 'ice' : 'hollow';
+    }
   }
   return canBeReached(world, { x, y, z }, room) ? null : 'cut off';
 }
@@ -126,6 +130,8 @@ export interface Asked {
   touches(cell: Cell): boolean;
   /** True while they're trying to break the block being pointed at. */
   digging: boolean;
+  /** True while there are raiders about. It can't be packed up then. */
+  raid: boolean;
 }
 
 /** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. */
@@ -140,6 +146,10 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   let refusal: Refusal | null = null;
   /** What's wrong with the place last checked, apart from someone standing in it. */
   let problem: Refusal | null = null;
+  /** How much more it can take, and seconds since it was last hit. */
+  let health = t.heartHealth;
+  let calm = Infinity;
+  let lost = false;
   /** Seconds since it was last taken out. Taking it out and putting it away over and over would make the copy of it flash. */
   let out = Infinity;
   /** Something to tell the player for a moment, and how many more seconds to show it. */
@@ -149,6 +159,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
 
   const column = (cell: Cell): Cell[] => Array.from({ length: TALL }, (_, up) => ({ x: cell.x, y: cell.y + up, z: cell.z }));
   const fill = (cell: Cell, block: number): Cell[] => column(cell).filter((c) => world.set(c.x, c.y, c.z, block));
+
+  function tell(words: string, left = 3): void { news = { words, left }; }
 
   /** True if this is the Heartstone, or ground it stops people digging. */
   function keeps({ x, y, z }: Cell): boolean {
@@ -177,11 +189,20 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get spot() { return spot; },
     /** Why it can't go there, or null if it can. */
     get refusal() { return refusal; },
+    /** How much of it is left, from 1 down to 0. */
+    get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
+    /** True on the step it breaks or falls, but not when it's packed up. */
+    get lost() { return lost; },
+    /** Raiders are hitting it. It breaks at the next step() if that's too much. */
+    hit(by: number): void { health -= by; calm = 0; },
+    /** Says something to the player about it, for a moment. */
+    tell,
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
+      if (at && calm < 4) return `The Heartstone is under attack: ${Math.ceil((health / t.heartHealth) * 100)}% left`;
       if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
       if (!held) return `${key}: take out the Heartstone`;
       if (!spot) return 'Point at the ground nearby to place the Heartstone';
@@ -189,22 +210,28 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     },
     keeps,
     /** Call every step. Returns the blocks that changed. */
-    step({ key, placing, slot, target, touches, digging }: Asked, dt: number): Cell[] {
+    step({ key, placing, slot, target, touches, digging, raid }: Asked, dt: number): Cell[] {
       if (!placing.held) busy = false;
       news.left -= dt;
       out += dt;
-      if (at && !stands(at)) {
-        // Nothing should be able to bring it down. If something does, it's never lost.
+      lost = false;
+      calm += dt;
+      if (calm > t.healAfter) health = Math.min(t.heartHealth, health + t.heartHeals * dt);
+      if (at && (health <= 0 || !stands(at))) {
+        // Until a broken one can be repaired, it just goes back in the pack. Nothing but raiders should be able to bring it
+        // down, but if anything does, it's never lost.
         const rest = column(at).filter((c) => world.get(c.x, c.y, c.z) === BLOCK.heartstone && world.set(c.x, c.y, c.z, BLOCK.air));
         at = null;
+        lost = true;
         packing = 0;
-        news = { words: 'The Heartstone fell, so it is back in your pack', left: 5 };
+        tell(health <= 0 ? 'The raiders broke the Heartstone. It is back in your pack' : 'The Heartstone fell, so it is back in your pack', 6);
         return rest;
       }
       if (at) {
-        if (digging && target && keeps(target.block)) news = { words: 'The Heartstone protects this ground', left: 1.5 };
+        if (digging && target && keeps(target.block) && world.get(target.block.x, target.block.y, target.block.z) !== BLOCK.heartstone) tell('The Heartstone protects this ground', 1.5);
         const aimed = target && world.get(target.block.x, target.block.y, target.block.z) === BLOCK.heartstone;
-        packing = key.held && aimed ? packing + dt : 0;
+        packing = key.held && aimed && !raid ? packing + dt : 0;
+        if (key.clicked && aimed && raid) tell("You can't move it while there are raiders about");
         if (packing < t.packUpTime) return [];
         const gone = fill(at, BLOCK.air);
         at = null;
@@ -229,6 +256,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
       at = spot;
       held = false;
       busy = true;
+      health = t.heartHealth;
+      calm = Infinity;
       spot = null;
       return fill(at, BLOCK.heartstone);
     },

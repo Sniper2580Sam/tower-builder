@@ -31,7 +31,7 @@ export interface Button { clicked: boolean; held: boolean }
  * `slot` picks from PLACEABLE, and then from WEAPONS. `shape` is the shape to make a block in. `lighting` is true on the
  * step the key is pressed. `heart` is the key for the Heartstone.
  */
-export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button }
+export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button; raid: boolean }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + eyeOf(player, t), z: player.z };
