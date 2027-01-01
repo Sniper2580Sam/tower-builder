@@ -98,7 +98,7 @@ Trees are natural, so cutting one through brings down whatever is no longer atta
 
 ### 1.9 Fix: distant hills pop into view
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2
 - Try: Sprint in one direction for a minute and watch the left and right edges, then stop and turn on the spot. Hills should fade in softly from the haze, never pop, and look equally hazy whichever way you face. Can you see far enough?
