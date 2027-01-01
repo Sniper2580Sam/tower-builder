@@ -1,5 +1,5 @@
 import { BLOCK } from './blocks';
-import { type Cell, collapse, type EditableBlocks, type FallingBlock, findFalling } from './collapse';
+import { type Cell, type EditableBlocks, type FallingBlock, findFalling } from './collapse';
 import { MATERIAL } from './materials';
 
 /** What this needs from src/data/tuning.json. */
@@ -11,8 +11,8 @@ export interface Piece { x: number; y: number; z: number; block: number; speed: 
 /** A block that hit something and shattered. `force` is its weight times how far it fell. */
 export interface Landing extends Cell { block: number; force: number }
 
-/** Something that's about to come down. `left` runs from `warning` seconds to 0. */
-export interface Warning { doomed: FallingBlock[]; left: number; warning: number }
+/** A block that's about to come down. `left` runs from `warning` seconds to 0. */
+export interface Warning extends FallingBlock { left: number; warning: number }
 
 /** What happened in one step, for the graphics and sound. */
 export interface Happenings {
@@ -30,6 +30,7 @@ export interface Collapses {
   changed(cells: readonly Cell[], warning?: number): void;
   /** Blocks that left the world are in `fell` and `broken`. Redraw both. */
   step(dt: number): Happenings;
+  /** Lowest first. */
   readonly warnings: readonly Warning[];
   readonly pieces: readonly Piece[];
   /** Blocks that have been hit but not smashed, and how close they are to breaking, from 0 to 1. */
@@ -44,19 +45,25 @@ const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
  * land on are damaged, and that can start another collapse. Terrain isn't damaged.
  */
 export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses {
-  let waiting: (Warning & { cells: Cell[] })[] = [];
+  /** Every block that has lost its support but hasn't dropped yet. Each keeps its own time, so none is cut short. */
+  let waiting = new Map<string, Warning>();
   let pieces: Piece[] = [];
   let warned: FallingBlock[] = [];
   const hurt = new Map<string, { cell: Cell; block: number; force: number }>();
 
   function changed(cells: readonly Cell[], warning = t.collapseWarning): void {
     if (!cells.length) return;
-    const known = new Set(waiting.flatMap((w) => w.doomed.map(keyOf)));
-    waiting.push({ cells: cells.map(({ x, y, z }) => ({ x, y, z })), doomed: [], left: warning, warning });
-    // The change may have propped up something that was about to fall, or pulled down more.
-    for (const w of waiting) w.doomed = findFalling(world, w.cells);
-    waiting = waiting.filter((w) => w.doomed.length);
-    for (const block of waiting.at(-1)?.doomed ?? []) if (!known.has(keyOf(block))) warned.push(block);
+    // Whatever is here now is new, so it starts undamaged.
+    for (const cell of cells) hurt.delete(keyOf(cell));
+    // Look again at what was about to fall too: this may have propped it up, or pulled down more.
+    const next = new Map<string, Warning>();
+    for (const block of findFalling(world, [...cells, ...waiting.values()])) {
+      const key = keyOf(block);
+      const old = waiting.get(key);
+      next.set(key, { ...block, left: Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
+      if (!old) warned.push(block);
+    }
+    waiting = next;
   }
 
   /** Hits the block under a landing. Returns it if that smashed it. */
@@ -79,15 +86,19 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
 
   function step(dt: number): Happenings {
     const fell: FallingBlock[] = [];
-    for (const w of waiting) w.left -= dt;
-    for (const w of waiting.filter((each) => each.left <= 0)) fell.push(...collapse(world, w.cells));
-    if (fell.length) {
-      const gone = new Set(fell.map(keyOf));
-      for (const w of waiting) w.doomed = w.doomed.filter((block) => !gone.has(keyOf(block)));
-      for (const key of gone) hurt.delete(key);
-      for (const { x, y, z, block } of fell) pieces.push({ x, y, z, block, speed: 0, from: y });
+    const fellNow = new Set<string>();
+    for (const [key, warning] of waiting) {
+      warning.left -= dt;
+      const { x, y, z, block } = warning;
+      // Lowest first, so a block also goes if the one it stood on just did, instead of hanging there.
+      if (warning.left > 0 && !fellNow.has(keyOf({ x, y: y - 1, z }))) continue;
+      waiting.delete(key);
+      hurt.delete(key);
+      fellNow.add(key);
+      world.set(x, y, z, BLOCK.air);
+      fell.push({ x, y, z, block });
+      pieces.push({ x, y, z, block, speed: 0, from: y });
     }
-    waiting = waiting.filter((w) => w.left > 0 && w.doomed.length);
 
     const landed: Landing[] = [];
     const broken: FallingBlock[] = [];
@@ -127,7 +138,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
 
   return {
     changed, step, damaged,
-    get warnings() { return waiting; },
+    get warnings() { return [...waiting.values()]; },
     get pieces() { return pieces; },
   };
 }
