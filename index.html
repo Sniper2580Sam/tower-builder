@@ -3,29 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tower Builder</title>
+    <!-- The game's name. This is the only place to change it: the title screen copies it from here. -->
+    <title>Keepfall</title>
     <style>
       html, body { margin: 0; height: 100%; background: #a9cfe8; overflow: hidden; }
       body { font: 16px/1.5 system-ui, sans-serif; color: #fff; user-select: none; }
       canvas { display: block; width: 100vw; height: 100vh; }
-      #menu { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: rgb(18 24 32 / 62%); cursor: pointer; }
-      #menu h1 { margin: 0 0 4px; font-size: 40px; line-height: 1.1; }
+      #menu { position: fixed; inset: 0; display: grid; grid-template-columns: min(440px, 100%); align-content: center; padding-left: max(24px, 7vw); cursor: pointer;
+        background: linear-gradient(90deg, rgb(28 20 16 / 82%), rgb(28 20 16 / 66%) 34%, rgb(28 20 16 / 0%) 72%); }
+      #menu header { display: flex; align-items: center; gap: 16px; }
+      #menu svg { width: 60px; flex: none; }
+      #menu h1 { margin: 0; font: 600 54px/1 Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif; color: #ffe9c9; text-shadow: 0 2px 10px rgb(0 0 0 / 45%); }
       #menu p { margin: 0; }
-      #menu .start { margin-bottom: 20px; font-size: 20px; }
-      dl { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; justify-content: center; text-align: left; }
-      dt { font-weight: 600; text-align: right; }
+      #menu .start { justify-self: start; margin: 22px 0; padding: 9px 26px; font-size: 20px; font-weight: 600; color: #2b1b10; background: #f0b45f; border-radius: 6px; box-shadow: 0 3px 0 #a8692a; }
+      #menu:hover .start { background: #f8c274; }
+      dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin: 0; }
+      dt { font-weight: 600; color: #ffe0b0; }
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
       #hint { position: fixed; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); padding: 2px 10px; background: rgb(18 24 32 / 70%); display: none; }
-      #blocks { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: none; gap: 8px; }
-      #blocks span { white-space: nowrap; padding: 6px 12px; background: rgb(18 24 32 / 55%); border: 2px solid transparent; }
-      #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 80%); }
-      #menu label { justify-self: center; margin-top: 20px; padding: 6px 14px; background: rgb(18 24 32 / 55%); cursor: pointer; }
-      #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; }
+      #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px; }
+      #blocks div { position: relative; width: 56px; height: 56px; display: grid; place-content: center; border: 2px solid transparent; border-radius: 4px; }
+      #blocks canvas { width: 48px; height: 48px; }
+      #blocks b { position: absolute; left: 4px; top: 1px; font-size: 13px; line-height: 1.2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+      #blocks span { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; background: rgb(18 24 32 / 70%); border-radius: 4px; visibility: hidden; }
+      #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 60%); }
+      #blocks .chosen span { visibility: visible; }
+      #menu label { justify-self: start; margin-top: 20px; padding: 6px 14px; background: rgb(28 20 16 / 55%); border-radius: 6px; cursor: pointer; }
+      #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: #f0b45f; }
       #menu small { display: block; }
       #menu a, .unsupported dl, .unsupported label { display: none; }
-      .unsupported #menu { cursor: default; padding: 24px; }
+      .unsupported #menu { cursor: default; padding: 24px; background: rgb(28 20 16 / 80%); }
+      .unsupported #menu .start { padding: 0; font-weight: 400; color: inherit; background: none; box-shadow: none; }
       .unsupported #menu a { display: inline; color: inherit; }
+      /* Small windows: everything still has to fit. */
+      @media (max-height: 560px) { #menu h1 { font-size: 40px; } #menu svg { width: 44px; } #menu .start { margin: 12px 0; } #menu label { margin-top: 10px; } body { font-size: 14px; } }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
@@ -35,10 +47,10 @@
   <body>
     <canvas id="game" aria-label="Game"></canvas>
     <div id="aim"></div>
-    <div id="blocks"><span>1 Oak</span><span>2 Stone</span><span>3 Pine</span><span>4 Olive</span><span>5 Spruce</span><span>6 Acacia</span><span>7 Hardwood</span><span>8 TNT</span></div>
+    <div id="blocks"></div>
     <div id="hint">F to light</div>
     <div id="menu">
-      <h1>Tower Builder</h1>
+      <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
       <p class="start">Click to play</p>
       <dl>
         <dt>W A S D</dt><dd>Move</dd>
