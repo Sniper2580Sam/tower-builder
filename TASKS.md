@@ -59,7 +59,7 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 
 ### 1.5 Make collapses look and feel good
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Art and sound
 - Needs: 1.1, 1.3
 - Try: With sound on, build a wall a few blocks high on one or two posts, then knock a post out. Listen for the creak and watch the cracks. Do it again, and prop the wall up before it falls. Then drop a heavy stone piece onto a wooden floor. Is the warning long enough, is the crash satisfying, and is the sound about right?
