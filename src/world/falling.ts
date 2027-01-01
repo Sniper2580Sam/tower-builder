@@ -57,10 +57,12 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     for (const cell of cells) hurt.delete(keyOf(cell));
     // Look again at what was about to fall too: this may have propped it up, or pulled down more.
     const next = new Map<string, Warning>();
+    // A blast hurries along only what it brings down itself, not a collapse somewhere else.
+    const hurried = new Set(warning < t.collapseWarning && waiting.size ? findFalling(world, cells).map(keyOf) : []);
     for (const block of findFalling(world, [...cells, ...waiting.values()])) {
       const key = keyOf(block);
       const old = waiting.get(key);
-      next.set(key, { ...block, left: Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
+      next.set(key, { ...block, left: old && !hurried.has(key) ? old.left : Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
       if (!old) warned.push(block);
     }
     waiting = next;
