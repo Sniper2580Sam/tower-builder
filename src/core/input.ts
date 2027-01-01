@@ -1,3 +1,4 @@
+import { type Hands, PLACEABLE } from '../players/build';
 import type { Moves } from '../players/player';
 
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
@@ -5,16 +6,28 @@ const LOOK_LIMIT = Math.PI / 2 - 0.01;
 export interface Input {
   /** What the player is asking for right now. All still while the game is paused. */
   moves(): Moves;
+  /** The mouse buttons and the chosen block. Call once per step: it forgets clicks once they've been read. */
+  hands(): Hands;
   look(): { yaw: number; pitch: number };
   playing(): boolean;
 }
 
-/** WASD, Space, Shift and the mouse. Clicking `target` captures the mouse, and Esc lets it go. */
+/** WASD, Space, Shift, the number keys and the mouse. Clicking `target` captures the mouse, and Esc lets it go. */
 export function createInput(target: HTMLElement, sensitivity: number, onChange: (playing: boolean) => void): Input {
   const held = new Set<string>();
+  const LEFT = 0;
+  const RIGHT = 2;
+  const down = new Set<number>();
+  const clicked = new Set<number>();
+  let slot = 0;
   let yaw = 0;
   let pitch = 0;
   const playing = () => document.pointerLockElement === target;
+  const letGo = () => {
+    held.clear();
+    down.clear();
+    clicked.clear();
+  };
 
   target.addEventListener('click', () => {
     if (playing()) return;
@@ -22,16 +35,30 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     Promise.resolve(target.requestPointerLock()).catch(() => {});
   });
   document.addEventListener('pointerlockchange', () => {
-    held.clear();
+    letGo();
     onChange(playing());
   });
-  addEventListener('blur', () => held.clear());
+  addEventListener('blur', letGo);
+
+  // The click that starts the game doesn't count, because the mouse isn't captured yet.
+  addEventListener('mousedown', (e) => {
+    if (!playing()) return;
+    down.add(e.button);
+    clicked.add(e.button);
+  });
+  addEventListener('mouseup', (e) => down.delete(e.button));
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('wheel', (e) => {
+    if (playing() && e.deltaY) slot = (slot + Math.sign(e.deltaY) + PLACEABLE.length) % PLACEABLE.length;
+  });
 
   addEventListener('keydown', (e) => {
     if (!playing()) return;
     // Stops Space scrolling, and Tab or Alt moving away from the game.
     if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
     held.add(e.code);
+    const number = Number(/^Digit([1-9])$/.exec(e.code)?.[1]);
+    if (number <= PLACEABLE.length) slot = number - 1;
   });
   addEventListener('keyup', (e) => held.delete(e.code));
 
@@ -52,6 +79,12 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
       sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
       yaw,
     }),
+    hands() {
+      const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot };
+      clicked.clear();
+      return hands;
+    },
     look: () => ({ yaw, pitch }),
     playing,
   };

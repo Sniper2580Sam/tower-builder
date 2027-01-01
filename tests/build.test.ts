@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import tuning from '../src/data/tuning.json';
+import { facing, findTarget } from '../src/players/aim';
+import { aim, canBreak, createBuilder, type Hands, touchesPlayer } from '../src/players/build';
+import { createPlayer } from '../src/players/player';
+import { BLOCK } from '../src/world/blocks';
+import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from '../src/world/generate';
+import { World } from '../src/world/world';
+
+/** Flat rock, ten blocks thick. */
+const flat: Land = {
+  chunk: () => {
+    const cells = new Uint8Array(CHUNK * CHUNK * HEIGHT);
+    for (let y = 0; y < 10; y++) for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) cells[blockIndex(x, y, z)] = BLOCK.rock;
+    return cells;
+  },
+  start: () => ({ x: 0.5, y: 10, z: 0.5 }),
+};
+const DT = 1 / 60;
+const up = { clicked: false, held: false };
+const click = { clicked: true, held: true };
+const hold = { clicked: false, held: true };
+const none: Hands = { breaking: up, placing: up, slot: 0 };
+const DOWN = -Math.PI / 2 + 0.01;
+
+function setUp() {
+  const world = new World(flat);
+  const player = createPlayer(flat.start());
+  const builder = createBuilder(world, tuning);
+  const step = (hands: Partial<Hands>, pitch: number, yaw = 0) => builder.step(player, aim(player, yaw, pitch, world, tuning), { ...none, ...hands }, DT);
+  return { world, player, step };
+}
+
+describe('aiming', () => {
+  const only = (bx: number, by: number, bz: number) => (x: number, y: number, z: number) => x === bx && y === by && z === bz;
+  it('finds the block straight ahead, and the space in front of it', () => {
+    const eye = { x: 0.5, y: 0.5, z: 0.5 };
+    expect(findTarget(eye, facing(0, 0), 5, only(0, 0, -3))).toEqual({ block: { x: 0, y: 0, z: -3 }, front: { x: 0, y: 0, z: -2 } });
+    expect(findTarget(eye, facing(Math.PI / 2, 0), 5, only(-3, 0, 0))?.block).toEqual({ x: -3, y: 0, z: 0 });
+    expect(findTarget(eye, facing(0, Math.PI / 2), 5, only(0, 3, 0))?.front).toEqual({ x: 0, y: 2, z: 0 });
+  });
+  it('stops at its reach', () => {
+    const eye = { x: 0.5, y: 0.5, z: 0.5 };
+    expect(findTarget(eye, facing(0, 0), 2.6, only(0, 0, -3))).not.toBeNull();
+    expect(findTarget(eye, facing(0, 0), 2.4, only(0, 0, -3))).toBeNull();
+  });
+  it('matches a slow, careful search in every direction', () => {
+    const isThere = (x: number, y: number, z: number) => (x * 7 + y * 13 + z * 29) % 11 === 0 && (x || y || z) !== 0;
+    for (let i = 0; i < 400; i++) {
+      const eye = { x: 0.13 + (i % 7) * 0.11, y: 0.21 + (i % 5) * 0.13, z: 0.17 + (i % 3) * 0.23 };
+      const way = facing(i * 0.37, Math.sin(i) * 1.5);
+      let slow = null;
+      for (let far = 0; far <= 6 && !slow; far += 0.0005) {
+        const [x, y, z] = [Math.floor(eye.x + way.x * far), Math.floor(eye.y + way.y * far), Math.floor(eye.z + way.z * far)];
+        if (isThere(x, y, z)) slow = { x, y, z };
+      }
+      const found = findTarget(eye, way, 6, isThere);
+      // The slow search can step over a corner it only just clips, so ignore those.
+      if (found && slow && JSON.stringify(found.block) !== JSON.stringify(slow)) {
+        const middle = Math.hypot(found.block.x + 0.5 - eye.x, found.block.y + 0.5 - eye.y, found.block.z + 0.5 - eye.z);
+        const slowMiddle = Math.hypot(slow.x + 0.5 - eye.x, slow.y + 0.5 - eye.y, slow.z + 0.5 - eye.z);
+        expect(middle).toBeLessThan(slowMiddle + 1);
+      } else expect(found?.block ?? null).toEqual(slow);
+      if (found) {
+        const { block, front } = found;
+        expect(Math.abs(block.x - front.x) + Math.abs(block.y - front.y) + Math.abs(block.z - front.z)).toBe(1);
+      }
+    }
+  });
+});
+
+describe('breaking and placing', () => {
+  it('digs the ground being looked at', () => {
+    const { world, step } = setUp();
+    expect(step({ breaking: click }, DOWN)).toEqual({ x: 0, y: 9, z: 0 });
+    expect(world.get(0, 9, 0)).toBe(BLOCK.air);
+  });
+  it('places the chosen block against the side being looked at', () => {
+    for (const [slot, kind] of [[0, BLOCK.wood], [1, BLOCK.stone]] as const) {
+      const { world, step } = setUp();
+      const placed = step({ placing: click, slot }, -0.6)!;
+      expect(placed.y).toBe(10);
+      expect(world.get(placed.x, placed.y, placed.z)).toBe(kind);
+    }
+  });
+  it('never puts a block inside the player', () => {
+    const { world, player, step } = setUp();
+    expect(step({ placing: click }, DOWN)).toBeNull();
+    expect(world.get(0, 10, 0)).toBe(BLOCK.air);
+    expect(touchesPlayer({ x: 0, y: 11, z: 0 }, player, tuning)).toBe(true);
+    expect(touchesPlayer({ x: 0, y: 9, z: 0 }, player, tuning)).toBe(false);
+    expect(touchesPlayer({ x: 1, y: 10, z: 0 }, player, tuning)).toBe(false);
+  });
+  it('does nothing when looking at the sky', () => {
+    const { step } = setUp();
+    expect(step({ breaking: click }, 1)).toBeNull();
+    expect(step({ placing: click }, 1)).toBeNull();
+  });
+  it('counts every click, and repeats at a steady pace while held', () => {
+    const { step } = setUp();
+    let clicks = 0;
+    for (let i = 0; i < 3; i++) if (step({ breaking: click }, DOWN)) clicks++;
+    expect(clicks).toBe(3);
+
+    const other = setUp();
+    let dug = 0;
+    for (let i = 0; i < 60; i++) if (other.step({ breaking: hold }, -0.9)) dug++;
+    expect(dug).toBeGreaterThanOrEqual(4);
+    expect(dug).toBeLessThanOrEqual(5);
+  });
+  it('keeps the bottom layer and the edge of the world', () => {
+    expect(canBreak({ x: 0, y: 0, z: 0 })).toBe(false);
+    expect(canBreak({ x: 0, y: 1, z: 0 })).toBe(true);
+    for (const at of [-HALF, HALF - 1]) {
+      expect(canBreak({ x: at, y: 5, z: 0 })).toBe(false);
+      expect(canBreak({ x: 0, y: 5, z: at })).toBe(false);
+    }
+  });
+  it('refuses blocks that do not exist', () => {
+    const { world } = setUp();
+    for (const block of [6, 300, -1, 1.5, NaN]) expect(world.set(0, 20, 0, block)).toBe(false);
+    expect(world.get(0, 20, 0)).toBe(BLOCK.air);
+  });
+});

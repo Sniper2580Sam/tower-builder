@@ -16,16 +16,21 @@
       dt { font-weight: 600; text-align: right; }
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
+      #blocks { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: none; gap: 8px; }
+      #blocks span { padding: 6px 14px; background: rgb(18 24 32 / 55%); border: 2px solid transparent; }
+      #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 80%); }
       #menu a, .unsupported dl { display: none; }
       .unsupported #menu { cursor: default; padding: 24px; }
       .unsupported #menu a { display: inline; color: inherit; }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
+      .playing #blocks { display: flex; }
     </style>
   </head>
   <body>
     <canvas id="game" aria-label="Game"></canvas>
     <div id="aim"></div>
+    <div id="blocks"><span>1 Wood</span><span>2 Stone</span></div>
     <div id="menu">
       <h1>Tower Builder</h1>
       <p class="start">Click to play</p>
@@ -34,6 +39,9 @@
         <dt>Mouse</dt><dd>Look</dd>
         <dt>Space</dt><dd>Jump</dd>
         <dt>Shift</dt><dd>Sprint</dd>
+        <dt>Left click</dt><dd>Break</dd>
+        <dt>Right click</dt><dd>Place</dd>
+        <dt>1, 2 or scroll</dt><dd>Choose block</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
       <a href="built/">See pictures and clips instead</a>

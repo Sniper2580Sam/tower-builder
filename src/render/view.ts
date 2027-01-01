@@ -1,5 +1,6 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
+  BoxGeometry, Color, DirectionalLight, EdgesGeometry, Fog, HemisphereLight, LineBasicMaterial, LineSegments, PCFShadowMap,
+  PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import tuning from '../data/tuning.json';
 import { CHUNK } from '../world/generate';
@@ -13,8 +14,13 @@ const SHADOW_PIXELS = 2048;
 /** Each takes a few milliseconds. One a frame avoids a hitch, and is far more than walking needs. */
 const CHUNKS_PER_FRAME = 1;
 
+interface Place { x: number; y: number; z: number }
+
 export interface View {
-  draw(eye: { x: number; y: number; z: number }, yaw: number, pitch: number): void;
+  /** `target` is the block to outline, if any. */
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null): void;
+  /** Call after a block changes. */
+  changed(block: Place): void;
 }
 
 export function createView(canvas: HTMLCanvasElement, world: World, start: { x: number; z: number }): View {
@@ -55,6 +61,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
   scene.add(land.group);
   land.follow(start.x, start.z, Infinity);
 
+  // Slightly bigger than a block, so the lines don't sink into it.
+  const outline = new LineSegments(new EdgesGeometry(new BoxGeometry(1.004, 1.004, 1.004)), new LineBasicMaterial({ color: '#1b1b1b' }));
+  outline.visible = false;
+  scene.add(outline);
+
   const fit = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight, false);
@@ -65,7 +76,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
   fit();
 
   return {
-    draw(eye, yaw, pitch) {
+    changed: ({ x, z }) => land.changed(x, z),
+    draw(eye, yaw, pitch, target) {
+      outline.visible = target !== null;
+      if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       camera.position.set(eye.x, eye.y, eye.z);

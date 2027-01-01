@@ -82,6 +82,8 @@ export interface LandView {
   readonly group: Group;
   /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
   follow(x: number, z: number, most: number): void;
+  /** Call after a block changes. It's redrawn at the next follow(). */
+  changed(x: number, z: number): void;
 }
 
 /** Draws the chunks around the player. */
@@ -92,6 +94,7 @@ export function createLandView(world: World, distance: number): LandView {
   ) as Record<Look, MeshLambertMaterial>;
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
+  const stale = new Set<string>();
   const last = HALF / CHUNK;
 
   function add(cx: number, cz: number): void {
@@ -105,17 +108,33 @@ export function createLandView(world: World, distance: number): LandView {
     drawn.set(`${cx},${cz}`, { cx, cz, meshes });
   }
 
+  function drop(key: string): void {
+    const { meshes } = drawn.get(key)!;
+    for (const mesh of meshes) mesh.geometry.dispose();
+    group.remove(...meshes);
+    drawn.delete(key);
+  }
+
   return {
     group,
+    changed(x, z) {
+      // A block on the edge of a chunk also uncovers or hides the side of its neighbour next door.
+      for (const [nx, nz] of [[x, z], [x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]] as const) {
+        stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
+      }
+    },
     follow(x, z, most) {
+      // Straight away, so a broken block never lingers.
+      for (const key of stale) {
+        const old = drawn.get(key);
+        if (!old) continue;
+        drop(key);
+        add(old.cx, old.cz);
+      }
+      stale.clear();
       const px = Math.floor(x / CHUNK);
       const pz = Math.floor(z / CHUNK);
-      for (const [key, { cx, cz, meshes }] of drawn) {
-        if (Math.hypot(cx - px, cz - pz) <= distance + 2) continue;
-        for (const mesh of meshes) mesh.geometry.dispose();
-        group.remove(...meshes);
-        drawn.delete(key);
-      }
+      for (const [key, { cx, cz }] of drawn) if (Math.hypot(cx - px, cz - pz) > distance + 2) drop(key);
       let left = most;
       for (const { dx, dz } of wanted) {
         if (left === 0) return;
