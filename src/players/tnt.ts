@@ -60,7 +60,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
         for (let x = at.x - wide; x <= at.x + wide; x++) {
           const block = world.get(x, y, z);
           const far = Math.hypot(x - at.x, y - at.y, z - at.z);
-          if (block === BLOCK.air || far > (MATERIAL[block]?.kind === 'terrain' ? t.blastDigs : t.blastRadius)) continue;
+          if (block === BLOCK.air || block === BLOCK.water || far > (MATERIAL[block]?.kind === 'terrain' ? t.blastDigs : t.blastRadius)) continue;
           // The further away, the later, so that a row of TNT goes off in a wave.
           if (block === BLOCK.tnt) light({ x, y, z }, 0.06 + far * 0.05);
           else if (canBreak({ x, y, z })) remove(x, y, z);

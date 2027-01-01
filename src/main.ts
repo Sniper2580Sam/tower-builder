@@ -8,13 +8,16 @@ import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
 import { createSound } from './render/sound';
 import { createView } from './render/view';
+import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
-import { plainLand } from './world/generate';
+import { wildLand } from './world/land';
 import { World } from './world/world';
 
 function play(canvas: HTMLCanvasElement, effects: Effects): void {
-  const world = new World(plainLand(tuning.worldSeed, tuning.terrain));
-  const start = world.land.start();
+  const land = wildLand(tuning.worldSeed);
+  const world = new World(land);
+  // For playtesting: add ?start=badlands to the address to begin in another biome.
+  const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
   const view = createView(canvas, world, collapses, tnt, effects, start);
@@ -36,7 +39,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
     (dt) => {
       before = player;
       if (input.playing()) {
-        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
+        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
         const aimed = target();
         if (hands.lighting && aimed) tnt.light(aimed.block);

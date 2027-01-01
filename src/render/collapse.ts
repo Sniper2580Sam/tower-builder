@@ -31,8 +31,14 @@ function averageColour(material: MeshLambertMaterial): Color {
   const canvas = material.map!.image as HTMLCanvasElement;
   const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
   const sum = [0, 0, 0];
-  for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
-  const [r, g, b] = sum.map((v) => v / (data.length / 4) / 255) as [number, number, number];
+  let dots = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    // Plants are partly see-through, which would count as black.
+    if (!data[i + 3]) continue;
+    dots++;
+    for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
+  }
+  const [r, g, b] = sum.map((v) => v / Math.max(1, dots) / 255) as [number, number, number];
   return new Color().setRGB(r, g, b, 'srgb');
 }
 
@@ -262,7 +268,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         rubble.setColorAt(i, bit.colour);
       });
       if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
-      for (const mesh of [...falling.values(), ...cracks, rubble, plain]) mesh.instanceMatrix.needsUpdate = true;
+      // Only send what's being drawn to the graphics card.
+      for (const mesh of [...falling.values(), ...cracks, rubble, plain]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;

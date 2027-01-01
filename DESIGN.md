@@ -78,6 +78,9 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Every biome has enough ordinary wood and stone for a starter base.
 - Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
 - Water is still at first: it doesn't flow. *(proposed)*
+- Players can swim. Water breaks a fall, holding jump swims up, and pushing against a low bank climbs out. Swimming is slower than walking. *(proposed)*
+- The world is surrounded by sea, with islands off the south. *(proposed)*
+- Cutting right through a trunk brings down everything above the cut, unless it still touches the ground beside it. Its leaves come down with it, even where they touch the next tree's. *(proposed)*
 
 ### Wild land and enemy bases
 
@@ -226,7 +229,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, unless effects are reduced. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, unless effects are reduced. An acacia coming down about three blocks away is right at the limit. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, cuts dust and rubble, gives TNT duller colours, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -425,7 +428,7 @@ Chosen on 1 January 2027.
 | Combat | Minecraft-simple now, room to expand later |
 | Raid difficulty | Grows with Heartstone level |
 | Catching up | All unlocks shared by the team |
-| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel still to confirm |
+| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel agreed |
 | Players in a world | Invite only, up to eight |
 | World | 5120 by 5120 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |

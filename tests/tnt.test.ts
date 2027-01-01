@@ -98,6 +98,32 @@ describe('a blast', () => {
     for (let i = 1; i < 5; i++) expect(blasts[i]!.time).toBeGreaterThan(blasts[i - 1]!.time);
     expect(site.get(30, 10, 0)).toBe(tnt);
   });
+  it('leaves water alone', () => {
+    const { site, bombs, run } = setUp();
+    const lake = site.box(BLOCK.water, [1, 8, -5], [5, 9, 5]);
+    site.box(tnt, [0, 10, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    expect(run(4).blasts).toHaveLength(1);
+    expect(lake.every((c) => site.get(c.x, c.y, c.z) === BLOCK.water)).toBe(true);
+  });
+  it.each([1, 2])('brings the whole crown down when it destroys a trunk, and leaves the next tree standing (%i at once)', (charges) => {
+    const { site, bombs, run } = setUp();
+    const grow = (x: number) => {
+      const leaves = site.box(BLOCK.oakLeaves, [x - 4, 13, -4], [x + 4, 16, 4]);
+      site.box(BLOCK.oakLog, [x, 10, 0], [x, 14, 0]);
+      return leaves;
+    };
+    // The two crowns touch.
+    const near = grow(0);
+    const next = grow(9);
+    for (let i = 0; i < charges; i++) site.box(tnt, [-1 - i, 10, 0]);
+    for (let i = 0; i < charges; i++) bombs.light({ x: -1 - i, y: 10, z: 0 });
+    run(8);
+    const left = (leaves: Cell[]) => leaves.filter((c) => site.get(c.x, c.y, c.z) === BLOCK.oakLeaves).length;
+    expect(left(near)).toBe(0);
+    expect(left(next)).toBeGreaterThan(next.length * 0.8);
+    expect(site.get(9, 14, 0)).toBe(BLOCK.oakLog);
+  });
   it('never opens the bottom of the world', () => {
     const { site, bombs, run } = setUp();
     site.box(tnt, [0, 1, 0]);

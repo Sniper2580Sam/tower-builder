@@ -85,15 +85,14 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 
 ### 1.8 Biomes and varied trees
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.2
+- Try: Explore the Heartlands, then visit the other five biomes by adding `?start=highlands`, `coast`, `frostlands`, `badlands` or `forest` to the end of the address. Does each one look different, and feel wild and open? Cut a tree through with a few blocks of trunk left standing: everything above should crash down. Then swim across a lake, and build with all five new colours of wood.
 
 Follow "Biomes" and "Art direction" in DESIGN.md: six biomes, each with its own landscape, colours and trees, and a different colour of wood from each tree. Players start in the Heartlands. Get that one looking right first, then the other five. Biomes blend into each other gradually.
 
 Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. The land should feel wild and open: see "Wild land and enemy bases" in DESIGN.md. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
-
-Untested draft code is on the branch `draft-biomes-and-trees`. It was written for an earlier list of eight biomes, but its region layout, blending, rivers and tree shapes can be reused. Roughly: meadow becomes Heartlands, mountains become Highlands, and desert and bushland become Badlands. The Southern Coast, Frostlands and Ancient Forest are new.
 
 ### 1.9 Fix: distant hills pop into view
 
@@ -127,7 +126,7 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 - Area: World
 - Needs: 1.8
 
-Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before.
+Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before. Small things from the 1.8 review to tidy up here: a giant tree's wide base can overhang lower ground and leave a gap underneath, and a few lone grass or snow blocks still sit in Highlands rock.
 
 ### 1.13 A setting to reduce effects
 
@@ -277,11 +276,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. 1.5 is merged. Samuel's branch `join-1.5-and-1.8` already combines them, but from an earlier 1.5, so bring in the later fixes from `main` when merging 1.8.
-- **A stray `node_modules` link** is committed on `join-1.5-and-1.8`. Take it out before merging 1.8, and change `node_modules/` to `node_modules` in `.gitignore` so it can't happen again.
-- **TNT (1.6) and 1.8 both add blocks to choose from.** TNT is block 49, after 1.8's 48. Whichever merges second puts TNT last in `PLACEABLE` in `src/players/build.ts` and on the bar in `index.html`, gives it its two pictures, and makes blasts leave water alone.
-- **Who builds 1.12, the bigger world?** It's in Samuel's area and builds on his 1.8 layout. Ben asked for it.
-- **Smoother natural textures (1.11)** are Ben's change to an earlier decision. Samuel still has to confirm.
+None at the moment.
 
 ## To decide
 

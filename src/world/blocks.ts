@@ -1,5 +1,24 @@
 /**
- * The number stored for each kind of block. Grass, dirt and rock are natural terrain, and never cave in.
- * Wood, stone and TNT are placed by players, and need support. 6 to 48 are kept for the biomes in item 1.8.
+ * The number stored for each kind of block, 0 to 255. What each one does is in src/data/materials.json.
+ * Never change a number once a world might be saved with it. Add new ones at the end.
  */
-export const BLOCK = { air: 0, grass: 1, dirt: 2, rock: 3, wood: 4, stone: 5, tnt: 49 } as const;
+export const BLOCK = {
+  air: 0,
+  // Heartlands ground, and the first two things players could build with. `wood` is oak.
+  grass: 1, dirt: 2, rock: 3, wood: 4, stone: 5,
+  water: 6, ice: 7, sand: 8,
+  // Ground in the other biomes.
+  limestone: 9, alpineGrass: 10, paleStone: 11, dryGrass: 12, snow: 13, basalt: 14,
+  redStone: 15, sandstone: 16, ochre: 17, forestGrass: 18, moss: 19, mossStone: 20,
+  // One kind of tree wood for each biome.
+  oakLog: 21, pineLog: 22, oliveLog: 23, spruceLog: 24, acaciaLog: 25, hardwoodLog: 26,
+  oakLeaves: 27, pineLeaves: 28, oliveLeaves: 29, cypressLeaves: 30, spruceLeaves: 31, acaciaLeaves: 32, palmLeaves: 33, hardwoodLeaves: 34,
+  // Planks from those trees.
+  pineWood: 35, oliveWood: 36, spruceWood: 37, acaciaWood: 38, hardwood: 39,
+  // Plants. Players walk straight through them.
+  tallGrass: 40, flowers: 41, blueFlowers: 42, reeds: 43, dryTuft: 44, scrub: 45, winterGrass: 46, fern: 47, mushrooms: 48,
+  // Placed by players, like the planks and stone.
+  tnt: 49,
+} as const;
+
+export type BlockName = keyof typeof BLOCK;
