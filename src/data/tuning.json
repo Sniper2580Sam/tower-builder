@@ -24,6 +24,5 @@
   "buildRepeat": 0.22,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
-  "cloudSpeed": 1.5,
-  "worldSeed": 1
+  "cloudSpeed": 1.5
 }

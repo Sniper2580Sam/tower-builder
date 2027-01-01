@@ -26,7 +26,7 @@ function bounds(p: Player, axis: Axis, t: Tuning): [number, number] {
   return axis === 'y' ? [p.y, p.y + t.playerHeight] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
 }
 
-function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning): boolean {
+export function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning): boolean {
   const range = (axis: Axis) => {
     const [low, high] = bounds(p, axis, t);
     return [Math.floor(low + GAP), Math.floor(high - GAP)] as const;

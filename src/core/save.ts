@@ -1,0 +1,165 @@
+// What a saved world is, and how it's written down. Plain functions, so a server can use the same format later.
+// Following "Worlds and saving" in DESIGN.md, a save is the seed plus everything that has changed.
+import { BLOCK } from '../world/blocks';
+import { CHUNK, HALF, HEIGHT } from '../world/generate';
+import { LAND_VERSION } from '../world/land';
+
+/**
+ * Add one whenever a save is written differently, and teach fromFile to read the older kind too. Files people have
+ * already downloaded must always open: tests/saves has one of each version.
+ */
+export const SAVE_VERSION = 1;
+
+export interface Spot { x: number; y: number; z: number }
+export interface Place extends Spot { yaw: number; pitch: number; slot: number }
+/** Things that were still going on: blocks about to fall, TNT that was lit, and damage to blocks that haven't broken. */
+export interface Unsettled { loose: Spot[]; lit: (Spot & { left: number })[]; hurt: (Spot & { force: number })[] }
+
+/** Everything about a world except its blocks. */
+export interface About {
+  /** Long and random, and nothing to do with the seed: two worlds can share a seed. */
+  id: string;
+  name: string;
+  seed: number;
+  /** Which version of the land it was made with: see LAND_VERSION. */
+  land: number;
+  /** When it was made and last saved, as ISO dates. */
+  made: string;
+  saved: string;
+  /** Where the player was, or null if they haven't played it yet. */
+  player: Place | null;
+  unsettled: Unsettled;
+}
+/** `chunks` has the changed blocks of each chunk, packed, under "cx,cz". */
+export interface Save extends About { chunks: Map<string, string> }
+/** The changed blocks in one chunk: where each is, from blockIndex, and what's there now. */
+export type Changes = Iterable<readonly [index: number, block: number]>;
+
+/** Something is wrong with a file. The message is meant for the player. */
+export class BadSave extends Error {}
+
+const CELLS = CHUNK * CHUNK * HEIGHT;
+const SIDE = HALF / CHUNK;
+const known = new Set<number>(Object.values(BLOCK));
+const nothing = (): Unsettled => ({ loose: [], lit: [], hurt: [] });
+
+/** Packs changes into a short string: the gap to the next block, then the block, for each in order. */
+export function packChunk(changes: Changes): string {
+  let bytes = '';
+  let last = -1;
+  const add = (value: number) => {
+    // Seven bits at a time. The eighth says there's more to come, so there's no limit to how many kinds of block there are.
+    for (; value > 127; value >>= 7) bytes += String.fromCharCode((value & 127) | 128);
+    bytes += String.fromCharCode(value);
+  };
+  for (const [index, block] of [...changes].sort((a, b) => a[0] - b[0])) {
+    add(index - last - 1);
+    add(block);
+    last = index;
+  }
+  return btoa(bytes);
+}
+
+export function unpackChunk(text: string): [index: number, block: number][] {
+  let bytes: string;
+  try { bytes = atob(text); } catch { throw new BadSave('This file is damaged, so it can\'t be opened.'); }
+  const changes: [number, number][] = [];
+  let i = 0;
+  const next = (): number => {
+    let value = 0;
+    for (let shift = 0; shift < 28; shift += 7) {
+      const byte = bytes.charCodeAt(i++);
+      if (Number.isNaN(byte)) break;
+      value |= (byte & 127) << shift;
+      if (byte < 128) return value;
+    }
+    throw new BadSave('This file is damaged, so it can\'t be opened.');
+  };
+  for (let index = -1; i < bytes.length;) {
+    index += next() + 1;
+    const block = next();
+    if (index >= CELLS) throw new BadSave('This file is damaged, so it can\'t be opened.');
+    // A block this game doesn't know must be from a newer one.
+    if (!known.has(block)) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
+    changes.push([index, block]);
+  }
+  return changes;
+}
+
+export function toFile({ chunks, ...about }: Save): string {
+  return JSON.stringify({ game: 'tower-builder', version: SAVE_VERSION, ...about, chunks: Object.fromEntries(chunks) });
+}
+
+/** Reads a downloaded world. Files can come from anywhere, so nothing in one is trusted. Throws BadSave. */
+export function fromFile(text: string): Save {
+  let file: Record<string, unknown>;
+  try { file = JSON.parse(text) as Record<string, unknown>; } catch { throw new BadSave("This isn't a saved world."); }
+  if (!file || file.game !== 'tower-builder' || typeof file.version !== 'number') throw new BadSave("This isn't a saved world.");
+  if (file.version > SAVE_VERSION) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
+
+  const { seed, chunks } = file;
+  if (!Number.isSafeInteger(seed) || !chunks || typeof chunks !== 'object') throw new BadSave('This file is damaged, so it can\'t be opened.');
+  const good = new Map<string, string>();
+  for (const [key, packed] of Object.entries(chunks)) {
+    const [, cx, cz] = /^(-?\d+),(-?\d+)$/.exec(key) ?? [];
+    const inside = (c: string | undefined) => c !== undefined && Number(c) >= -SIDE && Number(c) < SIDE;
+    if (!inside(cx) || !inside(cz) || typeof packed !== 'string') throw new BadSave('This file is damaged, so it can\'t be opened.');
+    unpackChunk(packed);
+    good.set(key, packed);
+  }
+  const words = (value: unknown, other: string) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 60) : other);
+  const day = (value: unknown) => (typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : new Date(0).toISOString());
+  const messy = (file.unsettled ?? {}) as Record<string, unknown>;
+  const spots = <K extends string>(value: unknown, extra: K[]) => (Array.isArray(value) ? value : [])
+    .filter((spot: unknown) => hasNumbers(spot, ['x', 'y', 'z', ...extra]) && isBlock(spot as unknown as Spot))
+    .map((spot) => Object.fromEntries(['x', 'y', 'z', ...extra].map((key) => [key, (spot as Record<string, number>)[key]])) as unknown as Spot & Record<K, number>);
+  return {
+    id: words(file.id, newId()),
+    name: words(file.name, nameFor(seed as number)),
+    seed: seed as number,
+    land: typeof file.land === 'number' ? file.land : 0,
+    made: day(file.made),
+    saved: day(file.saved),
+    player: readPlace(file.player),
+    unsettled: { loose: spots(messy.loose, []), lit: spots(messy.lit, ['left']), hurt: spots(messy.hurt, ['force']) },
+    chunks: good,
+  };
+}
+
+const hasNumbers = (value: unknown, keys: string[]): value is Record<string, number> =>
+  !!value && typeof value === 'object' && keys.every((key) => Number.isFinite((value as Record<string, unknown>)[key]));
+const isBlock = ({ x, y, z }: Spot) => [x, y, z].every(Number.isInteger) && y >= 0 && y < HEIGHT && Math.abs(x) <= HALF && Math.abs(z) <= HALF;
+
+/** Where the player was, or null to begin at the start if that makes no sense. */
+function readPlace(value: unknown): Place | null {
+  if (!hasNumbers(value, ['x', 'y', 'z', 'yaw', 'pitch', 'slot'])) return null;
+  const { x, y, z, yaw, pitch, slot } = value as unknown as Place;
+  if (Math.abs(x) >= HALF || Math.abs(z) >= HALF || y < 0 || y > HEIGHT * 2 || Math.abs(pitch) > Math.PI / 2) return null;
+  return { x, y, z, yaw, pitch, slot: Math.max(0, Math.floor(slot)) };
+}
+
+export const newId = () => crypto.randomUUID();
+
+/** A brand new world. */
+export function newWorld(seed: number, now = new Date()): Save {
+  const date = now.toISOString();
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, unsettled: nothing(), chunks: new Map() };
+}
+
+/** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */
+export function seedFrom(typed: string): number {
+  const text = typed.trim();
+  if (/^-?\d{1,15}$/.test(text)) return Number(text);
+  if (!text) return crypto.getRandomValues(new Uint32Array(1))[0]!;
+  let hash = 2166136261;
+  for (const letter of text) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
+  return hash >>> 0;
+}
+
+const FIRST = ['Ash', 'Oak', 'Raven', 'Wolf', 'Stone', 'Thorn', 'Amber', 'Frost', 'Elder', 'Bram', 'Hazel', 'Iron', 'Larch', 'Falcon', 'Heron', 'Mist', 'Rowan', 'Stag', 'Winter', 'Copper'];
+const LAST = ['ford', 'vale', 'holt', 'wick', 'mere', 'moor', 'combe', 'stead', 'march', 'reach', 'barrow', 'dale', 'watch'];
+/** A name for a world, from its seed, so people have something better than a number to call it. */
+export function nameFor(seed: number): string {
+  const mixed = Math.imul(seed ^ (seed >>> 15) ^ 0x5bd1e995, 2654435761) >>> 0;
+  return FIRST[mixed % FIRST.length]! + LAST[Math.floor(mixed / FIRST.length) % LAST.length]!;
+}

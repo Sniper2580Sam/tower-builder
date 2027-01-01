@@ -1,9 +1,12 @@
 import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
+import { seedFrom } from './core/save';
+import { createSaver, restoreInto } from './core/saver';
 import { whyNot } from './core/support';
+import { createWorldMenu, type Opened, openWorld } from './core/worlds';
 import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
-import { createPlayer, movePlayer } from './players/player';
+import { createPlayer, hitsBlock, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
 import { createSound } from './render/sound';
@@ -14,28 +17,48 @@ import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { World } from './world/world';
 
-function play(canvas: HTMLCanvasElement, effects: Effects): void {
-  const land = wildLand(tuning.worldSeed);
+const asked = new URLSearchParams(location.search);
+
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened): void {
+  const { save } = opened;
+  const land = wildLand(save.seed);
   const world = new World(land);
+  const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
-  const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
+  const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
+  const start = left && !biome ? left : { ...land.start(biome), yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
+  collapses.resume(save.unsettled);
+  tnt.resume(save.unsettled.lit);
   const light = createLight(world);
   const view = createView(canvas, world, light, collapses, tnt, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
     if (playing) sound.wake();
-  });
+    else void saver.now();
+  }, start);
 
   let player = createPlayer(start);
+  // The land can change in an update. Never leave anyone stuck inside it.
+  while (hitsBlock(player, world.isSolid, tuning)) player.y++;
   let before = player;
   const builder = createBuilder(world, tuning);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
   const labels = [...document.querySelectorAll('#blocks span')];
+
+  const warning = document.querySelector('#warning')!;
+  const saver = createSaver(save, {
+    player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
+    unsettled: () => ({ ...collapses.unsettled(), lit: tnt.fuses.map(({ x, y, z, left }) => ({ x, y, z, left })) }),
+    edits: () => world.takeEdits(),
+  }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
+  warning.textContent = opened.trouble;
+  const menu = createWorldMenu(opened, saver);
+  for (const type of ['pagehide', 'visibilitychange'] as const) addEventListener(type, () => { if (type === 'pagehide' || document.hidden) void saver.now(); });
 
   startLoop(
     (dt) => {
@@ -59,6 +82,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
         sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
         sound.play(happened);
         sound.blast(dt, tnt.fuses, blasts);
+        saver.step(dt);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
       light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
@@ -75,7 +99,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -88,5 +112,13 @@ if (problem) {
   start.textContent = problem;
   document.body.classList.add('unsupported');
 } else {
-  play(canvas, createEffects(reduce));
+  const effects = createEffects(reduce);
+  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved.
+  const seed = asked.get('seed');
+  const ready = start.textContent;
+  start.textContent = 'Opening your world…';
+  void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
+    start.textContent = ready;
+    play(canvas, effects, opened);
+  });
 }
