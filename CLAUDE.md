@@ -6,7 +6,9 @@ Two brothers build this game, each with his own Claude. The Claudes can't see ea
 
 DESIGN.md says what the game is. Read it before changing gameplay. Items marked *(proposed)* can be built but may change. Anything under "To decide" in TASKS.md is undecided: ask, don't invent.
 
-TASKS.md is the only list of what's left to build. **Claim an item before you build it, every time**, with `npm run task claim <item>` or `/start-task`. If it's in progress for someone else, leave it alone. A playtest item is only done when the brothers say it passed.
+TASKS.md is the only list of what's left to build. **Claiming is the first thing you do.** As soon as a brother wants an item, run `npm run task claim <item>`, before you ask him questions, plan, read further or write any code. Two Claudes have already nearly built the same item because one asked questions first. If it's in progress for someone else, leave it alone. If you claim one and then don't build it, release it.
+
+This is enforced: you can't edit `src/` without a claim, and a pull request that changes the game fails its check if its author hasn't claimed anything. A playtest item is only done when the brothers say it passed.
 
 **Nothing ships until a second agent has checked it.** After building an item, start the `playtester` agent. It reviews the code, plays the game, and records pictures and a clip. Fix what it finds, then merge. `/ship-task` has the steps.
 
@@ -33,7 +35,7 @@ Stay in the area of the task. If it needs a change in an area the other brother 
 
 - One item, one branch, one pull request. Keep pull requests small. Never push to `main`.
 - Either Claude can merge its own pull request once the `playtester` agent passes it and `check` is green. The brothers don't have to approve it first: they play it on the live game afterwards.
-- If a merge breaks the game, revert it first, then fix it in a new pull request. Don't undo the other brother's work for any other reason without asking.
+- If a merge breaks the game, revert it first, on a branch starting with `revert-` (it doesn't need a claim), then fix it in a new pull request. Don't undo the other brother's work for any other reason without asking.
 - `src/main.ts` only wires things together. Put logic in an area folder, so two branches rarely touch the same file.
 - Numbers that change how the game feels go in `src/data/tuning.json`. Materials, with their spans and weights, go in `src/data/materials.json`.
 - Keep game rules in plain functions that don't touch the page or the graphics, so a server can run them later, and test them in `tests/`.

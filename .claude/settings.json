@@ -1,10 +1,36 @@
 {
   "permissions": {
-    "allow": ["Bash(npm run check)", "Bash(npm test)", "Bash(npm run typecheck)", "Bash(npm run build)"]
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm test)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)"
+    ]
   },
   "hooks": {
     "SessionStart": [
-      { "matcher": "startup", "hooks": [{ "type": "command", "command": "node scripts/session-start.mjs", "timeout": 180 }] }
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/session-start.mjs",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claim-guard.mjs\" edit",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   }
 }

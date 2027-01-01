@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { claimsOf, isGameFile } from '../scripts/claim-guard.mjs';
 import { parse, problems, setStatus, waitingOn } from '../scripts/tasks.mjs';
 
 const file = readFileSync(new URL('../TASKS.md', import.meta.url), 'utf8');
@@ -36,6 +37,12 @@ describe('task rules', () => {
     const ready = sample('Ready to play, 2027-01-01', 'In progress, Ben, 2027-01-01');
     expect(problems(parse(ready))).toHaveLength(1);
     expect(problems(parse(ready.replace('- Needs: nothing', '- Needs: nothing\n- Try: Jump on the box')))).toEqual([]);
+  });
+  it('knows who holds a claim, and which files need one', () => {
+    const text = sample('In progress, Ben, 2027-01-01', 'To do');
+    expect(claimsOf(text, 'Ben').map((i) => i.id)).toEqual(['1.1']);
+    expect(claimsOf(text, 'Samuel')).toEqual([]);
+    expect(['src/main.ts', 'index.html', 'TASKS.md', 'scripts/tasks.mjs'].map(isGameFile)).toEqual([true, true, false, false]);
   });
   it('rejects a status it does not know', () => {
     expect(problems(parse(sample('Nearly', 'To do')))).toHaveLength(1);
