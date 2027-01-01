@@ -42,6 +42,7 @@
   "acaciaWood": { "kind": "built", "weight": 1, "span": 4, "toughness": 6 },
   "hardwood": { "kind": "built", "weight": 1, "span": 4, "toughness": 6 },
   "stone": { "kind": "built", "weight": 3, "span": 2, "toughness": 18 },
+  "tnt": { "kind": "built", "weight": 1, "span": 1, "toughness": 3 },
 
   "tallGrass": { "kind": "plant", "weight": 0 },
   "flowers": { "kind": "plant", "weight": 0 },

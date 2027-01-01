@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import tuning from '../src/data/tuning.json';
+import { createPlayer } from '../src/players/player';
+import { type Blast, createTnt, throwPlayer } from '../src/players/tnt';
+import { BLOCK } from '../src/world/blocks';
+import { type Cell, findFalling } from '../src/world/collapse';
+import { createCollapses } from '../src/world/falling';
+
+const { air, rock, wood, stone, tnt } = BLOCK;
+const DT = 1 / 60;
+
+/** Rock up to y 9, with room to build above it. */
+class Site {
+  cells = new Map<string, number>();
+  get(x: number, y: number, z: number): number { return this.cells.get(`${x},${y},${z}`) ?? (y >= 0 && y < 10 ? rock : air); }
+  set(x: number, y: number, z: number, block: number): boolean {
+    this.cells.set(`${x},${y},${z}`, block);
+    return true;
+  }
+  box(block: number, [x0, y0, z0]: number[], [x1, y1, z1]: number[] = [x0!, y0!, z0!]): Cell[] {
+    const cells: Cell[] = [];
+    for (let x = x0!; x <= x1!; x++) for (let y = y0!; y <= y1!; y++) for (let z = z0!; z <= z1!; z++) {
+      this.set(x, y, z, block);
+      cells.push({ x, y, z });
+    }
+    return cells;
+  }
+}
+
+function setUp() {
+  const site = new Site();
+  const collapses = createCollapses(site, tuning);
+  const bombs = createTnt(site, collapses, tuning);
+  const run = (seconds: number) => {
+    const blasts: (Blast & { time: number })[] = [];
+    let fell = 0;
+    for (let i = 0; i < Math.round(seconds / DT); i++) {
+      const happened = collapses.step(DT);
+      fell += happened.fell.length;
+      for (const blast of bombs.step(DT, happened)) blasts.push({ ...blast, time: i * DT });
+    }
+    return { blasts, fell };
+  };
+  return { site, collapses, bombs, run };
+}
+
+describe('lighting TNT', () => {
+  it('goes off once, when the fuse runs out', () => {
+    const { site, bombs, run } = setUp();
+    site.box(tnt, [0, 10, 0]);
+    expect(run(tuning.tntFuse + 1).blasts).toHaveLength(0);
+    expect(bombs.light({ x: 0, y: 10, z: 0 })).toBe(true);
+    expect(bombs.light({ x: 0, y: 10, z: 0 })).toBe(false);
+    expect(run(tuning.tntFuse - 0.1).blasts).toHaveLength(0);
+    expect(run(3).blasts).toHaveLength(1);
+    expect(site.get(0, 10, 0)).toBe(air);
+  });
+  it('only works on TNT, and can be put out by breaking it', () => {
+    const { site, bombs, run } = setUp();
+    site.box(wood, [0, 10, 0]);
+    expect(bombs.light({ x: 0, y: 10, z: 0 })).toBe(false);
+    site.box(tnt, [0, 10, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    run(1);
+    site.box(air, [0, 10, 0]);
+    expect(run(4).blasts).toHaveLength(0);
+    expect(bombs.fuses).toHaveLength(0);
+  });
+});
+
+describe('a blast', () => {
+  it('clears what was built near it, digs less of the ground, and leaves the rest', () => {
+    const { site, bombs, run } = setUp();
+    site.box(stone, [-8, 10, 1], [8, 10, 1]);
+    site.box(tnt, [0, 10, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    run(4);
+    const wall = Array.from({ length: 17 }, (_, i) => site.get(i - 8, 10, 1) === stone);
+    expect(wall).toEqual(Array.from({ length: 17 }, (_, i) => Math.hypot(i - 8, 1) > tuning.blastRadius));
+    expect([site.get(0, 8, 0), site.get(0, 7, 0)]).toEqual([air, rock]);
+  });
+  it('brings down what it leaves without support', () => {
+    const { site, collapses, bombs, run } = setUp();
+    const tower = site.box(stone, [-1, 10, -1], [1, 40, 1]);
+    site.box(tnt, [2, 10, 0]);
+    bombs.light({ x: 2, y: 10, z: 0 });
+    expect(run(8).fell).toBeGreaterThan(200);
+    expect(tower.every((c) => site.get(c.x, c.y, c.z) === air)).toBe(true);
+    expect([collapses.pieces.length, collapses.warnings.length]).toEqual([0, 0]);
+  });
+  it('sets off TNT nearby in a wave', () => {
+    const { site, bombs, run } = setUp();
+    for (let i = 0; i < 5; i++) site.box(tnt, [i * 3, 10, 0]);
+    site.box(tnt, [30, 10, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    const { blasts } = run(6);
+    expect(blasts.map((b) => b.at.x)).toEqual([0, 3, 6, 9, 12]);
+    for (let i = 1; i < 5; i++) expect(blasts[i]!.time).toBeGreaterThan(blasts[i - 1]!.time);
+    expect(site.get(30, 10, 0)).toBe(tnt);
+  });
+  it('leaves water alone', () => {
+    const { site, bombs, run } = setUp();
+    const lake = site.box(BLOCK.water, [1, 8, -5], [5, 9, 5]);
+    site.box(tnt, [0, 10, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    expect(run(4).blasts).toHaveLength(1);
+    expect(lake.every((c) => site.get(c.x, c.y, c.z) === BLOCK.water)).toBe(true);
+  });
+  it.each([1, 2])('brings the whole crown down when it destroys a trunk, and leaves the next tree standing (%i at once)', (charges) => {
+    const { site, bombs, run } = setUp();
+    const grow = (x: number) => {
+      const leaves = site.box(BLOCK.oakLeaves, [x - 4, 13, -4], [x + 4, 16, 4]);
+      site.box(BLOCK.oakLog, [x, 10, 0], [x, 14, 0]);
+      return leaves;
+    };
+    // The two crowns touch.
+    const near = grow(0);
+    const next = grow(9);
+    for (let i = 0; i < charges; i++) site.box(tnt, [-1 - i, 10, 0]);
+    for (let i = 0; i < charges; i++) bombs.light({ x: -1 - i, y: 10, z: 0 });
+    run(8);
+    const left = (leaves: Cell[]) => leaves.filter((c) => site.get(c.x, c.y, c.z) === BLOCK.oakLeaves).length;
+    expect(left(near)).toBe(0);
+    expect(left(next)).toBeGreaterThan(next.length * 0.8);
+    expect(site.get(9, 14, 0)).toBe(BLOCK.oakLog);
+  });
+  it('never opens the bottom of the world', () => {
+    const { site, bombs, run } = setUp();
+    site.box(tnt, [0, 1, 0]);
+    bombs.light({ x: 0, y: 1, z: 0 });
+    run(4);
+    expect(site.get(0, 0, 0)).toBe(rock);
+  });
+});
+
+describe('falling TNT', () => {
+  const onPost = () => {
+    const all = setUp();
+    all.site.box(wood, [0, 10, 0], [0, 15, 0]);
+    all.site.box(tnt, [0, 16, 0]);
+    return all;
+  };
+  it('goes off where it lands if it was lit', () => {
+    const { site, collapses, bombs, run } = onPost();
+    bombs.light({ x: 0, y: 16, z: 0 });
+    collapses.changed(site.box(air, [0, 10, 0], [0, 15, 0]));
+    const { blasts } = run(3);
+    expect(blasts.map((b) => b.at)).toEqual([{ x: 0, y: 10, z: 0 }]);
+    expect(blasts[0]!.time).toBeLessThan(tuning.tntFuse);
+  });
+  it('just breaks if it was not', () => {
+    const { site, collapses, run } = onPost();
+    collapses.changed(site.box(air, [0, 10, 0], [0, 15, 0]));
+    expect(run(4).blasts).toHaveLength(0);
+  });
+});
+
+it('never leaves anything floating after random blasts', () => {
+  let seed = 11;
+  const random = (n: number) => Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n);
+  for (let round = 0; round < 15; round++) {
+    const { site, collapses, bombs, run } = setUp();
+    const all: Cell[] = [];
+    for (let i = 0; i < 14; i++) {
+      const [x, y, z] = [random(12), 10 + random(10), random(12)];
+      all.push(...site.box(random(2) ? wood : stone, [x, 10, z], [x, y, z]), ...site.box(random(2) ? wood : stone, [x, y, z], [x + random(5), y, z + random(3)]));
+    }
+    const charges = Array.from({ length: 4 }, () => site.box(tnt, [random(12), 10, random(12)])[0]!);
+    all.push(...charges);
+    collapses.changed(all, 0);
+    run(3);
+    for (const c of charges) bombs.light(c);
+    run(9);
+    expect([collapses.pieces.length, bombs.fuses.length]).toEqual([0, 0]);
+    expect(findFalling(site, all)).toEqual([]);
+  }
+});
+
+describe('being near a blast', () => {
+  const blast: Blast = { at: { x: 0, y: 10, z: 0 }, gone: [] };
+  it('throws players away and up, less with distance, and not at all far off', () => {
+    const near = throwPlayer(createPlayer({ x: 2.5, y: 10, z: 0.5 }), blast, tuning);
+    const further = throwPlayer(createPlayer({ x: 5.5, y: 10, z: 0.5 }), blast, tuning);
+    expect(near.vx).toBeGreaterThan(further.vx);
+    expect(further.vx).toBeGreaterThan(0);
+    expect(near.vy).toBeGreaterThan(0);
+    const far = createPlayer({ x: 20, y: 10, z: 0 });
+    expect(throwPlayer(far, blast, tuning)).toBe(far);
+  });
+  it('copes with standing right on top of it', () => {
+    const { vx, vy, vz } = throwPlayer(createPlayer({ x: 0.5, y: 9.6, z: 0.5 }), blast, tuning);
+    expect([vx, vy, vz].every(Number.isFinite)).toBe(true);
+  });
+});

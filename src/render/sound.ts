@@ -1,3 +1,4 @@
+import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
 
@@ -14,10 +15,11 @@ export function createSound() {
   let ear: Ear = { x: 0, y: 0, z: 0, yaw: 0 };
   /** How many sounds are playing, so that a big collapse doesn't turn into mush. */
   let playing = 0;
+  let fizz = 0;
 
   /** Somewhere to send a sound, quieter with distance and to the correct side. Null if it's too far or too busy. */
-  function place(x: number, y: number, z: number, loudness: number): { to: AudioNode; now: number; audio: AudioContext } | null {
-    if (!audio || audio.state !== 'running' || playing > 24) return null;
+  function place(x: number, y: number, z: number, loudness: number, most = 24): { to: AudioNode; now: number; audio: AudioContext } | null {
+    if (!audio || audio.state !== 'running' || playing > most) return null;
     const [dx, dy, dz] = [x - ear.x, y - ear.y, z - ear.z];
     const far = Math.hypot(dx, dy, dz);
     if (far > EARSHOT) return null;
@@ -35,8 +37,8 @@ export function createSound() {
   }
 
   /** A burst of filtered noise: thuds, cracks and rumbles. */
-  function burst(x: number, y: number, z: number, loudness: number, pitch: number, length: number, delay = 0, sharp = 0.9): void {
-    const spot = place(x, y, z, loudness);
+  function burst(x: number, y: number, z: number, loudness: number, pitch: number, length: number, delay = 0, sharp = 0.9, most = 24): void {
+    const spot = place(x, y, z, loudness, most);
     if (!spot) return;
     const start = spot.now + delay;
     const source = spot.audio.createBufferSource();
@@ -96,7 +98,12 @@ export function createSound() {
         limit.ratio.value = 8;
         const volume = audio.createGain();
         volume.gain.value = 2.4;
-        volume.connect(limit).connect(audio.destination);
+        // And a soft ceiling, because a blast gets through before the limiter reacts. Ordinary sounds are barely changed.
+        const quieter = audio.createGain();
+        quieter.gain.value = 0.25;
+        const ceiling = audio.createWaveShaper();
+        ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.9 * Math.tanh(((i - 1024) / 1024) * (4 / 0.9)));
+        volume.connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
         out = volume;
         noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
         const data = noise.getChannelData(0);
@@ -105,6 +112,21 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** Call every step, with the lit fuses and whatever has just blown up. */
+    blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
+      for (const { at: { x, y, z } } of blasts.slice(0, 4)) {
+        // Bangs may use a few extra places, so the last in a long chain is still heard.
+        burst(x, y, z, 1.6, 3200, 0.3, 0, 0.9, 36);
+        burst(x, y, z, 1.9, 240, 1.3, 0.01, 0.9, 36);
+        burst(x, y, z, 0.9, 700, 1.8, 0.08);
+      }
+      fizz -= dt;
+      const [first] = fuses;
+      if (!first || fizz > 0) return;
+      fizz = 0.07;
+      const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
+      burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
+    },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {
         const [x, y, z] = middle(warned);
@@ -118,7 +140,7 @@ export function createSound() {
         const [x, y, z] = middle(fell);
         const size = Math.min(1, 0.3 + Math.log10(fell.length) * 0.35);
         burst(x, y, z, size, 900, 0.25);
-        if (fell.length > 12) burst(x, y, z, size * 1.5, 220, Math.min(2.2, 0.8 + fell.length / 200));
+        if (fell.length > 12) burst(x, y, z, size * 1.5, 220, Math.min(2.2, 0.8 + fell.length / 200), 0, 0.9, 36);
       }
       if (landed.length) {
         const [x, y, z] = middle(landed);

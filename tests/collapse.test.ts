@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK } from '../src/world/blocks';
-import { collapse, findFalling, type Cell, type FallingBlock } from '../src/world/collapse';
+import { collapse, findFalling, type Cell, type Changed, type FallingBlock } from '../src/world/collapse';
 import { MATERIAL } from '../src/world/materials';
 
 const { air, dirt, rock, wood, stone, oakLog, oakLeaves } = BLOCK;
@@ -180,25 +180,27 @@ describe('terrain', () => {
 });
 
 /** The same rule written the slow, obvious way: look at everything, over and over, until nothing changes. */
-function slowly(site: Site, size: number): string[] {
+function slowly(site: Site, size: number, destroyed: readonly Changed[] = []): string[] {
   const { falling, used } = unsupported(site, size);
+  const was = new Map([...site.cells, ...destroyed.map(({ x, y, z, block }) => [`${x},${y},${z}`, block ?? air] as const)]);
   // How close each leaf is to a falling log, counted the same way as its reach.
-  const close = new Map<string, number>(falling.filter((at) => MATERIAL[site.cells.get(at)!]?.kind === 'log').map((at) => [at, 0]));
-  const leaves = [...site.cells].filter(([, block]) => MATERIAL[block]?.kind === 'leaves').map(([at]) => at);
+  const gone = destroyed.map(({ x, y, z }) => `${x},${y},${z}`);
+  const close = new Map<string, number>([...falling, ...gone].filter((at) => MATERIAL[was.get(at)!]?.kind === 'log').map((at) => [at, 0]));
+  const leaves = [...was].filter(([, block]) => MATERIAL[block]?.kind === 'leaves').map(([at]) => at);
   for (let changed = true; changed; ) {
     changed = false;
     for (const at of leaves) {
       const [x, y, z] = at.split(',').map(Number) as [number, number, number];
       let best = close.get(`${x},${y - 1},${z}`) ?? Infinity;
       for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]] as const) {
-        best = Math.min(best, (close.get(`${x + dx},${y + dy},${z + dz}`) ?? Infinity) + 1 / MATERIAL[site.cells.get(at)!]!.span!);
+        best = Math.min(best, (close.get(`${x + dx},${y + dy},${z + dz}`) ?? Infinity) + 1 / MATERIAL[was.get(at)!]!.span!);
       }
       if (best > 1 + 1e-9 || best >= (close.get(at) ?? Infinity) - 1e-9) continue;
       close.set(at, best);
       changed = true;
     }
   }
-  const crowns = leaves.filter((at) => close.has(at) && close.get(at)! <= (used.get(at) ?? Infinity) + 1e-9);
+  const crowns = leaves.filter((at) => !gone.includes(at) && close.has(at) && close.get(at)! <= (used.get(at) ?? Infinity) + 1e-9);
   const without = new Site();
   without.cells = new Map([...site.cells].filter(([at]) => !crowns.includes(at)));
   return [...new Set([...crowns, ...unsupported(without, size).falling])].sort();
@@ -282,7 +284,7 @@ describe('checking the shortcut', () => {
     }
     expect(fell).toBeGreaterThan(500);
   });
-  it('agrees with it on crowded woods, with things built in the trees', () => {
+  it.each([false, true])('agrees with it on crowded woods, with things built in the trees (blown up: %s)', (blownUp) => {
     let seed = 11;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const pick = (n: number) => Math.floor(random() * n);
@@ -309,10 +311,18 @@ describe('checking the shortcut', () => {
         planks.push(`${x},${y + 1},${z}`);
       }
       for (const at of slowly(site, size)) site.cells.set(at, air);
-      const cut = trunks.slice(0, 1 + pick(2));
+      const cut: Changed[] = trunks.slice(0, 1 + pick(2));
+      if (blownUp) {
+        const [at, wide] = [cut[0]!, 2 + pick(3)];
+        cut.length = 0;
+        for (const [place, block] of site.cells) {
+          const [x, y, z] = place.split(',').map(Number) as [number, number, number];
+          if (block !== air && Math.hypot(x - at.x, y - at.y, z - at.z) <= wide) cut.push({ x, y, z, block });
+        }
+      }
       for (const { x, y, z } of cut) site.set(x, y, z, air);
       const falling = places(findFalling(site, cut));
-      expect(falling, `round ${round}`).toEqual(slowly(site, size));
+      expect(falling, `round ${round}`).toEqual(slowly(site, size, cut));
       crowns += falling.filter((at) => site.cells.get(at) === oakLeaves).length;
       stayed += [...site.cells].filter(([at, block]) => block === oakLeaves && !falling.includes(at)).length;
       treehouses += falling.filter((at) => planks.includes(at)).length;

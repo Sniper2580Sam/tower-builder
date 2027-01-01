@@ -17,6 +17,8 @@ export const BLOCK = {
   pineWood: 35, oliveWood: 36, spruceWood: 37, acaciaWood: 38, hardwood: 39,
   // Plants. Players walk straight through them.
   tallGrass: 40, flowers: 41, blueFlowers: 42, reeds: 43, dryTuft: 44, scrub: 45, winterGrass: 46, fern: 47, mushrooms: 48,
+  // Placed by players, like the planks and stone.
+  tnt: 49,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

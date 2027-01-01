@@ -20,7 +20,7 @@ const DT = 1 / 60;
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
 const hold = { clicked: false, held: true };
-const none: Hands = { breaking: up, placing: up, slot: 0 };
+const none: Hands = { breaking: up, placing: up, slot: 0, lighting: false };
 const DOWN = -Math.PI / 2 + 0.01;
 
 function setUp() {

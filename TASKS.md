@@ -68,9 +68,10 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement, wit
 
 ### 1.6 TNT
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.3, 1.4
+- Try: Put TNT at the foot of a tower, press F to light it, and run. Then try a row of it along a castle wall. Is three seconds long enough to get away, is the blast the right size, and does it throw you about the right amount? Big collapses look calmer now, so they don't strobe: do they still look good?
 
 Place it, light it, run. It breaks blocks in a radius, then calls `changed` from `src/world/falling.ts` once for the whole blast, with every block it broke. Its second number is the seconds of warning: use 0, or close to it, for a blast. Strong against structures, weak against people.
 
@@ -266,7 +267,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **1.6 was started before 1.8 merged**, and both add blocks. When merging `main` into 1.6, keep every block number that's already in `src/world/blocks.ts` and give TNT the next free one, 49. TNT also needs a picture at the end of the stack in `src/render/textures.ts`, and a place in `PLACEABLE` and the block bar. Crowns now fall with their trunk, but only with logs that fall, not logs a blast destroys outright: destroy every log of a tree at once and its leaves can hang from the next tree.
+None at the moment.
 
 ## To decide
 

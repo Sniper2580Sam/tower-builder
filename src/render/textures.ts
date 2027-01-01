@@ -104,6 +104,25 @@ const mushroom = (): Paint => (x, y) => {
   return cap(5, 4, 3) ?? cap(11, 2, 2);
 };
 
+const IRON = hex('#3e3c40');
+const POWDER_RED = hex('#b0342a');
+/** A red powder crate with dark iron bands and a pale diamond, so it can't be mistaken for anything else. */
+const tntSide: Paint = (x, y, random) => {
+  const light = 0.9 + random() * 0.14;
+  if (y < 2 || y > 13) return shade(IRON, light);
+  const far = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+  if (far < 4.5) return shade(hex(far < 2.5 ? '#342422' : '#ecd6a8'), light);
+  return shade(POWDER_RED, light * (x % 4 === 3 ? 0.78 : 1));
+};
+/** The lid, with the fuse in the middle. */
+const tntTop: Paint = (x, y, random) => {
+  const light = 0.9 + random() * 0.14;
+  const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+  if (edge > 6) return shade(IRON, light);
+  if (edge < 2) return shade(hex(edge < 1 ? '#f0dcaa' : '#342422'), light);
+  return shade(POWDER_RED, light * (x % 4 === 3 ? 0.78 : 1));
+};
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -136,6 +155,7 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a', 9), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
+  tntSide, tntTop,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

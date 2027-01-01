@@ -6,13 +6,13 @@ import { facing, findTarget, type Target } from './aim';
 import type { Player, Tuning } from './player';
 
 /** What players can place, in the order of the number keys. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood'] as const;
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt'] as const;
 
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
-/** `slot` picks from PLACEABLE. */
-export interface Hands { breaking: Button; placing: Button; slot: number }
+/** `slot` picks from PLACEABLE. `lighting` is true on the step the key is pressed. */
+export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + t.eyeHeight, z: player.z };

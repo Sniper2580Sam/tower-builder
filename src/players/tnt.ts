@@ -1,0 +1,105 @@
+import { BLOCK } from '../world/blocks';
+import type { Cell, EditableBlocks } from '../world/collapse';
+import type { Collapses, Happenings } from '../world/falling';
+import { MATERIAL } from '../world/materials';
+import { canBreak } from './build';
+import type { Player, Tuning } from './player';
+
+/** Lit TNT, the seconds it has left, and how long it has been lit. */
+export interface Fuse extends Cell { left: number; lit: number }
+
+export interface Blast {
+  /** The block that went off. */
+  at: Cell;
+  /** What it destroyed, itself included. These need redrawing. */
+  gone: (Cell & { block: number })[];
+}
+
+export interface Tnt {
+  /** Lights the TNT here. Returns false if there isn't any, or it's already lit. */
+  light(cell: Cell): boolean;
+  /** True if this is TNT that isn't lit yet. */
+  canLight(cell: Cell | null): boolean;
+  /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
+  step(dt: number, happened: Happenings): Blast[];
+  readonly fuses: readonly Fuse[];
+}
+
+const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
+
+/**
+ * Lit TNT goes off when its fuse runs out. Breaking it first puts it out. If it loses its support while lit, it goes
+ * off where it lands. A blast destroys everything built within `blastRadius`, digs a smaller hole in the ground, and
+ * sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls.
+ */
+export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning): Tnt {
+  const fuses = new Map<string, Fuse>();
+  /** Lit TNT in the air, by where it fell from. */
+  const dropped = new Set<string>();
+
+  function light(cell: Cell, left = t.tntFuse): boolean {
+    if (world.get(cell.x, cell.y, cell.z) !== BLOCK.tnt) return false;
+    const key = keyOf(cell);
+    const old = fuses.get(key);
+    if (old && old.left <= left) return false;
+    fuses.set(key, { x: cell.x, y: cell.y, z: cell.z, left, lit: old?.lit ?? 0 });
+    return true;
+  }
+
+  function goOff(at: Cell): Blast {
+    const gone: Blast['gone'] = [];
+    const remove = (x: number, y: number, z: number) => {
+      gone.push({ x, y, z, block: world.get(x, y, z) });
+      world.set(x, y, z, BLOCK.air);
+    };
+    fuses.delete(keyOf(at));
+    if (world.get(at.x, at.y, at.z) === BLOCK.tnt) remove(at.x, at.y, at.z);
+    const wide = Math.ceil(t.blastRadius);
+    for (let y = at.y - wide; y <= at.y + wide; y++) {
+      for (let z = at.z - wide; z <= at.z + wide; z++) {
+        for (let x = at.x - wide; x <= at.x + wide; x++) {
+          const block = world.get(x, y, z);
+          const far = Math.hypot(x - at.x, y - at.y, z - at.z);
+          if (block === BLOCK.air || block === BLOCK.water || far > (MATERIAL[block]?.kind === 'terrain' ? t.blastDigs : t.blastRadius)) continue;
+          // The further away, the later, so that a row of TNT goes off in a wave.
+          if (block === BLOCK.tnt) light({ x, y, z }, 0.06 + far * 0.05);
+          else if (canBreak({ x, y, z })) remove(x, y, z);
+        }
+      }
+    }
+    // No warning: whatever was standing on this comes down at once.
+    collapses.changed(gone, 0);
+    return { at, gone };
+  }
+
+  return {
+    light: (cell) => light(cell),
+    canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt && !fuses.has(keyOf(cell)),
+    step(dt, { fell, landed, broken }) {
+      const blasts: Blast[] = [];
+      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.add(keyOf(cell));
+      for (const { x, y, z, block, from } of landed) {
+        if (block === BLOCK.tnt && dropped.delete(keyOf({ x, y: from, z }))) blasts.push(goOff({ x, y, z }));
+      }
+      // Something heavy landed on lit TNT.
+      for (const { x, y, z } of broken) if (fuses.has(keyOf({ x, y, z }))) blasts.push(goOff({ x, y, z }));
+      for (const [key, fuse] of [...fuses]) {
+        fuse.lit += dt;
+        if (world.get(fuse.x, fuse.y, fuse.z) !== BLOCK.tnt) fuses.delete(key);
+        else if ((fuse.left -= dt) <= 0) blasts.push(goOff({ x: fuse.x, y: fuse.y, z: fuse.z }));
+      }
+      return blasts;
+    },
+    get fuses() { return [...fuses.values()]; },
+  };
+}
+
+/** Throws a player away from a blast. Returns a new player, or the same one if they were too far off to feel it. */
+export function throwPlayer(player: Player, { at }: Blast, t: Tuning): Player {
+  const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + t.playerHeight / 2 - at.y - 0.5, player.z - at.z - 0.5];
+  const far = Math.hypot(dx, dy, dz);
+  const push = t.blastPush * (1 - far / (t.blastRadius * 2));
+  if (push <= 0) return player;
+  const by = push / Math.max(far, 0.5);
+  return { ...player, vx: player.vx + dx * by, vy: Math.max(player.vy, 0) + Math.max(dy * by, push * 0.5), vz: player.vz + dz * by, onGround: false };
+}
