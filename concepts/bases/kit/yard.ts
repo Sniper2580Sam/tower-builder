@@ -200,4 +200,4 @@ export const bellTower = (s: Style): Build => make((b) => {
   for (let y = 0; y < 3; y++) b.put(0, y, 2, s.plankDark, 'panel', 0);
   bracket(b, [2, 3, 2], 0);
 });
-export const field = (s: Style, w = 7, d = 9, crop = 'crop'): Build => make((b) => { for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) { const edge = x === 0 || z === 0 || x === w - 1 || z === d - 1; b.put(x, -1, z, edge ? s.grass : x === (w >> 1) ? 'water' : 'mud'); if (edge) { if (!(z === d - 1 && x === 2)) b.put(x, 0, z, s.timber, 'fence'); } else if (x !== w >> 1) b.put(x, 0, z, crop, crop === 'crop' ? 'plant' : 'small'); } });
+export const field = (s: Style, w = 7, d = 9, crop = 'crop'): Build => make((b) => { for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) { const edge = x === 0 || z === 0 || x === w - 1 || z === d - 1; b.put(x, -1, z, edge ? s.grass : x === (w >> 1) ? (s.region === 'frostlands' ? 'iceBlock' : 'water') : 'mud'); if (edge) { if (!(z === d - 1 && x === 2)) b.put(x, 0, z, s.timber, 'fence'); } else if (x !== w >> 1) b.put(x, 0, z, crop, crop === 'crop' ? 'plant' : 'small'); } });

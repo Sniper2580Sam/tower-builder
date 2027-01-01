@@ -273,6 +273,12 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   for (let i = 0; i < [0, 3, 5, 9, 16][tier]!; i++) bits.push([yard.crates(seed * 3 + i, between(5, 11)), undefined]);
   for (let i = 0, n = [0, 0, between(1, 2), between(1, 3), between(3, 5)][tier]!; i < n; i++) bits.push([yard.ballista(s), undefined]);
   if (tier >= 2 && maybe(0.6)) bits.push([yard.stall(s, ['cabbage', 'hay', 'gold']), middle]);
+  // Kitchen gardens and working corners, so a big yard isn't left bare.
+  for (let i = 0, n = [0, 0, 1, between(2, 3), between(6, 9)][tier]!; i < n; i++) {
+    // Every biome has to use up the same rolls of the dice, or the same seed would be laid out differently.
+    const crop = maybe(0.6) && region !== 'frostlands' ? 'crop' : 'cabbage';
+    bits.push([i % 3 !== 2 ? yard.field(s, between(5, 8), between(6, 9), crop) : pick([() => yard.logPile(s), () => yard.cart(s), () => yard.target(s), () => yard.hayPile()])(), undefined]);
+  }
   for (const [piece, want] of bits) place('bit', piece, undefined, { want, gap: 1, tries: 120 });
 
   // 6. Lay the land, then put it all up.
@@ -344,9 +350,10 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
 
   // 8. Lamps along the ways, trees round about and grass everywhere else.
   let since = 0;
+  const lamps: Flat[] = [];
   for (const path of [road.filter(([, z]) => z > gz + 8), ...paths]) for (const [x, z] of path) {
     if (++since % 11) continue;
-    for (const [i, k] of [[3, 0], [-3, 0], [0, 3], [0, -3]] as const) { const [px, pz] = [x + i, z + k]; const y = inside(px, pz) < 0 ? level(px, pz) : site.ground(px, pz); if (b.has(px, y, pz) || site.isLane(px, pz) || water(px, pz) < 6 || !b.has(px, y - 1, pz)) continue; site.set(yard.lampPost(s, tier === 1 ? 2 : 3), px, pz, 0, y); break; }
+    for (const [i, k] of [[3, 0], [-3, 0], [0, 3], [0, -3]] as const) { const [px, pz] = [x + i, z + k]; const y = inside(px, pz) < 0 ? level(px, pz) : site.ground(px, pz); if (lamps.some(([lx, lz]) => Math.hypot(lx - px, lz - pz) < 9) || b.has(px, y, pz) || site.isLane(px, pz) || water(px, pz) < 6 || !b.has(px, y - 1, pz)) continue; site.set(yard.lampPost(s, tier === 1 ? 2 : 3), px, pz, 0, y); lamps.push([px, pz]); break; }
   }
   site.woods([0, 34, 46, 60, 110][tier]!, 7, (x, z) => inside(x, z) > (tier === 1 ? 8 : 12) && water(x, z) > 7 && !(Math.abs(x - gx) < (tier === 1 ? 24 : 10) && z > gz - (tier === 1 ? 6 : 0)), seed + 5);
   site.plants();
