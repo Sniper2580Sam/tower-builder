@@ -6,6 +6,7 @@ import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
+import type { Effects } from './effects';
 import { crackTexture } from './textures';
 
 /** The most of each drawn at once, so that a huge collapse stays smooth. */
@@ -35,7 +36,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { colour: Color; near: number; far: number }) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { colour: Color; near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -57,6 +58,9 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   };
 
   const falling = new Map<number, InstancedMesh>();
+  // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
+  // light and dark sides, still stream past like a strobe light when it falls right beside you.
+  const plain = instances(new MeshBasicMaterial({ color: '#68645b' }), MOST.pieces, false);
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
@@ -108,15 +112,21 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
   }
 
-  function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number): void {
+  function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number): Bit[] {
+    const made: Bit[] = [];
     for (let i = 0; i < pieces; i++) {
+      // Rubble flying about close by flickers too.
+      if (effects.reduced && Math.random() > 0.2) continue;
       if (bits.length >= MOST.rubble) bits.shift();
-      bits.push({
+      const bit = {
         x: x + random(0.15, 0.85), y: y + random(0.15, 0.8), z: z + random(0.15, 0.85),
         vx: random(-1, 1) * speed, vy: random(0.3, 1) * speed, vz: random(-1, 1) * speed,
-        size: random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
-      });
+        size: random(0.14, effects.reduced ? 0.2 : 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
+      };
+      bits.push(bit);
+      made.push(bit);
     }
+    return made;
   }
 
   return {
@@ -141,11 +151,9 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
       const share = Math.min(1, (fresh ? 90 : 25) / gone.length);
       for (const { x, y, z, block } of gone) {
         if (Math.random() > share) continue;
-        const first = bits.length;
-        shatter(x, y, z, block, 2, 3);
         const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
         const by = random(5, 11) / (1 + Math.hypot(dx, dy, dz));
-        for (const bit of bits.slice(Math.min(first, bits.length - 2))) {
+        for (const bit of shatter(x, y, z, block, 2, 3)) {
           bit.vx += dx * by;
           bit.vy += Math.abs(dy) * by + 2;
           bit.vz += dz * by;
@@ -212,8 +220,14 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
     /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
     draw(collapses: Collapses, ahead: number, tall: number): void {
-      for (const mesh of [...falling.values(), ...cracks]) mesh.count = 0;
+      for (const mesh of [...falling.values(), ...cracks, plain]) mesh.count = 0;
       for (const { x, y, z, block, speed, from } of collapses.pieces) {
+        if (effects.reduced) {
+          if (plain.count >= MOST.pieces) break;
+          // Reaches a block further down, or daylight would flash under a wall each time a row of it lands.
+          plain.setMatrixAt(plain.count++, matrix.makeScale(1, 2, 1).setPosition(x + 0.5, y - speed * ahead, z + 0.5));
+          continue;
+        }
         let mesh = falling.get(block);
         if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
         if (mesh.count >= MOST.pieces) continue;
@@ -248,13 +262,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         rubble.setColorAt(i, bit.colour);
       });
       if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
-      for (const mesh of [...falling.values(), ...cracks, rubble]) mesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of [...falling.values(), ...cracks, rubble, plain]) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;
         position.setXYZ(i, p.x, p.y, p.z);
         colour.setXYZ(i, p.colour.r, p.colour.g, p.colour.b);
-        look.setXY(i, p.size * (0.6 + old * 1.6), 0.55 * (1 - old) * Math.min(1, old * 10));
+        look.setXY(i, p.size * (0.6 + old * 1.6), (effects.reduced ? 0.25 : 0.55) * (1 - old) * Math.min(1, old * 10));
       });
       cloud.setDrawRange(0, puffs.length);
       position.needsUpdate = colour.needsUpdate = look.needsUpdate = true;

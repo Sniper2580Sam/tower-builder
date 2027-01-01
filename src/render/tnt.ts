@@ -1,5 +1,6 @@
 import { AdditiveBlending, BoxGeometry, Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PointLight, type Scene } from 'three';
 import type { Blast, Fuse } from '../players/tnt';
+import type { Effects } from './effects';
 
 const MOST = { lit: 200, sparks: 400, fire: 400 };
 const FLASH_LASTS = 0.3;
@@ -19,7 +20,7 @@ interface Flame { x: number; y: number; z: number; size: number; age: number; li
 interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
 
 /** Lit fuses and explosions. The rubble and dust they throw up are in collapse.ts. */
-export function createTntView(scene: Scene, radius: number) {
+export function createTntView(scene: Scene, radius: number, effects: Effects) {
   const matrix = new Matrix4();
   const colour = new Color();
   const random = (from: number, to: number) => from + Math.random() * (to - from);
@@ -44,9 +45,9 @@ export function createTntView(scene: Scene, radius: number) {
   let quiet = CALM;
 
   return {
-    /** Returns false for blasts that follow another too closely, which should be kept calm. */
+    /** Returns false for blasts to keep calm: those that follow another too closely, or all of them with effects reduced. */
     show(blasts: readonly Blast[]): boolean {
-      const fresh = quiet >= CALM;
+      const fresh = quiet >= CALM && !effects.reduced;
       if (blasts.length) quiet = 0;
       for (const { at } of blasts) {
         // One big ball in the middle, with smaller ones billowing out of it.
@@ -92,8 +93,8 @@ export function createTntView(scene: Scene, radius: number) {
       glow.count = Math.min(MOST.lit, fuses.length);
       for (let i = 0; i < glow.count; i++) {
         const { x, y, z, left, lit } = fuses[i]!;
-        // Pulses twice a second, and swells just before it goes.
-        const pulse = 0.5 + 0.5 * Math.sin(left * Math.PI * 4);
+        // Pulses twice a second, and swells just before it goes. With effects reduced, it glows steadily.
+        const pulse = 0.5 + (effects.reduced ? 0 : 0.5 * Math.sin(left * Math.PI * 4));
         const size = 1.01 + Math.max(0, 0.3 - left) * 0.5;
         glow.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(x + 0.5, y + 0.5, z + 0.5));
         // Builds up slowly, so TNT set off in a chain hardly glows. Otherwise a white flash runs along the whole row.
@@ -110,7 +111,7 @@ export function createTntView(scene: Scene, radius: number) {
         const at = Math.min(old, 0.999) * (burns.length - 1);
         fire.setColorAt(i, colour.copy(burns[Math.floor(at)]!).lerp(burns[Math.floor(at) + 1]!, at % 1));
       });
-      flash.intensity = 130 * Math.max(0, 1 - flashed / FLASH_LASTS) ** 2;
+      flash.intensity = effects.reduced ? 0 : 130 * Math.max(0, 1 - flashed / FLASH_LASTS) ** 2;
       for (const mesh of [glow, sparkles, fire]) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
