@@ -24,6 +24,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Changes to the game need a claimed item
+        if: github.event_name == 'pull_request'
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git fetch --quiet --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          node scripts/claim-guard.mjs pr
       - run: npm ci
       - run: npm run check
       - uses: actions/upload-artifact@v7
