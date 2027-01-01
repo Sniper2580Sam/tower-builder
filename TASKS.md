@@ -267,17 +267,19 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
 
 Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
 ### 1.29 Choose your own keys
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.13
+- Try: Open Settings and change a few keys, then play with them. Is it clear what to do, and do your keys still work after closing and opening the game again?
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
 
@@ -295,9 +297,10 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6
+- Try: Fight the dummies with the sword (Q) and the bow (E). Do hits feel heavy, and is the bow easy to aim? Then jump off something five or more blocks high, and stand near TNT. Do you lose too much health, or too little?
 
 Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 

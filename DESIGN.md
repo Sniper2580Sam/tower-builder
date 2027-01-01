@@ -311,6 +311,9 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.
