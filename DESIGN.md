@@ -96,7 +96,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **A map that fills in.** Players have a map from the start, but it only shows where they've been, so finding places still matters. (Ben and Samuel, 2 January 2027)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
-- **Your own view.** Sliders in the settings change how fast the mouse turns and how wide the view is. (Ben's request, 2 January 2027. Coming in 1.34.)
+- **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, and how wide the view is, from 60 to 95 degrees top to bottom. The game remembers them on that computer. (Ben's request, 2 January 2027)
 - **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
@@ -304,7 +304,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 - The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
-- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy will be blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027. Coming in 2.9.) Trying to dig the ground it keeps says why not, too. *(proposed)*
+- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy is blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027.) Trying to dig the ground it keeps says why not, too. *(proposed)*
 - It will need flat ground. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.10.)
 - Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
 - Players who go down come back beside it, at its own height if there's room. *(proposed)*
