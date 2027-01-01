@@ -39,6 +39,8 @@ const UNSUPPORTED = 65535;
 
 const spans = MATERIAL.flatMap((m) => (m?.span ? [m.span] : []));
 const MAX_SPAN = Math.max(...spans);
+/** Most things reach no further than this. Only look further if something nearby does, such as iron, because it's four times the work. */
+const USUAL_SPAN = 4;
 const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
 /** A full reach in whole-number parts, so that a quarter and a half are both exact. */
 const REACH = spans.reduce((a, b) => (a * b) / divisor(a, b), 1);
@@ -74,7 +76,7 @@ interface Spot { column: Column; y: number }
  * Make the changes first. Nothing is changed here.
  *
  * It only looks near the changes, so the size of the whole castle doesn't matter. That's safe because a block's
- * support is never more than MAX_SPAN steps away sideways. It also means every changed block has to be passed in:
+ * support is never more than MAX_SPAN steps away sideways, or USUAL_SPAN if there's no iron about. It also means every changed block has to be passed in:
  * a change that's missed can leave blocks floating. Only loose terrain is searched whole, which is slow if it's huge.
  */
 export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingBlock[] {
@@ -170,15 +172,24 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
     for (const ny of [y - 1, y, y + 1]) noteLump(column, ny);
     for (let side = 0; side < 4; side++) noteLump(beside(column, side), y);
   }
+  let span = USUAL_SPAN;
+  /** Columns at the edge of the search, to carry on from if it has to go further. */
+  let edge: Column[] = [];
   for (let i = 0; i < queue.length; i++) {
     const column = queue[i]!;
     for (let y = column.groundTop; y < HEIGHT; y++) {
-      if (!STEP[column.blocks[y]!]) continue;
+      const step = STEP[column.blocks[y]!]!;
+      if (!step) continue;
+      if (step * USUAL_SPAN < REACH && span < MAX_SPAN) {
+        span = MAX_SPAN;
+        queue.push(...edge);
+        edge = [];
+      }
       noteLump(column, y - 1);
       noteLump(column, y + 1);
       for (let side = 0; side < 4; side++) noteLump(beside(column, side), y);
     }
-    if (column.far === MAX_SPAN * 2) continue;
+    if (column.far === span * 2) { edge.push(column); continue; }
     for (let side = 0; side < 4; side++) {
       const next = beside(column, side);
       if (next.far <= column.far + 1) continue;
@@ -276,11 +287,11 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   }
   for (const { column, y } of crowns.values()) column.used[y] = UNSUPPORTED;
 
-  // 4. Whatever support didn't reach comes down. Further out than MAX_SPAN nothing can have changed.
+  // 4. Whatever support didn't reach comes down. Further out than that nothing can have changed.
   const falling: FallingBlock[] = [];
   const fall = (column: Column, y: number) => falling.push({ x: column.x, y, z: column.z, block: column.blocks[y]!, form: column.forms?.[y] || undefined });
   for (const column of inReach) {
-    if (column.far > MAX_SPAN) continue;
+    if (column.far > span) continue;
     for (let y = column.groundTop; y < HEIGHT; y++) {
       if (STEP[column.blocks[y]!] && column.used[y] === UNSUPPORTED) fall(column, y);
     }

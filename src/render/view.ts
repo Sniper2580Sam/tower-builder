@@ -3,6 +3,7 @@ import {
   PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer,
 } from 'three';
 import tuning from '../data/tuning.json';
+import type { Plan } from '../players/build';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
@@ -10,10 +11,11 @@ import type { Light } from '../world/light';
 import { type Heartstone, TALL } from '../world/heartstone';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
-import { brightness, certainDistance, createLandView, WATER_TOP } from './blocks';
+import { brightness, certainDistance, createLandView, formShape, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
 import { createFollow } from './follow';
+import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
@@ -34,8 +36,8 @@ ShaderChunk.fog_vertex = ShaderChunk.fog_vertex.replace(AHEAD, 'length( mvPositi
 interface Place { x: number; y: number; z: number }
 
 export interface View {
-  /** `target` is the block to outline, if any. `ahead` is how far we are towards the next step, in seconds. */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, ahead: number): void;
+  /** `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far we are towards the next step, in seconds. */
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
@@ -111,8 +113,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     const at = world.isSolid(x, y, z) ? y + 1 : y;
     return at < 0 || at >= HEIGHT ? 1 : brightness(light.chunk(x >> 4, z >> 4)[blockIndex(x & 15, at, z & 15)]!);
   };
-  const falls = createCollapseView(scene, land.faces, world.isSolid, brightAt, air, effects);
+  const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
+  const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   /** How hard the view is shaking. */
   let shake = 0;
@@ -149,15 +152,23 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
     },
-    draw(eye, yaw, pitch, target, ahead) {
+    draw(eye, yaw, pitch, target, plan, ahead) {
+      ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       // All of the Heartstone is outlined together.
       const whole = target && heart.at && world.get(target.x, target.y, target.z) === BLOCK.heartstone ? heart.at : null;
-      const high = whole ? TALL : 1;
-      outline.scale.y = high;
-      const around = whole ?? target;
-      if (around) outline.position.set(around.x + 0.5, around.y + high / 2, around.z + 0.5);
+      if (whole) {
+        outline.scale.set(1, TALL, 1);
+        outline.position.set(whole.x + 0.5, whole.y + TALL / 2, whole.z + 0.5);
+      } else if (target) {
+        // Just big enough for its shape.
+        const boxes = world.form(target.x, target.y, target.z) ? world.boxes(target.x, target.y, target.z) : [];
+        const [low, high] = [[0, 1, 2].map((i) => Math.max(0, Math.min(16, ...boxes.map((box) => box[i]!))) / 16), [3, 4, 5].map((i) => Math.min(16, Math.max(0, ...boxes.map((box) => box[i]!))) / 16)];
+        const [from, to] = boxes.length ? [low, high] : [[0, 0, 0], [1, 1, 1]];
+        outline.scale.set(to[0]! - from[0]!, to[1]! - from[1]!, to[2]! - from[2]!);
+        outline.position.set(target.x + (from[0]! + to[0]!) / 2, target.y + (from[1]! + to[1]!) / 2, target.z + (from[2]! + to[2]!) / 2);
+      }
       land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);

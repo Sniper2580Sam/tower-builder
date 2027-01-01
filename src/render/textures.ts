@@ -272,6 +272,13 @@ const lampSide: SolidPaint = (x, y) => {
 };
 const lampTop: SolidPaint = (x, y) => shade(mix(hex('#5b4330'), hex('#8a6a45'), ease(3, 6, Math.min(x, y, 16 - x, 16 - y))), 0.85 + cloud(x, y, 8, 8, 9) * 0.3);
 
+/** Dark beaten iron plate, with a rivet near each corner. */
+const ironPlate: SolidPaint = (x, y) => {
+  const rivet = Math.hypot(Math.min(x, 16 - x) - 2.6, Math.min(y, 16 - y) - 2.6);
+  const beaten = 0.86 + cloud(x, y, 5, 5, 31) * 0.2 + cloud(x, y, 2, 2, 32) * 0.08;
+  return shade(mix(hex('#6d6f76'), hex('#9a9ca3'), ease(1.1, 0.5, rivet)), beaten * rim(x, y));
+};
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -304,7 +311,7 @@ const PICTURES = {
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
   tntSide, tntTop, tntCalm,
-  glass: pane, lampSide, lampTop,
+  glass: pane, lampSide, lampTop, iron: ironPlate,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

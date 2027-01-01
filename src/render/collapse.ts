@@ -12,7 +12,7 @@ import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
 
 /** The most of each drawn at once, so that a huge collapse stays smooth. */
-const MOST = { pieces: 6000, cracks: 4000, rubble: 1600, dust: 900 };
+const MOST = { pieces: 6000, shaped: 1500, cracks: 4000, rubble: 1600, dust: 900 };
 /** How long rubble lies around, in seconds. */
 const RUBBLE_STAYS = 12;
 
@@ -26,6 +26,8 @@ interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: nu
 
 /** The six faces of a falling block, in the order of Three.js's box: right, left, top, bottom, front, back. */
 export type FaceMaterials = (block: number) => MeshLambertMaterial[];
+/** What a block of a form looks like by itself: see shapes.ts. */
+export type FormShape = (form: number) => BufferGeometry;
 
 /** The average colour of a block, for its dust and rubble. */
 function averageColour(material: MeshLambertMaterial): Color {
@@ -44,7 +46,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, brightAt: (x: number, y: number, z: number) => number, haze: { near: number; far: number }, effects: Effects) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape: FormShape, isSolid: IsSolid, brightAt: (x: number, y: number, z: number) => number, haze: { near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -56,8 +58,16 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const shade = new Color();
   const random = (from: number, to: number) => from + Math.random() * (to - from);
 
-  const instances = (material: Lambert | MeshBasicMaterial | MeshLambertMaterial[], most: number, shadows: boolean) => {
-    const mesh = new InstancedMesh(cube, material, most);
+  const shapes = new Map<number, BufferGeometry>();
+  const shapeOf = (form = 0) => {
+    if (!form) return cube;
+    let shape = shapes.get(form);
+    if (!shape) shapes.set(form, (shape = formShape(form)));
+    return shape;
+  };
+  const instances = (material: Lambert | MeshBasicMaterial | MeshLambertMaterial[], most: number, shadows: boolean, form = 0) => {
+    // Shaped blocks are the same picture all over.
+    const mesh = new InstancedMesh(shapeOf(form), form && Array.isArray(material) ? material[0]! : material, most);
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.count = 0;
     mesh.frustumCulled = false;
@@ -66,6 +76,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     return mesh;
   };
 
+  /** One for each kind of block, and each form of it. */
   const falling = new Map<number, InstancedMesh>();
   // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
@@ -77,9 +88,11 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     return colour;
   };
 
-  const cracks = [1, 2, 3].map((stage) => instances(fadeIntoSky(new MeshBasicMaterial({
+  const crackLooks = [1, 2, 3].map((stage) => fadeIntoSky(new MeshBasicMaterial({
     map: crackTexture(stage), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  })), MOST.cracks, false));
+  })));
+  /** One for each stage of cracking, and each form. */
+  const cracks = new Map<number, InstancedMesh>();
 
   const rubble = instances(fadeIntoSky(new Lambert()), MOST.rubble, true);
   const bits: Bit[] = [];
@@ -231,16 +244,17 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
     /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
     draw(collapses: Collapses, ahead: number, tall: number): void {
-      for (const mesh of [...falling.values(), ...cracks, plain]) mesh.count = 0;
+      for (const mesh of [...falling.values(), ...cracks.values(), plain]) mesh.count = 0;
       if (effects.reduced) {
         for (const { x, z, bottom, top } of joinColumns(collapses.pieces, isSolid, ahead).slice(0, MOST.pieces)) {
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
         }
       }
-      for (const { x, y, z, block, speed, from } of effects.reduced ? [] : collapses.pieces) {
-        let mesh = falling.get(block);
-        if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
-        if (mesh.count >= MOST.pieces) continue;
+      for (const { x, y, z, block, form = 0, speed, from } of effects.reduced ? [] : collapses.pieces) {
+        const kind = block | (form << 8);
+        let mesh = falling.get(kind);
+        if (!mesh) falling.set(kind, (mesh = instances(faces(block), form ? MOST.shaped : MOST.pieces, true, form)));
+        if (mesh.count >= (form ? MOST.shaped : MOST.pieces)) continue;
         const now = y - speed * ahead;
         // Most of a wall comes down in one piece, hardly tipping, while loose blocks here and there tumble freely. If
         // they all tumbled, light and dark rows would stream past like a strobe light when a big wall falls close by.
@@ -254,15 +268,17 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
         mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(0.98)));
       }
-      const crack = (x: number, y: number, z: number, hurt: number) => {
-        const mesh = cracks[Math.min(2, Math.floor(hurt * 3))]!;
+      const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {
+        const stage = Math.min(2, Math.floor(hurt * 3));
+        let mesh = cracks.get(stage | (form << 2));
+        if (!mesh) cracks.set(stage | (form << 2), (mesh = instances(crackLooks[stage]!, form ? MOST.shaped : MOST.cracks, false, form)));
         // Turned a different way on each block, so a cracked wall doesn't look like wallpaper.
-        turned.copy(TURNS[((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
-        if (mesh.count < MOST.cracks) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
+        turned.copy(TURNS[form ? 0 : ((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
+        if (mesh.count < (form ? MOST.shaped : MOST.cracks)) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
       };
       // Blasts give no warning, so their cracks would only flicker for an instant.
-      for (const { x, y, z, left, warning } of collapses.warnings) if (warning) crack(x, y, z, 1 - left / warning);
-      for (const { x, y, z, hurt } of collapses.damaged()) crack(x, y, z, hurt);
+      for (const { x, y, z, form, left, warning } of collapses.warnings) if (warning) crack(x, y, z, 1 - left / warning, form);
+      for (const { x, y, z, form, hurt } of collapses.damaged()) crack(x, y, z, hurt, form);
 
       rubble.count = bits.length;
       bits.forEach((bit, i) => {
@@ -275,7 +291,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
       });
       for (const mesh of [...falling.values(), rubble]) if (mesh.count && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       // Only send what's being drawn to the graphics card.
-      for (const mesh of [...falling.values(), ...cracks, rubble, plain]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of [...falling.values(), ...cracks.values(), rubble, plain]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;

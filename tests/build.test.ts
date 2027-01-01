@@ -5,6 +5,7 @@ import { aim, canBreak, createBuilder, type Hands, touchesPlayer } from '../src/
 import { createPlayer } from '../src/players/player';
 import { BLOCK } from '../src/world/blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from '../src/world/generate';
+import { allFull } from '../src/world/solid';
 import { World } from '../src/world/world';
 
 /** Flat rock, ten blocks thick. */
@@ -20,7 +21,7 @@ const DT = 1 / 60;
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
 const hold = { clicked: false, held: true };
-const none: Hands = { breaking: up, placing: up, slot: 0, lighting: false, heart: { clicked: false, held: false } };
+const none: Hands = { breaking: up, placing: up, slot: 0, shape: 'full', lighting: false, heart: { clicked: false, held: false } };
 const DOWN = -Math.PI / 2 + 0.01;
 
 function setUp() {
@@ -32,10 +33,10 @@ function setUp() {
 }
 
 describe('aiming', () => {
-  const only = (bx: number, by: number, bz: number) => (x: number, y: number, z: number) => x === bx && y === by && z === bz;
+  const only = (bx: number, by: number, bz: number) => allFull((x, y, z) => x === bx && y === by && z === bz);
   it('finds the block straight ahead, and the space in front of it', () => {
     const eye = { x: 0.5, y: 0.5, z: 0.5 };
-    expect(findTarget(eye, facing(0, 0), 5, only(0, 0, -3))).toEqual({ block: { x: 0, y: 0, z: -3 }, front: { x: 0, y: 0, z: -2 } });
+    expect(findTarget(eye, facing(0, 0), 5, only(0, 0, -3))).toMatchObject({ block: { x: 0, y: 0, z: -3 }, front: { x: 0, y: 0, z: -2 }, side: 4, at: { x: 0.5, y: 0.5, z: -2 } });
     expect(findTarget(eye, facing(Math.PI / 2, 0), 5, only(-3, 0, 0))?.block).toEqual({ x: -3, y: 0, z: 0 });
     expect(findTarget(eye, facing(0, Math.PI / 2), 5, only(0, 3, 0))?.front).toEqual({ x: 0, y: 2, z: 0 });
   });
@@ -54,7 +55,7 @@ describe('aiming', () => {
         const [x, y, z] = [Math.floor(eye.x + way.x * far), Math.floor(eye.y + way.y * far), Math.floor(eye.z + way.z * far)];
         if (isThere(x, y, z)) slow = { x, y, z };
       }
-      const found = findTarget(eye, way, 6, isThere);
+      const found = findTarget(eye, way, 6, allFull(isThere));
       // The slow search can step over a corner it only just clips, so ignore those.
       if (found && slow && JSON.stringify(found.block) !== JSON.stringify(slow)) {
         const middle = Math.hypot(found.block.x + 0.5 - eye.x, found.block.y + 0.5 - eye.y, found.block.z + 0.5 - eye.z);

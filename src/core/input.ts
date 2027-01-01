@@ -1,4 +1,4 @@
-import { type Hands, PLACEABLE } from '../players/build';
+import { type Hands, PLACEABLE, shapesFor } from '../players/build';
 import type { Moves } from '../players/player';
 import { createScroll } from './scroll';
 
@@ -23,6 +23,11 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   let slot = Math.min(from.slot, PLACEABLE.length - 1);
   let lighting = false;
   let heart = false;
+  /** Which shape was last chosen for each block, as a place in its list. */
+  const shapes = PLACEABLE.map(() => 0);
+  /** True once the wheel has been turned while the shape key is down, so letting go doesn't also go to the next one. */
+  let turned = false;
+  const nextShape = (by: number) => { const most = shapesFor(slot).length; shapes[slot] = (shapes[slot]! + by + most) % most; };
   const scroll = createScroll();
   let { yaw, pitch } = from;
   const playing = () => document.pointerLockElement === target;
@@ -53,7 +58,9 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + PLACEABLE.length) % PLACEABLE.length;
+    if (!playing()) return;
+    const by = scroll(e.deltaY, e.deltaMode, e.timeStamp);
+    if (held.has('KeyR')) { if (by) { turned = true; nextShape(by); } } else slot = (slot + by + PLACEABLE.length) % PLACEABLE.length;
   });
 
   addEventListener('keydown', (e) => {
@@ -63,11 +70,15 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     held.add(e.code);
     if (e.code === 'KeyF' && !e.repeat) lighting = true;
     if (e.code === 'KeyH' && !e.repeat) heart = true;
+    if (e.code === 'KeyR' && !e.repeat) turned = false;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
-    if (number <= PLACEABLE.length) slot = (number + 9) % 10;
+    if (number >= 0) slot = (number + 9) % 10;
   });
-  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('keyup', (e) => {
+    // A tap goes to the next shape. Holding it and turning the wheel goes either way.
+    if (held.delete(e.code) && e.code === 'KeyR' && !turned && playing()) nextShape(1);
+  });
 
   addEventListener('mousemove', (e) => {
     if (!playing()) return;
@@ -88,7 +99,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, lighting, heart: { clicked: heart, held: held.has('KeyH') } };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot]!]!, lighting, heart: { clicked: heart, held: held.has('KeyH') } };
       clicked.clear();
       lighting = heart = false;
       return hands;

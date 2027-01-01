@@ -178,3 +178,8 @@ function stairsAt(world: Formed, x: number, y: number, z: number, form: number):
     return place([LOW, ...steps], form);
   });
 }
+
+/** What a form looks like by itself, such as while it falls. Fences and the like are shown as part of a straight run. */
+export function boxesAlone(form: number): readonly Box[] {
+  return boxesAt({ form: () => 0, joinable: (x, y, z) => x === 0 && y === 0 && z !== 0 }, 0, 0, 0, form);
+}

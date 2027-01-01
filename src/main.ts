@@ -5,7 +5,7 @@ import { createSaver, restoreInto } from './core/saver';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld } from './core/worlds';
 import tuning from './data/tuning.json';
-import { aim, createBuilder, type Hands, PLACEABLE, touchesPlayer } from './players/build';
+import { aim, createBuilder, type Hands, PLACEABLE, planFor, touchesPlayer } from './players/build';
 import { createPlayer, hitsBlock, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
@@ -61,7 +61,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
 
   let player = createPlayer(start);
   // The land can change in an update. Never leave anyone stuck inside it.
-  for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning); up++) player.y++;
+  for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
   const builder = createBuilder(world, tuning, heart.keeps);
   let hands: Hands = input.hands();
@@ -85,14 +85,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (dt) => {
       before = player;
       if (input.playing()) {
-        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater);
+        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater, world.boxes);
         hands = input.hands();
         const aimed = target();
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         // The click that places the Heartstone doesn't place a block too.
-        const built = heart.held || moved.length ? null : builder.step(player, aimed, hands, dt);
+        const built = heart.held || moved.length ? null : builder.step(player, aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
         changed.forEach(view.changed);
         collapses.changed(changed);
@@ -113,17 +113,19 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y, player.y) + tuning.eyeHeight;
-      const aimed = target()?.block ?? null;
+      const y = between(before.y - before.lag, player.y - player.lag) + tuning.eyeHeight;
+      const pointed = target();
+      const aimed = pointed?.block ?? null;
+      const plan = pointed && !heart.held && input.playing() ? planFor(world, pointed, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = heart.words(aimed);
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
-      hotbar.choose(hands.slot);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form ? plan : null, input.playing() ? blend * STEP : 0);
+      hotbar.choose(hands.slot, hands.shape);
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], shape: hands.shape, warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

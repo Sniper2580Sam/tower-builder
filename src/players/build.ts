@@ -1,25 +1,34 @@
 import { BLOCK } from '../world/blocks';
 import { HALF } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
+import { type Box, boxesAt, DOWN, formOf, isFlipped, SHAPE, type ShapeName, shapeOf, SIDE, UP, WAYS } from '../world/shapes';
+import { allFull } from '../world/solid';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
 import { GAP, type Player, type Tuning } from './player';
 
-/** What players can place, in the order of the number keys. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp'] as const;
+/** What players can place, in the order of the number keys. Iron has no key, so it's reached by scrolling. */
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron'] as const;
+const WOODEN: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'fence'];
+/** The shapes each can be made in, in the order the shape key goes through them. Anything not listed is always a full block. */
+const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> = {
+  wood: WOODEN, pineWood: WOODEN, oliveWood: WOODEN, spruceWood: WOODEN, acaciaWood: WOODEN, hardwood: WOODEN,
+  stone: ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'], glass: ['full', 'pane'], iron: ['full', 'bars', 'post', 'beam'],
+};
+/** The shapes the block in this slot can be made in. */
+export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];
 
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
-/** `slot` picks from PLACEABLE. `lighting` is true on the step the key is pressed. `heart` is the key for the Heartstone. */
-export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean; heart: Button }
+/** `slot` picks from PLACEABLE, and `shape` is the shape to make it in. `lighting` is true on the step the key is pressed. `heart` is the key for the Heartstone. */
+export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + t.eyeHeight, z: player.z };
-  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => {
-    const block = world.get(x, y, z);
-    return SOLID[block] === 1 || isPlant(block);
-  });
+  const boxes = allFull((x, y, z) => isPlant(world.get(x, y, z)));
+  // Nothing outside the world can be pointed at.
+  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => (SOLID[world.get(x, y, z)] ? world.boxes(x, y, z) : boxes(x, y, z)));
 }
 
 /** The bottom layer and the outermost blocks stay, so nobody can open a hole into nothing. */
@@ -28,9 +37,42 @@ export function canBreak({ x, y, z }: Target['block']): boolean {
 }
 
 /** True if a block here would be inside the player. */
-export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning): boolean {
+export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning, boxes: readonly Box[] = [[0, 0, 0, 16, 16, 16]]): boolean {
   const half = t.playerWidth / 2 - GAP;
-  return p.x + half > x && p.x - half < x + 1 && p.z + half > z && p.z - half < z + 1 && p.y + t.playerHeight - GAP > y && p.y + GAP < y + 1;
+  return boxes.some(([x0, y0, z0, x1, y1, z1]) => p.x + half > x + x0 / 16 && p.x - half < x + x1 / 16 && p.z + half > z + z0 / 16 && p.z - half < z + z1 / 16
+    && p.y + t.playerHeight - GAP > y + y0 / 16 && p.y + GAP < y + y1 / 16);
+}
+
+/** What would be placed, and where. */
+export interface Plan { cell: Target['block']; block: number; form: number }
+
+/**
+ * Works out what placing would do, or null if nothing can go there.
+ * - Stairs face the player, and half walls lie flat against the side they're put on.
+ * - Slabs and stairs go in the top half of their space, or upside down, if the player points at the top half of a wall or
+ *   at a ceiling.
+ * - Beams run away from the side they're put on.
+ * - A second slab on the open side of one makes a full block.
+ */
+export function planFor(world: World, target: Target, slot: number, shape: ShapeName, yaw: number): Plan | null {
+  const kind = PLACEABLE[slot];
+  if (!kind) return null;
+  const block = BLOCK[kind];
+  const aimed = world.get(target.block.x, target.block.y, target.block.z);
+  const there = world.form(target.block.x, target.block.y, target.block.z);
+  const { side } = target;
+  if (shape === 'slab' && aimed === block && shapeOf(there) === SHAPE.slab && side === (isFlipped(there) ? DOWN : UP)) return { cell: target.block, block, form: 0 };
+  // Building on a plant replaces it.
+  const cell = isPlant(aimed) ? target.block : target.front;
+  if (SOLID[world.get(cell.x, cell.y, cell.z)]) return null;
+  const upright = side !== UP && side !== DOWN;
+  // Which way the front faces: back towards the player.
+  const back = facing(yaw, 0);
+  const towards = WAYS.reduce((best, [x, z], way) => (-(back.x * x + back.z * z) > -(back.x * WAYS[best]![0] + back.z * WAYS[best]![1]) ? way : best), 0);
+  const outwards = upright ? WAYS.findIndex(([x, z]) => x === SIDE[side]![0] && z === SIDE[side]![2]) : towards;
+  const high = !isPlant(aimed) && (side === DOWN || (upright && target.at.y - target.block.y > 0.5));
+  const way = shape === 'stairs' ? towards : shape === 'half' ? outwards : shape === 'beam' ? outwards % 2 : 0;
+  return { cell, block, form: formOf(SHAPE[shape], way, high && (shape === 'slab' || shape === 'stairs')) };
 }
 
 /**
@@ -41,18 +83,16 @@ export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning
 export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false) {
   let wait = 0;
   return {
-    step(player: Player, target: Target | null, hands: Hands, dt: number): Target['block'] | null {
+    step(player: Player, target: Target | null, hands: Hands, dt: number, yaw = 0): Target['block'] | null {
       wait = Math.max(0, wait - dt);
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const breaking = wants(hands.breaking);
       if (!target || (!breaking && !wants(hands.placing))) return null;
       wait = t.buildRepeat;
       if (breaking) return canBreak(target.block) && !keeps(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
-      // Building on a plant replaces it.
-      const front = isPlant(world.get(target.block.x, target.block.y, target.block.z)) ? target.block : target.front;
-      const kind = PLACEABLE[hands.slot];
-      if (!kind || touchesPlayer(front, player, t) || SOLID[world.get(front.x, front.y, front.z)]) return null;
-      return world.set(front.x, front.y, front.z, BLOCK[kind]) ? front : null;
+      const plan = planFor(world, target, hands.slot, hands.shape, yaw);
+      if (!plan || touchesPlayer(plan.cell, player, t, boxesAt(world, plan.cell.x, plan.cell.y, plan.cell.z, plan.form))) return null;
+      return world.set(plan.cell.x, plan.cell.y, plan.cell.z, plan.block, plan.form) ? plan.cell : null;
     },
   };
 }
