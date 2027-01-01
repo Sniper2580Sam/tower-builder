@@ -521,8 +521,8 @@ For casual building and exploring. Details *(proposed)*:
 These are the plain raiders from 2.3. The special roles below come later.
 
 - **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
-- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about two seconds for wood, four for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
-- **The land:** they never dig it or cut down trees. They drop into ditches and climb out, slowly, with their hands full. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
+- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about one second for wood, three for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
+- **The land:** they never dig it or cut down trees. They drop into ditches and climb out slowly, and they can't swing while they climb. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
 - **Built walls:** they can't climb them. Ladders are for climbers.
 - **Fighting:** they go for anyone within eight blocks that they can see and walk to, but only two at a time for any one person. The rest carry on to the Heartstone. They always pull back and grunt for half a second first, so stepping back makes them miss.
 - **The Heartstone:** it cracks and goes dull as it's hit, the screen says how much is left, and it mends by itself once it's left alone. Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
