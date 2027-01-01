@@ -380,7 +380,7 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.15
 
