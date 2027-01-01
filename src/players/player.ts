@@ -16,10 +16,15 @@ export interface Player {
   held: boolean;
   /** How far below the feet the view still is, after stepping up. It catches up in a moment, so stairs feel smooth. */
   lag: number;
+  crouched: boolean;
+  /** From 0 when standing to 1 when crouched, easing between them so the view doesn't snap. */
+  low: number;
 }
 
 /** forward and right run from -1 to 1. Yaw 0 faces -z, and turning left is positive. */
-export interface Moves { forward: number; right: number; jump: boolean; sprint: boolean; yaw: number }
+export interface Moves { forward: number; right: number; jump: boolean; sprint: boolean; crouch: boolean; yaw: number }
+/** Asking for nothing. */
+export const STILL: Moves = { forward: 0, right: 0, jump: false, sprint: false, crouch: false, yaw: 0 };
 
 type Axis = 'x' | 'y' | 'z';
 const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
@@ -27,11 +32,17 @@ const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
 export const GAP = 1e-6;
 
 export function createPlayer(at: { x: number; y: number; z: number }): Player {
-  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false, lag: 0 };
+  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false, lag: 0, crouched: false, low: 0 };
 }
 
+export const tallOf = (p: Player, t: Tuning) => (p.crouched ? t.crouchHeight : t.playerHeight);
+/** How high the eyes are above the feet. */
+export const eyeOf = (p: Player, t: Tuning) => t.eyeHeight + (t.crouchEye - t.eyeHeight) * p.low;
+/** Seconds to crouch or stand up, as it looks. */
+const CROUCH_TAKES = 0.12;
+
 function bounds(p: Player, axis: Axis, t: Tuning): [number, number] {
-  return axis === 'y' ? [p.y, p.y + t.playerHeight] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
+  return axis === 'y' ? [p.y, p.y + tallOf(p, t)] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
 }
 
 export function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning, boxes: BoxesAt = allFull(isSolid)): boolean {
@@ -81,8 +92,12 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   const wet = (up: number) => isWater(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z));
   const swimming = wet(0.5);
 
+  // Standing up needs room overhead.
+  p.crouched = (moves.crouch && !swimming) || (p.crouched && hitsBlock({ ...p, crouched: false }, isSolid, t, boxes));
+  p.low = Math.max(0, Math.min(1, p.low + (p.crouched ? dt : -dt) / CROUCH_TAKES));
+
   const length = Math.max(1, Math.hypot(moves.forward, moves.right));
-  const speed = swimming ? t.swimSpeed : moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
+  const speed = swimming ? t.swimSpeed : p.crouched ? t.crouchSpeed : moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
   const forward = (moves.forward / length) * speed;
   const right = (moves.right / length) * speed;
   const sin = Math.sin(moves.yaw);
@@ -109,10 +124,18 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   p.vy = pull(p.vy);
 
   const falling = p.vy <= 0;
+  // Crouching on the ground stops at the edge instead of stepping off it. A step down is fine.
+  const careful = p.crouched && p.onGround && falling;
+  const walk = (axis: 'x' | 'z'): boolean => {
+    const from = p[axis];
+    const hit = slide(p, axis, p[SPEED[axis]] * dt, boxes, t);
+    if (careful && !hitsBlock({ ...p, y: p.y - t.stepUp }, isSolid, t, boxes)) [p[axis], p[SPEED[axis]]] = [from, 0];
+    return hit;
+  };
   p.lag *= Math.exp(-t.stepSmooth * dt);
   const from = { ...p };
-  const bankX = slide(p, 'x', p.vx * dt, boxes, t);
-  const bankZ = slide(p, 'z', p.vz * dt, boxes, t);
+  const bankX = walk('x');
+  const bankZ = walk('z');
   if ((bankX || bankZ) && player.onGround && falling) {
     // Something low is in the way, such as a slab or a stair, so step up onto it if that gets them further.
     const up = { ...from, vy: 0 };

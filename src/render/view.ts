@@ -4,6 +4,7 @@ import {
 } from 'three';
 import tuning from '../data/tuning.json';
 import type { Plan } from '../players/build';
+import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
@@ -14,12 +15,16 @@ import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, formShape, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
+import { createFightView } from './fight';
 import { createFollow } from './follow';
 import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
+/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
+const SEES = 75;
+const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
 const SHADOWS = 64;
@@ -36,17 +41,24 @@ ShaderChunk.fog_vertex = ShaderChunk.fog_vertex.replace(AHEAD, 'length( mvPositi
 interface Place { x: number; y: number; z: number }
 
 export interface View {
-  /** `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far we are towards the next step, in seconds. */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number): void;
+  /**
+   * `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far
+   * we are towards the next step, in seconds. `up` is false while the player is down.
+   */
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
   relit(chunks: readonly [number, number][]): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with whether the player is sprinting. */
+  running(dt: number, fast: boolean): void;
+  /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
+  fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -69,7 +81,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
@@ -117,8 +129,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const bangs = createTntView(scene, tuning.blastRadius, effects);
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
+  const blades = createFightView(scene, camera, fight, dummies);
   /** How hard the view is shaking. */
   let shake = 0;
+  /** A small nudge of the view from a hit, which settles again. */
+  let kick = 0;
+  /** How much of a sprint the view shows, from 0 to 1. */
+  let rush = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
   let clock = 0;
   const seen = new Vector3();
@@ -152,7 +169,16 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
     },
-    draw(eye, yaw, pitch, target, plan, ahead) {
+    running(dt, fast) {
+      rush += (Number(fast) - rush) * (1 - Math.exp(-8 * dt));
+    },
+    fought(dt, weapon, blows, hurt) {
+      blades.step(dt, weapon, blows);
+      if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
+      if (blows.shot) kick += 0.008 * blows.shot;
+      kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
+    },
+    draw(eye, yaw, pitch, target, plan, ahead, up) {
       ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
@@ -178,7 +204,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       lookThrough(deep && world.isWater(...cell) ? underwater : air);
       camera.position.set(from.x, from.y, from.z);
       const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
-      camera.rotation.set(pitch + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, Math.sin(clock * 37) * sway);
+      const nudge = effects.reduced ? 0 : kick;
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
+      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      blades.draw(clock + ahead, ahead, up);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);

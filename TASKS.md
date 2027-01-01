@@ -252,7 +252,7 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 ### 1.26 Concepts: small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.14
 
@@ -268,9 +268,10 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
 
 Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
@@ -305,9 +306,10 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6
+- Try: Fight the dummies with the sword (Q) and the bow (E). Do hits feel heavy, and is the bow easy to aim? Then jump off something five or more blocks high, and stand near TNT. Do you lose too much health, or too little?
 
 Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 

@@ -1,4 +1,4 @@
-import { PLACEABLE, shapesFor } from '../players/build';
+import { PLACEABLE, shapesFor, WEAPONS } from '../players/build';
 import { BLOCK } from '../world/blocks';
 import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/shapes';
 import { blockPictures } from './blocks';
@@ -40,34 +40,78 @@ function drawIcon(icon: HTMLCanvasElement, block: number, boxes: readonly Box[])
   }
 }
 
-/** The row of blocks to choose from, at the bottom of the screen. */
+const KEYS: Record<(typeof WEAPONS)[number], string> = { sword: 'Q', bow: 'E' };
+
+/** A sword or a bow, drawn corner to corner. */
+function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
+  const icon = document.createElement('canvas');
+  icon.width = icon.height = SIZE;
+  const ctx = icon.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  const shape = (fill: string, ...points: [number, number][]) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.fill();
+  };
+  const line = (colour: string, wide: number, draw: () => void) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  };
+  // Drawn upright around the middle, then leaned over.
+  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.rotate(Math.PI / 4);
+  ctx.lineCap = 'round';
+  if (weapon === 'sword') {
+    shape('#dfe5ea', [-6, 18], [-5, -40], [0, -50], [0, 18]);
+    shape('#a9b2ba', [0, 18], [0, -50], [5, -40], [6, 18]);
+    line('#5b3a22', 8, () => { ctx.moveTo(0, 22); ctx.lineTo(0, 38); });
+    line('#6d6a6b', 8, () => { ctx.moveTo(-15, 19); ctx.lineTo(15, 19); });
+    shape('#6d6a6b', [-6, 42], [0, 36], [6, 42], [0, 48]);
+  } else {
+    line('#e9e2d2', 2, () => { ctx.moveTo(14, -42); ctx.lineTo(14, 42); });
+    line('#8a5a33', 7, () => { ctx.moveTo(14, -42); ctx.bezierCurveTo(-26, -26, -26, 26, 14, 42); });
+    line('#5b3a22', 10, () => { ctx.moveTo(-15, -7); ctx.lineTo(-15, 7); });
+  }
+  return icon;
+}
+
+/** The row of things to hold, at the bottom of the screen: blocks, then weapons. */
 export function createHotbar(box: HTMLElement) {
-  const slots = PLACEABLE.map((kind, i) => {
+  const make = (key: string, icon: HTMLCanvasElement, title: string) => {
     const slot = document.createElement('div');
-    const number = document.createElement('b');
-    // The tenth is on the 0 key, and any more than that can only be scrolled to.
-    number.textContent = i < 10 ? `${(i + 1) % 10}` : '';
+    const corner = document.createElement('b');
+    corner.textContent = key;
     const name = document.createElement('span');
+    name.textContent = title;
+    slot.append(corner, icon, name);
+    return { slot, icon, name };
+  };
+  const blocks = PLACEABLE.map((kind, i) => {
     const icon = document.createElement('canvas');
     icon.width = icon.height = SIZE;
-    slot.append(number, icon, name);
-    return { slot, icon, name, draw(shape: ShapeName) {
-      // Stairs and half walls are turned so that their shape shows.
+    // The tenth is on the 0 key, and any more than that can only be scrolled to.
+    const made = make(i < 10 ? `${(i + 1) % 10}` : '', icon, NAMES[kind]);
+    return { ...made, draw(shape: ShapeName) {
+      // Beams are turned so that their length shows.
       drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
-      const more = shapesFor(i).length > 1;
-      name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${more ? ', R to change shape' : ''}`;
+      made.name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? ', R to change shape' : ''}`;
     } };
   });
-  for (const { draw } of slots) draw('full');
-  box.replaceChildren(...slots.map(({ slot }) => slot));
+  for (const { draw } of blocks) draw('full');
+  const slots = [...blocks, ...WEAPONS.map((weapon) => make(KEYS[weapon], weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))].map(({ slot }) => slot);
+  box.replaceChildren(...slots);
   let [shown, shownShape] = [-1, 'full'];
   return {
-    /** Marks the chosen block, and shows its name and shape. */
+    /** Marks the chosen one, and shows its name and shape. */
     choose(slot: number, shape: ShapeName): void {
       if (slot === shown && shape === shownShape) return;
-      slots[shown]?.slot.classList.remove('chosen');
-      slots[slot]?.slot.classList.add('chosen');
-      slots[slot]?.draw(shape);
+      slots[shown]?.classList.remove('chosen');
+      slots[slot]?.classList.add('chosen');
+      blocks[slot]?.draw(shape);
       [shown, shownShape] = [slot, shape];
     },
   };

@@ -160,7 +160,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   function resume(from: Parameters<Collapses['resume']>[0]): void {
-    pieces.push(...from.air.map((piece) => ({ ...piece })));
+    for (const piece of from.air) pieces.push({ ...piece });
     // Working it out again also covers anything that was propped up at the last moment.
     changed(from.loose);
     for (const { x, y, z, force } of from.hurt) {

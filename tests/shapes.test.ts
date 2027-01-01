@@ -117,7 +117,7 @@ describe('walking over shapes', () => {
   const walk = (world: World, from: Partial<Player>, yaw: number, seconds: number, each: (p: Player) => void = () => {}): Player => {
     let p = { ...createPlayer({ x: 0.5, y: TOP, z: 0.5 }), onGround: true, ...from };
     for (let i = 0; i < seconds * 60; i++) {
-      p = movePlayer(p, { forward: 1, right: 0, jump: false, sprint: false, yaw }, world.isSolid, tuning, 1 / 60, world.isWater, world.boxes);
+      p = movePlayer(p, { forward: 1, right: 0, jump: false, sprint: false, crouch: false, yaw }, world.isSolid, tuning, 1 / 60, world.isWater, world.boxes);
       expect(hitsBlock(p, world.isSolid, tuning, world.boxes)).toBe(false);
       each(p);
     }

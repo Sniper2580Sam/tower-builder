@@ -5,7 +5,7 @@ import { type Box, boxesAt, DOWN, formOf, isFlipped, SHAPE, type ShapeName, shap
 import { allFull } from '../world/solid';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
-import { GAP, type Player, type Tuning } from './player';
+import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
 /** What players can place, in the order of the number keys. Iron has no key, so it's reached by scrolling. */
 export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron'] as const;
@@ -18,17 +18,25 @@ const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> 
 /** The shapes the block in this slot can be made in. */
 export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];
 
+/** What comes after the blocks on the hotbar, each with its own key. */
+export const WEAPONS = ['sword', 'bow'] as const;
+/** The weapon in this slot, or null if it's a block. */
+export const weaponIn = (slot: number): (typeof WEAPONS)[number] | null => WEAPONS[slot - PLACEABLE.length] ?? null;
+
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
-/** `slot` picks from PLACEABLE, and `shape` is the shape to make it in. `lighting` is true on the step the key is pressed. `heart` is the key for the Heartstone. */
+/**
+ * `slot` picks from PLACEABLE, and then from WEAPONS. `shape` is the shape to make a block in. `lighting` is true on the
+ * step the key is pressed. `heart` is the key for the Heartstone.
+ */
 export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
-  const eye = { x: player.x, y: player.y + t.eyeHeight, z: player.z };
-  const boxes = allFull((x, y, z) => isPlant(world.get(x, y, z)));
+  const eye = { x: player.x, y: player.y + eyeOf(player, t), z: player.z };
+  const plants = allFull((x, y, z) => isPlant(world.get(x, y, z)));
   // Nothing outside the world can be pointed at.
-  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => (SOLID[world.get(x, y, z)] ? world.boxes(x, y, z) : boxes(x, y, z)));
+  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => (SOLID[world.get(x, y, z)] ? world.boxes(x, y, z) : plants(x, y, z)));
 }
 
 /** The bottom layer and the outermost blocks stay, so nobody can open a hole into nothing. */
@@ -40,7 +48,7 @@ export function canBreak({ x, y, z }: Target['block']): boolean {
 export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning, boxes: readonly Box[] = [[0, 0, 0, 16, 16, 16]]): boolean {
   const half = t.playerWidth / 2 - GAP;
   return boxes.some(([x0, y0, z0, x1, y1, z1]) => p.x + half > x + x0 / 16 && p.x - half < x + x1 / 16 && p.z + half > z + z0 / 16 && p.z - half < z + z1 / 16
-    && p.y + t.playerHeight - GAP > y + y0 / 16 && p.y + GAP < y + y1 / 16);
+    && p.y + tallOf(p, t) - GAP > y + y0 / 16 && p.y + GAP < y + y1 / 16);
 }
 
 /** What would be placed, and where. */
@@ -87,7 +95,9 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       wait = Math.max(0, wait - dt);
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const breaking = wants(hands.breaking);
-      if (!target || (!breaking && !wants(hands.placing))) return null;
+      const kind = PLACEABLE[hands.slot];
+      // With a weapon out, the buttons are for fighting.
+      if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       wait = t.buildRepeat;
       if (breaking) return canBreak(target.block) && !keeps(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
       const plan = planFor(world, target, hands.slot, hands.shape, yaw);

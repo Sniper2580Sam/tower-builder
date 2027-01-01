@@ -1,14 +1,19 @@
 import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
-import { BadSave, type Place, seedFrom } from './core/save';
+import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
+import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
-import { createWorldMenu, type Opened, openWorld } from './core/worlds';
+import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
-import { aim, createBuilder, type Hands, PLACEABLE, planFor, touchesPlayer } from './players/build';
-import { createPlayer, hitsBlock, movePlayer } from './players/player';
+import { aim, createBuilder, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
+import { createDummies } from './players/dummies';
+import { createFight } from './players/fight';
+import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
+import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
+import { createHealthView } from './render/health';
 import { createHotbar } from './render/hotbar';
 import { createSound } from './render/sound';
 import { createTitle, type Title } from './render/title';
@@ -33,29 +38,35 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const { save } = opened;
   const land = wildLand(save.seed);
   const world = new World(land);
-  let left: Place | null;
-  try { left = restoreInto(world, save); } catch (error) {
-    if (!(error instanceof BadSave)) throw error;
-    refuse(opened, error.message, title);
-    return;
-  }
+  const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
-  const start = left && !biome ? left : { ...land.start(biome), yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
+  /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
+  const home = land.start(biome);
+  const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
   const collapses = createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, save.heartstone);
   const tnt = createTnt(world, collapses, tuning, heart.keeps);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
+  const life = createLife(tuning);
+  const dummies = createDummies(world, home, tuning);
+  const fight = createFight(world.isSolid, dummies.foes, tuning, world.boxes);
+  const dangers = createDangers(tuning);
+  const falls = createFalls(tuning);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, heart, effects, start);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
-    if (playing) sound.wake();
-    else {
+    fight.ease();
+    if (playing) {
+      sound.wake();
+      menu.forget();
+    } else {
       title.say('Click to carry on');
       void saver.now();
+      if (opened.store) askToKeep();
     }
   }, start);
 
@@ -68,6 +79,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
   const heartWords = document.querySelector('#heart')!;
+  const healthView = createHealthView(document, effects);
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   const warning = document.querySelector('#warning')!;
@@ -85,25 +97,42 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (dt) => {
       before = player;
       if (input.playing()) {
-        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater, world.boxes);
+        if (life.step(dt)) {
+          // Beside the Heartstone, once there is one.
+          before = player = comeBack(heart.at ? { x: heart.at.x + 1.5, y: heart.at.y, z: heart.at.z + 1.5 } : home, world.isSolid);
+          falls.forget();
+        }
+        const up = life.down === 0;
+        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         hands = input.hands();
-        const aimed = target();
+        const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         // The click that places the Heartstone doesn't place a block too.
         const built = heart.held || moved.length ? null : builder.step(player, aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
+        const weapon = up ? weaponIn(hands.slot) : null;
+        const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
         changed.forEach(view.changed);
         collapses.changed(changed);
         const happened = collapses.step(dt);
         const blasts = tnt.step(dt, happened);
+        const { x, y, z } = player;
+        const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
+        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health }, collapses.pieces, blasts, dt);
+        for (const foe of dummies.foes) dangers(foe, collapses.pieces, blasts, dt);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
+        dummies.step(dt);
         view.step(dt, happened, blasts);
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) view.relit(light.changed(different));
-        sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
+        view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
+        view.fought(dt, weapon, blows, lost);
+        healthView.step(dt, lost, life.health);
+        sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
         sound.play(happened);
+        sound.fight(blows, fight.drawn, lost);
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
@@ -113,19 +142,20 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y - before.lag, player.y - player.lag) + tuning.eyeHeight;
-      const pointed = target();
+      const y = between(before.y - before.lag, player.y - player.lag) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
+      const pointed = life.down || weaponIn(hands.slot) ? null : target();
       const aimed = pointed?.block ?? null;
       const plan = pointed && !heart.held && input.playing() ? planFor(world, pointed, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = heart.words(aimed);
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form ? plan : null, input.playing() ? blend * STEP : 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
+      healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot, hands.shape);
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], shape: hands.shape, warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -145,7 +175,11 @@ if (problem) {
   const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
   title.say('Opening your world…');
   void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
+    if (opened.broken) { refuse(opened, opened.broken, title); return; }
     title.say('Click to play');
-    play(canvas, effects, opened, title);
+    try { play(canvas, effects, opened, title); } catch (error) {
+      console.error(error);
+      refuse(opened, WRONG, title);
+    }
   });
 }
