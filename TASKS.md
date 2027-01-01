@@ -293,9 +293,10 @@ Found by the playtester in 1.15, and there before it. When a very large castle f
 
 ### 2.1 Place the Heartstone
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.6
+- Try: Press H to take out the Heartstone, find a spot you'd like to build a base on, and right click to place it. Try some bad spots too: under a tree, on a pillar, on a tiny island. Then try to dig the ground beside it. Does it feel like the heart of a base, and do the rules make sense without being told?
 
 Open ground with clear sky only. Not underground, on a pillar or cut off by water.
 
