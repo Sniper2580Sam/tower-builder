@@ -119,7 +119,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       camera.position.set(eye.x, eye.y, eye.z);
-      const sway = shake * 0.02 * tuning.collapseShake;
+      const sway = shake * 0.01 * tuning.collapseShake;
       camera.rotation.set(pitch + Math.sin(shaken * 53) * sway, yaw + Math.sin(shaken * 41) * sway, Math.sin(shaken * 37) * sway);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
