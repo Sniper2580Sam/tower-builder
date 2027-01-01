@@ -24,6 +24,8 @@ interface Plan {
   reach: [number, number, number, number];
   land(seed: number): Ground;
   sea?: number;
+  /** Where a second building stands, and how far round it is made level, so its door isn't blocked by a slope. */
+  pad?: [x: number, z: number, r: number];
   paths: [number, number][][];
   /** How high to look, and from how far. */
   shot: { up: number; far: number };
@@ -36,6 +38,21 @@ export interface Landmark { build: Build; name: string; about: string; shot: Sho
 const between = (random: Random, low: number, high: number) => low + Math.floor(random() * (high - low + 1));
 const pick = <T>(random: Random, list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
 const gentle = (size: number, high: number, flat: number) => (seed: number): Ground => (x, z) => hills(x, z, size, seed % 997) * high * ease(flat, flat + 14, Math.hypot(x, z));
+
+/** Sets a small thing down on the nearest level patch that's clear, `r` blocks each way, or leaves it out if there isn't one. */
+function rest(site: Site, piece: Build, x: number, z: number, way = 0, r = 2): [number, number] | null {
+  const level = (px: number, pz: number) => {
+    const y = site.ground(px, pz);
+    for (let i = -r; i <= r; i++) for (let k = -r; k <= r; k++) if (site.ground(px + i, pz + k) !== y || site.b.has(px + i, y, pz + k)) return false;
+    return y > site.sea;
+  };
+  for (let ring = 0; ring <= 4; ring++) for (let i = -ring; i <= ring; i++) for (let k = -ring; k <= ring; k++) {
+    if (Math.max(Math.abs(i), Math.abs(k)) !== ring || !level(x + i, z + k)) continue;
+    site.set(piece, x + i, z + k, way);
+    return [x + i, z + k];
+  }
+  return null;
+}
 
 /** A line of blocks in which every one touches the next by a whole side, so that it holds together. */
 function limb(b: Build, [x0, y0, z0]: Spot, [x1, y1, z1]: Spot, block: string, over = false): void {
@@ -83,7 +100,7 @@ function mast(b: Build, x: number, y: number, z: number, tall: number, s: Style)
 const campsite: Plan = {
   name: 'Campsite', home: null, tier: 1, about: 'A few tents round a fire, under a lookout lashed to a tall trimmed tree.',
   reach: [-24, -22, 24, 24], land: gentle(17, 2, 9), paths: [[[2, 24], [0, 12], [0, 6]]], shot: { up: 5, far: 74 },
-  trees: (x, z) => Math.hypot(x, z) > 15 && !(Math.abs(x) < 5 && z > 0),
+  trees: (x, z) => Math.hypot(x, z) > 16 && z < 4,
   make({ site, s, random, flip, rooms }) {
     site.set(yard.campfire(s), 0, 0, between(random, 0, 1));
     const ways = [2, 1, 3].sort(() => random() - 0.5).slice(0, between(random, 2, 3));
@@ -99,6 +116,8 @@ const campsite: Plan = {
     const tall = between(random, 15, 19);
     mast(site.b, x, y, z, tall, s);
     const nest = tall - 6;
+    // Thick timber where the nest is lashed on, all the way up to the flag.
+    for (let h = nest - 2; h < nest + 2; h++) site.b.put(x, y + h, z, s.log);
     for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) {
       if (!i && !k) continue;
       if (Math.abs(i) === 2 && Math.abs(k) === 2) continue;
@@ -108,14 +127,17 @@ const campsite: Plan = {
     for (const [dx, dz] of WAYS) { site.b.put(x + dx, y + nest - 1, z + dz, s.timber, 'stairsTop', facing(dx, dz)); }
     climb(site.b, x, z + 1, y, y + nest, 0, s);
     site.b.put(x, y + nest - 1, z + 1, s.timber, 'ladder', 0).put(x - flip, y + nest + 1, z, 'iron', 'lamp');
-    site.set(yard.logPile(s), -9 * flip, 8, 1).set(yard.crates(between(random, 1, 99), 6), 12 * flip, 3).set(yard.rack(s), -5 * flip, 8).set(yard.cart(s), -12 * flip, 13, between(random, 0, 3));
+    rest(site, yard.logPile(s), -9 * flip, 8, 1, 2);
+    rest(site, yard.crates(between(random, 1, 99), 6), 12 * flip, 3, 0, 2);
+    rest(site, yard.rack(s), -5 * flip, 8, 0, 2);
+    rest(site, yard.cart(s), -12 * flip, 13, between(random, 0, 3), 2);
   },
 };
 
 const graveyard: Plan = {
   name: 'Graveyard', home: null, tier: 2, about: 'Leaning stones behind a broken wall, a family tomb, and a great dead tree.',
   reach: [-24, -24, 24, 26], land: (seed) => (x, z) => 1.5 - ease(11, 24, Math.hypot(x, z)) * 4 + hills(x, z, 15, seed % 997) * 1.6 * ease(11, 18, Math.hypot(x, z)), paths: [[[1, 26], [0, 15], [0, -6]]], shot: { up: 6, far: 76 },
-  trees: (x, z) => Math.hypot(x, z) > 19 && !(Math.abs(x) < 6 && z > 0),
+  trees: (x, z) => Math.hypot(x, z) > 20 && z < -2,
   make({ site, s, random, flip, rooms }) {
     const { b } = site;
     const [a, c] = [between(random, 9, 11), between(random, 10, 12)];
@@ -158,6 +180,8 @@ const graveyard: Plan = {
       const kind = random();
       const [sx, sz] = [x, z - 1];
       const stone = random() < 0.5 ? s.rough : s.smooth;
+      const y = Math.min(site.ground(x, z), site.ground(sx, sz));
+      if (site.ground(x, z) !== site.ground(sx, sz)) continue;
       b.put(x, y - 1, z, 'mud').put(x, y, z, random() < 0.7 ? 'mud' : s.grass, 'layer');
       if (kind < 0.35) b.put(sx, y, sz, stone, 'half', 2);
       else if (kind < 0.55) b.put(sx, y, sz, stone, 'half', 2).put(sx, y + 1, sz, stone, 'slab');
@@ -174,7 +198,7 @@ const graveyard: Plan = {
 const church: Plan = {
   name: 'Little church', home: null, tier: 3, about: 'A stone chapel with tall windows, and a spire over the door that shows from far off.',
   reach: [-24, -26, 24, 28], land: (seed) => (x, z) => 2 - ease(13, 27, Math.hypot(x, z)) * 4 + hills(x, z, 18, seed % 997) * 1.6 * ease(13, 22, Math.hypot(x, z)), paths: [[[3, 28], [0, 20], [0, 12]]], shot: { up: 11, far: 92 },
-  trees: (x, z) => Math.hypot(x, z) > 18 && !(Math.abs(x) < 6 && z > 0),
+  trees: (x, z) => Math.hypot(x, z) > 18 && z < 2,
   make({ site, s, random, flip, rooms }) {
     const b = new Build();
     const [a, long, high] = [4, between(random, 9, 12), between(random, 6, 7)];
@@ -222,19 +246,25 @@ const church: Plan = {
 const tradingPost: Plan = {
   name: 'Trading post', home: null, tier: 2, about: 'A merchant\'s house with stalls, a stable and a flag that can be seen for miles.',
   reach: [-28, -22, 28, 26], land: gentle(19, 1.8, 15), paths: [[[-28, 13], [-10, 12], [10, 12], [28, 14]], [[0, 12], [0, 1]]], shot: { up: 7, far: 92 },
-  trees: (x, z) => (Math.hypot(x, z * 1.2) > 22 && Math.abs(z - 13) > 5) || z < -16,
+  trees: (x, z) => z < -13 || (Math.abs(x) > 23 && z < 6),
   make({ site, s, random, flip, rooms }) {
     site.set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[pick(random, [-6, 5]), -2]], boxes: true, use: ['tavern', 'store'] }), 0, -6, 0);
     rooms.push({ name: "merchant's house", at: [0, site.ground(0, -6), -4] });
     const goods = [['cabbage', 'hay', 'gold'], ['hide', 'red', 'hay'], ['gold', 'blue', 'cabbage'], ['green', 'hide', 'cream']].sort(() => random() - 0.5);
-    site.set(yard.stall(s, goods[0]!, pick(random, ['red', 'gold', 'green'])), -8 * flip, 5, 0).set(yard.stall(s, goods[1]!, 'blue'), -14 * flip, 6, 0);
-    if (random() < 0.6) site.set(yard.stall(s, goods[2]!, 'green'), 7 * flip, 19, 2);
+    rest(site, yard.stall(s, goods[0]!, pick(random, ['red', 'gold', 'green'])), -8 * flip, 5, 0, 2);
+    rest(site, yard.stall(s, goods[1]!, 'blue'), -14 * flip, 6, 0, 2);
+    if (random() < 0.6) rest(site, yard.stall(s, goods[2]!, 'green'), 7 * flip, 19, 2, 2);
     site.set(yard.stable(s, 4), 17 * flip, -3, flip > 0 ? 3 : 1).set(yard.noticeBoard(s), 5 * flip, 7, 0);
     const [x, z] = [9 * flip, 6];
     mast(site.b, x, site.ground(x, z), z, between(random, 17, 21), s);
     site.b.put(x, site.ground(x, z) + 9, z + 1, 'iron', 'branch', 0);
     hang(site.b, x, site.ground(x, z) + 7, z, 1, 0, s);
-    site.set(yard.cart(s), -3 * flip, 16, 1).set(yard.cart(s), 14 * flip, 9, 3).set(yard.crates(between(random, 1, 99), 9), -12 * flip, -3).set(yard.crates(between(random, 1, 99), 6), 11 * flip, -1).set(yard.hayPile(), 12 * flip, 2).set(yard.lampPost(s), -4, 9).set(yard.lampPost(s), 20 * flip, 16);
+    site.set(yard.lampPost(s), -4, 9).set(yard.lampPost(s), 20 * flip, 16);
+    rest(site, yard.cart(s), -3 * flip, 16, 1, 2);
+    rest(site, yard.cart(s), 14 * flip, 9, 3, 2);
+    rest(site, yard.crates(between(random, 1, 99), 9), -12 * flip, -3, 0, 2);
+    rest(site, yard.crates(between(random, 1, 99), 6), 11 * flip, -1, 0, 2);
+    rest(site, yard.hayPile(), 12 * flip, 2, 0, 1);
     // A rail to tie horses to.
     for (let i = 0; i < 5; i++) site.b.put((3 + i) * -flip, site.ground((3 + i) * -flip, 1), 1, s.timber, 'fence');
   },
@@ -244,7 +274,7 @@ const tradingPost: Plan = {
 
 const windmill: Plan = {
   name: 'Windmill', home: 'heartlands', tier: 3, about: 'Turning sails above a wheat field. The easiest landmark to spot in the Heartlands.',
-  reach: [-28, -24, 28, 28], land: (seed) => (x, z) => 3 - ease(9, 26, Math.hypot(x, z + 2)) * 4.4 + hills(x, z, 19, seed % 997) * 1.4 * ease(9, 16, Math.hypot(x, z)), paths: [[[4, 28], [1, 16], [0, 5]], [[1, 14], [12, 12]]], shot: { up: 10, far: 96 },
+  reach: [-28, -24, 28, 28], land: (seed) => (x, z) => 3 - ease(9, 26, Math.hypot(x, z + 2)) * 4.4 + hills(x, z, 19, seed % 997) * 1.4 * ease(9, 16, Math.hypot(x, z)), pad: [13, 9, 8], paths: [[[4, 28], [1, 16], [0, 5]], [[1, 14], [12, 12]]], shot: { up: 10, far: 96 },
   trees: (x, z) => Math.hypot(x, z) > 23 && z < 18,
   make({ site, s, random, flip, rooms }) {
     const way = between(random, 0, 1) * flip;
@@ -254,14 +284,18 @@ const windmill: Plan = {
     site.set(yard.field(s, 9, 11), flip > 0 ? 9 : -18, -13).set(yard.field(s, 7, 9, pick(random, ['crop', 'cabbage'])), flip > 0 ? -18 : 11, -12);
     site.set(house(s, { a: 4, c: 4, chimneys: [[-3, -3]], pitch: 1.5, boxes: true, use: ['store', 'bedroom'] }), 13 * flip, 9, flip > 0 ? 3 : 1);
     rooms.push({ name: "miller's house", at: [13 * flip, site.ground(13 * flip, 9), 9] });
-    site.set(yard.cart(s), -5 * flip, 9, between(random, 0, 3)).set(yard.hayPile(), 6 * flip, 3).set(yard.hayPile(), -8 * flip, 4).set(yard.crates(between(random, 1, 99), 6), 7 * flip, 14).set(yard.lampPost(s), -2, 15);
+    site.set(yard.lampPost(s), -2, 15);
+    rest(site, yard.cart(s), -5 * flip, 9, between(random, 0, 3), 2);
+    rest(site, yard.hayPile(), 6 * flip, 3, 0, 1);
+    rest(site, yard.hayPile(), -8 * flip, 4, 0, 1);
+    rest(site, yard.crates(between(random, 1, 99), 6), 7 * flip, 14, 0, 2);
   },
 };
 
 const beacon: Plan = {
   name: 'Signal beacon', home: 'highlands', tier: 2, about: 'A fire basket on a ridge-top tower, ready to warn the next valley.',
   reach: [-28, -28, 28, 30], land: (seed) => (x, z) => { const d = Math.hypot(x * 0.72, z); return -ledges(ease(8, 27, d) * 15, 4, 0.5) * (1 - 0.72 * (1 - ease(2, 7, Math.abs(x + Math.sin(z / 6) * 2))) * ease(0, 8, z)) + hills(x, z, 11, seed % 997) * 1.2 * ease(9, 16, d); },
-  paths: [[[0, 30], [-1, 18], [1, 9], [0, 4]]], shot: { up: 4, far: 96 },
+  pad: [-13, 1, 7], paths: [[[0, 30], [-1, 18], [1, 9], [0, 4]]], shot: { up: 4, far: 96 },
   trees: (x, z) => Math.hypot(x, z) > 20 && Math.abs(x) > 8,
   make({ site, s, random, flip, rooms }) {
     const b = new Build();
@@ -298,13 +332,16 @@ const beacon: Plan = {
     // The keeper's hut, out of the wind, and plenty to burn.
     site.set(house(s, { a: 4, c: 4, chimneys: [[2, -3]], porch: false }), -13 * flip, 1, flip > 0 ? 1 : 3);
     rooms.push({ name: "keeper's hut", at: [-13 * flip, site.ground(-13 * flip, 1), 1] });
-    site.set(yard.logPile(s), 7 * flip, 2, 0).set(yard.logPile(s), 7 * flip, -3, 0).set(yard.logPile(s), 10 * flip, 0, 1).set(yard.lampPost(s), 3 * flip, 7);
+    site.set(yard.lampPost(s), 3 * flip, 7);
+    rest(site, yard.logPile(s), 7 * flip, 2, 0, 2);
+    rest(site, yard.logPile(s), 7 * flip, -3, 0, 2);
+    rest(site, yard.logPile(s), 10 * flip, 0, 1, 2);
   },
 };
 
 const lighthouse: Plan = {
   name: 'Lighthouse', home: 'coast', tier: 3, about: 'A striped tower on a headland, with its lamp lit and a jetty below.',
-  reach: [-30, -24, 30, 36], sea: -5, paths: [[[-4, -24], [-2, -10], [0, 2]], [[0, 4], [9, 9], [10, 14]]], shot: { up: 12, far: 118 },
+  reach: [-30, -24, 30, 36], sea: -5, pad: [-14, -2, 8], paths: [[[-4, -24], [-2, -10], [0, 2]], [[0, 4], [9, 9], [10, 14]]], shot: { up: 12, far: 118 },
   land: (seed) => (x, z) => { const shore = 15 + Math.sin(x / 7 + seed) * 2.4 - Math.abs(x) * 0.24; const land = 2 * ease(-22, -6, z) + hills(x, z, 14, seed % 997) * 1.3 * ease(8, 15, Math.hypot(x, z)); return land + (-11 - land) * ease(shore - 1, shore + (Math.abs(x - 10) < 4 ? 9 : 4), z); },
   trees: (x, z) => z < -8 && Math.hypot(x, z) > 15 && Math.abs(x + 3) > 4,
   make({ site, s, random, flip, rooms }) {
@@ -333,7 +370,7 @@ const lighthouse: Plan = {
     for (const c of rim(3.6)) b.put(c.x, tall - 1, c.z, s.smooth, 'stairsTop', facing(c.x, c.z));
     b.put(0, tall, -1, s.timber, 'ladder', 2);
     // The lamp, in a room of glass.
-    for (const c of rim(2)) for (let y = 1; y < 5; y++) { const corner = Math.abs(c.x) + Math.abs(c.z) === 3 && y < 5; b.put(c.x, tall + y, c.z, corner ? 'iron' : 'window', corner ? 'post' : 'pane'); }
+    for (const c of rim(2)) for (let y = 1; y < 5; y++) { const post = (c.x === 2 * Math.sign(c.z) && Math.abs(c.z) === 1) || (c.z === -2 * Math.sign(c.x) && Math.abs(c.x) === 1); b.put(c.x, tall + y, c.z, post ? 'iron' : 'window', post ? 'post' : 'pane'); }
     for (let y = 1; y < 3; y++) b.clear(0, tall + y, 2);
     b.put(0, tall + 1, 0, 'brass').put(0, tall + 2, 0, 'glow').put(0, tall + 3, 0, 'glow').put(0, tall + 4, 0, 'iron', 'pole');
     for (const c of disc(2)) b.put(c.x, tall + 5, c.z, s.smooth);
@@ -355,14 +392,15 @@ const lighthouse: Plan = {
       if (x !== 10 && z % 4 === 2) { for (let h = y - 1; h >= site.ground(x, z); h--) site.b.put(x, h, z, s.timber); for (let h = 1; h < 3; h++) site.b.put(x, y + h, z, s.timber, 'post'); if (z > 24) site.b.put(x, y + 3, z, 'iron', 'lamp'); }
     }
     for (let z = -2; z <= 2; z++) { const end = Math.abs(z) === 2; for (let x = -1; x <= 1; x++) { const [px, pz] = [7 + x, 25 + z]; if (end && x) continue; site.b.put(px, -6, pz, s.plank, 'slabTop').put(px, -5, pz, s.plankDark, x || end ? 'half' : 'layer', end ? (z > 0 ? 0 : 2) : x > 0 ? 1 : 3); if (!x && !end) site.b.put(px, -5, pz, s.plank, 'layer'); } }
-    site.set(yard.crates(between(random, 1, 99), 6), 5 * flip, -5).set(yard.lampPost(s), -5, 6);
+    site.set(yard.lampPost(s), -5, 6);
+    rest(site, yard.crates(between(random, 1, 99), 6), 5 * flip, -5, 0, 2);
   },
 };
 
 const lodge: Plan = {
   name: 'Hunting lodge', home: 'frostlands', tier: 2, about: 'A steep timber lodge, half buried in snow, with a stone chimney taller than the trees.',
   reach: [-28, -26, 28, 28], land: (seed) => (x, z) => hills(x, z, 16, seed % 997) * 2.2 * ease(13, 22, Math.hypot(x, z)) + ease(-12, -26, z) * 4, paths: [[[2, 28], [-1, 18], [0, 9]]], shot: { up: 8, far: 88 },
-  trees: (x, z) => Math.hypot(x, z) > 17 && !(Math.abs(x) < 6 && z > 0),
+  trees: (x, z) => Math.hypot(x, z) > 17 && z < 6,
   make({ site, s, random, flip, rooms }) {
     const b = new Build();
     const [a, c] = [between(random, 7, 8), between(random, 7, 9)];
@@ -381,6 +419,9 @@ const lodge: Plan = {
     for (let z = -c + 2; z < c; z += 4) { for (let x = -a + 1; x < a; x++) { for (let y = Math.ceil(slope(Math.abs(x) + 1)) - 3; y <= Math.ceil(slope(x)) - 3; y++) if (y >= 0) b.add(x, y, z, s.timber).strap(x, y, z); if (Math.abs(x) <= 2) b.put(x, 10, z, s.timber, 'lying', 1).strap(x, 10, z); } }
     // Low walls inside, where the roof comes down too far to stand.
     for (const e of [-1, 1]) for (let z = -c + 1; z < c; z++) for (let y = 0; y < 4; y++) b.add(e * (a - 1), y, z, y === 3 ? s.timber : s.board);
+    // A beam under the ridge, on a post in the middle and the two gables.
+    for (let y = 5; y < ridge - 2; y++) b.put(0, y, 0, s.timber);
+    for (let z = -c; z <= c; z++) b.put(0, ridge - 3, z, s.timber, 'lying', 0).strap(0, ridge - 3, z);
     for (let z = -c - 2; z <= c + 2; z++) b.put(0, ridge - 1, z, s.edge).strap(0, ridge - 1, z).put(0, ridge, z, 'snowTop', 'layer');
     for (const e of [-1, 1]) for (const k of [-1, 1]) b.put(0, ridge, e * (c + 2), s.timber).put(k, ridge + 1, e * (c + 2), s.timber, 'stairsTop', k > 0 ? 1 : 3).put(0, ridge + 1, e * (c + 2), s.timber);
     // A loft over the back half, open to the hall.
@@ -388,7 +429,9 @@ const lodge: Plan = {
     for (let x = -a + 4; x <= a - 4; x++) b.put(x, 6, -1, s.timber, 'fence');
     climb(b, a - 4, -2, 0, 5, 0, s);
     b.clear(a - 4, 6, -1);
-    for (const x of [-4, 4]) for (let y = 0; y < 5; y++) b.put(x, y, -1, s.timber);
+    // A wall under its edge, with a way through to the store behind.
+    for (let x = -a + 2; x <= a - 2; x++) for (let y = 0; y < 5; y++) if (!(x === -a + 3 && y < 3)) b.put(x, y, 0, x % 4 === 0 || y === 4 ? s.timber : s.board, y === 4 ? 'lying' : 'cube', 1);
+    furnish(b, { x0: -a + 2, z0: -c + 4, x1: a - 2, z1: -1, y: 0, door: [-a + 3, -1] }, 'store', s, a * 3 + c);
     // The door, with antlers over it, up a couple of snowy steps.
     for (let y = 0; y < 3; y++) { b.put(0, y, c, s.plankDark, 'panel', 0); for (const x of [-1, 1]) b.put(x, y, c, s.timber); }
     for (const x of [-1, 0, 1]) b.put(x, 3, c, s.timber, 'lying', 1).put(x, -1, c + 1, s.plank).put(x, -1, c + 2, s.plank, 'stairs', 0);
@@ -403,18 +446,23 @@ const lodge: Plan = {
     rooms.push({ name: 'lodge', at: [0, site.ground(0, 0), c - 2] });
     // Hides drying on frames, a sled, and firewood for the winter.
     for (const [x, z] of [[-12 * flip, 8], [-12 * flip, 13]] as const) { const y = site.ground(x, z); for (const e of [-2, 2]) for (let h = 0; h < 4; h++) site.b.put(x + e, y + h, z, s.timber, 'post'); for (let i = -2; i <= 2; i++) site.b.put(x + i, y + 4, z, s.timber, 'rod', 1); for (const i of [-1, 0, 1]) for (const h of i ? [3] : [2, 3]) site.b.put(x + i, y + h, z, 'hide', 'sail', 0); }
-    site.set(yard.logPile(s), 12 * flip, 2, 0).set(yard.logPile(s), 12 * flip, 6, 0).set(yard.rack(s), 6 * flip, 12).set(yard.target(s), 15 * flip, 13, 2).set(yard.lampPost(s), 3 * flip, 15).set(yard.campfire(s, false), -4 * flip, 20);
-    const [x, z] = [9 * flip, 17];
-    const y = site.ground(x, z);
-    for (const e of [-1, 1]) for (let i = -2; i <= 2; i++) site.b.put(x + e, y, z + i, s.timber, 'rod', 0);
-    for (let i = -2; i <= 1; i++) for (const e of [-1, 0, 1]) site.b.put(x + e, y + 1, z + i, e || i === -2 ? s.plank : 'hide', 'slab');
+    site.set(yard.lampPost(s), 3 * flip, 15).set(yard.campfire(s, false), -4 * flip, 20);
+    rest(site, yard.logPile(s), 12 * flip, 2, 0, 2);
+    rest(site, yard.logPile(s), 12 * flip, 6, 0, 2);
+    rest(site, yard.rack(s), 6 * flip, 12, 0, 2);
+    rest(site, yard.target(s), 15 * flip, 13, 2, 1);
+    const sled = new Build();
+    for (let i = -2; i <= 1; i++) for (const e of [-1, 0, 1]) sled.put(e, 0, i, e || i === -2 ? s.plank : 'hide', 'slab');
+    for (const e of [-1, 1]) sled.put(e, 0, 2, s.timber, 'stairs', 2);
+    sled.put(0, 0, 3, 'rope', 'rod', 0).put(0, 0, 2, s.timber, 'beam', 1);
+    rest(site, sled, 9 * flip, 17, between(random, 0, 3));
   },
 };
 
 const archway: Plan = {
   name: 'Natural stone arch', home: 'badlands', tier: 1, about: 'Wind and water wore this through solid rock. Someone keeps a lantern under it.',
   reach: [-30, -22, 30, 24], land: (seed) => (x, z) => ledges(hills(x, z, 21, seed % 997) * 3 * ease(12, 24, Math.hypot(x, z * 1.3)) + 0.4, 2, 0.5), paths: [[[4, 24], [0, 10], [0, -10], [-5, -22]]], shot: { up: 9, far: 100 },
-  trees: (x, z) => Math.hypot(x * 0.7, z) > 17 && Math.abs(x) > 8,
+  trees: (x, z) => Math.hypot(x * 0.7, z) > 16 && Math.abs(x) > 8 && z < 2,
   make({ site, random, s, flip }) {
     const { b } = site;
     const seed = between(random, 1, 9999);
@@ -444,7 +492,8 @@ const archway: Plan = {
     for (const key of kept) { const [x, y, z] = key.split(',').map(Number) as Spot; if (!kept.has(`${x},${y + 1},${z}`) && random() < 0.05) b.add(x, base + y + 1, z, 'dryTuft', 'plant'); }
     // Somebody has been here: a lantern on a hook, and a ring of stones.
     const y = site.ground(0, 2);
-    site.set(yard.campfire(s, false), -4 * flip, 2, 1).set(yard.crates(between(random, 1, 99), 4), 3 * flip, 1);
+    site.set(yard.campfire(s, false), -4 * flip, 2, 1);
+    rest(site, yard.crates(between(random, 1, 99), 4), 3 * flip, 1, 0, 2);
     b.put(4 * flip, y, 5, s.timber, 'post').put(4 * flip, y + 1, 5, s.timber, 'post').put(4 * flip, y + 2, 5, s.timber, 'post').put(4 * flip, y + 3, 5, 'iron', 'lamp');
   },
 };
@@ -522,6 +571,12 @@ const treehouse: Plan = {
       for (const k of [-1, 0, 1]) { b.clear(x, y + 1, z + k); b.put(x, y, z + k, s.plank).strap(x, y, z + k); for (let h = 2; h < 4; h++) if (!k && b.get(x, y + h, z)?.block === leaf) b.clear(x, y + h, z); }
       for (const k of [-2, 2]) b.put(x, y, z + k, s.timber, 'lying', 1).strap(x, y, z + k).put(x, y + 1, z + k, 'rope', 'fence');
     }
+    // Two stripped trunks prop it up.
+    for (const t of [0.34, 0.72]) {
+      const i = Math.round(steps * t);
+      const [px, pz] = [fromX + flip * i, Math.round(-1 + (lz + 1) * (i / steps))];
+      for (let y = site.ground(px, pz) - 3; y < Math.round(floor + i / steps - Math.sin((i / steps) * Math.PI) * 1.6); y++) b.put(px, y, pz, log);
+    }
     rooms.push({ name: 'lookout', at: [lx + 2 * flip, floor + 2, lz] });
     // Up the front of the trunk, through a gap in the deck.
     for (let y = ground; y <= floor; y++) { let z = 7; while (z > 1 && !b.has(0, y, z - 1)) z--; if (y < floor) b.add(0, y, 6, s.timber, 'ladder', 0).add(0, y, 5, log); }
@@ -529,7 +584,9 @@ const treehouse: Plan = {
     b.clear(0, floor + 1, 7).clear(0, floor + 1, 6);
     // Lanterns under the deck, a mushroom bed and a woodpile.
     for (let i = 0; i < 4; i++) { const [x, z] = [[5, 4], [-5, 4], [5, -4], [-5, -4]][i]!; let y = floor - 1; while (b.has(x!, y, z!)) y--; b.add(x!, y, z!, 'iron', 'hanging'); }
-    site.set(yard.logPile(s), -9 * flip, 6, 1).set(yard.crates(between(random, 1, 99), 5), 8 * flip, 7).set(yard.campfire(s, false), -7 * flip, 14).set(yard.lampPost(s), 3, 17);
+    site.set(yard.campfire(s, false), -7 * flip, 14).set(yard.lampPost(s), 3, 17);
+    rest(site, yard.logPile(s), -9 * flip, 6, 1, 2);
+    rest(site, yard.crates(between(random, 1, 99), 5), 8 * flip, 7, 0, 2);
   },
 };
 
@@ -543,11 +600,15 @@ export function landmark(kind: string, seed: number, region: Region): Landmark {
   const random = randomFrom(seed * 7919 + kind.length * 104729 + kind.charCodeAt(0));
   const { cloth } = REGIONS[where];
   const s = styleFor(where, plan.tier, { cloth: pick(random, [cloth, 'Red', 'Blue', 'Green', 'Gold'] as const) });
-  const site = new Site(s, plan.reach, plan.land(seed), plan.sea ?? -99);
+  const flip = random() < 0.5 ? 1 : -1;
+  const natural = plan.land(seed);
+  const [padX, padZ, r] = plan.pad ?? [0, 0, -99];
+  const level = (x: number, z: number) => { const near = 1 - ease(r, r + 5, Math.hypot(x - padX * flip, z - padZ)); return near ? natural(x, z) * (1 - near) + natural(padX * flip, padZ) * near : natural(x, z); };
+  const site = new Site(s, plan.reach, level, plan.sea ?? -99);
   for (const path of plan.paths) site.lane(path, 1.3);
   site.lay();
   const rooms: Landmark['rooms'] = [];
-  plan.make({ site, s, random, flip: random() < 0.5 ? 1 : -1, rooms });
+  plan.make({ site, s, random, flip, rooms });
   const [, , x1, z1] = plan.reach;
   if (plan.trees) site.woods(Math.round((x1 * z1) / 45), 6, plan.trees, seed + 3);
   const { b } = site.plants();
