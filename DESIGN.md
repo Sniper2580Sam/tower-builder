@@ -42,7 +42,10 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
+- **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
+- **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions. (Ben's decision, 1 January 2027)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
@@ -62,6 +65,7 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
 - 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
+- The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. The world grew mostly by adding regions instead of stretching them. Beaches, sea cliffs and islands stay the same size. *(proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
@@ -105,6 +109,30 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
+
+### Small landmarks
+
+Ben's request, 1 January 2027. The details are *(proposed)*.
+
+- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
+- Like enemy bases, their places are random but come from the world's seed, and they stay put.
+- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
+- They're quiet places. Trading itself comes with villages.
+- They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
+
+Ideas to choose from. Ben asked for more than his first four, which are in bold. *(the rest proposed)*
+
+| Where | Landmarks |
+|---|---|
+| Anywhere | **Campsite**, **graveyard**, **little church**, **trading post**, ruined watchtower, ring of standing stones, wayside shrine, overturned cart, old battlefield with torn banners |
+| Heartlands | Windmill, abandoned farm with a scarecrow, broken stone bridge, one giant old oak |
+| Highlands | Mountain shelter, closed mine with a cart and rails, signal beacon on a ridge, rope bridge over a ravine |
+| Southern Coast | Lighthouse, shipwreck, fishing huts on stilts, ruined columns on a headland |
+| Frostlands | Hunting lodge, ice-fishing hut, snowed-in caravan, hot spring with rising steam |
+| Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
+| Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
 ### Villages
 
@@ -277,9 +305,9 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. An acacia coming down about three blocks away is right at the limit. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. An acacia coming down about three blocks away is right at the limit. *(proposed)*
 
-**Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
+**Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 

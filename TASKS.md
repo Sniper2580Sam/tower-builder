@@ -122,17 +122,19 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 
 ### 1.12 Bigger world: 5120 by 5120
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.8
+- Try: Pick a direction and sprint for five minutes. Does the land keep changing, and does it still run smoothly at the end? Then start with `?start=highlands` and look up at the mountains, and with `?start=forest` and find a giant tree on a slope.
 
 Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before. Small things from the 1.8 review to tidy up here: a giant tree's wide base can overhang lower ground and leave a gap underneath, and a few lone grass or snow blocks still sit in Highlands rock.
 
 ### 1.13 A setting to reduce effects
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.5, 1.6
+- Try: Tick "Reduce effects" on the start screen, then blow up a tower with TNT from about ten blocks away. Press Esc, untick it and do the same again. Is it calmer with the tick, can you still follow what's happening, and does the view feel all right when a blast throws you? If you're sensitive to flashing, keep it ticked and stay well back from rows of TNT.
 
 A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
 
@@ -169,6 +171,48 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 - Needs: 1.11, 1.16
 
 Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+
+### 1.18 Sky, clouds and warmer light
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.9
+
+Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
+
+### 1.19 Block pictures on the hotbar
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.4
+
+Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of its block, drawn from the same textures as the world, as well as its number. The chosen block's name still shows, and it must be clear which one is chosen. Carrying and build mode come later, in 3.2.
+
+### 1.20 Title screen
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.4
+
+Ben's request, 1 January 2027. A proper title screen with the working name "Heartstone", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
+
+### 1.21 Concepts: people
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.8
+
+Ben's request, 1 January 2027. Design players, raiders and guards, following "People" under "Art direction" in DESIGN.md. Show a few styles side by side, and make sure friends and enemies can be told apart at a glance from a distance. Every design is our own.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. The chosen ones go in with 2.2 and 2.3.
+
+### 1.22 Small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.7, 1.12, 1.14
+
+Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
 ## Stage 1, step 2: raiders
 
@@ -302,6 +346,14 @@ Passes if you want to play it a second time.
 
 Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
 
+### 3.10 Loot in small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.22, 3.1
+
+Put a little loot in some of the landmarks from 1.22, better further from the start. Follow "Small landmarks" in DESIGN.md. Each can only be emptied once for now.
+
 ## Stage 1, step 4: villages
 
 Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
@@ -385,8 +437,11 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: the ground right around it can't be dug. Moats are fine further out, but raiders can bridge them, so a moat slows a raid without stopping it.
 2. What is the crafting order, and which tools are needed for which materials?
 3. How do players find their way: a map, markers or both?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: markers first, for your base and friends. A map comes later, once there are forts and villages to find.
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
+   - Ben's working name for now, 1 January 2027: Heartstone. The real name is still open, and Samuel hasn't had his say.
