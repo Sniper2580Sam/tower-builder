@@ -46,6 +46,10 @@ export function problems(items) {
   return found;
 }
 
+/** What one brother still has to answer, or everything if there's no name. They're listed in TASKS.md under "Questions for the brothers". */
+export const questionsFor = (text, name = '') =>
+  (/^## Questions for the brothers\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1] ?? '').split(/\r?\n/).filter((line) => line.startsWith(`- **${name}`)).map((line) => line.slice(2).replaceAll('**', ''));
+
 /** Changes one status line and nothing else. */
 export function setStatus(text, id, status) {
   const heading = new RegExp(`(^### ${id.replace('.', '\\.')} [^\\n]*\\n\\n- Status: )[^\\r\\n]*`, 'm');
@@ -125,6 +129,8 @@ async function main([command = 'list', id]) {
       const state = item.status !== 'To do' ? item.status : waiting.length ? `Waiting for ${waiting.join(', ')}` : 'FREE';
       console.log(`${item.id}  ${item.title}  [${item.area}]  ${state}`);
     }
+    const questions = questionsFor(text);
+    if (questions.length) console.log(['', 'Ask your brother the ones with his name on, before you build anything else:', ...questions].join('\n'));
     return;
   }
 
@@ -146,6 +152,8 @@ async function main([command = 'list', id]) {
     await publish({ ...target, title: `Claim ${id} for ${me}`, text: setStatus(text, id, `In progress, ${me}, ${today}`) });
     readMain();
     console.log(`${id} is yours. Start your work branch from the latest origin/main.`);
+    const questions = questionsFor(text, me);
+    if (questions.length) console.log([`Before you build it, ask ${me} these, from TASKS.md:`, ...questions].join('\n'));
   } else if (command === 'done') {
     const played = item.status.startsWith('Ready to play') || (item.area === 'Playtest' && item.status === 'To do');
     if (!played || waitingOn(item, items).length) stop(`${id} isn't ready to play yet: it's "${item.status}".`);
