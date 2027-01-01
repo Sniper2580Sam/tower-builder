@@ -30,7 +30,7 @@ Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. 
 
 ### 1.2 Block world and small generated terrain
 
-- Status: In progress, Ben, 2027-01-01
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: nothing
 
