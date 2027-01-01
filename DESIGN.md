@@ -30,9 +30,22 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 - Ongoing world with no rounds and no end goal. The aim is progressive world domination and base building.
 - Medieval weapons only. No modern guns or combat vehicles.
 - No raids while players are offline.
-- Pixel textures on simple blocks, all original artwork.
+- A clearly block-based landscape with natural, smoother textures, not pixel art. All original artwork. See "Art direction" below.
 - The team shares all unlocks: recipes, transport and base levels. Someone who plays less can join in straight away with gear from shared storage.
 - No undead or horror. Enemies are rival clans and bandits. *(proposed)*
+
+### Art direction
+
+From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
+
+- **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
+- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
+- **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
+- **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
+- **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
+- **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
+- **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
+- **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
 
 ## 2. World
 
@@ -47,20 +60,24 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 
 ### Biomes
 
+Six biomes, from Ben's art direction. Names, colours and details are a first pass to adjust after playing. *(proposed)*
+
 Each biome's tree gives a different colour of wood, so players can style their base by where they gather. Wood colour is only for looks: every kind is equally strong. *(last sentence proposed)*
 
-The list is *(proposed)*:
+| Biome | Landscape | Trees and plants | Wood colour | Main colours |
+|---|---|---|---|---|
+| Heartlands, where players start | Rolling meadows, stepped hills, rocky outcrops, rivers and lakes | Oak woods, tall grass, wildflowers, reeds | Honey brown | Meadow #64843E, forest #334F35, limestone #B8B1A0, water #79AFBC |
+| Highlands | Steep mountains, granite faces, ravines, passes, snowy peaks above green slopes | Pine forest, moss, sparse grass up high | Dark brown | Alpine grass #83934E, pine #3E6045, granite #747D87, slate #424951, water #4B9FAE |
+| Southern Coast | Pale limestone cliffs, beaches, headlands, coves, dry terraced hills | Olive and cypress, scrub, dry grass | Pale gold | Limestone #D5C39A, olive #788252, cypress #344C3B, sea #269BA8 |
+| Frostlands | Snow-covered terraces, dark basalt, frozen lakes, windswept ridges | Snow-laden spruce, sparse winter grass | Cool grey brown | Snow #E7EDF2, ice #84B6D3, basalt #424B55, spruce #365447 |
+| Badlands | Layered red and ochre canyons, flat-topped mesas, a few rivers and green oases | Sparse scrub, dry grass, a few hardy desert trees | Rust red | Rust #AF5938, sandstone #C78350, ochre #D2A15C, scrub #77744A, oasis #4A9999 |
+| Ancient Forest | Mossy slopes, deep soil, streams, rocky ledges, clearings big enough to build in | Huge branching hardwoods, ferns, roots, mushrooms | Deep chocolate | Emerald #2E633D, jade #4B814C, moss #71854F, bark #634530, old stone #858A72 |
 
-| Biome | Landscape | Tree | Wood colour |
-|---|---|---|---|
-| Meadow | Gentle open hills, and where players start | Oak, rounded | Golden brown |
-| Birchwood | Rolling, thickly wooded | Birch, tall and slim | Pale cream |
-| Mountains | Steep peaks with rock and snow | Pine, cone shaped | Dark brown |
-| Desert | Dunes and flat-topped rocks | Palm, leaning, mostly near water | Yellow |
-| Bushland | Red earth shelves and low cliffs | Gum, pale trunk, spread branches | Salmon red |
-| Marsh | Flat, with pools | Willow, hanging leaves | Grey green |
-| Maple hills | Stepped hillsides | Maple, big orange crown | Rust red |
-| Blossom valley | Smooth, deep valleys | Cherry, wide pink crown | Pink |
+- Biomes change gradually from one to the next: oak woods thin into pine, grass into scrub or snow.
+- A biome isn't a difficulty level. Danger and loot still depend on distance from the start.
+- Every biome has enough ordinary wood and stone for a starter base.
+- Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
+- Water is still at first: it doesn't flow. *(proposed)*
 
 ### Transport
 
@@ -379,7 +396,7 @@ Chosen on 1 January 2027.
 | Combat | Minecraft-simple now, room to expand later |
 | Raid difficulty | Grows with Heartstone level |
 | Catching up | All unlocks shared by the team |
-| Art | Pixel textures |
+| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel still to confirm |
 | Players in a world | Invite only, up to eight |
 | World | 2560 by 2560 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |

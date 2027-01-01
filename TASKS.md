@@ -86,7 +86,11 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 - Area: World
 - Needs: 1.2
 
-Follow "Biomes" in DESIGN.md: a different landscape, style and tree for each, and a different colour of wood from each tree. Trees are natural, so cutting one through brings down whatever is no longer attached. Untested draft code is on the branch `draft-biomes-and-trees`.
+Follow "Biomes" and "Art direction" in DESIGN.md: six biomes, each with its own landscape, colours and trees, and a different colour of wood from each tree. Players start in the Heartlands. Get that one looking right first, then the other five. Biomes blend into each other gradually.
+
+Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
+
+Untested draft code is on the branch `draft-biomes-and-trees`. It was written for an earlier list of eight biomes, but its region layout, blending, rivers and tree shapes can be reused. Roughly: meadow becomes Heartlands, mountains become Highlands, and desert and bushland become Badlands. The Southern Coast, Frostlands and Ancient Forest are new.
 
 ### 1.9 Fix: distant hills pop into view
 
@@ -103,6 +107,14 @@ While sprinting, hills appear suddenly at the left and right of the screen, and 
 - Needs: 1.4
 
 Found by the playtester in 1.4. Pressed right up against a spot, placing there is very occasionally refused by a rounding error: give `touchesPlayer` in `src/players/build.ts` the same tiny gap as `hitsBlock` in `player.ts`. The outline is hard to see on dark rock. A trackpad or smooth wheel may flick between blocks, because every scroll event moves one slot.
+
+### 1.11 Smoother natural textures
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.2
+
+Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
 ## Stage 1, step 2: raiders
 
