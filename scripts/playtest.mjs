@@ -46,10 +46,12 @@ function manualClock() {
  * state() gives the player's position and speed, hold(keys, ms) holds keys down, look(x, y) moves the mouse
  * in pixels, shot(name) saves a picture, and errors collects anything the page complained about.
  *
+ * start begins in another biome: heartlands, highlands, coast, frostlands, badlands or forest.
+ *
  * With item set to a TASKS.md number, pictures go to public/built/<item>/, and everything after start() is
  * recorded there as clip.mp4. Aim for 8 to 15 seconds. Each second takes about five to record.
  */
-export async function openGame({ item, width = item ? 960 : 1280, height = item ? 540 : 720 } = {}) {
+export async function openGame({ item, start = '', width = item ? 960 : 1280, height = item ? 540 : 720 } = {}) {
   const folder = item ? join(root, 'public/built', item) : shots;
   const frames = item && mkdtempSync(join(tmpdir(), 'frames-'));
   let frame = 0;
@@ -61,7 +63,8 @@ export async function openGame({ item, width = item ? 960 : 1280, height = item 
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (item) await page.addInitScript(manualClock);
-  await page.goto(server.resolvedUrls.local[0]);
+  const open = (from) => page.goto(`${server.resolvedUrls.local[0]}${from && `?start=${from}`}`);
+  await open(start);
   mkdirSync(folder, { recursive: true });
 
   /** Lets time pass. When recording, that means drawing and saving each frame. */
@@ -83,10 +86,19 @@ export async function openGame({ item, width = item ? 960 : 1280, height = item 
     wait: (ms) => pass(ms),
     state: () => page.evaluate(() => window.towerBuilder.state()),
     async start() {
+      // Turning can leave the mouse outside the window.
+      mouse = { x: width / 2, y: height / 2 };
       await page.mouse.click(mouse.x, mouse.y);
-      await page.waitForFunction(() => window.towerBuilder.state().playing, null, { timeout: 5000, polling: 100 });
+      await page.waitForFunction(() => window.towerBuilder?.state().playing, null, { timeout: 15000, polling: 100 });
       await pass(100);
       recording = !!item;
+    },
+    /** Begins again in another biome, such as 'badlands'. The recording carries on from there. */
+    async goTo(from) {
+      recording = false;
+      await open(from);
+      if (item) await pass(100);
+      await this.start();
     },
     async hold(keys, ms) {
       for (const key of [keys].flat()) await page.keyboard.down(key);

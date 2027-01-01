@@ -32,6 +32,8 @@ You check work that another Claude built. You didn't build it, so assume nothing
    process.exit(0);
    ```
 
+   To begin in another biome, use `openGame({ item, start: 'badlands' })`, and to jump to one partway through, `await game.goTo('coast')`. The names are in `src/world/biomes.ts`.
+
    Run `npm run build` first, and delete old files in the folder before recording again.
 6. **Report:**
    - First line: `PASS` or `FIX`

@@ -3,7 +3,7 @@ import tuning from '../src/data/tuning.json';
 import { createPlayer, movePlayer, type Moves, type Player } from '../src/players/player';
 import type { IsSolid } from '../src/world/solid';
 import { BLOCK } from '../src/world/blocks';
-import { plainLand } from '../src/world/generate';
+import { wildLand } from '../src/world/land';
 import { World } from '../src/world/world';
 
 const DT = 1 / 60;
@@ -77,7 +77,7 @@ describe('blocks', () => {
     expect(p.y).toBe(1);
   });
   it('never trap the player or let them through, whatever they press', () => {
-    const world = new World(plainLand(1, tuning.terrain));
+    const world = new World(wildLand(1));
     const spawn = world.land.start();
     // A doorway one block wide and a tunnel two high, close to the start.
     const box = (x0: number, x1: number, y1: number, z0: number, z1: number, block: number) => {
@@ -93,7 +93,7 @@ describe('blocks', () => {
     let p = createPlayer(spawn);
     for (let i = 0; i < 3000; i++) {
       const moves = { forward: Math.round(random() * 2 - 1), right: Math.round(random() * 2 - 1), jump: random() > 0.4, sprint: random() > 0.5, yaw: random() * 7 };
-      p = play(p, moves, 0.25, testArea);
+      for (let step = 0; step < 15; step++) p = movePlayer(p, { ...still, ...moves }, testArea, tuning, DT, world.isWater);
       const half = tuning.playerWidth / 2 - 0.001;
       for (const [dx, dz] of [[-half, -half], [half, -half], [-half, half], [half, half]] as const) {
         for (const dy of [0.001, 0.9, tuning.playerHeight - 0.001]) {
@@ -102,4 +102,44 @@ describe('blocks', () => {
       }
     }
   });
+});
+
+describe('swimming', () => {
+  // A pool four deep, with a bank on the left that rises one block above the water.
+  const pool: IsSolid = (x, y) => y < 0 || (x < 0 && y < 5);
+  const isWater: IsSolid = (x, y) => x >= 0 && y >= 0 && y < 4;
+  const swim = (from: Player, moves: Partial<Moves>, seconds: number) => {
+    let p = from;
+    for (let i = 0; i < seconds / DT; i++) p = movePlayer(p, { ...still, ...moves }, pool, tuning, DT, isWater);
+    return p;
+  };
+  const inPool = { ...createPlayer({ x: 5, y: 3, z: 0 }), vy: -tuning.maxFallSpeed };
+  it('breaks a fall, then sinks slowly to the bottom', () => {
+    const p = swim(createPlayer({ x: 5, y: 8, z: 0 }), {}, 0.9);
+    expect(p.y).toBeGreaterThan(0);
+    expect(p.vy).toBeGreaterThan(-6);
+    expect(swim(p, {}, 5).y).toBe(0);
+  });
+  it('rises with jump held, and floats at the top without leaping out', () => {
+    let p = swim(inPool, { jump: true }, 3);
+    for (let i = 0; i < 120; i++) {
+      p = swim(p, { jump: true }, DT);
+      expect(p.y).toBeGreaterThan(2.8);
+      expect(p.y).toBeLessThan(4.2);
+    }
+  });
+  it('climbs out onto a bank one block above the water', () => {
+    const p = swim(swim(inPool, { jump: true }, 2), { jump: true, forward: 1, yaw: Math.PI / 2 }, 5);
+    expect(p.x).toBeLessThan(0);
+    expect(p.y).toBeGreaterThanOrEqual(5);
+  });
+  it("doesn't leap up a cliff that's too high to climb", () => {
+    const cliff: IsSolid = (x, y) => y < 0 || (x < 0 && y < 12);
+    let p = inPool;
+    for (let i = 0; i < 600; i++) {
+      p = movePlayer(p, { ...still, jump: true, forward: 1, yaw: Math.PI / 2 }, cliff, tuning, DT, isWater);
+      if (i > 60) expect(p.y).toBeLessThan(4.3);
+    }
+  });
+  it('is slower than walking', () => expect(speed(swim(inPool, { forward: 1, sprint: true, jump: true }, 2))).toBeLessThan(tuning.walkSpeed));
 });

@@ -78,6 +78,9 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Every biome has enough ordinary wood and stone for a starter base.
 - Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
 - Water is still at first: it doesn't flow. *(proposed)*
+- Players can swim. Water breaks a fall, holding jump swims up, and pushing against a low bank climbs out. Swimming is slower than walking. *(proposed)*
+- The world is surrounded by sea, with islands off the south. *(proposed)*
+- Cutting right through a trunk brings down everything above the cut, unless it still touches the ground beside it. Its leaves come down with it, even where they touch the next tree's. *(proposed)*
 
 ### Wild land and enemy bases
 
@@ -226,7 +229,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Known gap: a very tall wall still flickers if it falls within about three blocks of you, or right on top of you. A setting to reduce effects could cover that later. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Known gap: a very tall wall still flickers if it falls within about three blocks of you, or right on top of you. An acacia coming down about three blocks away is right at the limit. A setting to reduce effects could cover that later. *(proposed)*
 
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 
@@ -423,7 +426,7 @@ Chosen on 1 January 2027.
 | Combat | Minecraft-simple now, room to expand later |
 | Raid difficulty | Grows with Heartstone level |
 | Catching up | All unlocks shared by the team |
-| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel still to confirm |
+| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel agreed |
 | Players in a world | Invite only, up to eight |
 | World | 5120 by 5120 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |

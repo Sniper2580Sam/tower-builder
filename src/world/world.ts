@@ -1,5 +1,6 @@
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
+import { isPlant, SOLID } from './materials';
 import type { IsSolid } from './solid';
 
 const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
@@ -37,7 +38,7 @@ export class World {
     return this.chunk(x >> 4, z >> 4)[blockIndex(x & 15, y, z & 15)]!;
   }
 
-  /** Changes one block. Returns false, and does nothing, outside the world, between blocks or for an unknown block. */
+  /** Changes one block. A plant goes too if the ground under it does. Returns false, and does nothing, outside the world, between blocks or for an unknown block. */
   set(x: number, y: number, z: number, block: number): boolean {
     if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger) || !known.has(block)) return false;
     const key = keyOf(x >> 4, z >> 4);
@@ -46,11 +47,13 @@ export class World {
     let changed = this.changes.get(key);
     if (!changed) this.changes.set(key, (changed = new Map()));
     changed.set(index, block);
+    if (!SOLID[block] && isPlant(this.get(x, y + 1, z))) this.set(x, y + 1, z, BLOCK.air);
     return true;
   }
 
   /** For movement. Past the edges and below the bottom counts as solid, so nobody can leave the world. */
-  isSolid: IsSolid = (x, y, z) => y < 0 || !inside(x, z) || this.get(x, y, z) !== BLOCK.air;
+  isSolid: IsSolid = (x, y, z) => y < 0 || !inside(x, z) || SOLID[this.get(x, y, z)] === 1;
+  isWater: IsSolid = (x, y, z) => this.get(x, y, z) === BLOCK.water;
 
   /** Forgets chunks more than `distance` chunks from this place. Changes are kept. Cheap to call often. */
   forgetFarFrom(x: number, z: number, distance: number): void {
