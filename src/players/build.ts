@@ -16,8 +16,11 @@ export const weaponIn = (slot: number): (typeof WEAPONS)[number] | null => WEAPO
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
-/** `slot` picks from PLACEABLE, and then from WEAPONS. `lighting` is true on the step the key is pressed. */
-export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean }
+/**
+ * `slot` picks from PLACEABLE, and then from WEAPONS. `lighting` is true on the step the key is pressed. `heart` is the
+ * key for the Heartstone.
+ */
+export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean; heart: Button }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + eyeOf(player, t), z: player.z };
@@ -40,13 +43,14 @@ export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning
 
 /**
  * Breaks and places blocks for one player. Every click counts, and holding a button repeats.
- * step() changes the world and returns the block that changed, if any.
+ * step() changes the world and returns the block that changed, if any. `keeps` says which blocks nobody can break: see
+ * heartstone.ts.
  *
  * After breaking a block, there's a short wait before one can go back in the same space, or before a lamp can go
  * anywhere. Otherwise breaking and placing a lamp, or the block in the only window, over and over would make a dark room
  * flash like a strobe light. A click during the wait isn't lost: the block goes in at the end of it.
  */
-export function createBuilder(world: World, t: Tuning) {
+export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false) {
   let wait = 0;
   let broke: { at: Target['block']; ago: number } | null = null;
   let late = false;
@@ -63,7 +67,7 @@ export function createBuilder(world: World, t: Tuning) {
       if (!target || !kind || (!breaking && !placing)) return null;
       if (breaking) {
         wait = t.buildRepeat;
-        if (!canBreak(target.block) || !world.set(target.block.x, target.block.y, target.block.z, BLOCK.air)) return null;
+        if (!canBreak(target.block) || keeps(target.block) || !world.set(target.block.x, target.block.y, target.block.z, BLOCK.air)) return null;
         broke = { at: target.block, ago: 0 };
         return target.block;
       }

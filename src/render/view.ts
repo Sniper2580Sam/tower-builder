@@ -5,8 +5,10 @@ import {
 import tuning from '../data/tuning.json';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
+import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
+import { type Heartstone, TALL } from '../world/heartstone';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, WATER_TOP } from './blocks';
@@ -14,6 +16,7 @@ import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
+import { createHeartView } from './heartstone';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
@@ -50,7 +53,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -119,6 +122,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   };
   const falls = createCollapseView(scene, land.faces, world.isSolid, brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
+  const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   /** How hard the view is shaking. */
   let shake = 0;
@@ -178,7 +182,12 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     draw(eye, yaw, pitch, target, ahead, up) {
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
-      if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
+      // All of the Heartstone is outlined together.
+      const whole = target && heart.at && world.get(target.x, target.y, target.z) === BLOCK.heartstone ? heart.at : null;
+      const high = whole ? TALL : 1;
+      outline.scale.y = high;
+      const around = whole ?? target;
+      if (around) outline.position.set(around.x + 0.5, around.y + high / 2, around.z + 0.5);
       // Bright red blocks would flash in and out behind the smoke.
       land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
@@ -199,6 +208,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       blades.draw(clock + ahead, ahead, up);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
+      stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);
       renderer.render(scene, camera);
     },

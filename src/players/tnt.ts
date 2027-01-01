@@ -30,9 +30,10 @@ const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
 /**
  * Lit TNT goes off when its fuse runs out. Breaking it first puts it out. If it loses its support while lit, it goes
  * off where it lands. A blast destroys everything built within `blastRadius`, digs a smaller hole in the ground, and
- * sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls.
+ * sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls. `keeps` says which
+ * blocks nothing can destroy: see heartstone.ts.
  */
-export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning): Tnt {
+export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning, keeps: (cell: Cell) => boolean = () => false): Tnt {
   const fuses = new Map<string, Fuse>();
   /** Lit TNT in the air, by where it fell from. */
   const dropped = new Set<string>();
@@ -63,7 +64,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
           if (block === BLOCK.air || block === BLOCK.water || far > (MATERIAL[block]?.kind === 'terrain' ? t.blastDigs : t.blastRadius)) continue;
           // The further away, the later, so that a row of TNT goes off in a wave.
           if (block === BLOCK.tnt) light({ x, y, z }, 0.06 + far * 0.05);
-          else if (canBreak({ x, y, z })) remove(x, y, z);
+          else if (canBreak({ x, y, z }) && !keeps({ x, y, z })) remove(x, y, z);
         }
       }
     }
