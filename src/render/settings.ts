@@ -78,12 +78,13 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
     keys.use(USUAL);
     draw('Back to the usual keys.');
   });
-  // The second click of a double click on Done would tick "Reduce effects" or start the game, whichever has just appeared
-  // there. Only that one is dropped: browsers can refuse the first clicks to carry on after a pause, so those must count.
+  // The rest of a double or triple click on Done would tick "Reduce effects" or start the game, whichever has just appeared
+  // there. Only those are dropped: browsers can refuse the first clicks to carry on after a pause, so those must count.
   menu.addEventListener('click', (e) => {
     if (turned && e.detail > 1) {
       e.preventDefault();
       e.stopPropagation();
+      return;
     }
     turned = false;
   }, true);
