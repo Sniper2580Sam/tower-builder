@@ -3,7 +3,7 @@ import { BLOCK } from '../src/world/blocks';
 import { collapse, findFalling, type Cell, type FallingBlock } from '../src/world/collapse';
 import { MATERIAL } from '../src/world/materials';
 
-const { air, dirt, rock, wood, stone } = BLOCK;
+const { air, dirt, rock, wood, stone, oakLog, oakLeaves } = BLOCK;
 
 /** A small world of flat rock up to y 0, with room to build above it. */
 class Site {
@@ -177,7 +177,10 @@ function slowly(site: Site, size: number): string[] {
   const used = new Map<string, number>();
   const ground = new Set<string>();
   const around = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] as const;
-  const kind = (x: number, y: number, z: number) => MATERIAL[site.get(x, y, z)]?.kind;
+  const kind = (x: number, y: number, z: number) => {
+    const found = MATERIAL[site.get(x, y, z)]?.kind;
+    return found === 'log' ? 'terrain' : found;
+  };
   for (let changed = true; changed; ) {
     changed = false;
     for (const { x, y, z } of all) {
@@ -191,17 +194,20 @@ function slowly(site: Site, size: number): string[] {
         }
         if (ground.has(me)) best = 0;
         for (const [dx, dy, dz] of around) {
-          // Loose terrain shares support through itself in every direction, but built blocks can't hold it from above.
-          if (kind(x + dx, y + dy, z + dz) === 'terrain' || dy <= 0) best = Math.min(best, used.get(key(x + dx, y + dy, z + dz)) ?? Infinity);
+          // Loose terrain shares support through itself in every direction. Built blocks can't hold it from above, and
+          // leaves can't hold it at all.
+          const next = kind(x + dx, y + dy, z + dz);
+          if (next === 'terrain' || (dy <= 0 && next !== 'leaves')) best = Math.min(best, used.get(key(x + dx, y + dy, z + dz)) ?? Infinity);
         }
       } else {
         const step = 1 / MATERIAL[site.get(x, y, z)]!.span!;
         if (y === 0) best = 0;
         best = Math.min(best, used.get(key(x, y - 1, z)) ?? Infinity);
         for (const [dx, , dz] of around.slice(0, 4)) best = Math.min(best, (used.get(key(x + dx, y, z + dz)) ?? Infinity) + step);
-        if (best > 1) best = Infinity;
+        if (kind(x, y, z) === 'leaves') best = Math.min(best, (used.get(key(x, y + 1, z)) ?? Infinity) + step);
+        if (best > 1 + 1e-9) best = Infinity;
       }
-      if (best < before) {
+      if (best < before - 1e-9) {
         used.set(me, best);
         changed = true;
       }
@@ -219,7 +225,7 @@ describe('checking the shortcut', () => {
     let fell = 0;
     for (let round = 0; round < 250; round++) {
       const site = new Site();
-      const mix = [wood, wood, stone, round % 3 ? wood : dirt, round % 2 ? stone : dirt];
+      const mix = [wood, stone, oakLeaves, round % 3 ? wood : dirt, round % 2 ? oakLog : dirt];
       for (let i = 0; i < 14; i++) {
         const from = [pick(size), 1 + pick(size - 2), pick(size)];
         const along = pick(3);

@@ -116,9 +116,20 @@ describe('breaking and placing', () => {
       expect(canBreak({ x: 0, y: 5, z: at })).toBe(false);
     }
   });
+  it('builds straight through plants and into water, and plants go with the ground under them', () => {
+    const { world, step } = setUp();
+    world.set(0, 10, -2, BLOCK.fern);
+    world.set(0, 11, -2, BLOCK.water);
+    // Looking down at the fern: a right click replaces it, and the water above isn't in the way.
+    expect(step({ placing: click }, -0.6)).toEqual({ x: 0, y: 10, z: -2 });
+    expect(world.get(0, 10, -2)).toBe(BLOCK.wood);
+    world.set(3, 10, 0, BLOCK.reeds);
+    world.set(3, 9, 0, BLOCK.air);
+    expect(world.get(3, 10, 0)).toBe(BLOCK.air);
+  });
   it('refuses blocks that do not exist', () => {
     const { world } = setUp();
-    for (const block of [6, 300, -1, 1.5, NaN]) expect(world.set(0, 20, 0, block)).toBe(false);
+    for (const block of [200, 300, -1, 1.5, NaN]) expect(world.set(0, 20, 0, block)).toBe(false);
     expect(world.get(0, 20, 0)).toBe(BLOCK.air);
   });
 });

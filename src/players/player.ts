@@ -52,29 +52,37 @@ function slide(p: Player, axis: Axis, distance: number, isSolid: IsSolid, t: Tun
   return false;
 }
 
-/** One step of walking, jumping and falling. Returns a new player and changes nothing else. */
-export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tuning, dt: number): Player {
+/** One step of walking, jumping, falling and swimming. Returns a new player and changes nothing else. */
+export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tuning, dt: number, isWater: IsSolid = () => false): Player {
   const p = { ...player };
+  const wet = (up: number) => isWater(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z));
+  const swimming = wet(0.5);
 
   const length = Math.max(1, Math.hypot(moves.forward, moves.right));
-  const speed = moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
+  const speed = swimming ? t.swimSpeed : moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
   const forward = (moves.forward / length) * speed;
   const right = (moves.right / length) * speed;
   const sin = Math.sin(moves.yaw);
   const cos = Math.cos(moves.yaw);
-  const grip = 1 - Math.exp(-(p.onGround ? t.groundGrip : t.airGrip) * dt);
+  const grip = 1 - Math.exp(-(swimming ? t.waterGrip : p.onGround ? t.groundGrip : t.airGrip) * dt);
   p.vx += (right * cos - forward * sin - p.vx) * grip;
   p.vz += (-right * sin - forward * cos - p.vz) * grip;
 
   if (moves.jump && p.onGround) p.vy = Math.sqrt(2 * t.gravity * t.jumpHeight);
   // Half of gravity before the move and half after, so jump height doesn't depend on the step length.
-  p.vy = Math.max(p.vy - (t.gravity * dt) / 2, -t.maxFallSpeed);
+  // Water slows every fall to a gentle sinking, and holding jump swims up instead.
+  const pull = (vy: number) => (swimming
+    ? vy + ((moves.jump ? t.swimRise : -t.sinkSpeed) - vy) * (1 - Math.exp((-t.waterGrip * dt) / 2))
+    : Math.max(vy - (t.gravity * dt) / 2, -t.maxFallSpeed));
+  p.vy = pull(p.vy);
 
   const falling = p.vy <= 0;
-  slide(p, 'x', p.vx * dt, isSolid, t);
-  slide(p, 'z', p.vz * dt, isSolid, t);
+  const bankX = slide(p, 'x', p.vx * dt, isSolid, t);
+  const bankZ = slide(p, 'z', p.vz * dt, isSolid, t);
   const hit = slide(p, 'y', p.vy * dt, isSolid, t);
   p.onGround = hit && falling;
-  if (!hit) p.vy = Math.max(p.vy - (t.gravity * dt) / 2, -t.maxFallSpeed);
+  if (!hit) p.vy = pull(p.vy);
+  // Pushing against a bank at the surface climbs out of the water.
+  if (swimming && moves.jump && (bankX || bankZ) && !wet(1.2)) p.vy = Math.sqrt(2 * t.gravity * t.climbOut);
   return p;
 }

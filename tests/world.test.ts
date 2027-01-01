@@ -1,22 +1,15 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import tuning from '../src/data/tuning.json';
-import { certainDistance, nearbyChunks, visibleSides } from '../src/render/blocks';
+import { certainDistance, chunkShapes, nearbyChunks } from '../src/render/blocks';
 import { BLOCK } from '../src/world/blocks';
-import { CHUNK, HALF, HEIGHT, type Land, plainLand } from '../src/world/generate';
+import { BIOME_NAMES, BIOMES, SEA } from '../src/world/biomes';
+import { findFalling } from '../src/world/collapse';
+import { CHUNK, HALF, HEIGHT, type Land } from '../src/world/generate';
+import { wildLand } from '../src/world/land';
 import { World } from '../src/world/world';
 
-const t = tuning.terrain;
 const seeds = [0, 1, 2, 42, -5, 123456789];
-const land = (seed: number) => plainLand(seed, t);
 const empty: Land = { chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT), start: () => ({ x: 0, y: 0, z: 0 }) };
-
-/** How high you stand in this column. */
-function top(world: World, x: number, z: number): number {
-  let y = HEIGHT;
-  while (!world.isSolid(x, y - 1, z)) y--;
-  return y;
-}
 
 describe('world', () => {
   it('is 2560 blocks across', () => expect(HALF * 2).toBe(2560));
@@ -40,7 +33,7 @@ describe('world', () => {
     expect([isSolid(0, 0, 0), isSolid(0, 999, 0)]).toEqual([false, false]);
   });
   it('forgets far land but never a change', () => {
-    const world = new World(land(1));
+    const world = new World(wildLand(1));
     for (let x = 0; x < 2000; x += 8) {
       const at = x - 1000;
       world.get(at, 0, 0);
@@ -55,53 +48,78 @@ describe('world', () => {
 
 describe('generated land', () => {
   it('is the same for the same seed in any order, and different for another', () => {
-    const places = [[0, 0], [-80, -80], [79, 79], [-3, 12]] as const;
+    const places = [[0, 0], [-80, -80], [79, 79], [-3, 12], [-2, 12], [-3, 13], [90, 3]] as const;
     for (const seed of seeds) {
-      const [one, two] = [land(seed), land(seed)];
+      const [one, two] = [wildLand(seed), wildLand(seed)];
       const first = places.map(([x, z]) => one.chunk(x, z));
       const second = [...places].reverse().map(([x, z]) => two.chunk(x, z)).reverse();
       expect(first).toEqual(second);
     }
-    expect(new Set(seeds.map((seed) => land(seed).chunk(0, 0).join(''))).size).toBe(seeds.length);
+    expect(new Set(seeds.map((seed) => wildLand(seed).chunk(0, 12).join(''))).size).toBe(seeds.length);
   });
-  it.each(seeds)('can be walked everywhere, with no holes, in the middle and at the corners (seed %i)', (seed) => {
-    const world = new World(land(seed));
-    const edge = HALF - t.cliffWidth;
-    const heights: number[] = [];
-    for (const [fromX, fromZ] of [[-64, -64], [-edge, -edge], [edge - 96, edge - 96], [-700, 500]] as const) {
-      for (let x = fromX; x < fromX + 96; x++) {
-        for (let z = fromZ; z < fromZ + 96; z++) {
-          const here = top(world, x, z);
-          heights.push(here);
-          if (world.get(x, here - 1, z) !== BLOCK.grass || world.get(x, 0, z) !== BLOCK.rock) throw new Error(`Wrong ground at ${x}, ${z}`);
-          if (x > fromX && Math.abs(here - top(world, x - 1, z)) > 1) throw new Error(`Too steep at ${x}, ${z}`);
-          if (z > fromZ && Math.abs(here - top(world, x, z - 1)) > 1) throw new Error(`Too steep at ${x}, ${z}`);
+  it.each(seeds)('has every biome, with its own kind of tree, and sea all round (seed %i)', (seed) => {
+    const land = wildLand(seed);
+    for (const name of BIOME_NAMES) {
+      const { x, y, z } = land.start(name);
+      const here = land.column(Math.floor(x), Math.floor(z));
+      expect(here.biome, name).toBe(BIOMES[name]);
+      expect(here.height).toBe(y);
+      expect(y).toBeGreaterThan(SEA);
+    }
+    for (let i = -HALF; i < HALF; i += 40) {
+      for (const [x, z] of [[i, -HALF + 2], [i, HALF - 3], [-HALF + 2, i], [HALF - 3, i]] as const) expect(land.column(x, z).height).toBeLessThan(SEA);
+    }
+  });
+  it.each(seeds)('starts players in the Heartlands, on level ground with room to walk (seed %i)', (seed) => {
+    const world = new World(wildLand(seed));
+    const { x, y, z } = world.land.start();
+    expect(Math.hypot(x, z)).toBeLessThan(450);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -10; dz <= 3; dz++) {
+      expect(world.isSolid(Math.floor(x) + dx, y - 1, Math.floor(z) + dz)).toBe(true);
+      for (const up of [0, 1, 2]) expect(world.isSolid(Math.floor(x) + dx, y + up, Math.floor(z) + dz)).toBe(false);
+    }
+  });
+  it.each([1, 2])('has a way to walk or swim to nearly everywhere, even in the mountains (seed %i)', (seed) => {
+    const land = wildLand(seed);
+    const size = 241;
+    for (const name of BIOME_NAMES) {
+      const from = land.start(name);
+      const [left, back] = [Math.floor(from.x) - 120, Math.floor(from.z) - 120];
+      const heights = Array.from({ length: size * size }, (_, i) => Math.max(SEA, land.column(left + (i % size), back + Math.floor(i / size)).height));
+      const seen = new Set([120 * size + 120]);
+      for (const at of seen) {
+        for (const next of [at % size ? at - 1 : -1, (at + 1) % size ? at + 1 : -1, at - size, at + size]) {
+          if (next >= 0 && next < heights.length && heights[next]! - heights[at]! <= 1) seen.add(next);
         }
       }
-    }
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThanOrEqual(6);
-  });
-  it('has cliffs too high to jump along every edge', () => {
-    const world = new World(land(1));
-    for (let i = -HALF; i < HALF; i += 7) {
-      for (const [x, z] of [[i, -HALF + 1], [i, HALF - 2], [-HALF + 1, i], [HALF - 2, i]] as const) {
-        expect(top(world, x, z)).toBeGreaterThanOrEqual(t.groundLevel + t.hillHeight + t.bumpHeight + 2);
-      }
-      world.forgetFarFrom(i, i, 2);
+      expect(seen.size / heights.length, name).toBeGreaterThan(0.9);
     }
   });
-  it.each(seeds)('starts players on fairly level ground (seed %i)', (seed) => {
-    const world = new World(land(seed));
-    const { x, y, z } = world.land.start();
-    for (let dx = -4; dx <= 4; dx++) {
-      for (let dz = -4; dz <= 4; dz++) expect(Math.abs(top(world, Math.floor(x) + dx, Math.floor(z) + dz) - y)).toBeLessThanOrEqual(2);
+  it('has solid ground with no holes, a solid bottom, and nothing above the top', () => {
+    const { column } = wildLand(1);
+    const world = new World(wildLand(1));
+    for (let i = 0; i < 1500; i++) {
+      const [x, z] = [((i * 7919) % 2500) - 1250, ((i * 104729) % 2500) - 1250];
+      const { height } = column(x, z);
+      for (let y = 0; y < height; y++) if (!world.isSolid(x, y, z)) throw new Error(`Hole at ${x}, ${y}, ${z}`);
+      if (height < SEA) expect([BLOCK.water, BLOCK.ice] as number[]).toContain(world.get(x, SEA - 1, z));
+      expect(world.get(x, HEIGHT - 1, z)).toBe(BLOCK.air);
+      world.forgetFarFrom(x, z, 1);
     }
-    expect(top(world, Math.floor(x), Math.floor(z))).toBe(y);
+  });
+  it('leaves every tree standing until someone cuts it', () => {
+    const world = new World(wildLand(1));
+    for (const name of BIOME_NAMES) {
+      const { x, z } = wildLand(1).start(name);
+      const all = [];
+      for (let dx = -40; dx <= 40; dx += 8) for (let dz = -40; dz <= 40; dz += 8) all.push({ x: Math.floor(x) + dx, y: 60, z: Math.floor(z) + dz });
+      expect(findFalling(world, all), name).toEqual([]);
+    }
   });
 });
 
 describe('drawing', () => {
-  const count = (world: World, cx = 0, cz = 0) => [...visibleSides(world, cx, cz).values()].reduce((n, s) => n + s.getIndex()!.count / 6, 0);
+  const count = (world: World, cx = 0, cz = 0, kind: 'solid' | 'plants' | 'water' = 'solid') => (chunkShapes(world, cx, cz)[kind]?.getIndex()!.count ?? 0) / 6;
   it('skips sides nobody can see, including between chunks', () => {
     const world = new World(empty);
     world.set(15, 2, 2, BLOCK.stone);
@@ -114,7 +132,7 @@ describe('drawing', () => {
   it('points every side outwards, in front of the block', () => {
     const world = new World(empty);
     world.set(1, 1, 1, BLOCK.stone);
-    const shape = visibleSides(world, 0, 0).get('stone')!;
+    const shape = chunkShapes(world, 0, 0).solid!;
     const [p, n, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getIndex()!];
     for (let i = 0; i < index.count; i += 3) {
       const corner = (k: number) => new Vector3().fromBufferAttribute(p, index.getX(i + k));
@@ -138,6 +156,30 @@ describe('drawing', () => {
         }
       }
     }
+  });
+  it('shows ground through water and plants, and water only where it meets the air', () => {
+    const world = new World(empty);
+    world.set(5, 2, 5, BLOCK.stone);
+    world.set(5, 3, 5, BLOCK.water);
+    expect(count(world)).toBe(6);
+    // Each side of water is drawn from both directions.
+    expect(count(world, 0, 0, 'water')).toBe(10);
+    world.set(5, 4, 5, BLOCK.water);
+    expect(count(world, 0, 0, 'water')).toBe(18);
+    world.set(5, 3, 5, BLOCK.fern);
+    expect([count(world), count(world, 0, 0, 'plants')]).toEqual([6, 4]);
+  });
+  it('darkens corners where blocks meet, the same on both sides of a chunk border', () => {
+    const world = new World(empty);
+    const lights = (cx: number) => {
+      const look = chunkShapes(world, cx, 0).solid!.getAttribute('look');
+      return Array.from({ length: look.count }, (_, i) => look.getW(i));
+    };
+    world.set(15, 2, 2, BLOCK.stone);
+    expect(Math.min(...lights(0))).toBe(1);
+    world.set(16, 3, 2, BLOCK.stone);
+    expect(Math.min(...lights(0))).toBeLessThan(1);
+    expect(Math.min(...lights(1))).toBeLessThan(1);
   });
   it('draws every chunk in view, nearest first', () => {
     const list = nearbyChunks(8);

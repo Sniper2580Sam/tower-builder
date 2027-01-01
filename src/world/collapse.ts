@@ -8,7 +8,9 @@ import { MATERIAL } from './materials';
 //   spans 2. Once the reach is used up, the next block falls. Going straight up is free, so a block on top of a
 //   beam has used as much reach as the beam below it.
 // - Nothing hangs from the block above it.
-// - Terrain holds together whatever its shape. A piece only falls when nothing joins it to the ground any more.
+// - Terrain holds together whatever its shape. A piece only falls when nothing joins it to the ground any more. Logs
+//   are the same, so cutting right through a trunk brings down everything above the cut.
+// - Leaves reach out from a log as if they were built, except that they can also hang. They never hold up a log.
 
 export interface Cell { x: number; y: number; z: number }
 export interface FallingBlock extends Cell { block: number }
@@ -27,14 +29,15 @@ const REACH = spans.reduce((a, b) => (a * b) / divisor(a, b), 1);
 /** How much reach one step sideways uses, by block number. 0 for anything that isn't built. */
 const STEP = new Uint16Array(256);
 MATERIAL.forEach((m, block) => { if (m?.span) STEP[block] = REACH / m.span; });
-const isTerrain = (block: number) => MATERIAL[block]?.kind === 'terrain';
+const isTerrain = (block: number) => MATERIAL[block]?.kind === 'terrain' || MATERIAL[block]?.kind === 'log';
+const isLeaves = (block: number) => MATERIAL[block]?.kind === 'leaves';
 
 /** One column of the world, copied so it's quick to search. */
 interface Column {
   x: number;
   z: number;
   blocks: Uint8Array;
-  /** Reach used up so far, for each built block. */
+  /** Reach used up so far, for each block that has a span. */
   used: Uint16Array;
   /** Terrain below this height runs unbroken down to the bottom of the world. */
   groundTop: number;
@@ -157,13 +160,15 @@ export function findFalling(world: Blocks, changed: Iterable<Cell>): FallingBloc
   };
   /** Passes support on from a block that stands: free to the block above, one step to each side. */
   const pass = (column: Column, y: number, used: number) => {
-    if (y + 1 < HEIGHT) reach(column, y + 1, used, false);
-    for (let side = 0; side < 4; side++) reach(beside(column, side), y, used, true);
+    const leaves = isLeaves(column.blocks[y]!);
+    if (y + 1 < HEIGHT) reach(column, y + 1, used, false, leaves);
+    for (let side = 0; side < 4; side++) reach(beside(column, side), y, used, true, leaves);
+    if (y > 0 && isLeaves(column.blocks[y - 1]!)) reach(column, y - 1, used, true, leaves);
   };
-  const reach = (column: Column, y: number, used: number, sideways: boolean) => {
+  const reach = (column: Column, y: number, used: number, takesStep: boolean, fromLeaves: boolean) => {
     const block = column.blocks[y]!;
-    if (STEP[block]) support(column, y, used + (sideways ? STEP[block]! : 0));
-    else if (isTerrain(block)) {
+    if (STEP[block]) support(column, y, used + (takesStep ? STEP[block]! : 0));
+    else if (isTerrain(block) && !fromLeaves) {
       const lump = lumpAt(column, y);
       if (!lump || lump.held) return;
       lump.held = true;
@@ -177,7 +182,10 @@ export function findFalling(world: Blocks, changed: Iterable<Cell>): FallingBloc
       const step = STEP[column.blocks[y]!]!;
       if (!step) continue;
       if (y === 0 || isGround(column, y - 1)) support(column, y, 0);
-      else for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y)) support(column, y, step);
+      else {
+        for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y)) support(column, y, step);
+        if (y + 1 < HEIGHT && isLeaves(column.blocks[y]!) && isGround(column, y + 1)) support(column, y, step);
+      }
     }
   }
   for (let used = 0; used <= REACH; used++) {

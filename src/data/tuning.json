@@ -6,6 +6,11 @@
   "jumpHeight": 1.25,
   "gravity": 26,
   "maxFallSpeed": 50,
+  "swimSpeed": 3.2,
+  "swimRise": 3.6,
+  "sinkSpeed": 1.4,
+  "waterGrip": 5,
+  "climbOut": 1.9,
   "playerWidth": 0.6,
   "playerHeight": 1.8,
   "eyeHeight": 1.62,
@@ -13,14 +18,5 @@
   "buildRepeat": 0.22,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
-  "worldSeed": 1,
-  "terrain": {
-    "groundLevel": 54,
-    "hillWidth": 32,
-    "hillHeight": 8,
-    "bumpWidth": 12,
-    "bumpHeight": 1,
-    "dirtDepth": 3,
-    "cliffWidth": 2
-  }
+  "worldSeed": 1
 }

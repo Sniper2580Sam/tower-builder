@@ -1,11 +1,12 @@
 import { BLOCK } from '../world/blocks';
 import { HALF } from '../world/generate';
+import { isPlant, SOLID } from '../world/materials';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
 import type { Player, Tuning } from './player';
 
 /** What players can place, in the order of the number keys. */
-export const PLACEABLE = ['wood', 'stone'] as const;
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood'] as const;
 
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
@@ -15,7 +16,10 @@ export interface Hands { breaking: Button; placing: Button; slot: number }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + t.eyeHeight, z: player.z };
-  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => world.get(x, y, z) !== BLOCK.air);
+  return findTarget(eye, facing(yaw, pitch), t.reach, (x, y, z) => {
+    const block = world.get(x, y, z);
+    return SOLID[block] === 1 || isPlant(block);
+  });
 }
 
 /** The bottom layer and the outermost blocks stay, so nobody can open a hole into nothing. */
@@ -43,9 +47,10 @@ export function createBuilder(world: World, t: Tuning) {
       if (!target || (!breaking && !wants(hands.placing))) return null;
       wait = t.buildRepeat;
       if (breaking) return canBreak(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
-      const { front } = target;
+      // Building on a plant replaces it.
+      const front = isPlant(world.get(target.block.x, target.block.y, target.block.z)) ? target.block : target.front;
       const kind = PLACEABLE[hands.slot];
-      if (!kind || touchesPlayer(front, player, t) || world.get(front.x, front.y, front.z) !== BLOCK.air) return null;
+      if (!kind || touchesPlayer(front, player, t) || SOLID[world.get(front.x, front.y, front.z)]) return null;
       return world.set(front.x, front.y, front.z, BLOCK[kind]) ? front : null;
     },
   };

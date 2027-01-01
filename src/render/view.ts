@@ -5,7 +5,7 @@ import {
 import tuning from '../data/tuning.json';
 import { CHUNK } from '../world/generate';
 import type { World } from '../world/world';
-import { certainDistance, createLandView } from './blocks';
+import { certainDistance, createLandView, WATER_TOP } from './blocks';
 
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
@@ -39,13 +39,21 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
   scene.background = sky;
   // Solid haze before the land runs out, so new land is never seen arriving.
   const haze = certainDistance(VIEW) - 1;
-  scene.fog = new Fog(sky, haze * 0.5, haze);
+  const air = { colour: sky, near: haze * 0.5, far: haze };
+  const underwater = { colour: new Color('#2f6f8c'), near: 0, far: 18 };
+  const fog = new Fog(sky, air.near, air.far);
+  scene.fog = fog;
+  const lookThrough = ({ colour, near, far }: typeof air) => {
+    scene.background = fog.color = colour;
+    fog.near = near;
+    fog.far = far;
+  };
 
   const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
-  scene.add(new HemisphereLight('#dcecff', '#8d8a6a', 2.1));
-  const sun = new DirectionalLight('#fff1d6', 2.6);
+  scene.add(new HemisphereLight('#e4efff', '#b3ad8c', 2.5));
+  const sun = new DirectionalLight('#fff1d6', 2.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   sun.shadow.normalBias = 0.03;
@@ -90,6 +98,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
+      const cell = [Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)] as const;
+      const deep = eye.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
+      lookThrough(deep && world.isWater(...cell) ? underwater : air);
       camera.position.set(eye.x, eye.y, eye.z);
       camera.rotation.set(pitch, yaw, 0);
       renderer.render(scene, camera);

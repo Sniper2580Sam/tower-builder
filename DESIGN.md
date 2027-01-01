@@ -78,6 +78,9 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Every biome has enough ordinary wood and stone for a starter base.
 - Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
 - Water is still at first: it doesn't flow. *(proposed)*
+- Players can swim. Water breaks a fall, holding jump swims up, and pushing against a low bank climbs out. Swimming is slower than walking. *(proposed)*
+- The world is surrounded by sea, with islands off the south. *(proposed)*
+- Cutting right through a trunk brings down everything above the cut. Leaves need a log of their own nearby, so a felled tree doesn't hang from its neighbour. *(proposed)*
 
 ### Wild land and enemy bases
 

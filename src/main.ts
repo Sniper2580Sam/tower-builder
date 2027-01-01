@@ -5,12 +5,15 @@ import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
 import { createView } from './render/view';
-import { plainLand } from './world/generate';
+import { BIOME_NAMES } from './world/biomes';
+import { wildLand } from './world/land';
 import { World } from './world/world';
 
 function play(canvas: HTMLCanvasElement): void {
-  const world = new World(plainLand(tuning.worldSeed, tuning.terrain));
-  const start = world.land.start();
+  const land = wildLand(tuning.worldSeed);
+  const world = new World(land);
+  // For playtesting: add ?start=badlands to the address to begin in another biome.
+  const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
   const view = createView(canvas, world, start);
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -27,7 +30,7 @@ function play(canvas: HTMLCanvasElement): void {
     (dt) => {
       before = player;
       if (input.playing()) {
-        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
+        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
         const changed = builder.step(player, target(), hands, dt);
         if (changed) view.changed(changed);
