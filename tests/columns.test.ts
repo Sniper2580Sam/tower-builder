@@ -68,10 +68,16 @@ describe('filling the windows of falling walls', () => {
       expect(fillWindows([...rowAt(24), ...rowAt(22), ...rowAt(20)], ground(0), none).filling).toHaveLength(9 * thick * 2);
     }
   });
+  it('fills a low gap however thick the wall is', () => {
+    const slab = (y: number) => Array.from({ length: 35 }, (_, i) => ({ ...at(y, i % 7), z: Math.floor(i / 7) }));
+    expect(fillWindows([...slab(23), ...slab(20)], ground(0), none).filling).toHaveLength(70);
+    expect(fillWindows([...slab(24), ...slab(20)], ground(0), none).filling).toEqual([]);
+  });
   it('leaves floors, balconies, the bottom of a wall and tall storeys alone', () => {
     const flat = (y: number, far: number, deep = 1, z0 = 0) => Array.from({ length: far * deep }, (_, i) => ({ ...at(y, i % far), z: z0 + Math.floor(i / far) }));
     expect(fillWindows(flat(4, 7), ground(0), none).filling).toEqual([]);
-    expect(fillWindows([...flat(28, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(30, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(25, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
     expect(fillWindows([...flat(24, 7, 7), ...flat(20, 7, 7)], ground(0), none).filling).toEqual([]);
     const behind = [20, 21, 22, 23, 24].flatMap((y) => flat(y, 7, 1, 1));
     expect(fillWindows([...flat(24, 7), ...flat(20, 7), ...behind], ground(0), none).filling).toEqual([]);

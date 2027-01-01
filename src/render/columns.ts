@@ -1,8 +1,12 @@
 import type { Piece } from '../world/falling';
 import type { IsSolid } from '../world/solid';
 
-/** Gaps up to this many blocks tall are filled in, which covers windows and doorways. */
+/** Gaps up to this many blocks tall are joined up, which covers windows and doorways. */
 const FILLS = 6;
+/** The tallest gap in a wall to fill with stone. Past taller ones, rows go by too slowly to flicker. */
+const TALLEST = 8;
+/** A gap this low is filled however thick the wall is. It's too low to be a room. */
+const LOW = 2;
 
 /** One solid shape from `bottom` to `top`, in the column of blocks at x, z. */
 export interface Column { x: number; z: number; bottom: number; top: number }
@@ -80,6 +84,12 @@ export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows:
     };
     return wall(1) + wall(-1) - 1 <= WIDEST;
   });
+  const alone = (x: number, y: number, z: number) => !WAYS.some(([dx, dz]) => at(x + dx, y, z + dz) || at(x - dx, y, z - dz));
+  /** More is falling just above or below this block. Two decks of a bridge are no wall, and can't flicker by themselves. */
+  const near = (x: number, y: number, z: number, way: 1 | -1) => {
+    for (let i = 1; i <= TALLEST; i++) if (at(x, y + i * way, z)) return true;
+    return false;
+  };
   /** Under a wall whose whole row is open: there's more wall along it, it's thin, and there's only air in front and behind. */
   const row = (x: number, y: number, z: number) => WAYS.some(([dx, dz]) => {
     if (!at(x + dx, y + 1, z + dz) && !at(x - dx, y + 1, z - dz)) return false;
@@ -101,9 +111,9 @@ export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows:
     const tall = windows.get(window);
     if (tall === undefined && speed >= FILLED_AT) continue;
     let gap = 0;
-    while (gap <= (tall ?? FILLS) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
+    while (gap <= (tall ?? TALLEST) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
     // Once it's being filled, it stays filled when the wall under it has landed.
-    if (tall === undefined && !(gap && gap <= FILLS && falling.has(spot(x, under - gap, z)) && (open.has(spot(x, under, z)) || walled(x, under, z) || row(x, under, z)))) continue;
+    if (tall === undefined && !(gap && gap <= TALLEST && falling.has(spot(x, under - gap, z)) && (open.has(spot(x, under, z)) || (gap <= LOW && !alone(x, under + 1, z)) || walled(x, under, z) || (row(x, under, z) && (near(x, under + 1, z, 1) || near(x, under - gap, z, -1)))))) continue;
     still.set(window, tall ?? gap);
     for (let i = 1; i <= Math.min(gap, tall ?? gap); i++) filling.push({ ...piece, form: 0, y: y - i * Math.min(1, speed / FILLED_AT) });
   }
