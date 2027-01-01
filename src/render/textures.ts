@@ -41,7 +41,7 @@ const plain = (code: string, patches = 0.12): SolidPaint => {
 /** Packed earth with a few darker lumps. */
 const earth = (code: string): SolidPaint => {
   const base = plain(code, 0.12);
-  return (x, y) => shade(base(x, y), 1 - 0.13 * ease(0.62, 0.78, cloud(x, y, 6, 5, 3)) + 0.07 * ease(0.66, 0.8, cloud(x, y, 7, 6, 4)));
+  return (x, y) => shade(base(x, y), 1 - 0.07 * ease(0.55, 0.85, cloud(x, y, 6, 5, 3)) + 0.05 * ease(0.66, 0.8, cloud(x, y, 7, 6, 4)));
 };
 /** Soil with an uneven fringe of whatever grows on top, and a little shadow under it. */
 const fringed = (top: string, under: string | SolidPaint): SolidPaint => {
@@ -58,7 +58,7 @@ const fringed = (top: string, under: string | SolidPaint): SolidPaint => {
   };
 };
 /** Splits a block into `n` by `n` uneven pieces. Gives a number for the nearest piece, and how far the spot is from its edge. */
-const pieceAt = (x: number, y: number, n: number, seed: number): { tone: number; edge: number; far: number } => {
+const pieceAt = (x: number, y: number, n: number, seed: number): { tone: number; edge: number } => {
   const [u, v] = [(x / 16) * n, (y / 16) * n];
   const [cx, cy] = [Math.floor(u), Math.floor(v)];
   let [near, second, tone] = [9, 9, 0];
@@ -70,7 +70,7 @@ const pieceAt = (x: number, y: number, n: number, seed: number): { tone: number;
       else if (far < second) second = far;
     }
   }
-  return { tone, edge: second - near, far: near };
+  return { tone, edge: second - near };
 };
 /** Natural rock: big flat facets in rough layers, so it doesn't look like built stone. */
 const rocky = (code: string, contrast = 0.1): SolidPaint => {
@@ -129,13 +129,34 @@ const rings = (inside: string, outside: string): SolidPaint => {
     return mix(shade(a, 1 - 0.11 * ease(0.1, 0.9, 0.5 + 0.5 * Math.sin(out * 3.6)) + (cloud(x, y, 9, 9, 19) - 0.5) * 0.05), b(x, y), ease(6.9, 7.2, Math.max(dx, dy)));
   };
 };
-/** Chunky leaves: overlapping clumps, each a little lighter or darker. */
-const leafy = (code: string, clumps = 5): SolidPaint => {
+/** Pointed leaves lying over each other every which way, with shade in the gaps. Gives how light it is at this spot. */
+const leavesAt = (x: number, y: number): number => {
+  const n = 6;
+  const [u, v] = [(x / 16) * n, (y / 16) * n];
+  const [cx, cy] = [Math.floor(u), Math.floor(v)];
+  let [top, light] = [-1, 0.72];
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const [i, j] = [wrap(cx + dx, n), wrap(cy + dy, n)];
+      const height = chance(i, j, 20);
+      if (height <= top) continue;
+      const [lx, ly] = [cx + dx + 0.2 + chance(i, j, 21) * 0.6, cy + dy + 0.2 + chance(i, j, 22) * 0.6];
+      const turn = chance(i, j, 24) * Math.PI * 2;
+      const along = (u - lx) * Math.cos(turn) + (v - ly) * Math.sin(turn);
+      const across = Math.abs((v - ly) * Math.cos(turn) - (u - lx) * Math.sin(turn));
+      // Widest near the stalk, and pointed at the tip.
+      const t = (along + 0.72) / 1.5;
+      if (t <= 0 || t >= 1 || across > 0.95 * Math.sqrt(t) * (1 - t)) continue;
+      // Lighter at the tip, with a faint rib down the middle. Lower leaves are in shade.
+      top = height;
+      light = 0.8 + height * 0.16 + t * 0.16 - 0.07 * ease(0.07, 0.02, across);
+    }
+  }
+  return light;
+};
+const leafy = (code: string): SolidPaint => {
   const colour = hex(code);
-  return (x, y) => {
-    const { tone, edge, far } = pieceAt(x, y, clumps, 20);
-    return shade(colour, (0.84 + tone * 0.26 + 0.07 * (0.5 - far)) * (0.8 + 0.2 * ease(0, 0.22, edge)));
-  };
+  return (x, y) => shade(colour, leavesAt(x, y));
 };
 /** Blades growing up from the ground, as [x at the bottom, x at the tip, height], from 0 to 16. */
 const blades = (code: string, list: readonly (readonly [number, number, number])[], tip?: string): Paint => {
@@ -167,9 +188,23 @@ const flowery = (petals: string): Paint => {
     return stems(x, y);
   };
 };
-const bushy = (code: string, tall: number): Paint => {
-  const leaves = leafy(code, 7);
-  return (x, y) => (16 - y < tall - Math.abs(x - 8) ** 1.5 * 0.34 + (cloud(x, y, 8, 6, 23) - 0.5) * 4.5 ? leaves(x, y) : null);
+/** A low bush: leafy stems fanning up from the ground, as [lean, length], the nearest first. */
+const bushy = (code: string): Paint => {
+  const colour = hex(code);
+  const stems = [[-0.25, 7.5], [0.5, 7.5], [-0.85, 7.5], [1.05, 6.2], [0.12, 10.5], [-0.55, 10], [0.75, 9], [-1.05, 7], [0.38, 11.5], [-0.2, 12]] as const;
+  return (x, y) => {
+    for (const [i, [lean, long]] of stems.entries()) {
+      const [dx, up] = [x - 8 - lean, 16 - y];
+      const along = (dx * Math.sin(lean) + up * Math.cos(lean)) / long;
+      const off = Math.abs(dx * Math.cos(lean) - up * Math.sin(lean));
+      if (along < 0 || along > 1) continue;
+      // Small leaves in pairs, pointing up the stem, with one at the tip.
+      const leaf = wrap(along * long * 0.55 - off * 0.35, 1);
+      const wide = 1.75 * Math.sqrt(leaf) * (1 - leaf) * 2.2 * ease(1.05, 0.75, along) + 0.16;
+      if (off < wide) return shade(colour, (1.02 - i * 0.028) * (0.78 + along * 0.4) * (0.9 + 0.16 * ease(0.1, 0.9, off / wide)));
+    }
+    return null;
+  };
 };
 const fern = (): Paint => {
   const colour = hex('#4f8a45');
@@ -248,7 +283,7 @@ const PICTURES = {
   stone: masonry('#98979a'),
   tallGrass: blades('#7da04a', GRASSY), flowers: flowery('#f0d264'), blueFlowers: flowery('#8f86d8'),
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
-  dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a', 9), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
+  dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
   tntSide, tntTop, tntCalm,
 } satisfies Record<string, Paint>;
@@ -314,21 +349,30 @@ export function crackTexture(stage: number): CanvasTexture {
   return result;
 }
 
+/** One picture as the graphics card wants it, kept so it's only painted once. */
+const painted = new Map<Picture, Uint8Array>();
+function bytesOf(name: Picture): Uint8Array {
+  const kept = painted.get(name);
+  if (kept) return kept;
+  const bytes = new Uint8Array(SIZE * SIZE * 4);
+  const dots = dotsOf(name);
+  // See-through dots take the picture's average colour, so edges don't go dark in the distance.
+  const solid = dots.filter((d) => d !== null);
+  const average = [0, 1, 2].map((i) => solid.reduce((sum, d) => sum + d[i]!, 0) / solid.length) as unknown as Colour;
+  dots.forEach((dot, i) => {
+    // The bottom row comes first.
+    const at = ((SIZE - 1 - Math.floor(i / SIZE)) * SIZE + (i % SIZE)) * 4;
+    (dot ?? average).forEach((v, k) => { bytes[at + k] = Math.min(255, Math.round(v)); });
+    bytes[at + 3] = dot ? 255 : 0;
+  });
+  painted.set(name, bytes);
+  return bytes;
+}
+
 /** All the pictures in one stack, so a whole chunk can be drawn in one go. `instead` shows some of them as others. */
 export function pictureStack(instead: Partial<Record<Picture, Picture>> = {}): DataArrayTexture {
   const data = new Uint8Array(SIZE * SIZE * 4 * NAMES.length);
-  NAMES.forEach((name, layer) => {
-    const dots = dotsOf(instead[name] ?? name);
-    // See-through dots take the picture's average colour, so edges don't go dark in the distance.
-    const solid = dots.filter((d) => d !== null);
-    const average = [0, 1, 2].map((i) => solid.reduce((sum, d) => sum + d[i]!, 0) / solid.length) as unknown as Colour;
-    dots.forEach((dot, i) => {
-      // The bottom row comes first.
-      const at = (layer * SIZE * SIZE + (SIZE - 1 - Math.floor(i / SIZE)) * SIZE + (i % SIZE)) * 4;
-      (dot ?? average).forEach((v, k) => { data[at + k] = Math.min(255, Math.round(v)); });
-      data[at + 3] = dot ? 255 : 0;
-    });
-  });
+  NAMES.forEach((name, layer) => data.set(bytesOf(instead[name] ?? name), layer * SIZE * SIZE * 4));
   const stack = new DataArrayTexture(data, SIZE, SIZE, NAMES.length);
   stack.colorSpace = SRGBColorSpace;
   stack.magFilter = LinearFilter;

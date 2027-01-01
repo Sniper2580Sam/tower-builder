@@ -1,6 +1,6 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, Color, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, type PerspectiveCamera,
-  PerspectiveCamera as Camera, Scene, ShaderMaterial, SphereGeometry, type Texture, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget,
+  BackSide, BufferAttribute, BufferGeometry, Color, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, PerspectiveCamera,
+  Scene, ShaderMaterial, SphereGeometry, type Texture, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { type CloudPiece, cloudPieces, COPIES, KINDS, SKY_SPAN, whereIsCloud } from './clouds';
 
@@ -8,8 +8,7 @@ import { type CloudPiece, cloudPieces, COPIES, KINDS, SKY_SPAN, whereIsCloud } f
 export const DAY = { high: new Color('#5b9fda'), low: new Color('#bcd8e4'), sun: new Color('#ffdca2'), cloud: new Color('#fffaf0'), cloudShade: new Color('#b4c3d4') };
 
 /** What every hazy thing fades into: the picture of the sky behind it, or one colour when `open` is 0, as it is under water. */
-const behind = { skyPicture: { value: null as Texture | null }, skySize: { value: new Vector2(1, 1) }, skyOpen: { value: 1 } };
-export const SKY_UNIFORMS = behind;
+export const SKY_UNIFORMS = { skyPicture: { value: null as Texture | null }, skySize: { value: new Vector2(1, 1) }, skyOpen: { value: 1 } };
 /** For shaders: the haze colour at this spot on screen, given the plain one. */
 export const HAZE_COLOUR = /* glsl */ `
 uniform sampler2D skyPicture;
@@ -29,7 +28,7 @@ export function fadeIntoSky<T extends Material>(material: T): T {
     before.call(material, shader, renderer);
     const fog = '#include <fog_fragment>';
     if (!shader.fragmentShader.includes(fog)) throw new Error(`Three.js no longer has ${fog}: check fadeIntoSky`);
-    Object.assign(shader.uniforms, behind);
+    Object.assign(shader.uniforms, SKY_UNIFORMS);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${HAZE_COLOUR}\nvoid main() {`)
       .replace(fog, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColour(fogColor), smoothstep(fogNear, fogFar, vFogDepth));');
   };
@@ -57,11 +56,11 @@ function cloudShape(pieces: readonly CloudPiece[]): BufferGeometry {
 /** The sky and its clouds. They're painted into a picture of their own first, so everything else can fade into it. */
 export function createSky(renderer: WebGLRenderer, toSun: Vector3) {
   const scene = new Scene();
-  const camera = new Camera(75, 1, 1, SKY_SPAN * 2);
+  const camera = new PerspectiveCamera(75, 1, 1, SKY_SPAN * 2);
   camera.rotation.order = 'YXZ';
   // Half size is plenty for soft, slow shapes, and light work for the graphics card.
   const picture = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
-  behind.skyPicture.value = picture.texture;
+  SKY_UNIFORMS.skyPicture.value = picture.texture;
 
   const uniforms = {
     high: { value: DAY.high }, low: { value: DAY.low }, sun: { value: DAY.sun }, toSun: { value: toSun },
@@ -106,7 +105,7 @@ export function createSky(renderer: WebGLRenderer, toSun: Vector3) {
     /** Paints the sky as seen from `view`. Call before drawing everything else. `time` is in seconds. */
     paint(view: PerspectiveCamera, time: number): void {
       renderer.getDrawingBufferSize(size);
-      behind.skySize.value.copy(size);
+      SKY_UNIFORMS.skySize.value.copy(size);
       picture.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
       camera.rotation.copy(view.rotation);
       if (camera.aspect !== view.aspect || camera.fov !== view.fov) {
