@@ -578,7 +578,7 @@ The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one sm
 - Area: World
 - Needs: 3.1, 3.13
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant in soil turned with a hoe, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
 
 ### 3.15 Shovel, pickaxe and axe
 
@@ -586,7 +586,7 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. That split is *(proposed)*. They add to the speeds in 1.35. Ask both brothers before building: whether anything can't be broken without the right tool, and how tools improve, because the crafting order is still under "To decide".
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md: Ben has agreed to it, and Samuel needs to before this is built.
 
 ## Stage 1, step 4: villages
 
@@ -673,9 +673,10 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. What is the crafting order, and which tools are needed for which materials?
-   - Ben, 2 January 2027: there should be different tools, such as a shovel and a pickaxe. See 3.15. The crafting order is still open.
+   - Ben, 2 January 2027: agrees to "Tools" in section 3 of DESIGN.md. See 3.15. Samuel, do you? What order everything else is crafted in is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
+   - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 7 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
 4. What should the game be called?
    - Both brothers, 1 January 2027: the real name can wait, but choose it before sharing the game widely.
    - Ben's working name for now, 1 January 2027: Keepfall, because Heartstone is one letter away from Blizzard's Hearthstone. Samuel hasn't had his say on it.

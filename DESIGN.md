@@ -268,6 +268,21 @@ Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop 
 
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
+### Tools
+
+Ben agreed to the table on 2 January 2027. Samuel hasn't seen it yet.
+
+| To gather | Players need |
+|---|---|
+| Soft ground, wood and leaves | Bare hands |
+| Stone | A wooden pickaxe |
+| Iron | A stone pickaxe |
+| Diamond | An iron pickaxe |
+
+- Shovels and axes only make soft ground and wood quicker.
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. *(proposed)*
+- A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
+
 ## 4. Base building
 
 ### Choosing a location
