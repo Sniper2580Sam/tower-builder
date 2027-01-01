@@ -145,8 +145,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
-      // More TNT is about to go, so this is a chain, and its first blast counts too.
-      if (blasts.length && (!fresh || tnt.fuses.length)) calmUntil = clock + 1;
+      // More TNT is about to go beside it, so this is a chain, and its first blast counts too.
+      const chain = (!fresh && blasts.length > 0) || blasts.some(({ at }) => tnt.fuses.some((f) => Math.hypot(f.x - at.x, f.y - at.y, f.z - at.z) <= tuning.blastRadius * 2));
+      if (chain) calmUntil = clock + 1;
       // As far as a blast throws the player: see throwPlayer.
       if ((effects.reduced || clock < calmUntil) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
         follow.thrown(clock, effects.reduced ? PACES.reduced : PACES.chain);
@@ -170,7 +171,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
       // Bright red blocks would flash in and out behind the smoke.
-      land.calm(effects.reduced || clock < calmUntil);
+      land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);

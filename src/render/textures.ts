@@ -254,6 +254,13 @@ const tntCalm: Paint = (x, y) => {
   return shade(mix(mix(hex('#a5796a'), hex('#b58a78'), middle), hex('#94695c'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
 };
 
+/** TNT while a chain of it goes off: still red, but dull and nearly all one shade. */
+const tntDull: Paint = (x, y) => {
+  const edge = ease(1.2, 0.8, Math.min(x, y, 16 - x, 16 - y));
+  const middle = ease(4.9, 4.6, Math.abs(x - 8) + Math.abs(y - 8));
+  return shade(mix(mix(hex('#99503f'), hex('#a8634f'), middle), hex('#864535'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
+};
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -285,7 +292,7 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  tntSide, tntTop, tntCalm,
+  tntSide, tntTop, tntCalm, tntDull,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

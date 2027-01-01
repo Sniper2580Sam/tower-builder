@@ -15,6 +15,8 @@ import { crackTexture } from './textures';
 const MOST = { pieces: 6000, cracks: 4000, rubble: 1600, dust: 900 };
 /** How long rubble lies around, in seconds. */
 const RUBBLE_STAYS = 12;
+/** What rubble from a chain of TNT is darkened towards. */
+const SCORCHED = new Color('#5c5044');
 /** At most one block in this many, going down a wall, tumbles freely. */
 const LOOSE_EVERY = 5;
 
@@ -168,6 +170,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
           bit.vx += dx * by;
           bit.vy += Math.abs(dy) * by + 2;
           bit.vz += dz * by;
+          // Scorched, because pale sand or snow flying past dark smoke, over and over, flickers.
+          if (!fresh) bit.colour.lerp(SCORCHED, 0.7);
         }
       }
       for (let i = 0; i < (fresh ? 26 : 8); i++) {
