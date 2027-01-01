@@ -5,7 +5,9 @@ import {
 import tuning from '../data/tuning.json';
 import { CHUNK } from '../world/generate';
 import type { World } from '../world/world';
+import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView } from './blocks';
+import { createCollapseView } from './collapse';
 
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
@@ -23,13 +25,15 @@ ShaderChunk.fog_vertex = ShaderChunk.fog_vertex.replace(AHEAD, 'length( mvPositi
 interface Place { x: number; y: number; z: number }
 
 export interface View {
-  /** `target` is the block to outline, if any. */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null): void;
+  /** `target` is the block to outline, if any. `ahead` is how far we are towards the next step, in seconds. */
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, ahead: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
+  /** Call every step, with what has just fallen and landed. */
+  step(dt: number, happened: Happenings): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -74,6 +78,12 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
   outline.visible = false;
   scene.add(outline);
 
+  const falls = createCollapseView(scene, land.faces, world.isSolid, { colour: sky, near: haze * 0.5, far: haze });
+  /** How hard the view is shaking, and for how long it has been. */
+  let shake = 0;
+  let shaken = 0;
+  const seen = new Vector3();
+
   const fit = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight, false);
@@ -85,13 +95,26 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
 
   return {
     changed: ({ x, z }) => land.changed(x, z),
-    draw(eye, yaw, pitch, target) {
+    step(dt, happened) {
+      for (const block of [...happened.fell, ...happened.broken]) land.changed(block.x, block.z);
+      falls.show(happened);
+      falls.step(dt, collapses);
+      // Heavy landings nearby shake the view a little.
+      let jolt = 0;
+      for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
+      shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
+      shaken += dt;
+    },
+    draw(eye, yaw, pitch, target, ahead) {
+      seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       camera.position.set(eye.x, eye.y, eye.z);
-      camera.rotation.set(pitch, yaw, 0);
+      const sway = shake * 0.02 * tuning.collapseShake;
+      camera.rotation.set(pitch + Math.sin(shaken * 53) * sway, yaw + Math.sin(shaken * 41) * sway, Math.sin(shaken * 37) * sway);
+      falls.draw(collapses, ahead, canvas.height);
       renderer.render(scene, camera);
     },
   };

@@ -2,6 +2,6 @@
   "grass": { "kind": "terrain", "weight": 2 },
   "dirt": { "kind": "terrain", "weight": 2 },
   "rock": { "kind": "terrain", "weight": 3 },
-  "wood": { "kind": "built", "weight": 1, "span": 4 },
-  "stone": { "kind": "built", "weight": 3, "span": 2 }
+  "wood": { "kind": "built", "weight": 1, "span": 4, "toughness": 6 },
+  "stone": { "kind": "built", "weight": 3, "span": 2, "toughness": 18 }
 }

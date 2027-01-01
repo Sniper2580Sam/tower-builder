@@ -28,6 +28,32 @@ function texture(seed: number, paint: (x: number, y: number, random: () => numbe
   return result;
 }
 
+/** Dark jagged cracks on a clear background, from a few at stage 1 to many at stage 3. */
+export function crackTexture(stage: number): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  let state = 51001;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  ctx.fillStyle = 'rgb(20 16 12 / 82%)';
+  // The same cracks at every stage, with more added, so they seem to grow.
+  for (let i = 0; i < stage * 3; i++) {
+    let [x, y] = [16 + (random() - 0.5) * 10, 16 + (random() - 0.5) * 10];
+    let way = random() * Math.PI * 2;
+    for (let j = 0; j < 20; j++) {
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      way += (random() - 0.5) * 1.3;
+      x += Math.cos(way);
+      y += Math.sin(way);
+    }
+  }
+  const result = new CanvasTexture(canvas);
+  result.magFilter = NearestFilter;
+  result.colorSpace = SRGBColorSpace;
+  return result;
+}
+
 const shade = (r: number, g: number, b: number, by: number): Colour => [r * by, g * by, b * by];
 
 const grass = (random: () => number) => shade(104, 146, 74, 0.86 + random() * 0.24);

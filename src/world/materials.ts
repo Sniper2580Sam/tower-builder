@@ -1,8 +1,11 @@
 import materials from '../data/materials.json';
 import { BLOCK } from './blocks';
 
-/** span is how many blocks sideways a built block can reach from its support. Only built blocks have one. */
-export interface Material { kind: 'terrain' | 'built'; weight: number; span?: number }
+/**
+ * Only built blocks have the last two. span is how many blocks sideways one can reach from its support. toughness is
+ * how hard a landing it takes to smash one: the weight of what lands on it times how far that fell, added up.
+ */
+export interface Material { kind: 'terrain' | 'built'; weight: number; span?: number; toughness?: number }
 
 /** What each block is made of, by block number. Air has no entry. */
 export const MATERIAL: (Material | undefined)[] = [];

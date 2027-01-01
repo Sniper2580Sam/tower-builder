@@ -93,6 +93,8 @@ export function certainDistance(distance: number): number {
 
 export interface LandView {
   readonly group: Group;
+  /** The materials of one block, in the order Three.js uses for the sides of a box. */
+  faces(block: number): MeshLambertMaterial[];
   /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
@@ -130,6 +132,10 @@ export function createLandView(world: World, distance: number): LandView {
 
   return {
     group,
+    faces(block) {
+      const { side, top, bottom } = LOOKS[block]!;
+      return [side, side, top, bottom, side, side].map((look) => materials[look]);
+    },
     changed(x, z) {
       // A block on the edge of a chunk also uncovers or hides the side of its neighbour next door.
       for (const [nx, nz] of [[x, z], [x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]] as const) {

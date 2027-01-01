@@ -51,7 +51,7 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 - Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1, 1.2
-- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right? Blocks left hanging stay up for now.
+- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right?
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 
@@ -59,9 +59,10 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 
 ### 1.5 Make collapses look and feel good
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.1, 1.3
+- Try: With sound on, build a wall a few blocks high on one or two posts, then knock a post out. Listen for the creak and watch the cracks. Do it again, and prop the wall up before it falls. Then drop a heavy stone piece onto a wooden floor. Is the warning long enough, is the crash satisfying, and is the sound about right?
 
 Call `collapse` from `src/world/collapse.ts` after every break or placement, with every block that changed, including where falling blocks land or break something. Miss one and blocks can be left floating. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
 
@@ -71,7 +72,7 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement, wit
 - Area: Players
 - Needs: 1.3, 1.4
 
-Place it, light it, run. It breaks blocks in a radius, then calls `collapse` from `src/world/collapse.ts` once for the whole blast, with every block it broke. Strong against structures, weak against people.
+Place it, light it, run. It breaks blocks in a radius, then calls `changed` from `src/world/falling.ts` once for the whole blast, with every block it broke. Its second number is the seconds of warning: use 0, or close to it, for a blast. Strong against structures, weak against people.
 
 ### 1.7 Playtest: is collapsing fun?
 
@@ -142,7 +143,7 @@ Open ground with clear sky only. Not underground, on a pillar or cut off by wate
 - Area: Players
 - Needs: 1.7
 
-Minecraft-simple combat, kept separate so blocking and dodging can be added later. Health slowly returns out of combat.
+Minecraft-simple combat, kept separate so blocking and dodging can be added later. Falling blocks hurt whoever they land on: `pieces` in `src/world/falling.ts` has them, and until now they pass straight through players. Health slowly returns out of combat.
 
 ### 2.3 Raiders that reach the base
 

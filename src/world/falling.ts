@@ -1,0 +1,144 @@
+import { BLOCK } from './blocks';
+import { type Cell, type EditableBlocks, type FallingBlock, findFalling } from './collapse';
+import { MATERIAL } from './materials';
+
+/** What this needs from src/data/tuning.json. */
+export interface FallTuning { gravity: number; maxFallSpeed: number; collapseWarning: number }
+
+/** A block on its way down. x and z are whole numbers, and y is the height of its underside. */
+export interface Piece { x: number; y: number; z: number; block: number; speed: number; from: number }
+
+/** A block that hit something and shattered. `force` is its weight times how far it fell. */
+export interface Landing extends Cell { block: number; force: number }
+
+/** A block that's about to come down. `left` runs from `warning` seconds to 0. */
+export interface Warning extends FallingBlock { left: number; warning: number }
+
+/** What happened in one step, for the graphics and sound. */
+export interface Happenings {
+  /** New warnings, which is when to creak. */
+  warned: FallingBlock[];
+  /** Blocks that have just started to fall. */
+  fell: FallingBlock[];
+  landed: Landing[];
+  /** Blocks smashed by something landing on them. */
+  broken: FallingBlock[];
+}
+
+export interface Collapses {
+  /** Call after every break, placement or blast, once the world has changed. `warning` is in seconds. */
+  changed(cells: readonly Cell[], warning?: number): void;
+  /** Blocks that left the world are in `fell` and `broken`. Redraw both. */
+  step(dt: number): Happenings;
+  /** Lowest first. */
+  readonly warnings: readonly Warning[];
+  readonly pieces: readonly Piece[];
+  /** Blocks that have been hit but not smashed, and how close they are to breaking, from 0 to 1. */
+  damaged(): (Cell & { hurt: number })[];
+}
+
+const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
+
+/**
+ * Turns the collapse rule into something that happens over time. Blocks that lose their support crack for a moment,
+ * which is a chance to prop them up, then drop straight down and shatter on whatever they hit. Built blocks they
+ * land on are damaged, and that can start another collapse. Terrain isn't damaged.
+ */
+export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses {
+  /** Every block that has lost its support but hasn't dropped yet. Each keeps its own time, so none is cut short. */
+  let waiting = new Map<string, Warning>();
+  let pieces: Piece[] = [];
+  let warned: FallingBlock[] = [];
+  const hurt = new Map<string, { cell: Cell; block: number; force: number }>();
+
+  function changed(cells: readonly Cell[], warning = t.collapseWarning): void {
+    if (!cells.length) return;
+    // Whatever is here now is new, so it starts undamaged.
+    for (const cell of cells) hurt.delete(keyOf(cell));
+    // Look again at what was about to fall too: this may have propped it up, or pulled down more.
+    const next = new Map<string, Warning>();
+    for (const block of findFalling(world, [...cells, ...waiting.values()])) {
+      const key = keyOf(block);
+      const old = waiting.get(key);
+      next.set(key, { ...block, left: Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
+      if (!old) warned.push(block);
+    }
+    waiting = next;
+  }
+
+  /** Hits the block under a landing. Returns it if that smashed it. */
+  function hit(cell: Cell, force: number): FallingBlock | null {
+    const block = world.get(cell.x, cell.y, cell.z);
+    const toughness = MATERIAL[block]?.toughness;
+    if (!toughness) return null;
+    const key = keyOf(cell);
+    const old = hurt.get(key);
+    // Forget damage to a block that has since been replaced.
+    const total = (old?.block === block ? old.force : 0) + force;
+    if (total < toughness) {
+      hurt.set(key, { cell, block, force: total });
+      return null;
+    }
+    hurt.delete(key);
+    world.set(cell.x, cell.y, cell.z, BLOCK.air);
+    return { ...cell, block };
+  }
+
+  function step(dt: number): Happenings {
+    const fell: FallingBlock[] = [];
+    const fellNow = new Set<string>();
+    for (const [key, warning] of waiting) {
+      warning.left -= dt;
+      const { x, y, z, block } = warning;
+      // Lowest first, so a block also goes if the one it stood on just did, instead of hanging there.
+      if (warning.left > 0 && !fellNow.has(keyOf({ x, y: y - 1, z }))) continue;
+      waiting.delete(key);
+      hurt.delete(key);
+      fellNow.add(key);
+      world.set(x, y, z, BLOCK.air);
+      fell.push({ x, y, z, block });
+      pieces.push({ x, y, z, block, speed: 0, from: y });
+    }
+
+    const landed: Landing[] = [];
+    const broken: FallingBlock[] = [];
+    const still: Piece[] = [];
+    for (const piece of pieces) {
+      piece.speed = Math.min(piece.speed + t.gravity * dt, t.maxFallSpeed);
+      const to = piece.y - piece.speed * dt;
+      // Every block it passes through, in case it's falling fast.
+      let below = Math.ceil(piece.y) - 1;
+      while (below + 1 > to && below >= 0 && world.get(piece.x, below, piece.z) === BLOCK.air) below--;
+      if (below + 1 <= to) {
+        piece.y = to;
+        still.push(piece);
+        continue;
+      }
+      const force = (MATERIAL[piece.block]?.weight ?? 1) * (piece.from - below - 1);
+      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force });
+      const smashed = hit({ x: piece.x, y: below, z: piece.z }, force);
+      if (smashed) broken.push(smashed);
+    }
+    pieces = still;
+    changed(broken);
+
+    const happened = { warned, fell, landed, broken };
+    warned = [];
+    return happened;
+  }
+
+  function damaged(): (Cell & { hurt: number })[] {
+    const found = [];
+    for (const [key, { cell, block, force }] of hurt) {
+      if (world.get(cell.x, cell.y, cell.z) === block) found.push({ ...cell, hurt: force / MATERIAL[block]!.toughness! });
+      else hurt.delete(key);
+    }
+    return found;
+  }
+
+  return {
+    changed, step, damaged,
+    get warnings() { return [...waiting.values()]; },
+    get pieces() { return pieces; },
+  };
+}
