@@ -1,34 +1,92 @@
 import { describe, expect, it } from 'vitest';
-import { movePlayer, playerRect, type Player } from '../src/players/player';
-import { overlaps, type Level } from '../src/world/level';
+import tuning from '../src/data/tuning.json';
+import { createPlayer, movePlayer, type Moves, type Player } from '../src/players/player';
+import type { IsSolid } from '../src/world/solid';
+import { isSolid as testArea, spawn } from '../src/world/testArea';
 
-const level: Level = {
-  name: 'test', width: 200, height: 200, spawns: [], walls: [{ x: 100, y: 0, w: 20, h: 200 }],
-};
-const player: Player = { x: 50, y: 50, size: 20, colour: '#fff' };
+const DT = 1 / 60;
+const still: Moves = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
+const flat: IsSolid = (_x, y) => y < 0;
 
-describe('movePlayer', () => {
-  it('moves at the given speed', () => {
-    expect(movePlayer(player, { x: 1, y: 0 }, 10, 1, level).x).toBe(60);
+function play(from: Player, moves: Partial<Moves>, seconds: number, world: IsSolid = flat, each?: (p: Player) => void): Player {
+  let p = from;
+  for (let i = 0; i < Math.round(seconds / DT); i++) {
+    p = movePlayer(p, { ...still, ...moves }, world, tuning, DT);
+    each?.(p);
+  }
+  return p;
+}
+const standing = play(createPlayer({ x: 0.5, y: 0, z: 0.5 }), {}, 0.1);
+const speed = (p: Player) => Math.hypot(p.vx, p.vz);
+
+describe('walking', () => {
+  it('reaches walking speed, and sprints faster', () => {
+    expect(speed(play(standing, { forward: 1 }, 1))).toBeCloseTo(tuning.walkSpeed, 1);
+    expect(speed(play(standing, { forward: 1, sprint: true }, 1))).toBeCloseTo(tuning.sprintSpeed, 1);
   });
-  it('is no faster diagonally', () => {
-    const p = movePlayer(player, { x: -1, y: 1 }, 10, 1, level);
-    expect(Math.hypot(p.x - 50, p.y - 50)).toBeCloseTo(10);
+  it('is no faster diagonally, and cannot sprint backwards', () => {
+    expect(speed(play(standing, { forward: 1, right: 1 }, 1))).toBeCloseTo(tuning.walkSpeed, 1);
+    expect(speed(play(standing, { forward: -1, sprint: true }, 1))).toBeCloseTo(tuning.walkSpeed, 1);
   });
-  it('stops at walls and slides along them', () => {
-    const p = movePlayer({ ...player, x: 88 }, { x: 1, y: 1 }, 10, 1, level);
-    expect(p.x).toBe(90);
-    expect(p.y).toBeGreaterThan(50);
+  it('goes the way the player is facing', () => {
+    const ahead = play(standing, { forward: 1 }, 1);
+    expect(ahead.z).toBeLessThan(-2);
+    expect(ahead.x).toBeCloseTo(0.5);
+    const left = play(standing, { forward: 1, yaw: Math.PI / 2 }, 1);
+    expect(left.x).toBeLessThan(-2);
+    const right = play(standing, { right: 1 }, 1);
+    expect(right.x).toBeGreaterThan(2);
+  });
+  it('stops soon after letting go', () => {
+    expect(speed(play(play(standing, { forward: 1 }, 1), {}, 0.5))).toBeLessThan(0.05);
   });
 });
 
-describe('levels', () => {
-  const levels = import.meta.glob<Level>('../src/data/levels/*.json', { eager: true, import: 'default' });
-  it.each(Object.entries(levels))('%s has two spawns clear of walls', (_path, l) => {
-    expect(l.spawns.length).toBeGreaterThanOrEqual(2);
-    for (const spawn of l.spawns) {
-      const rect = playerRect({ ...player, size: 36, ...spawn });
-      expect(l.walls.some((w) => overlaps(rect, w))).toBe(false);
+describe('jumping', () => {
+  it('clears one block but not two, and lands again', () => {
+    let top = 0;
+    const up = movePlayer(standing, { ...still, jump: true }, flat, tuning, DT);
+    const down = play(up, {}, 1.5, flat, (p) => { top = Math.max(top, p.y); });
+    expect(top).toBeGreaterThan(1.15);
+    expect(top).toBeLessThan(1.35);
+    expect(down.y).toBe(0);
+    expect(down.onGround).toBe(true);
+  });
+  it('only works from the ground', () => {
+    const inAir = play(standing, { jump: true }, 0.1);
+    expect(movePlayer(inAir, { ...still, jump: true }, flat, tuning, DT).vy).toBeLessThan(inAir.vy);
+  });
+  it('stops at a ceiling', () => {
+    const room: IsSolid = (_x, y) => y < 0 || y === 2;
+    play(standing, { jump: true }, 2, room, (p) => expect(p.y + tuning.playerHeight).toBeLessThanOrEqual(2.00001));
+  });
+});
+
+describe('blocks', () => {
+  const wall: IsSolid = (_x, y, z) => y < 0 || (z === -3 && y < 3);
+  it('stop the player, who can still slide along them', () => {
+    const p = play(standing, { forward: 1, right: 1, sprint: true }, 2, wall);
+    expect(p.z).toBeCloseTo(-2 + tuning.playerWidth / 2, 3);
+    expect(p.x).toBeGreaterThan(4);
+  });
+  it('hold up a player at any speed, even one block thick', () => {
+    const ledge: IsSolid = (_x, y) => y === 0;
+    const p = play({ ...createPlayer({ x: 0.5, y: 200, z: 0.5 }), vy: -tuning.maxFallSpeed }, {}, 6, ledge);
+    expect(p.y).toBe(1);
+  });
+  it('never trap the player or let them through, whatever they press', () => {
+    let seed = 1;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let p = createPlayer(spawn);
+    for (let i = 0; i < 3000; i++) {
+      const moves = { forward: Math.round(random() * 2 - 1), right: Math.round(random() * 2 - 1), jump: random() > 0.4, sprint: random() > 0.5, yaw: random() * 7 };
+      p = play(p, moves, 0.25, testArea);
+      const half = tuning.playerWidth / 2 - 0.001;
+      for (const [dx, dz] of [[-half, -half], [half, -half], [-half, half], [half, half]] as const) {
+        for (const dy of [0.001, 0.9, tuning.playerHeight - 0.001]) {
+          expect(testArea(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z + dz))).toBe(false);
+        }
+      }
     }
   });
 });

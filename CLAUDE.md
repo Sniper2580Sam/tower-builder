@@ -8,12 +8,13 @@ DESIGN.md says what the game is. Read it before changing gameplay. Items marked 
 
 TASKS.md is the only list of what's left to build. **Claim an item before you build it, every time**, with `npm run task claim <item>` or `/start-task`. If it's in progress for someone else, leave it alone. A playtest item is only done when the brothers say it passed.
 
-**Nothing ships until a second agent has checked it.** After building an item, start the `playtester` agent. Fix what it finds, then merge. `/ship-task` has the steps.
+**Nothing ships until a second agent has checked it.** After building an item, start the `playtester` agent. It reviews the code, plays the game, and records pictures and a clip. Fix what it finds, then merge. `/ship-task` has the steps.
 
 ## Commands
 
 - `npm run dev`: play locally
 - `npm run task list`: what's free, taken and done
+- `npm run playtest`: plays the built game in a browser and takes pictures
 - `npm run check`: types, tests and build. Must pass before a pull request.
 
 ## Areas

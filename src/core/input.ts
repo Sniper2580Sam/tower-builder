@@ -1,51 +1,58 @@
-import type { Point } from '../world/level';
+import type { Moves } from '../players/player';
 
-const KEYS = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' },
-] as const;
+const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
-export interface Input { direction(player: 0 | 1): Point }
+export interface Input {
+  /** What the player is asking for right now. All still while the game is paused. */
+  moves(): Moves;
+  look(): { yaw: number; pitch: number };
+  playing(): boolean;
+}
 
-/** Keyboard: WASD and arrows. Touch: drag on the left half for player 1, right half for player 2. */
-export function createInput(target: HTMLElement, deadZone: number): Input {
+/** WASD, Space, Shift and the mouse. Clicking `target` captures the mouse, and Esc lets it go. */
+export function createInput(target: HTMLElement, sensitivity: number, onChange: (playing: boolean) => void): Input {
   const held = new Set<string>();
-  const drags = new Map<number, { player: number; start: Point; now: Point }>();
+  let yaw = 0;
+  let pitch = 0;
+  const playing = () => document.pointerLockElement === target;
+
+  target.addEventListener('click', () => {
+    if (playing()) return;
+    // Browsers refuse for about a second after Esc. Clicking again works.
+    Promise.resolve(target.requestPointerLock()).catch(() => {});
+  });
+  document.addEventListener('pointerlockchange', () => {
+    held.clear();
+    onChange(playing());
+  });
+  addEventListener('blur', () => held.clear());
 
   addEventListener('keydown', (e) => {
-    if (e.code.startsWith('Arrow')) e.preventDefault();
+    if (!playing()) return;
+    // Stops Space scrolling, and Tab or Alt moving away from the game.
+    if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
     held.add(e.code);
   });
   addEventListener('keyup', (e) => held.delete(e.code));
-  addEventListener('blur', () => { held.clear(); drags.clear(); });
 
-  target.addEventListener('pointerdown', (e) => {
-    const at = { x: e.clientX, y: e.clientY };
-    drags.set(e.pointerId, { player: e.clientX < innerWidth / 2 ? 0 : 1, start: at, now: at });
-    target.setPointerCapture(e.pointerId);
+  addEventListener('mousemove', (e) => {
+    if (!playing()) return;
+    // Some browsers report a huge jump now and then. Nobody turns that far in one event.
+    if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
+    yaw = (yaw - e.movementX * sensitivity) % (Math.PI * 2);
+    pitch = Math.max(-LOOK_LIMIT, Math.min(LOOK_LIMIT, pitch - e.movementY * sensitivity));
   });
-  target.addEventListener('pointermove', (e) => {
-    const drag = drags.get(e.pointerId);
-    if (drag) drag.now = { x: e.clientX, y: e.clientY };
-  });
-  for (const type of ['pointerup', 'pointercancel'] as const) {
-    target.addEventListener(type, (e) => drags.delete(e.pointerId));
-  }
 
+  const on = (code: string) => Number(held.has(code));
   return {
-    direction(player) {
-      for (const drag of drags.values()) {
-        if (drag.player !== player) continue;
-        const x = drag.now.x - drag.start.x;
-        const y = drag.now.y - drag.start.y;
-        const length = Math.hypot(x, y);
-        if (length > deadZone) return { x: x / length, y: y / length };
-      }
-      const keys = KEYS[player];
-      return {
-        x: Number(held.has(keys.right)) - Number(held.has(keys.left)),
-        y: Number(held.has(keys.down)) - Number(held.has(keys.up)),
-      };
-    },
+    moves: () => ({
+      forward: on('KeyW') - on('KeyS'),
+      right: on('KeyD') - on('KeyA'),
+      jump: held.has('Space'),
+      sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
+      yaw,
+    }),
+    look: () => ({ yaw, pitch }),
+    playing,
   };
 }

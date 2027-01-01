@@ -1,5 +1,13 @@
 {
-  "playerSpeed": 260,
-  "playerSize": 36,
-  "touchDeadZone": 12
+  "walkSpeed": 4.5,
+  "sprintSpeed": 6.8,
+  "groundGrip": 14,
+  "airGrip": 3,
+  "jumpHeight": 1.25,
+  "gravity": 26,
+  "maxFallSpeed": 50,
+  "playerWidth": 0.6,
+  "playerHeight": 1.8,
+  "eyeHeight": 1.62,
+  "mouseSensitivity": 0.0022
 }

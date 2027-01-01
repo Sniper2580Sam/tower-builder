@@ -144,6 +144,7 @@ async function main([command = 'list', id]) {
     const waiting = waitingOn(item, items);
     if (waiting.length) stop(`${id} can't start until ${waiting.join(', ')} is done.`);
     await publish({ ...target, title: `Claim ${id} for ${me}`, text: setStatus(text, id, `In progress, ${me}, ${today}`) });
+    readMain();
     console.log(`${id} is yours. Start your work branch from the latest origin/main.`);
   } else if (command === 'done') {
     const played = item.status.startsWith('Ready to play') || (item.area === 'Playtest' && item.status === 'To do');
