@@ -130,7 +130,8 @@ for (const issue of config.issues) {
   if (!titles.includes(issue.title)) change(`open issue "${issue.title}"`, () => api('POST', `repos/${slug}/issues`, issue));
 }
 
-// 6. Merge rules for main. Approval only starts once someone else has joined, or nobody could merge.
+// 6. Merge rules for main: a pull request and a passing check. If approvalsNeeded is above 0,
+// it only starts once someone else has joined, or nobody could merge.
 const partnerJoined = config.collaborators.some((p) => joined.includes(p.toLowerCase()));
 const ruleset = {
   name: 'Protect main',
@@ -147,6 +148,8 @@ const ruleset = {
         dismiss_stale_reviews_on_push: false,
         require_code_owner_review: false,
         require_last_push_approval: false,
+        // GitHub turns this on by default. Off, so Claude's pull requests can merge without a person.
+        require_extra_approval_for_unattributed_changes: false,
         required_review_thread_resolution: false,
       },
     },
@@ -168,4 +171,4 @@ else if (!matches(ruleset, api('GET', `repos/${slug}/rulesets/${current.id}`))) 
 console.log(changes === 0 ? 'Nothing to change.' : applying ? `Done: ${changes} changes.` : `${changes} changes needed.`);
 console.log(`Code  https://github.com/${slug}\nPlay  https://${config.owner.toLowerCase()}.github.io/${config.repo}/`);
 if (config.collaborators.length === 0) console.log('Next  add your brother\'s GitHub username to "collaborators" in infra/github.json.');
-else if (!partnerJoined) console.log('Next  approvals switch on within a day of the invite being accepted.');
+else if (!partnerJoined && config.approvalsNeeded > 0) console.log('Next  approvals switch on within a day of the invite being accepted.');

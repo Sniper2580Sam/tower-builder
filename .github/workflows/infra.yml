@@ -1,7 +1,6 @@
 name: Infrastructure
 
 # Makes GitHub match infra/github.json: when it changes on main, once a day, or from the Actions tab.
-# The daily run also switches on approvals once an invite has been accepted.
 on:
   push:
     branches: [main]
