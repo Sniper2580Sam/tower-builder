@@ -543,7 +543,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, the
 
 ### 2.18 Fix: the see-through Heartstone can flash
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.9
 
