@@ -23,13 +23,15 @@ This is enforced: you can't edit `src/` without a claim, and a pull request that
 
 Stay in the area of the task. If it needs a change in an area the other brother owns, keep that change small and point it out in the pull request.
 
+Take items from your own brother's areas. If nothing there is free, he can take a free item from the other brother's areas, but only after the two of them have agreed. Ask him whether they have. Claiming first still applies to every item.
+
 | Area | Folder | Owner |
 |---|---|---|
-| Core: loop, input, netcode | `src/core` | undecided |
-| Players: movement, abilities | `src/players` | undecided |
-| World: blocks, terrain, collapse | `src/world`, `src/data` | undecided |
-| Art and sound | `src/render` | undecided |
-| Infrastructure | `infra`, `scripts`, `.github` | undecided |
+| Core: loop, input, netcode | `src/core` | Samuel |
+| Players: movement, abilities | `src/players` | Ben |
+| World: blocks, terrain, collapse | `src/world`, `src/data` | Samuel |
+| Art and sound | `src/render` | Ben |
+| Infrastructure | `infra`, `scripts`, `.github` | Samuel |
 
 ## Working rules
 

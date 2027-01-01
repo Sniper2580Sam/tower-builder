@@ -5,10 +5,13 @@ description: Claim an item in TASKS.md and start work on it. Use as soon as a br
 
 **Claim first. Everything else comes after.** The other brother's Claude could be claiming the same item right now.
 
+Who owns which area is in the Areas table in CLAUDE.md, and `npm run task list` shows each item's area.
+
 1. **Claim it straight away.**
-   - If he named an item, run `npm run task claim <item>` as your first action. "Can we do 1.2?" counts as naming it.
-   - If he said something like "build the next bit", run `npm run task list`, and claim the first FREE item in an area nobody is working in.
-   - Only if he asked to choose, show him the FREE items and recommend one. Claim it the moment he answers.
+   - If he named an item, run `npm run task claim <item>` as your first action. "Can we do 1.2?" counts as naming it. The exception is an item in the other brother's areas: first ask whether they've agreed to it, unless he's already said so.
+   - If he said something like "build the next bit", run `npm run task list`, and claim the first FREE item in his own areas.
+   - Only if he asked to choose, show him the FREE items in his own areas first and recommend one. Claim it the moment he answers.
+   - If nothing in his own areas is free, say so and show what's FREE in the other brother's. Claim one only once he says they've agreed.
    - If what he wants isn't in TASKS.md, add it there with the same layout in a small pull request, then claim it.
 2. If it says "Not yours", stop. Say who has it and offer another. Don't draft anything for it.
 3. Tell him it's claimed. Now read the parts of DESIGN.md that the item covers, and ask him any questions you have.

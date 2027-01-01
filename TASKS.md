@@ -227,10 +227,9 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. Does each brother own certain areas (the table in CLAUDE.md), or does anyone claim anything?
-2. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
-3. What is the crafting order, and which tools are needed for which materials?
-4. How do players find their way: a map, markers or both?
-5. How does a new player learn to build something that stays up?
-6. What do the barracks and stables do?
-7. What should the game be called?
+1. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+2. What is the crafting order, and which tools are needed for which materials?
+3. How do players find their way: a map, markers or both?
+4. How does a new player learn to build something that stays up?
+5. What do the barracks and stables do?
+6. What should the game be called?
