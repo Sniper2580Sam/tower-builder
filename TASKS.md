@@ -266,10 +266,9 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: Ready to play, 2027-01-01
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.1
-- Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
 
 Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
