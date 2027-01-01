@@ -107,6 +107,8 @@ export function createSettings(menu: HTMLElement): Settings {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
+  // Clicking anything else, such as a slider, means they've changed their mind. Otherwise the next arrow key would become that key.
+  page.addEventListener('pointerdown', (e) => { if (changing && !list.contains(e.target as Node)) ask(null); });
   open.addEventListener('click', () => show(true));
   done.addEventListener('click', () => show(false));
   usual.addEventListener('click', () => {
