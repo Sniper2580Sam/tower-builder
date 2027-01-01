@@ -2,7 +2,7 @@
 
 Designs for players, guards and raiders. Nothing here is in the game.
 
-**Ben's choice, 1 January 2027: style A, Stout, with bigger heads ("Bigger", 137%).** Samuel hasn't seen them yet.
+**Ben's choice, 1 January 2027: style A, Stout, with heads at 125%.** Samuel hasn't seen them yet.
 
 | Style | Look |
 |---|---|

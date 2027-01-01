@@ -56,7 +56,7 @@ if (sheet === 'styles') {
   });
   look([0, 1.6, 7.9], [0, 0.82, 0]);
 } else if (sheet === 'heads') {
-  ([['Before', 0.35], ['Big', 0.42], ['Bigger', 0.48], ['Silly', 0.56]] as const).forEach(([text, head], i) => {
+  ([['Before', 0.35], ['Chosen', 0.4375], ['Bigger', 0.48], ['Silly', 0.56]] as const).forEach(([text, head], i) => {
     const size = { ...STYLES.stout, head };
     stand(person(size, PEOPLE.player), (i - 1.5) * 2.3 - 0.52, 0, 0.15);
     stand(person(size, PEOPLE.mason), (i - 1.5) * 2.3 + 0.52, 0, -0.1);

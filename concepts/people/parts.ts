@@ -71,7 +71,7 @@ export interface Style {
   faceted: boolean;
 }
 export const STYLES = {
-  stout: { head: 0.48, neck: 0.035, torso: 0.56, leg: 0.71, arm: 0.54, shoulders: 0.6, bulk: 1.2, faceted: false },
+  stout: { head: 0.4375, neck: 0.04, torso: 0.57, leg: 0.74, arm: 0.54, shoulders: 0.6, bulk: 1.2, faceted: false },
   heroic: { head: 0.315, neck: 0.055, torso: 0.58, leg: 0.88, arm: 0.57, shoulders: 0.56, bulk: 1.06, faceted: false },
   faceted: { head: 0.315, neck: 0.06, torso: 0.58, leg: 0.84, arm: 0.57, shoulders: 0.57, bulk: 1.08, faceted: true },
 } satisfies Record<string, Style>;
