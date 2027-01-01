@@ -298,7 +298,7 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 
 ### 1.33 TNT does less to tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.6, 3.11
 
