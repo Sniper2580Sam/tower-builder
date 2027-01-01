@@ -61,6 +61,38 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
 
+### Storms
+
+Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and Samuel hasn't agreed to them yet.
+
+**Stage 1: how storms look and sound.** They change nothing about the rules.
+
+- Short and occasional. The sky darkens first, as a warning.
+- Each biome has its own: rain and mist in the Heartlands and Ancient Forest, sea storms and rough water on the Southern Coast, blizzards in the Frostlands and Highlands, dust storms in the Badlands.
+- When and where they come is worked out from the world's seed and its clock, so everyone in a world sees the same storm.
+- Lightning is a distant bolt with a soft glow, never a flash of the whole screen, and it's left out when effects are reduced. Rain, snow and dust follow "No strobing" in section 5.
+
+**Stage 2: how storms change a fight.** This comes with full raids.
+
+- Everyone sees less far, so attackers on both sides can get closer before they're spotted.
+- Rain puts out fires, so wood is safer in the wet.
+- Strong wind makes arrows less accurate.
+- Thunder hides noise, such as digging or an axe on a gate.
+
+**Storms never damage buildings or make anything fall.** Losing a tower to bad luck would feel unfair: things fall because someone broke them.
+
+### How it should feel
+
+Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
+
+- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
+- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing.
+- **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
+- **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
+- **Clues in the world.** Roads, lamps, banners and tall towers lead the eye to what matters. The Heartstone cracks and dims as it's damaged. The hotbar and a small health display stay on screen.
+- **Fairer luck.** See "Loot" in section 6.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
@@ -136,7 +168,7 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 
 ### Villages
 
-Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
 
 - Players can **trade** there, take on **jobs**, and **hire people**.
 - Trade swaps spare loot for materials and gear from other biomes.
@@ -194,6 +226,7 @@ Diamond and the best enchanting materials only come from distant forts and ruins
 - Players build where they choose. There are no forced base sites.
 - Each new world starts with a Heartstone in the player's pack. Placing it founds the base. *(proposed)*
 - It must be placed on open ground with clear sky above. It can't go underground, on a pillar or anywhere cut off by water. Players can then build a keep around it.
+- The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - It can't be placed right beside an enemy base. *(proposed)*
 - It can be packed up and moved for a material cost, but not during a raid. Old buildings stay behind. *(proposed)*
 
@@ -320,6 +353,21 @@ Siege kits take about 20 seconds to build and return some materials when packed 
 - A beaten base starts regenerating after a five-minute cooldown and returns harder.
 - Loot refills more slowly than the base, to prevent farming. *(proposed)*
 
+### Weak spots
+
+Samuel's decision, 1 January 2027. The details are *(proposed)*.
+
+- Parts of an enemy base are older and rougher than the rest. Those parts break more easily, so a sharp-eyed player can pick the best place to attack.
+- They always look the part: rough or cracked stone, moss and older roofs. Nothing on screen points them out.
+- How far a block reaches doesn't change. Old stone only takes less damage before it breaks.
+
+### Loot
+
+Samuel's decision, 1 January 2027. The details are *(proposed)*.
+
+- Luck evens out. Each beaten base that gives nothing rare raises the odds for the next one, until something turns up. Then it starts again.
+- A base never has the same modifiers as the last one the team attacked.
+
 ### Modifiers
 
 These vary the enemy troops, not the physics.
@@ -428,7 +476,7 @@ After each raid, a short report shows where attackers broke through and what col
 
 ### Stage 1: is it fun?
 
-A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes.
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. Ben added health, the sword and the bow (2.2) the same day. The playtest still decides whether collapsing stays as it is.
 
 **Step 1: collapse**
 
@@ -464,7 +512,7 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 
 ### Stage 2: full raids
 
-Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration.
+Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration, and storms that change a fight *(the last one proposed)*.
 
 ### Stage 3: online
 
