@@ -1,0 +1,208 @@
+import { BLOCK } from './blocks';
+import { HEIGHT } from './generate';
+import { MATERIAL } from './materials';
+
+// The rule, from section 3 of DESIGN.md:
+// - A built block stands on whatever holds it up from below, or reaches out sideways from a neighbour.
+// - Each step sideways uses up part of its reach: a quarter for wood, which spans 4, and half for stone, which
+//   spans 2. Once the reach is used up, the next block falls. Going straight up is free, so a block on top of a
+//   beam has used as much reach as the beam below it.
+// - Nothing hangs from the block above it.
+// - Terrain holds together whatever its shape. A piece only falls when nothing joins it to the ground any more.
+
+export interface Cell { x: number; y: number; z: number }
+export interface FallingBlock extends Cell { block: number }
+
+export interface Blocks { get(x: number, y: number, z: number): number }
+export interface EditableBlocks extends Blocks { set(x: number, y: number, z: number, block: number): boolean }
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const UNSUPPORTED = 65535;
+
+const spans = MATERIAL.flatMap((m) => (m?.span ? [m.span] : []));
+const MAX_SPAN = Math.max(...spans);
+const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
+/** A full reach in whole-number parts, so that a quarter and a half are both exact. */
+const REACH = spans.reduce((a, b) => (a * b) / divisor(a, b), 1);
+/** How much reach one step sideways uses, by block number. 0 for anything that isn't built. */
+const STEP = new Uint16Array(256);
+MATERIAL.forEach((m, block) => { if (m?.span) STEP[block] = REACH / m.span; });
+const isTerrain = (block: number) => MATERIAL[block]?.kind === 'terrain';
+
+/** One column of the world, copied so it's quick to search. */
+interface Column {
+  x: number;
+  z: number;
+  blocks: Uint8Array;
+  /** Reach used up so far, for each built block. */
+  used: Uint16Array;
+  /** Terrain below this height runs unbroken down to the bottom of the world. */
+  groundTop: number;
+  /** Steps from the nearest change. */
+  far: number;
+  sides: (Column | undefined)[];
+}
+
+/** A piece of terrain that has come away from the ground. */
+interface Lump { cells: { column: Column; y: number }[]; held: boolean }
+
+/**
+ * Returns every block that should fall after the blocks at `changed` were broken, placed or blown up, lowest first.
+ * Make the changes first. Nothing is changed here.
+ *
+ * It only looks near the changes, so the size of the whole castle doesn't matter. That's safe because a block's
+ * support is never more than MAX_SPAN steps away sideways. It also means every changed block has to be passed in:
+ * a change that's missed can leave blocks floating. Only loose terrain is searched whole, which is slow if it's huge.
+ */
+export function findFalling(world: Blocks, changed: Iterable<Cell>): FallingBlock[] {
+  const columns = new Map<number, Column>();
+  const inReach: Column[] = [];
+  const lumps = new Map<number, Lump | null>();
+
+  const keyOf = (x: number, z: number) => (x + 32768) * 65536 + z + 32768;
+  const cellKey = (column: Column, y: number) => keyOf(column.x, column.z) * HEIGHT + y;
+
+  function columnAt(x: number, z: number): Column {
+    const key = keyOf(x, z);
+    let column = columns.get(key);
+    if (!column) {
+      const blocks = new Uint8Array(HEIGHT);
+      for (let y = 0; y < HEIGHT; y++) blocks[y] = world.get(x, y, z);
+      let groundTop = 0;
+      while (groundTop < HEIGHT && isTerrain(blocks[groundTop]!)) groundTop++;
+      column = { x, z, blocks, used: new Uint16Array(HEIGHT).fill(UNSUPPORTED), groundTop, far: Infinity, sides: [] };
+      columns.set(key, column);
+    }
+    return column;
+  }
+  const beside = (column: Column, side: number): Column =>
+    (column.sides[side] ??= columnAt(column.x + SIDES[side]![0], column.z + SIDES[side]![1]));
+
+  /** The loose lump this terrain block belongs to, or null if it's joined to the ground. */
+  function lumpAt(column: Column, y: number): Lump | null {
+    if (y < column.groundTop) return null;
+    const known = lumps.get(cellKey(column, y));
+    if (known !== undefined) return known;
+
+    const lump: Lump = { cells: [{ column, y }], held: false };
+    const seen = new Set([cellKey(column, y)]);
+    let grounded = false;
+    const visit = (next: Column, ny: number) => {
+      if (ny < 0 || ny >= HEIGHT || !isTerrain(next.blocks[ny]!)) return;
+      const key = cellKey(next, ny);
+      if (ny < next.groundTop || lumps.get(key) === null) grounded = true;
+      else if (!seen.has(key)) {
+        seen.add(key);
+        lump.cells.push({ column: next, y: ny });
+      }
+    };
+    for (let i = 0; i < lump.cells.length && !grounded; i++) {
+      const cell = lump.cells[i]!;
+      visit(cell.column, cell.y - 1);
+      for (let side = 0; side < 4; side++) visit(beside(cell.column, side), cell.y);
+      visit(cell.column, cell.y + 1);
+    }
+    const result = grounded ? null : lump;
+    for (const key of seen) lumps.set(key, result);
+    return result;
+  }
+
+  // 1. Find the columns near enough to matter. A loose lump counts as a change too, because whatever it's
+  //    resting on, and whatever rests on it, could be anywhere along it.
+  const found = new Set<Lump>();
+  const noteLump = (column: Column, y: number) => {
+    const lump = y >= 0 && y < HEIGHT && isTerrain(column.blocks[y]!) ? lumpAt(column, y) : null;
+    if (!lump || found.has(lump)) return;
+    found.add(lump);
+    for (const cell of lump.cells) spread(cell.column);
+  };
+  const queue: Column[] = [];
+  function spread(column: Column): void {
+    if (column.far === 0) return;
+    if (column.far === Infinity) inReach.push(column);
+    column.far = 0;
+    queue.push(column);
+  }
+
+  for (const { x, y, z } of changed) {
+    const column = columnAt(x, z);
+    spread(column);
+    for (const ny of [y - 1, y, y + 1]) noteLump(column, ny);
+    for (let side = 0; side < 4; side++) noteLump(beside(column, side), y);
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const column = queue[i]!;
+    for (let y = column.groundTop; y < HEIGHT; y++) {
+      if (!STEP[column.blocks[y]!]) continue;
+      noteLump(column, y - 1);
+      noteLump(column, y + 1);
+      for (let side = 0; side < 4; side++) noteLump(beside(column, side), y);
+    }
+    if (column.far === MAX_SPAN * 2) continue;
+    for (let side = 0; side < 4; side++) {
+      const next = beside(column, side);
+      if (next.far <= column.far + 1) continue;
+      if (next.far === Infinity) inReach.push(next);
+      next.far = column.far + 1;
+      queue.push(next);
+    }
+  }
+
+  // 2. Spread support out from the ground, in order of how much reach it has used.
+  const waiting: { column: Column; y: number }[][] = Array.from({ length: REACH + 1 }, () => []);
+  const support = (column: Column, y: number, used: number) => {
+    if (used > REACH || used >= column.used[y]! || column.far === Infinity) return;
+    column.used[y] = used;
+    waiting[used]!.push({ column, y });
+  };
+  /** Passes support on from a block that stands: free to the block above, one step to each side. */
+  const pass = (column: Column, y: number, used: number) => {
+    if (y + 1 < HEIGHT) reach(column, y + 1, used, false);
+    for (let side = 0; side < 4; side++) reach(beside(column, side), y, used, true);
+  };
+  const reach = (column: Column, y: number, used: number, sideways: boolean) => {
+    const block = column.blocks[y]!;
+    if (STEP[block]) support(column, y, used + (sideways ? STEP[block]! : 0));
+    else if (isTerrain(block)) {
+      const lump = lumpAt(column, y);
+      if (!lump || lump.held) return;
+      lump.held = true;
+      for (const cell of lump.cells) pass(cell.column, cell.y, used);
+    }
+  };
+
+  const isGround = (column: Column, y: number) => isTerrain(column.blocks[y]!) && !lumpAt(column, y);
+  for (const column of inReach) {
+    for (let y = column.groundTop; y < HEIGHT; y++) {
+      const step = STEP[column.blocks[y]!]!;
+      if (!step) continue;
+      if (y === 0 || isGround(column, y - 1)) support(column, y, 0);
+      else for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y)) support(column, y, step);
+    }
+  }
+  for (let used = 0; used <= REACH; used++) {
+    for (const { column, y } of waiting[used]!) if (column.used[y] === used) pass(column, y, used);
+  }
+
+  // 3. Whatever support didn't reach comes down. Further out than MAX_SPAN nothing can have changed.
+  const falling: FallingBlock[] = [];
+  const fall = (column: Column, y: number) => falling.push({ x: column.x, y, z: column.z, block: column.blocks[y]! });
+  for (const column of inReach) {
+    if (column.far > MAX_SPAN) continue;
+    for (let y = column.groundTop; y < HEIGHT; y++) {
+      if (STEP[column.blocks[y]!] && column.used[y] === UNSUPPORTED) fall(column, y);
+    }
+  }
+  for (const lump of found) if (!lump.held) for (const cell of lump.cells) fall(cell.column, cell.y);
+  return falling.sort((a, b) => a.y - b.y || a.x - b.x || a.z - b.z);
+}
+
+/**
+ * Call this after every break, placement or blast. Takes the blocks that should fall out of the world and returns
+ * them, lowest first, ready to be shown falling.
+ */
+export function collapse(world: EditableBlocks, changed: Iterable<Cell>): FallingBlock[] {
+  const falling = findFalling(world, changed);
+  for (const { x, y, z } of falling) world.set(x, y, z, BLOCK.air);
+  return falling;
+}
