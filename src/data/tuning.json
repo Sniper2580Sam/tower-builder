@@ -9,6 +9,8 @@
   "playerWidth": 0.6,
   "playerHeight": 1.8,
   "eyeHeight": 1.62,
+  "reach": 5,
+  "buildRepeat": 0.22,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
   "worldSeed": 1,

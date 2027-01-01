@@ -3,6 +3,7 @@ import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
 import type { IsSolid } from './solid';
 
 const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
+const known = new Set<number>(Object.values(BLOCK));
 const inside = (x: number, z: number) => x >= -HALF && x < HALF && z >= -HALF && z < HALF;
 
 /**
@@ -36,9 +37,9 @@ export class World {
     return this.chunk(x >> 4, z >> 4)[blockIndex(x & 15, y, z & 15)]!;
   }
 
-  /** Changes one block. Returns false, and does nothing, outside the world or between blocks. */
+  /** Changes one block. Returns false, and does nothing, outside the world, between blocks or for an unknown block. */
   set(x: number, y: number, z: number, block: number): boolean {
-    if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger)) return false;
+    if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger) || !known.has(block)) return false;
     const key = keyOf(x >> 4, z >> 4);
     const index = blockIndex(x & 15, y, z & 15);
     this.chunk(x >> 4, z >> 4)[index] = block;
