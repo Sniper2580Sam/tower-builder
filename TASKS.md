@@ -266,7 +266,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **1.6 was started before 1.8 merged**, and both add blocks. When merging `main` into 1.6, keep every block number that's already in `src/world/blocks.ts` and give TNT the next free one, 49. TNT also needs a picture at the end of the stack in `src/render/textures.ts`, and a place in `PLACEABLE` and the block bar.
+- **1.6 was started before 1.8 merged**, and both add blocks. When merging `main` into 1.6, keep every block number that's already in `src/world/blocks.ts` and give TNT the next free one, 49. TNT also needs a picture at the end of the stack in `src/render/textures.ts`, and a place in `PLACEABLE` and the block bar. Crowns now fall with their trunk, but only with logs that fall, not logs a blast destroys outright: destroy every log of a tree at once and its leaves can hang from the next tree.
 
 ## To decide
 
