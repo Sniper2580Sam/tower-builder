@@ -1,7 +1,7 @@
 import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type PerspectiveCamera, Quaternion, type Scene, SphereGeometry, Vector3 } from 'three';
 import type { Arrow, Blows, Fight, Foe, Weapon } from '../players/fight';
 import tuning from '../data/tuning.json';
-import { createHands } from './hands';
+import { createHands, handDepth } from './hands';
 import { arrowShape, FEATHER, IRON, LEATHER, part, ROPE, STRAW, WOOD } from './pieces';
 
 /** A straw body on a post, with a wooden shield. Its foot is at 0. */
@@ -47,10 +47,13 @@ const CLEAR = 2;
 const TRAIL = 0.11;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
+/** They're modelled bigger than life, which is easier to work with. */
+const SMALL = 0.42;
+
 /** Weapons in the player's hands, arrows, and the practice dummies. `brightAt` says how well lit a place is, from 0 to 1. */
 export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: Fight, dummies: readonly Foe[], brightAt: (x: number, y: number, z: number) => number) {
   const hands = createHands();
-  hands.all.scale.setScalar(0.42);
+  hands.all.scale.setScalar(SMALL);
   hands.all.rotation.order = 'YXZ';
   camera.add(hands.all);
   scene.add(camera);
@@ -123,7 +126,8 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
       }
     },
     /** `clock` is in seconds, and `later` is how far we are towards the next step. `up` is false while the player is down. */
-    draw(clock: number, later: number, up: boolean): void {
+    draw(clock: number, later: number, up: boolean, sees: number): void {
+      hands.all.scale.z = SMALL * handDepth(sees);
       hands.all.visible = up;
       lightHands(glow);
       hands.all.rotation.set(trail.pitch, trail.yaw, 0);

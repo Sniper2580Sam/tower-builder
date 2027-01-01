@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, Matrix4, type Mesh, type MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Weapon } from '../players/fight';
+import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
 import { createSwings, type Pose, REST, SWORD } from './swings';
 
@@ -185,6 +186,12 @@ function makeArm(side: 1 | -1) {
 const QUIVER = new Vector3(0.75, -1.25, -0.25);
 /** The right hand holds the string with its top finger just below the arrow. */
 const BELOW_ARROW = 0.166;
+
+/**
+ * How much deeper to draw the hands when the player has chosen a narrower view than usual. Without this, they'd look so
+ * much bigger that a sword swung over snow would be close to flickering. In a wider view they simply look smaller.
+ */
+export const handDepth = (sees: number): number => Math.max(1, Math.tan((USUAL_VIEW.sees * Math.PI) / 360) / Math.tan((sees * Math.PI) / 360));
 
 /** The player's arms and whatever is in their hands, seen from the eyes. Put `all` in front of the camera. */
 export function createHands() {

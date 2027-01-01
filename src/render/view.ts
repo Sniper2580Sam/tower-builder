@@ -249,7 +249,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      blades.draw(clock + ahead, ahead, up);
+      blades.draw(clock + ahead, ahead, up, settings.view.sees);
       falls.draw(collapses, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);

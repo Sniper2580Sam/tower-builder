@@ -1,7 +1,7 @@
 import { type Group, Line3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Weapon } from '../src/players/fight';
-import { BLADE, createHands } from '../src/render/hands';
+import { BLADE, createHands, handDepth } from '../src/render/hands';
 import { CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
 import tuning from '../src/data/tuning.json';
 
@@ -90,6 +90,14 @@ describe('the bow and the hands', () => {
   it('never lets anything go through anything else', () => {
     expect(Object.keys(least).length).toBe(15);
     for (const [what, much] of Object.entries(least)) expect(much, what).toBeGreaterThan(0);
+  });
+});
+
+describe('in a narrower or wider view', () => {
+  it('looks the same size as usual when narrower, and never bigger', () => {
+    const size = (sees: number) => 1 / (handDepth(sees) * Math.tan((sees * Math.PI) / 360));
+    for (let sees = 60; sees <= 75; sees++) expect(size(sees)).toBeCloseTo(size(75));
+    for (let sees = 76; sees <= 95; sees++) expect(size(sees)).toBeLessThan(size(75));
   });
 });
 
