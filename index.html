@@ -41,13 +41,14 @@
       #hint { position: fixed; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); padding: 2px 10px; background: rgb(18 24 32 / 70%); display: none; }
       #heart { position: fixed; left: 50%; bottom: 152px; transform: translateX(-50%); padding: 3px 12px; background: rgb(18 24 32 / 70%); border-radius: 4px; display: none; }
       .playing #heart:not(:empty) { display: block; }
-      #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px; }
-      #blocks div { position: relative; width: 56px; height: 56px; display: grid; place-content: center; border: 2px solid transparent; border-radius: 4px; }
-      #blocks canvas { width: 48px; height: 48px; }
+      #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px;
+        /* Smaller in narrow windows, so that everything fits. */
+        --size: min(60px, calc((100vw - 24px) / var(--slots) - 4px)); }
+      #blocks div { position: relative; box-sizing: border-box; width: var(--size); height: var(--size); display: grid; place-content: center; border: 2px solid transparent; border-radius: 4px; }
+      #blocks canvas { width: calc(var(--size) - 12px); height: calc(var(--size) - 12px); }
       #blocks b { max-width: calc(100% - 8px); overflow: hidden; white-space: nowrap; position: absolute; left: 4px; top: 1px; font-size: 13px; line-height: 1.2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-      #blocks span { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; background: rgb(18 24 32 / 70%); border-radius: 4px; visibility: hidden; }
+      #blocks span { position: absolute; left: 50%; bottom: calc(var(--size) + 10px); transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; background: rgb(18 24 32 / 70%); border-radius: 4px; }
       #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 60%); }
-      #blocks .chosen span { visibility: visible; }
       #health { position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); display: none; align-items: center; gap: 7px; }
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
@@ -113,6 +114,7 @@
         <dt data-keys="light"></dt><dd>Light TNT</dd>
         <dt data-keys="shape"></dt><dd>Change shape</dd>
         <dt data-keys="heart"></dt><dd>Heartstone</dd>
+        <dt data-keys="raid"></dt><dd>Send raiders (to test)</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
       <div id="world">

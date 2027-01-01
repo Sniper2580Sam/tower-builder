@@ -268,12 +268,13 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 |---|---|---|---|
 | Wood | 4 blocks | Light, cheap, quick to build | Burns |
 | Stone | 2 blocks | Strong walls and foundations | Heavy, short spans |
+| Fortified stone | 2 blocks | The strongest walls, apart from iron | Needs iron and a forge |
 | Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
 | Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
 
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
 
-Fortified stone will sit between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It's made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 3.17.)
+Fortified stone is between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It will be made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Until there's a forge, players can place it freely, like everything else.)
 
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
@@ -286,6 +287,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Soft ground, wood and leaves | Bare hands |
 | Stone | A wooden pickaxe |
 | Iron | A stone pickaxe |
+| Fortified stone | An iron pickaxe (Ben's decision, 2 January 2027. Samuel hasn't seen it yet.) |
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.
@@ -377,7 +379,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 3.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -387,7 +389,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 ### Weapons
 
-Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben hasn't seen it yet. The details are *(proposed)*.
+Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben agreed the same day, as long as the war hammer cracks stone much more slowly than a pickaxe, so that pickaxes are still worth making. The details are *(proposed)*.
 
 | Weapon | Speed | Attack | Damage | Best for |
 |---|---|---|---|---|
@@ -407,7 +409,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **You can tell by looking.** What someone wears decides it, and Ben's people already wear cloth, padding, leather and mail. No labels or numbers on screen.
 - **A nudge, not a wall:** about half as much again for the right type, and a quarter less for the wrong one. Any weapon still works on anyone.
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
-- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over.
+- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's right to left, back from left to right, and then an overhead chop. Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
+- **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
+- New weapons add their swings in `src/render/swings.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -472,7 +476,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: tall wooden buildings with open storeys and few posts, at up to 91%, until 1.39 is done. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: tall wooden buildings with open storeys and few posts, at up to 91%, until 1.39 is done, and three TNT going off at your feet on snow, at up to 78%, until 1.41 is done. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -595,6 +599,21 @@ For casual building and exploring. Details *(proposed)*:
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
 - **Guards:** archers, plus a mason who patches walls mid-raid
+
+### How raiders behave *(proposed)*
+
+These are the plain raiders from 2.3. The special roles below come later.
+
+- **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
+- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about one second for wood, three for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
+- **The land:** they never dig it or cut down trees. They drop into ditches and climb out slowly, and they can't swing while they climb. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
+- **Built walls:** they can't climb them, apart from hauling themselves up a block or so from something low beside them, such as a slab. Ladders are for climbers.
+- **Fighting:** they go for anyone within eight blocks that they can see and walk to, but only two at a time for any one person. The rest carry on to the Heartstone. They follow people up and down steps, slabs and small drops. They always pull back and grunt for half a second first, so stepping back, or putting a block in between, makes them miss.
+- **The Heartstone:** it cracks and goes dull as it's hit, the screen says how much is left, and it mends by itself once it's left alone. Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
+- **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
+- **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
+- **Looks:** Ben's raider from `concepts/people/`.
+- **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*
 
