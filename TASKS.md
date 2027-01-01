@@ -556,7 +556,7 @@ Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
 - Area: World
 - Needs: 3.1
 
-Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store. The forge makes fortified stone (3.17) from stone and a little iron.
 
 ### 3.4 Death and dropped items
 

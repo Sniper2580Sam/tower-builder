@@ -8,12 +8,13 @@ import { facing, findTarget, type Target } from './aim';
 import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
 /** What players can place, in the order of the number keys. Iron has no key, so it's reached by scrolling. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron'] as const;
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron', 'fortified'] as const;
 const WOODEN: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'fence'];
+const STONY: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'];
 /** The shapes each can be made in, in the order the shape key goes through them. Anything not listed is always a full block. */
 const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> = {
   wood: WOODEN, pineWood: WOODEN, oliveWood: WOODEN, spruceWood: WOODEN, acaciaWood: WOODEN, hardwood: WOODEN,
-  stone: ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'], glass: ['full', 'pane'], iron: ['full', 'bars', 'post', 'beam'],
+  stone: STONY, fortified: STONY, glass: ['full', 'pane'], iron: ['full', 'bars', 'post', 'beam'],
 };
 /** The shapes the block in this slot can be made in. */
 export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];

@@ -4,7 +4,7 @@ import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/sh
 import { blockPictures } from './blocks';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
-  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron',
+  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone',
 };
 const SHAPE_NAMES: Record<ShapeName, string> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
 /** Twice the size it's shown at, so it stays sharp on fine screens. */
