@@ -399,7 +399,7 @@ Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second w
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
 
