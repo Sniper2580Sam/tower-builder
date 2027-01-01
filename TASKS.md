@@ -654,7 +654,7 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker. Ask them both about the points marked *(proposed)* before building this.
+Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker and to slow breaking without the right pickaxe. Ask Samuel about those two, and both of them about the point marked *(proposed)*, before building this.
 
 ### 3.16 A map that fills in as you explore
 
@@ -663,6 +663,14 @@ Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each goo
 - Needs: 3.1
 
 Both brothers agreed on 2 January 2027. Players have a map from the start that only shows where they've been. It shows your base and friends *(proposed)*, and landmarks, enemy bases and villages once you've found them *(proposed)*. Work out how it looks with both of them first. It has to be saved with the world.
+
+### 3.17 Fortified stone
+
+- Status: To do
+- Area: World
+- Needs: 1.33, 3.11
+
+Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
 ## Stage 1, step 4: villages
 
@@ -746,5 +754,5 @@ Nothing at the moment.
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The points marked *(proposed)* there are still open.
+1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.

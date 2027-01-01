@@ -271,11 +271,13 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
 
+Fortified stone will sit between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It's made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 3.17.)
+
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
 ### Tools
 
-Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the first point below it.
+Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the first two points below it, which Samuel hasn't seen yet.
 
 | To gather | Players need |
 |---|---|
@@ -285,7 +287,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.
-- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. *(proposed)*
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck.
 - A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
 
 ## 4. Base building
