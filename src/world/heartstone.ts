@@ -22,7 +22,7 @@ const REFUSALS: Record<Refusal, string> = {
   blocked: "Something's in the way",
   water: "It can't stand in water",
   you: "You're standing in the way",
-  uneven: 'It needs level ground, and there is none close by',
+  uneven: 'It needs level ground. Point somewhere flatter',
   hollow: 'The ground under it is hollow',
   ice: "There's water under the ice here",
   ground: 'It needs natural ground under it',
@@ -110,12 +110,13 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
     const block = world.get(x, y + up, z);
     if (!isEmpty(block)) return block === BLOCK.water ? 'water' : 'blocked';
   }
+  for (let above = y + TALL; above < HEIGHT; above++) if (!isEmpty(world.get(x, above, z))) return 'sky';
+  if (kindOf(world.get(x, y - 1, z)) !== 'terrain') return 'ground';
+  if (!isLevel(world, { x, y, z })) return 'uneven';
   // Right round it too, so it isn't down a well.
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let above = y + TALL; above < HEIGHT; above++) {
     if (!isEmpty(world.get(x + dx, above, z + dz))) return 'sky';
   }
-  if (kindOf(world.get(x, y - 1, z)) !== 'terrain') return 'ground';
-  if (!isLevel(world, { x, y, z })) return 'uneven';
   // All the ground it will keep has to be solid right down, or a cellar and a moat could bring it down later.
   for (let dx = -ground; dx <= ground; dx++) for (let dz = -ground; dz <= ground; dz++) {
     let under = y - 1;
@@ -128,9 +129,31 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
   return canBeReached(world, { x, y, z }, room) ? null : 'cut off';
 }
 
+/** Where someone's eyes are, and which way they're looking. A yaw of 0 faces -z. */
+export interface Eye { x: number; y: number; z: number; yaw: number; pitch: number }
+/** True if the foot of a Heartstone here would be well inside the view, with nothing solid in the way. */
+export function inSight(world: Blocks, eye: Eye, { x, y, z }: Cell): boolean {
+  const [dx, dy, dz] = [x + 0.5 - eye.x, y + 0.7 - eye.y, z + 0.5 - eye.z];
+  const far = Math.hypot(dx, dy, dz);
+  const flat = Math.cos(eye.pitch);
+  if (-Math.sin(eye.yaw) * flat * dx + Math.sin(eye.pitch) * dy - Math.cos(eye.yaw) * flat * dz < far * IN_VIEW) return false;
+  for (let i = 1; i < far * 4; i++) {
+    const at = i / (far * 4);
+    if (SOLID[world.get(Math.floor(eye.x + dx * at), Math.floor(eye.y + dy * at), Math.floor(eye.z + dz * at))]) return false;
+  }
+  return true;
+}
+/** The cosine of how far off the middle of the view still counts: about 33 degrees. */
+const IN_VIEW = 0.84;
+
+/** Checking whether raiders can get somewhere takes a while, so it stops looking after this many places they can't. */
+const TRIES = 3;
+/** Seconds between looking again at a place that hasn't changed. */
+const CHECK_AGAIN = 0.25;
 /**
  * Where the Heartstone goes when someone points here, and why it can't, or null if it can. Most land is gently stepped, so
- * if this isn't level it goes to the nearest place up to `heartNudge` blocks away that is, and that's `free`.
+ * if this isn't level it goes to the nearest place up to `heartNudge` blocks away that is, if that's `free`: out of the
+ * player's way, and where they can see it.
  */
 export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom' | 'heartGround' | 'heartNudge'>, free: (cell: Cell) => boolean = () => true): { at: Cell; problem: Refusal | null } {
   const problem = whyNot(world, at, t.heartRoom, t.heartGround);
@@ -141,8 +164,15 @@ export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom'
     if (y !== null && Math.abs(y - at.y) <= DROP) near.push({ x: at.x + dx, y, z: at.z + dz });
   }
   const far = ({ x, y, z }: Cell) => Math.hypot(x - at.x, y - at.y, z - at.z);
-  const found = near.sort((a, b) => far(a) - far(b)).find((cell) => far(cell) <= t.heartNudge && isLevel(world, cell) && free(cell) && !whyNot(world, cell, t.heartRoom, t.heartGround));
-  return found ? { at: found, problem: null } : { at, problem };
+  let cut = 0;
+  for (const cell of near.sort((a, b) => far(a) - far(b))) {
+    if (far(cell) > t.heartNudge) break;
+    if (!isLevel(world, cell) || !free(cell)) continue;
+    const wrong = whyNot(world, cell, t.heartRoom, t.heartGround);
+    if (!wrong) return { at: cell, problem: null };
+    if (wrong === 'cut off' && ++cut === TRIES) return { at, problem: wrong };
+  }
+  return { at, problem };
 }
 
 /** What the player is doing this step. */
@@ -153,6 +183,7 @@ export interface Asked {
   slot: number;
   /** The block being pointed at, and the space in front of it. */
   target: { block: Cell; front: Cell } | null;
+  eye: Eye;
   /** True if a block here would be inside the player. */
   touches(cell: Cell): boolean;
   /** True while they're trying to break the block being pointed at. */
@@ -181,8 +212,9 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   let out = Infinity;
   /** Something to tell the player for a moment, and how many more seconds to show it. */
   let news = { words: '', left: 0 };
-  /** The place last checked. Checking takes a moment, and nearly every step is the same place as the last. */
+  /** The place last pointed at, and how long ago it was checked. Checking takes a moment, and nearly every step is the same place as the last. */
   let checked = '';
+  let since = 0;
 
   const column = (cell: Cell): Cell[] => Array.from({ length: TALL }, (_, up) => ({ x: cell.x, y: cell.y + up, z: cell.z }));
   const fill = (cell: Cell, block: number): Cell[] => column(cell).filter((c) => world.set(c.x, c.y, c.z, block));
@@ -237,7 +269,7 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     },
     keeps,
     /** Call every step. Returns the blocks that changed. */
-    step({ key, placing, slot, target, touches, digging, raid }: Asked, dt: number): Cell[] {
+    step({ key, placing, slot, target, eye, touches, digging, raid }: Asked, dt: number): Cell[] {
       if (!placing.held) busy = false;
       news.left -= dt;
       out += dt;
@@ -274,16 +306,28 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
       if (slot !== heldSlot) held = false;
       const pointed = held ? spotAt(target) : null;
       if (!pointed) { checked = ''; spot = refusal = problem = null; return []; }
-      // Plants and blocks nearby can change while it's held, so look again whenever something's placed too.
+      const same = (a: Cell | null, b: Cell) => a?.x === b.x && a.y === b.y && a.z === b.z;
+      const outOfTheWay = (cell: Cell) => !column(cell).some(touches);
+      // Where it's moved to has to be somewhere they can see, or they'd never know.
+      const free = (cell: Cell) => outOfTheWay(cell) && inSight(world, eye, cell);
+      const shown = spot;
       const here = `${pointed.x},${pointed.y},${pointed.z}`;
-      const free = (cell: Cell) => !column(cell).some(touches);
-      // If it moved to level ground and the player has walked into it there, it moves again.
-      const walkedInto = spot && !free(spot) && `${spot.x},${spot.y},${spot.z}` !== here;
-      if (!spot || here !== checked || placing.clicked || walkedInto) { ({ at: spot, problem } = settle(world, pointed, t, free)); checked = here; }
-      const inTheWay = !free(spot);
-      refusal = problem ?? (inTheWay ? 'you' : null);
-      if (!placing.clicked || refusal) return [];
-      at = spot;
+      since += dt;
+      // The land, the player and the view can all change while it's held. It stays where it is for as long as it can.
+      const stays = here === checked && !!shown && (same(shown, pointed) || free(shown));
+      if (!stays) {
+        ({ at: spot, problem } = settle(world, pointed, t, free));
+        since = 0;
+      } else if (placing.clicked || since > CHECK_AGAIN) {
+        since = 0;
+        if (problem || whyNot(world, shown!, t.heartRoom, t.heartGround)) ({ at: spot, problem } = settle(world, pointed, t, free));
+      }
+      checked = here;
+      const going = spot!;
+      refusal = problem ?? (outOfTheWay(going) ? null : 'you');
+      // It only ever goes where the copy was, or right where they're pointing.
+      if (!placing.clicked || refusal || !(same(shown, going) || same(pointed, going))) return [];
+      at = going;
       held = false;
       busy = true;
       health = t.heartHealth;

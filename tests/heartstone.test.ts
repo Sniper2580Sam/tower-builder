@@ -80,6 +80,17 @@ describe('where the Heartstone can go', () => {
     // Level ground stays where it's pointed at.
     expect(settle(world, here, tuning)).toEqual({ at: here, problem: null });
   });
+  it('moves away from the foot of a cliff too, however high', () => {
+    const world = field();
+    box(world, rock, [1, TOP, -40], [40, TOP + 7, 40]);
+    expect(settle(world, here, tuning)).toEqual({ at: { x: -1, y: TOP, z: 0 }, problem: null });
+  });
+  it("says it's cut off, and doesn't look for long, where raiders can't get to any of it", () => {
+    const pillar = field();
+    ring(pillar, 8, 14, 5);
+    pillar.set(1, TOP, 0, grass);
+    expect(settle(pillar, here, tuning).problem).toBe('cut off');
+  });
   it('only looks for level ground close by, and never goes anywhere it could not be placed', () => {
     const bumpy = field();
     for (let x = -12; x <= 12; x += 2) for (let z = -12; z <= 12; z++) bumpy.set(x, TOP, z, grass);
@@ -182,7 +193,9 @@ describe('where the Heartstone can go', () => {
 
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
-const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, raid: false, ...change });
+/** Standing a few blocks back, looking down at where they're pointing. */
+const eye = { x: 0.5, y: TOP + 1.6, z: 4.5, yaw: 0, pitch: -0.4 };
+const asked = (change: Partial<Asked> = {}): Asked => ({ eye, key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, raid: false, ...change });
 
 describe('carrying and placing it', () => {
   const placed = (world: World) => {
@@ -190,6 +203,71 @@ describe('carrying and placing it', () => {
     heart.step(asked({ key: click }), 0.02);
     return { heart, cells: heart.step(asked({ placing: click }), 0.02) };
   };
+  /** Holding it over a step one block up, from x 1 onwards, with the copy moved to x -1. */
+  const atAStep = () => {
+    const world = field();
+    box(world, grass, [1, TOP, -40], [40, TOP, 40]);
+    const heart = createHeartstone(world, tuning, null);
+    heart.step(asked({ key: click }), 0.02);
+    return { world, heart, standing: () => Array.from({ length: 13 }, (_, i) => i - 6).filter((x) => [TOP, TOP + 1].some((y) => world.get(x, y, 0) === heartstone && world.get(x, y + 2, 0) === heartstone)) };
+  };
+  it('goes where the copy is when it has been moved to level ground', () => {
+    const { heart, standing } = atAStep();
+    expect([heart.spot, heart.refusal]).toEqual([{ x: -1, y: TOP, z: 0 }, null]);
+    heart.step(asked({ placing: click }), 0.02);
+    expect(standing()).toEqual([-1]);
+  });
+  it('moves the copy when someone walks into it, and leaves it there when they walk off', () => {
+    const { heart } = atAStep();
+    const touches = ({ x }: Cell) => x === -1;
+    heart.step(asked({ touches }), 0.02);
+    const moved = heart.spot!;
+    expect(moved.x).not.toBe(-1);
+    for (let i = 0; i < 40; i++) heart.step(asked(), 0.02);
+    expect(heart.spot).toEqual(moved);
+    heart.step(asked({ placing: click }), 0.02);
+    expect(heart.at).toEqual(moved);
+  });
+  it("never goes anywhere the copy wasn't shown, even if the land has just changed", () => {
+    const { world, heart } = atAStep();
+    world.set(-1, TOP - 1, 0, air);
+    heart.step(asked({ placing: click }), 0.02);
+    expect(heart.at).toBeNull();
+    // The copy has moved, so they can see where it will go now.
+    const next = heart.spot!;
+    expect(whyNot(world, next, ROOM, tuning.heartGround)).toBeNull();
+    heart.step(asked({ placing: up }), 0.02);
+    heart.step(asked({ placing: click }), 0.02);
+    expect(heart.at).toEqual(next);
+  });
+  it('notices within a moment if the land changes under the copy, or a better place turns up', () => {
+    const { world, heart } = atAStep();
+    world.set(-1, TOP - 1, 0, air);
+    for (let i = 0; i < 20; i++) heart.step(asked(), 0.02);
+    expect(whyNot(world, heart.spot!, ROOM, tuning.heartGround)).toBeNull();
+    // Everywhere near is taken, and then it isn't.
+    for (let i = 0; i < 20; i++) heart.step(asked({ touches: () => true }), 0.02);
+    expect(heart.refusal).toBe('uneven');
+    for (let i = 0; i < 20; i++) heart.step(asked(), 0.02);
+    expect(heart.refusal).toBeNull();
+  });
+  it('only moves to places they can see', () => {
+    // Standing right over the step with their back to the low side, so only the top of it is in view.
+    const { heart } = atAStep();
+    const away = { x: -0.5, y: TOP + 1.6, z: 0.5, yaw: -Math.PI / 2, pitch: -0.5 };
+    heart.step(asked({ eye: away }), 0.02);
+    expect(heart.spot!.x).toBeGreaterThan(0);
+    // And never through a wall.
+    const world = field();
+    world.set(3, TOP, 0, grass);
+    for (let z = -9; z <= 9; z++) for (let y = 0; y < 4; y++) world.set(0, TOP + y, z, stone);
+    const walled = createHeartstone(world, tuning, null);
+    const from = { x: 5.5, y: TOP + 1.6, z: 0.5, yaw: Math.PI / 2, pitch: -0.45 };
+    const target = { block: { x: 2, y: TOP - 1, z: 0 }, front: { x: 2, y: TOP, z: 0 } };
+    walled.step(asked({ key: click, eye: from, target }), 0.02);
+    for (let i = 0; i < 20; i++) walled.step(asked({ eye: from, target }), 0.02);
+    expect(walled.spot!.x).toBeGreaterThan(0);
+  });
   it('starts in the pack, comes out with its key, and goes down with a click', () => {
     const world = field();
     const heart = createHeartstone(world, tuning, null);
