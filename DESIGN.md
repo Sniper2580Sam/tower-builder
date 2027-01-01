@@ -107,6 +107,19 @@ Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places t
 - Each biome's villages use its own materials, and the same prefab kit as enemy bases. *(proposed)*
 - There are fewer villages than enemy bases, each at least 300 blocks from a stronghold. One is always within about 600 blocks of the start. *(proposed)*
 
+### Worlds and saving
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- A **seed** only decides what the land looks like. It isn't secret, and two groups can use the same one.
+- Each saved world has its own long random **ID**, separate from its seed. *(proposed)*
+- Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
+- New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
+- A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
+- Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
+- Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
+
 ### Transport
 
 Faster options unlock as players progress, making distant areas practical to reach. Vehicles are for transport only, never combat.
