@@ -469,9 +469,10 @@ Keep the swing separate from the sword's shape, because more weapons are coming:
 
 ### 2.9 A blue Heartstone while placing it
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.1
+- Try: Press H and look around. Can you tell at a glance where the Heartstone can go, on grass, sand and snow?
 
 Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good spot looks like a bad one. Ben asked for green or blue. Blue is Claude's pick from the two, because green gets lost on grass. It still turns grey and says why where it can't go. Once placed, the Heartstone keeps its warm red. Everything is in `src/render/heartstone.ts`.
 
@@ -538,6 +539,14 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhe
 - Needs: 2.14
 
 Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
+
+### 2.18 Fix: the see-through Heartstone can flash
+
+- Status: To do
+- Area: Art and sound
+- Needs: 2.9
+
+Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
 ## Stage 1, step 3: the loop
 
