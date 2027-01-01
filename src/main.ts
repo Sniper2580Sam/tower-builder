@@ -2,7 +2,7 @@ import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
 import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
-import { aim, createBuilder, type Hands, PLACEABLE, touchesPlayer, weaponIn } from './players/build';
+import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
@@ -33,7 +33,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
   const tnt = createTnt(world, collapses, tuning, heart.keeps);
   const life = createLife(tuning);
   const dummies = createDummies(world, start, tuning);
-  const fight = createFight(world.isSolid, dummies.foes, tuning);
+  const fight = createFight(world.isSolid, dummies.foes, tuning, world.boxes);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
@@ -67,13 +67,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
           falls.forget();
         }
         const up = life.down === 0;
-        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater);
+        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         hands = input.hands();
         const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
-        const built = heart.busy || moved.length ? null : builder.step(player, aimed, hands, dt);
+        const built = heart.busy || moved.length ? null : builder.step(player, aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
         const weapon = up ? weaponIn(hands.slot) : null;
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
@@ -104,18 +104,20 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y, player.y) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
-      const aimed = life.down || weaponIn(hands.slot) ? null : target()?.block ?? null;
+      const y = between(before.y - before.lag, player.y - player.lag) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
+      const pointed = life.down || weaponIn(hands.slot) ? null : target();
+      const aimed = pointed?.block ?? null;
+      const plan = pointed && !heart.held && input.playing() ? planFor(world, pointed, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = heart.words(aimed, nameOf(settings.keys.heart));
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0, life.down === 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
       healthView.draw(life.health, life.down);
-      hotbar.choose(hands.slot);
+      hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

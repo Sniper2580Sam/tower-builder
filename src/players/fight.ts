@@ -1,4 +1,4 @@
-import { type IsSolid } from '../world/solid';
+import { allFull, type BoxesAt, type IsSolid } from '../world/solid';
 import { facing, findTarget } from './aim';
 import { type Body, hurt } from './health';
 import type { Tuning } from './player';
@@ -54,9 +54,10 @@ export function reachBox(from: Place, way: Place, low: Place, high: Place): numb
 }
 
 /** The first thing along a line: someone, a block or nothing. `far` is how many lengths of `way` away it is. */
-function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[], isSolid: IsSolid): { far: number; foe: Foe | null; block: Place | null } {
-  const block = findTarget(from, way, reach, isSolid)?.block ?? null;
-  let far = block ? reachBox(from, way, block, { x: block.x + 1, y: block.y + 1, z: block.z + 1 }) : reach;
+function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[], boxes: BoxesAt): { far: number; foe: Foe | null; block: Place | null } {
+  const met = findTarget(from, way, reach, boxes);
+  const block = met?.block ?? null;
+  let far = met ? Math.hypot(met.at.x - from.x, met.at.y - from.y, met.at.z - from.z) / Math.hypot(way.x, way.y, way.z) : reach;
   let foe: Foe | null = null;
   for (const one of foes) {
     if (one.health.now <= 0) continue;
@@ -71,7 +72,7 @@ function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[]
  * One player's sword and bow. Holding the button keeps swinging the sword. With the bow, holding draws it and letting
  * go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
  */
-export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning): Fight {
+export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, boxes: BoxesAt = allFull(isSolid)): Fight {
   let arrows: Arrow[] = [];
   let wait = 0;
   let drawing = 0;
@@ -85,7 +86,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning): 
     }
     arrow.vy -= (t.arrowDrop * dt) / 2;
     const way = { x: arrow.vx * dt, y: arrow.vy * dt, z: arrow.vz * dt };
-    const { far, foe, block } = firstAlong(arrow, way, 1, foes, isSolid);
+    const { far, foe, block } = firstAlong(arrow, way, 1, foes, boxes);
     Object.assign(arrow, along(arrow, way, far));
     arrow.vy -= (t.arrowDrop * dt) / 2;
     if (foe) {
@@ -108,7 +109,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning): 
       if (weapon === 'sword' && wait === 0 && (button.clicked || button.held)) {
         wait = t.swordRepeat;
         blows.swung = true;
-        const { far, foe } = firstAlong(from, way, t.swordReach, foes, isSolid);
+        const { far, foe } = firstAlong(from, way, t.swordReach, foes, boxes);
         if (foe) blows.hits.push({ ...along(from, way, far), foe, by: hurt(foe.health, t.swordHurt), with: 'sword' });
       }
       if (weapon !== 'bow') drawing = 0;

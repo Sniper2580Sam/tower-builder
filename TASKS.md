@@ -395,7 +395,7 @@ Carried as a kit, built on site, used on gates and walls.
 
 - Status: To do
 - Area: World
-- Needs: 1.14, 2.7, 3.11
+- Needs: 1.14, 2.7, 3.13
 
 A fort with a banner core and defenders. Build it with `grow` from `concepts/bases/`, so every one is different, following "What enemy bases look like" in DESIGN.md. Move the parts it needs into `src/world`. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
@@ -433,11 +433,12 @@ Put a little loot in some of the landmarks from 1.22, better further from the st
 
 ### 3.11 More block shapes and materials
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: Press R to go through the shapes of a block, or hold it and turn the wheel. Build a little house with stairs for a roof, glass panes for windows, posts at the corners and a fence outside, then walk in up the steps. Do the pieces go where you expect, the right way round?
 
-Follow "Block shapes" in DESIGN.md. Add the shapes and materials that the chosen bases need, starting with stairs, slabs, half-depth walls, posts, windows, doors and iron. They obey the collapse rule, can be walked up and bumped into properly, and can be placed by players, turned to face them. `concepts/bases/kit/shapes.ts` has every shape as boxes. Ben owns how they look, and Samuel says they've agreed that his Claude can draw them with Ben's textures, for Ben to restyle later.
+Follow "Block shapes" in DESIGN.md. Stairs, slabs, half-depth walls, posts, beams, fences and low walls in wood and stone, thin glass panes, and iron with its long reach and bars. They obey the collapse rule, can be walked up and bumped into properly, and can be placed by players, turned to face them. `src/world/shapes.ts` has them all. Ben owns how they look, and Samuel says they've agreed that his Claude can draw them with Ben's textures, for Ben to restyle later. Doors, ladders and everything fixed to a wall are in 3.13.
 
 Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
@@ -448,6 +449,14 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 - Needs: 3.3, 3.11
 
 Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for each piece, and the four that do something: bed, chest, table and hearth, weapon rack. This doesn't hold up the 3.8 playtest.
+
+### 3.13 Doors, ladders and things fixed to walls
+
+- Status: To do
+- Area: World
+- Needs: 3.11
+
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `concepts/bases/kit/shapes.ts` has each one as boxes. Raiders should open or break doors, and villagers only open them.
 
 ## Stage 1, step 4: villages
 
