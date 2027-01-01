@@ -62,8 +62,9 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
     held.add(e.code);
     if (e.code === 'KeyF' && !e.repeat) lighting = true;
-    const number = Number(/^Digit([1-9])$/.exec(e.code)?.[1]);
-    if (number <= PLACEABLE.length) slot = number - 1;
+    // 1 to 9, and then 0 for the tenth.
+    const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
+    if (number <= PLACEABLE.length) slot = (number + 9) % 10;
   });
   addEventListener('keyup', (e) => held.delete(e.code));
 

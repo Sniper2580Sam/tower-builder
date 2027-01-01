@@ -1,7 +1,8 @@
-import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters } from 'three';
+import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
-import { isPlant, SOLID } from '../world/materials';
+import { FULL, type Light, SHINES, stopsLight } from '../world/light';
+import { isPlant, MATERIAL, SOLID } from '../world/materials';
 import type { World } from '../world/world';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 
@@ -25,6 +26,7 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
+  glass: same('glass'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };
@@ -42,6 +44,10 @@ for (const [name, look] of Object.entries(LOOKS)) {
   LAYERS.set([LAYER[look.side], LAYER[look.top], LAYER[look.bottom]], BLOCK[name as keyof typeof LOOKS] * 3);
 }
 
+/** 1 for blocks that hide whatever is behind them. Glass is solid, but doesn't. */
+const HIDES = new Uint8Array(256);
+MATERIAL.forEach((m, block) => { HIDES[block] = SOLID[block] && !m?.clear ? 1 : 0; });
+
 /** Each side of a block: which way it faces, and its corners, anticlockwise from bottom left. */
 const SIDES = [
   { to: [1, 0, 0], corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },
@@ -56,6 +62,8 @@ const CORNER_UV = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 /** A copy of one chunk with a border one block wide from the chunks around it. */
 const WIDE = CHUNK + 2;
 const nearby = new Uint8Array(WIDE * WIDE * (HEIGHT + 2));
+/** How bright each of those is: see Light. */
+const bright = new Uint8Array(WIDE * WIDE * (HEIGHT + 2));
 const at = (x: number, y: number, z: number) => ((y + 1) * WIDE + z + 1) * WIDE + x + 1;
 const STEP = { x: 1, y: WIDE * WIDE, z: WIDE } as const;
 
@@ -68,17 +76,22 @@ const SHADERS = SIDES.map(({ to, corners }) => corners.map((corner) => {
 /** How light a corner is, by how many blocks crowd it. Gives steps and walls a soft edge. */
 const CROWDED = [1, 0.86, 0.72, 0.58] as const;
 
-/** Triangles being gathered. `look` is where on the picture, which picture, and how light. */
+/**
+ * Triangles being gathered. `look` is where on the picture, which picture, and how crowded the corner is. `lit` is how
+ * much daylight and lamplight reach it, from 0 to 1. Lamps themselves go over 1, so they glow.
+ */
 class Shape {
   private position: number[] = [];
   private normal: number[] = [];
   private look: number[] = [];
+  private lit: number[] = [];
   private index: number[] = [];
   /** Adds a corner, and returns its number. */
-  corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number): number {
+  corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number, sky: number, lamp: number): number {
     this.position.push(x, y, z);
     this.normal.push(n[0], n[1], n[2]);
     this.look.push(u, v, layer, light);
+    this.lit.push(sky, lamp);
     return this.position.length / 3 - 1;
   }
   /** Joins four corners, anticlockwise from `a`. Splits them from a to c. */
@@ -91,6 +104,7 @@ class Shape {
     shape.setAttribute('position', new Float32BufferAttribute(this.position, 3));
     shape.setAttribute('normal', new Float32BufferAttribute(this.normal, 3));
     shape.setAttribute('look', new Float32BufferAttribute(this.look, 4));
+    shape.setAttribute('lit', new Float32BufferAttribute(this.lit, 2));
     shape.setIndex(this.index);
     return shape;
   }
@@ -103,8 +117,8 @@ export const WATER_TOP = 0.875;
 export type ChunkShapes = Record<'solid' | 'plants' | 'water', BufferGeometry | null>;
 
 /** Everything there is to see in one chunk. Sides that touch another solid block are left out, because nobody can see them. */
-export function chunkShapes(world: World, cx: number, cz: number): ChunkShapes {
-  const highest = copyNearby(world, cx, cz);
+export function chunkShapes(world: World, cx: number, cz: number, light?: Light): ChunkShapes {
+  const highest = copyNearby(world, cx, cz, light);
   const solid = new Shape();
   const plants = new Shape();
   const water = new Shape();
@@ -116,22 +130,26 @@ export function chunkShapes(world: World, cx: number, cz: number): ChunkShapes {
         const block = nearby[here]!;
         if (block === BLOCK.air) continue;
         if (block === BLOCK.water) addWater(water, x, y, z, here);
-        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!);
-        else addSides(solid, x, y, z, here, block);
+        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
+        // Glass is cut out like plants, so the gaps can be seen through.
+        else addSides(HIDES[block] ? solid : plants, x, y, z, here, block);
       }
     }
   }
   return { solid: solid.finish(), plants: plants.finish(), water: water.finish() };
 }
 
-/** Fills `nearby`, and returns the height of the highest block in the middle chunk. */
-function copyNearby(world: World, cx: number, cz: number): number {
+/** Fills `nearby` and `bright`, and returns the height of the highest block in the middle chunk. */
+function copyNearby(world: World, cx: number, cz: number, light?: Light): number {
   // Below the world counts as solid, so its underside is never drawn. Above it is air.
   nearby.fill(BLOCK.rock, 0, WIDE * WIDE);
   nearby.fill(BLOCK.air, WIDE * WIDE * (HEIGHT + 1));
+  bright.fill(light ? 0 : FULL << 4, 0, WIDE * WIDE * (HEIGHT + 1));
+  bright.fill(FULL << 4, WIDE * WIDE * (HEIGHT + 1));
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const cells = world.chunk(cx + dx, cz + dz);
+      const levels = light?.chunk(cx + dx, cz + dz);
       const [x0, x1] = dx < 0 ? [CHUNK - 1, CHUNK - 1] : dx > 0 ? [0, 0] : [0, CHUNK - 1];
       const [z0, z1] = dz < 0 ? [CHUNK - 1, CHUNK - 1] : dz > 0 ? [0, 0] : [0, CHUNK - 1];
       for (let y = 0; y < HEIGHT; y++) {
@@ -139,6 +157,7 @@ function copyNearby(world: World, cx: number, cz: number): number {
           const row = (y << 8) | (z << 4);
           const to = at(dx * CHUNK, y, dz * CHUNK + z);
           for (let x = x0; x <= x1; x++) nearby[to + x] = cells[row | x]!;
+          if (levels) for (let x = x0; x <= x1; x++) bright[to + x] = levels[row | x]!;
         }
       }
     }
@@ -150,19 +169,30 @@ function copyNearby(world: World, cx: number, cz: number): number {
 }
 
 const light = [0, 0, 0, 0];
+const DIM = new Uint8Array(256);
+for (let block = 0; block < 256; block++) DIM[block] = stopsLight(block) ? 1 : 0;
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number): void {
   for (let side = 0; side < 6; side++) {
     const { to, corners } = SIDES[side]!;
-    if (SOLID[nearby[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!]) continue;
+    const front = here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z;
+    if (HIDES[nearby[front]!] || (nearby[front] === block && !HIDES[block])) continue;
     const layer = LAYERS[block * 3 + (to[1] > 0 ? 1 : to[1] < 0 ? 2 : 0)]!;
     let first = 0;
     for (let i = 0; i < 4; i++) {
       const [one, two, diagonal] = SHADERS[side]![i]!;
-      const a = SOLID[nearby[here + one]!]!;
-      const b = SOLID[nearby[here + two]!]!;
-      light[i] = CROWDED[a && b ? 3 : a + b + SOLID[nearby[here + diagonal]!]!]!;
+      const a = HIDES[nearby[here + one]!]!;
+      const b = HIDES[nearby[here + two]!]!;
+      light[i] = CROWDED[a && b ? 3 : a + b + HIDES[nearby[here + diagonal]!]!]!;
+      // The average of the open blocks around this corner, so light fades smoothly across a wall.
+      let [sky, lamp, open] = [bright[front]! >> 4, bright[front]! & 15, 1];
+      for (const step of [one, two, diagonal]) {
+        if (DIM[nearby[here + step]!] || (step === diagonal && a && b)) continue;
+        sky += bright[here + step]! >> 4;
+        lamp += bright[here + step]! & 15;
+        open++;
+      }
       const [x1, y1, z1] = corners[i]!;
-      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!);
+      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL);
       if (i === 0) first = number;
     }
     // Split along the lighter diagonal, so the shading looks the same whichever way a corner faces.
@@ -176,8 +206,9 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
   for (const { to, corners } of SIDES) {
     const next = nearby[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     if (next === BLOCK.water || (SOLID[next] && to[1] <= 0)) continue;
+    const level = bright[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     const [a, b, c, d] = corners.map(([x1, y1, z1], i) =>
-      shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1)) as [number, number, number, number];
+      shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
     shape.join(a, b, c, d);
     // The other way round as well, to be seen from under the water.
     shape.join(d, c, b, a);
@@ -185,16 +216,32 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
 }
 
 /** Two upright pictures that cross in the middle. */
-function addPlant(shape: Shape, x: number, y: number, z: number, layer: number): void {
+function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, level: number): void {
+  const [sky, lamp] = [(level >> 4) / FULL, (level & 15) / FULL];
   for (const [x0, z0, x1, z1] of [[0.1, 0.1, 0.9, 0.9], [0.1, 0.9, 0.9, 0.1]] as const) {
-    const a = shape.corner(x + x0, y, z + z0, UP, 0, 0, layer, 0.8);
-    const b = shape.corner(x + x1, y, z + z1, UP, 1, 0, layer, 0.8);
-    const c = shape.corner(x + x1, y + 1, z + z1, UP, 1, 1, layer, 1);
-    const d = shape.corner(x + x0, y + 1, z + z0, UP, 0, 1, layer, 1);
+    const a = shape.corner(x + x0, y, z + z0, UP, 0, 0, layer, 0.8, sky, lamp);
+    const b = shape.corner(x + x1, y, z + z1, UP, 1, 0, layer, 0.8, sky, lamp);
+    const c = shape.corner(x + x1, y + 1, z + z1, UP, 1, 1, layer, 1, sky, lamp);
+    const d = shape.corner(x + x0, y + 1, z + z0, UP, 0, 1, layer, 1, sky, lamp);
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
   }
 }
+
+const SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
+/** How bright daylight of this level looks, from 0 to 1, for the shader and for things that aren't part of a chunk. Never quite black, so it's always clear where a block will go. */
+const DARKEST = 0.06;
+const FADE = 1.8;
+const daylight = (level: number) => DARKEST + (1 - DARKEST) * (level / FULL) * Math.exp(-FADE * (1 - level / FULL));
+/** The colour of lamplight at full strength, and how it falls away. */
+const LAMPLIGHT = [4, 2.55, 1.2] as const;
+/** How bright something looks here, from 0 to 1, for anything that moves through the world instead of being part of it. */
+export const brightness = (level: number) => Math.min(1, daylight(level >> 4) + 0.9 * ((level & 15) / FULL) ** 1.9);
+const LIT = `
+  float sky = clamp(vLit.x, 0.0, 1.0);
+  reflectedLight.indirectDiffuse *= ${DARKEST} + ${1 - DARKEST} * sky * exp(-${FADE.toFixed(1)} * (1.0 - sky));
+  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(${LAMPLIGHT.map((v) => v.toFixed(2)).join(', ')}) * pow(clamp(vLit.y, 0.0, 1.0), 1.9);
+  totalEmissiveRadiance += diffuseColor.rgb * step(1.5, vLit.y) * 0.9;`;
 
 /** The materials for the three shapes in a chunk. They all draw from one stack of pictures, which can be swapped for another. */
 export function blockMaterials(pictures: { value: DataArrayTexture }): Record<keyof ChunkShapes, Material> {
@@ -206,9 +253,12 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
         return code.replace(from, `${from}\n${to}`);
       };
       shader.uniforms.pictures = pictures;
-      shader.vertexShader = `attribute vec4 look;\nvarying vec4 vLook;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;')}`;
-      shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\n${swap(shader.fragmentShader, '#include <map_fragment>',
-        'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;')}`;
+      shader.vertexShader = `attribute vec4 look;\nattribute vec2 lit;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;\nvLit = lit;')}`;
+      const painted = swap(shader.fragmentShader, '#include <map_fragment>', 'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;');
+      // The sun only reaches where daylight does. Shadows handle that near the player, and this does it further away.
+      const sunlit = ShaderChunk.lights_fragment_begin.replace(SUN, `${SUN}\ndirectLight.color *= smoothstep(0.05, 0.6, vLit.x);`);
+      if (sunlit === ShaderChunk.lights_fragment_begin) throw new Error('Three.js changed how it works out sunlight: check blockMaterials');
+      shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(painted.replace('#include <lights_fragment_begin>', sunlit), '#include <lights_fragment_end>', LIT)}`;
     };
     return material;
   };
@@ -241,6 +291,9 @@ export function certainDistance(distance: number): number {
   return nearest;
 }
 
+/** Chunks that only changed brightness can wait a frame or two. This many are redrawn each time. */
+const RELIT_PER_FRAME = 2;
+
 export interface LandView {
   readonly group: Group;
   /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
@@ -249,12 +302,14 @@ export interface LandView {
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
+  /** Call with the chunks whose light has changed. They're redrawn over the next few frames, nearest first. */
+  relit(chunks: readonly (readonly [cx: number, cz: number])[]): void;
   /** Draws TNT in duller colours, for when effects are reduced. */
   calm(on: boolean): void;
 }
 
 /** Draws the chunks around the player. */
-export function createLandView(world: World, distance: number): LandView {
+export function createLandView(world: World, light: Light, distance: number): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
   const stacks = { usual: pictures.value, calm: pictureStack({ tntSide: 'tntCalm', tntTop: 'tntCalm' }) };
@@ -264,9 +319,11 @@ export function createLandView(world: World, distance: number): LandView {
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
+  const relit = new Set<string>();
 
   function add(cx: number, cz: number): void {
-    const shapes = chunkShapes(world, cx, cz);
+    const shapes = chunkShapes(world, cx, cz, light);
+    relit.delete(`${cx},${cz}`);
     const meshes = (['solid', 'plants', 'water'] as const).flatMap((kind) => {
       const shape = shapes[kind];
       if (!shape) return [];
@@ -303,6 +360,9 @@ export function createLandView(world: World, distance: number): LandView {
         for (let nz = z - 1; nz <= z + 1; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
       }
     },
+    relit(chunks) {
+      for (const [cx, cz] of chunks) if (drawn.has(`${cx},${cz}`)) relit.add(`${cx},${cz}`);
+    },
     calm(on) {
       pictures.value = on ? stacks.calm : stacks.usual;
     },
@@ -318,6 +378,12 @@ export function createLandView(world: World, distance: number): LandView {
       const px = Math.floor(x / CHUNK);
       const pz = Math.floor(z / CHUNK);
       for (const [key, { cx, cz }] of drawn) if (Math.hypot(cx - px, cz - pz) > distance + 2) drop(key);
+      const far = (key: string) => { const { cx, cz } = drawn.get(key)!; return Math.hypot(cx - px, cz - pz); };
+      for (const key of [...relit].filter((key) => drawn.has(key) || !relit.delete(key)).sort((a, b) => far(a) - far(b)).slice(0, RELIT_PER_FRAME)) {
+        const { cx, cz } = drawn.get(key)!;
+        drop(key);
+        add(cx, cz);
+      }
       let left = most;
       for (const { dx, dz } of wanted) {
         if (left === 0) return;

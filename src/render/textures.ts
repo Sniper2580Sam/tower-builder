@@ -254,6 +254,24 @@ const tntCalm: Paint = (x, y) => {
   return shade(mix(mix(hex('#a5796a'), hex('#b58a78'), middle), hex('#94695c'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
 };
 
+/** A clear pane in a thin frame, with a couple of glints so it can be seen. */
+const pane: Paint = (x, y) => {
+  const edge = Math.min(x, y, 16 - x, 16 - y);
+  if (edge < 1) return shade(hex('#5d6770'), 0.85 + edge * 0.25);
+  const slant = x + y;
+  const along = x - y;
+  return (Math.abs(slant - 11) < 0.55 && Math.abs(along) < 4) || (Math.abs(slant - 13.4) < 0.4 && Math.abs(along) < 2) ? hex('#eef6fa') : null;
+};
+/** A lantern: a glowing middle in an iron-bound wooden frame. */
+const lampSide: SolidPaint = (x, y) => {
+  const edge = Math.min(x, y, 16 - x, 16 - y);
+  const bar = Math.abs(x - 8) < 0.7 || Math.abs(y - 8) < 0.7;
+  if (edge < 2.2) return shade(hex('#5b4330'), 0.8 + cloud(x, y, 8, 8, 9) * 0.35);
+  if (bar) return hex('#7a5a38');
+  return mix(hex('#ffbf5e'), hex('#fff0c4'), ease(7, 1, Math.hypot(x - 8, y - 8)));
+};
+const lampTop: SolidPaint = (x, y) => shade(mix(hex('#5b4330'), hex('#8a6a45'), ease(3, 6, Math.min(x, y, 16 - x, 16 - y))), 0.85 + cloud(x, y, 8, 8, 9) * 0.3);
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -286,6 +304,7 @@ const PICTURES = {
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
   tntSide, tntTop, tntCalm,
+  glass: pane, lampSide, lampTop,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

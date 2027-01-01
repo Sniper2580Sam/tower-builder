@@ -11,6 +11,7 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
 import { wildLand } from './world/land';
+import { createLight } from './world/light';
 import { World } from './world/world';
 
 function play(canvas: HTMLCanvasElement, effects: Effects): void {
@@ -20,7 +21,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
   const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
-  const view = createView(canvas, world, collapses, tnt, effects, start);
+  const light = createLight(world);
+  const view = createView(canvas, world, light, collapses, tnt, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -52,11 +54,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
         const blasts = tnt.step(dt, happened);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         view.step(dt, happened, blasts);
+        const different = [...(changed ? [changed] : []), ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
+        if (different.length) view.relit(light.changed(different));
         sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
         sound.play(happened);
         sound.blast(dt, tnt.fuses, blasts);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
+      light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;

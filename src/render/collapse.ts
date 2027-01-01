@@ -43,7 +43,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { colour: Color; near: number; far: number }, effects: Effects) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, brightAt: (x: number, y: number, z: number) => number, haze: { colour: Color; near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -52,6 +52,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const scale = new Vector3();
   const turned = new Quaternion();
   const axis = new Vector3();
+  const shade = new Color();
   const random = (from: number, to: number) => from + Math.random() * (to - from);
 
   const instances = (material: Lambert | MeshBasicMaterial | MeshLambertMaterial[], most: number, shadows: boolean) => {
@@ -248,6 +249,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         const tilt = loose ? Math.min(1.4, far * 0.12) * (0.4 + Math.abs(roll)) : Math.min(0.12, far * 0.03) * roll;
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
         turned.setFromAxisAngle(axis, tilt);
+        // As light as whatever it's falling past.
+        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
         mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(0.98)));
       }
       const crack = (x: number, y: number, z: number, hurt: number) => {
@@ -267,16 +270,17 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         // Shrinks away at the end.
         const size = bit.size * Math.min(1, (RUBBLE_STAYS - bit.age) / 1.5);
         rubble.setMatrixAt(i, matrix.compose(at.set(bit.x, bit.y, bit.z), turned, scale.setScalar(Math.max(0.001, size))));
-        rubble.setColorAt(i, bit.colour);
+        rubble.setColorAt(i, shade.copy(bit.colour).multiplyScalar(brightAt(Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))));
       });
-      if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
+      for (const mesh of [...falling.values(), rubble]) if (mesh.count && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       // Only send what's being drawn to the graphics card.
       for (const mesh of [...falling.values(), ...cracks, rubble, plain]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;
         position.setXYZ(i, p.x, p.y, p.z);
-        colour.setXYZ(i, p.colour.r, p.colour.g, p.colour.b);
+        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+        colour.setXYZ(i, p.colour.r * lit, p.colour.g * lit, p.colour.b * lit);
         look.setXY(i, p.size * (0.6 + old * 1.6), (effects.reduced ? 0.25 : 0.55) * (1 - old) * Math.min(1, old * 10));
       });
       cloud.setDrawRange(0, puffs.length);
