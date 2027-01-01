@@ -138,7 +138,7 @@ A tick box on the start and pause screen, remembered for next time. It tones dow
 
 ### 1.14 Concepts: enemy bases and the prefab kit
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.8
 
