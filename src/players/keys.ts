@@ -15,22 +15,20 @@ const all = Object.keys(ACTIONS) as Action[];
 /** The two Shift keys count as one. */
 export const keyOf = (code: string) => (code.startsWith('Shift') ? 'Shift' : code);
 
-/** What to call a key on screen. */
-export function nameOf(key: string): string {
-  const arrow = /^Arrow(\w+)$/.exec(key)?.[1];
-  if (arrow) return `${arrow} arrow`;
-  const pad = /^Numpad(\w+)$/.exec(key)?.[1];
-  if (pad) return `Number pad ${pad.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}`;
-  const signs: Record<string, string> = {
-    Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`',
-  };
-  return signs[key] ?? key.replace(/^(Key|Digit)/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
-}
+const SIGNS: Record<string, string> = {
+  Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Meta: 'The Windows or Command key', Control: 'Ctrl',
+  NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .',
+};
+
+/** What to call a key on screen. Short, because the hotbar and the list of keys have little room. */
+export const nameOf = (key: string): string =>
+  SIGNS[key] ?? key.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ').replace(/([a-z])([A-Z])/g, '$1 $2');
 
 /** Why a key can't be chosen, or null if it can. */
 export function whyNotKey(code: string): string | null {
   if (!code) return "The game can't tell which key that is";
-  if (/^(Control|Meta|Alt)/.test(code)) return `${nameOf(code.replace(/Left$|Right$/, '').replace('Control', 'Ctrl'))} can set off browser shortcuts, and some close the game`;
+  if (/^(Control|Meta|Alt)/.test(code)) return `${nameOf(code.replace(/Left$|Right$/, ''))} can set off browser shortcuts, and some close the game`;
   if (/^Digit[1-8]$/.test(code)) return 'The numbers 1 to 8 choose blocks';
   if (/^(Escape|F\d+|ContextMenu|PrintScreen|CapsLock|NumLock|ScrollLock|Pause)$/.test(code)) return `${nameOf(code)} is used by the browser or the computer`;
   return null;

@@ -75,6 +75,12 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
     keys.use(USUAL);
     draw('Back to the usual keys.');
   });
+  // The second click of a double click would land on whatever has just appeared there, such as "Reduce effects".
+  menu.addEventListener('click', (e) => {
+    if (e.detail < 2) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   // Clicking anywhere else on the menu starts the game, so nothing on this page may get that far.
   for (const part of [open, page]) part.addEventListener('click', (e) => e.stopPropagation());
   menu.addEventListener('click', (e) => { if (menu.classList.contains('in-settings')) e.stopPropagation(); });
@@ -92,6 +98,7 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
     const problem = whyNotKey(e.code);
     if (problem) return draw(`${problem}. Press another.`);
     const next = changeKey(keys.now, action, e.code);
+    buttons.get(action)!.blur();
     const swapped = (Object.keys(ACTIONS) as Action[]).find((one) => one !== action && next[one] !== keys.now[one]);
     changing = null;
     keys.use(next);

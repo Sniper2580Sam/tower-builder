@@ -55,6 +55,6 @@ describe('remembering keys', () => {
 });
 
 describe('naming keys', () => {
-  it.each([['KeyQ', 'Q'], ['Space', 'Space'], ['Shift', 'Shift'], ['Digit9', '9'], ['ArrowUp', 'Up arrow'], ['Comma', ','], ['Numpad5', 'Number pad 5'], ['NumpadEnter', 'Number pad enter'], ['PageUp', 'Page Up']])('calls %s %s', (key, name) =>
+  it.each([['KeyQ', 'Q'], ['Space', 'Space'], ['Shift', 'Shift'], ['Digit9', '9'], ['ArrowUp', '↑'], ['Comma', ','], ['Numpad5', 'Num 5'], ['NumpadEnter', 'Num Enter'], ['NumpadAdd', 'Num +'], ['Control', 'Ctrl'], ['PageUp', 'Page Up']])('calls %s %s', (key, name) =>
     expect(nameOf(key)).toBe(name));
 });
