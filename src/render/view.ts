@@ -51,7 +51,6 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
     sun.position.copy(sun.target.position).addScaledVector(toSun, 120);
   };
 
-
   const land = createLandView(world, VIEW);
   scene.add(land.group);
   land.follow(start.x, start.z, Infinity);
