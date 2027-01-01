@@ -9,5 +9,9 @@
   "playerWidth": 0.6,
   "playerHeight": 1.8,
   "eyeHeight": 1.62,
-  "mouseSensitivity": 0.0022
+  "mouseSensitivity": 0.0022,
+  "swimSpeed": 3,
+  "swimRise": 4.2,
+  "waterPull": 6,
+  "viewDistance": 10
 }
