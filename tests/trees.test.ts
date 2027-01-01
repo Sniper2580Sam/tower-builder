@@ -79,6 +79,7 @@ it.each([1, 2, 7, 42])("never leaves a felled tree hanging from its neighbours, 
       if (!isWood(x, y, z) || !isWood(x, y + 2, z)) continue;
       const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => isWood(x + i!, y + 2, z + j!)).length;
       if (sides !== 0 && sides !== 4) continue;
+      if (!sides && isRoot(world, x, y, z)) continue;
       const cut = [];
       for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (isWood(x + i, y + 2, z + j)) cut.push({ x: x + i, y: y + 2, z: z + j });
       for (const c of cut) world.set(c.x, c.y, c.z, BLOCK.air);
@@ -103,4 +104,12 @@ function crownOver(world: World, x: number, y: number, z: number): number {
     if (MATERIAL[world.get(x + dx, y + up, z + dz)]?.kind === 'leaves') leaves++;
   }
   return leaves;
+}
+
+/** True for a giant's root reaching down a slope, which looks like a thin trunk until it joins the real one. */
+function isRoot(world: World, x: number, y: number, z: number): boolean {
+  for (let up = y; world.get(x, up, z) === BLOCK.hardwoodLog; up++) {
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => world.get(x + i!, up, z + j!) === BLOCK.hardwoodLog)) return true;
+  }
+  return false;
 }

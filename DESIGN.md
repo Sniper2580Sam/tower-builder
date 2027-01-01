@@ -42,7 +42,10 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
+- **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
+- **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions. (Ben's decision, 1 January 2027)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
@@ -62,6 +65,7 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
 - 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
+- The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. The world grew mostly by adding regions instead of stretching them. Beaches, sea cliffs and islands stay the same size. *(proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
@@ -105,6 +109,18 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
+
+### Small landmarks
+
+Ben's request, 1 January 2027. The details are *(proposed)*.
+
+- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and others that suit each biome.
+- Like enemy bases, their places are random but come from the world's seed, and they stay put.
+- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
+- They're quiet places. Trading itself comes with villages.
+- They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
 
 ### Villages
 

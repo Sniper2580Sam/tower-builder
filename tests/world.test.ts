@@ -12,7 +12,7 @@ const seeds = [0, 1, 2, 42, -5, 123456789];
 const empty: Land = { chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT), start: () => ({ x: 0, y: 0, z: 0 }) };
 
 describe('world', () => {
-  it('is 2560 blocks across', () => expect(HALF * 2).toBe(2560));
+  it('is 5120 blocks across', () => expect(HALF * 2).toBe(5120));
   it('remembers each block separately, on both sides of zero', () => {
     const world = new World(empty);
     const places = [[0, 2, 0], [-1, 2, 0], [0, 2, -1], [15, 2, 0], [16, 2, 0], [-16, 2, -17], [-HALF, 0, -HALF], [HALF - 1, HEIGHT - 1, HALF - 1]] as const;
@@ -69,6 +69,55 @@ describe('generated land', () => {
     for (let i = -HALF; i < HALF; i += 40) {
       for (const [x, z] of [[i, -HALF + 2], [i, HALF - 3], [-HALF + 2, i], [HALF - 3, i]] as const) expect(land.column(x, z).height).toBeLessThan(SEA);
     }
+  });
+  it.each([1, 2, 42])('keeps its beaches and cliffs the same size however big it is (seed %i)', (seed) => {
+    const { column } = wildLand(seed);
+    const widths: number[] = [];
+    for (let along = 300 - HALF; along < HALF - 300; along += 40) {
+      for (const at of [(d: number) => [along, d - HALF], (d: number) => [along, HALF - 1 - d], (d: number) => [d - HALF, along], (d: number) => [HALF - 1 - d, along]]) {
+        let sea = 0;
+        while (sea < 600 && column(at(sea)[0]!, at(sea)[1]!).height < SEA) sea += 4;
+        widths.push(sea);
+      }
+    }
+    widths.sort((a, b) => a - b);
+    expect(widths[0]).toBeGreaterThan(16);
+    expect(widths[widths.length >> 1]).toBeGreaterThan(70);
+    expect(widths[widths.length >> 1]).toBeLessThan(140);
+    expect(widths[Math.floor(widths.length * 0.95)]).toBeLessThan(240);
+  });
+  it.each(seeds)('keeps changing as players travel (seed %i)', (seed) => {
+    const land = wildLand(seed);
+    const from = land.start();
+    let met = 0;
+    for (let way = 0; way < 16; way++) {
+      const names = new Set<string>();
+      for (let far = 0; far < 2200; far += 20) {
+        names.add(land.column(Math.round(from.x + Math.cos((way * Math.PI) / 8) * far), Math.round(from.z + Math.sin((way * Math.PI) / 8) * far)).biome.name);
+      }
+      met += names.size / 16;
+    }
+    expect(met).toBeGreaterThan(2.7);
+  });
+  it('grows trees right down to the ground, even on a slope', () => {
+    const land = wildLand(1);
+    let trunks = 0;
+    for (const { x: rx, z: rz } of land.regions.filter((r) => r.name === 'forest')) {
+      const [cx, cz] = [Math.floor(rx / CHUNK), Math.floor(rz / CHUNK)];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        const cells = land.chunk(cx + i, cz + j);
+        for (let at = 0; at < CHUNK * CHUNK; at++) {
+          const ground = land.column((cx + i) * CHUNK + (at % CHUNK), (cz + j) * CHUNK + Math.floor(at / CHUNK)).height;
+          const isLog = (y: number) => cells[(y << 8) | at] === BLOCK.hardwoodLog;
+          // Branches start higher up than this.
+          const lowest = [0, 1, 2, 3].find((up) => isLog(ground + up));
+          if (lowest === undefined) continue;
+          expect(lowest).toBe(0);
+          trunks++;
+        }
+      }
+    }
+    expect(trunks).toBeGreaterThan(200);
   });
   it.each(seeds)('starts players in the Heartlands, on level ground with room to walk (seed %i)', (seed) => {
     const world = new World(wildLand(seed));
