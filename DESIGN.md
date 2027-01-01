@@ -37,11 +37,30 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
+- 2560 by 2560 blocks. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
+- Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
 - Blasts don't crater that ground either, and raiders never dig. Players can still shape the ground at their own base. *(proposed)*
 - Loot and materials improve with distance from the start, and so does the danger.
 - The world pauses when nobody is online. *(proposed)*
+
+### Biomes
+
+Each biome's tree gives a different colour of wood, so players can style their base by where they gather. Wood colour is only for looks: every kind is equally strong. *(last sentence proposed)*
+
+The list is *(proposed)*:
+
+| Biome | Landscape | Tree | Wood colour |
+|---|---|---|---|
+| Meadow | Gentle open hills, and where players start | Oak, rounded | Golden brown |
+| Birchwood | Rolling, thickly wooded | Birch, tall and slim | Pale cream |
+| Mountains | Steep peaks with rock and snow | Pine, cone shaped | Dark brown |
+| Desert | Dunes and flat-topped rocks | Palm, leaning, mostly near water | Yellow |
+| Bushland | Red earth shelves and low cliffs | Gum, pale trunk, spread branches | Salmon red |
+| Marsh | Flat, with pools | Willow, hanging leaves | Grey green |
+| Maple hills | Stepped hillsides | Maple, big orange crown | Rust red |
+| Blossom valley | Smooth, deep valleys | Cherry, wide pink crown | Pink |
 
 ### Transport
 
@@ -288,7 +307,7 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 
 **Step 1: collapse**
 
-- One small generated world with terrain that can be dug
+- A generated world with biomes, and terrain that can be dug
 - Wood and stone blocks, with the span rule
 - TNT
 
@@ -361,7 +380,8 @@ Chosen on 1 January 2027.
 | Raid difficulty | Grows with Heartstone level |
 | Catching up | All unlocks shared by the team |
 | Art | Pixel textures |
-| World size | Invite only, up to eight players |
+| Players in a world | Invite only, up to eight |
+| World | 2560 by 2560 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
 | 3D graphics | Three.js |
