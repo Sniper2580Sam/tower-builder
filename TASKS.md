@@ -83,7 +83,7 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 
 ### 1.8 Biomes and varied trees
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.2
 
