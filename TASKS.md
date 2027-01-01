@@ -17,6 +17,16 @@ Everything still to build, and who is building what. This is the only list: don'
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
 
+## Questions for the brothers
+
+One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
+
+- **Samuel:** Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. Is that OK? Ben says yes.
+- **Samuel:** Shovels and axes only make soft ground and wood quicker, so nobody ever needs one. Is that OK? Ben says yes.
+- **Samuel:** Does gathering fortified stone need an iron pickaxe? Ben says yes.
+- **Samuel:** Storms come in two stages: first how they look and sound (1.23), then what they do. See "Storms" in DESIGN.md. Can Ben's Claude start the first? Ben says yes.
+- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are waiting for it.
+
 ## Stage 1, step 1: collapse
 
 ### 1.1 3D view and first-person movement
@@ -380,7 +390,7 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.15
 
@@ -575,7 +585,7 @@ Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
 - Area: World
 - Needs: 3.1
 
-Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store. The forge makes fortified stone (3.17) from stone and a little iron.
 
 ### 3.4 Death and dropped items
 
@@ -686,9 +696,10 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 
 ### 3.17 Fortified stone
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.33, 3.11
+- Try: Build a wall two thick from stone and one from fortified stone, and set off one TNT against each. Is it worth having, and can you tell the two apart at a glance?
 
 Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
