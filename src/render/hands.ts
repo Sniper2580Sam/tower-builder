@@ -74,18 +74,18 @@ export const BLADE = 1.3;
 function makeSword(): Group {
   const sword = new Group();
   const arms = [1, -1].map((side) => {
-    const arm = part(new CylinderGeometry(0.018, 0.026, 0.13, 6), IRON, 0, 0.128, side * 0.085);
+    const arm = part(new CylinderGeometry(0.018, 0.026, 0.1, 6), STEEL, 0, 0.128, side * 0.075);
     arm.rotation.x = side * (Math.PI / 2 - 0.16);
     return arm;
   });
-  const tips = [1, -1].map((side) => part(new SphereGeometry(0.026, 7, 5), IRON, 0, 0.139, side * 0.15));
+  const tips = [1, -1].map((side) => part(new SphereGeometry(0.026, 7, 5), STEEL, 0, 0.136, side * 0.125));
   // Leather wound around the grip.
   const winds = [-0.1, 0.1].map((y) => part(new CylinderGeometry(0.029, 0.029, 0.014, 8), ROPE, 0, y));
   sword.add(
     part(bladeShape(0.13, BLADE, 0.105, 0.034), STEEL), part(new BoxGeometry(0.0355, 0.66, 0.02), GROOVE, 0, 0.5),
-    part(new RoundedBoxGeometry(0.056, 0.05, 0.085, 1, 0.012), IRON, 0, 0.125), ...arms, ...tips,
+    part(new RoundedBoxGeometry(0.056, 0.05, 0.085, 1, 0.012), STEEL, 0, 0.125), ...arms, ...tips,
     part(new CylinderGeometry(0.024, 0.026, 0.25, 8), LEATHER), ...winds,
-    part(new CylinderGeometry(0.046, 0.046, 0.04, 10).rotateZ(Math.PI / 2), IRON, 0, -0.16), part(new CylinderGeometry(0.022, 0.022, 0.046, 8).rotateZ(Math.PI / 2), ROPE, 0, -0.16),
+    part(new CylinderGeometry(0.046, 0.046, 0.04, 10).rotateZ(Math.PI / 2), STEEL, 0, -0.16), part(new CylinderGeometry(0.022, 0.022, 0.046, 8).rotateZ(Math.PI / 2), ROPE, 0, -0.16),
   );
   return sword;
 }
@@ -184,7 +184,7 @@ function makeArm(side: 1 | -1) {
 /** Where the hand goes for an arrow: down to the right, out of view. */
 const QUIVER = new Vector3(0.75, -1.25, -0.25);
 /** The right hand holds the string with its top finger just below the arrow. */
-const BELOW_ARROW = 0.158;
+const BELOW_ARROW = 0.166;
 
 /** The player's arms and whatever is in their hands, seen from the eyes. Put `all` in front of the camera. */
 export function createHands() {
@@ -220,11 +220,11 @@ export function createHands() {
     // The string shakes for a moment after a shot.
     const hum = shot < 0.25 ? Math.sin(shot * 150) * 0.02 * (1 - shot / 0.25) : 0;
     pull(drawn > 0 ? taken : hum, drawn > 0 && grab > 0.02);
-    bow.position.set(0.24 - up * 0.12 + shiver, -0.3 - low + up * 0.12, -1.1);
+    bow.position.set(0.24 - up * 0.12 + shiver, -0.3 - low + up * 0.17, -1.1);
     bow.rotation.set(0.1 - up * 0.02, 0.12, -0.5 + up * 0.14);
     bow.updateMatrix();
     turn.copy(bow.quaternion);
-    left.hold(spot.set(0, HOLD, 0).applyMatrix4(bow.matrix), string.set(0, 1, 0).applyQuaternion(turn), back.set(-1, 0, 0.5).applyQuaternion(turn), 0.5);
+    left.hold(spot.set(0, HOLD, 0).applyMatrix4(bow.matrix), string.set(0, 1, 0).applyQuaternion(turn), back.set(-1, 0, 0.5).applyQuaternion(turn), 0.9);
     // The fingers wrap around the string just below the arrow.
     nock.set(0, 0, BRACE + pulled);
     lower.set(0, LIMB, pulled).normalize();

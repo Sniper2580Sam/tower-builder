@@ -72,6 +72,15 @@ describe('the bow and the hands', () => {
         note(`arrow and ${who} hand`, Math.min(gap(fist, shaft) - 0.011, gap(fist, feathers) - 0.035));
       }
     }
+    if (right.all.visible) {
+      const [one, other] = [spotsOf(right.fist), spotsOf(left.fist)];
+      const wrist = line(left.fore, [0, 0, 0], [0, 0, 0.6]);
+      note('right hand and left arm', Math.min(...one.map((spot) => {
+        const along = wrist.closestPointToPointParameter(spot, true);
+        return spot.distanceTo(wrist.at(along, new Vector3())) - (0.056 + Math.min(along, 0.5) * 0.05 + (along < 0.5 ? 0 : 0.03));
+      })));
+      note('one hand and the other', Math.min(...one.map((spot) => Math.min(...other.map((to) => spot.distanceTo(to))))));
+    }
     for (const one of string) note('string and bow', gap(dots(one), handle) - 0.035);
     if (arrow.visible) {
       for (const one of limbs) note('arrow and bow', gap(dots(shaft), one) - 0.04);
@@ -79,7 +88,7 @@ describe('the bow and the hands', () => {
     }
   });
   it('never lets anything go through anything else', () => {
-    expect(Object.keys(least).length).toBe(13);
+    expect(Object.keys(least).length).toBe(15);
     for (const [what, much] of Object.entries(least)) expect(much, what).toBeGreaterThan(0);
   });
 });
@@ -105,7 +114,10 @@ describe('the sword', () => {
       const [tip, hilt] = [seen(at(sword, 0, BLADE, 0)), seen(at(sword, 0, 0.13, 0))];
       // Only if some of it is on screen.
       if (!tip || !hilt || Math.max(tip.y, hilt.y) < -1) return;
-      const side = Math.sign(tip.x + hilt.x);
+      // A chop straight down the middle doesn't cross it.
+      const across = tip.x + hilt.x;
+      if (Math.abs(across) < 0.6) return;
+      const side = Math.sign(across);
       if (was !== null && side !== was) crossed.push(time);
       was = side;
     });
