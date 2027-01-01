@@ -17,6 +17,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
+import { TIPPED } from './down';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
@@ -54,9 +55,9 @@ export interface View {
   /**
    * `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far
    * we are towards the next step, in seconds. `up` is false while the player is down.
-   * `time` is in seconds since the first sunrise: see day.ts.
+   * `time` is in seconds since the first sunrise: see day.ts. `tip` is how far the view has tipped onto its side, from 0 to 1.
    */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number): void;
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number, tip: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
@@ -224,7 +225,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
     },
-    draw(eye, yaw, pitch, target, plan, ahead, up, time) {
+    draw(eye, yaw, pitch, target, plan, ahead, up, time, tip) {
       setTime(time);
       ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
@@ -255,7 +256,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const still = effects.reduced || clock < calmUntil;
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
-      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + Math.sin(clock * 37) * sway);
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + tip * TIPPED + Math.sin(clock * 37) * sway);
       const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
