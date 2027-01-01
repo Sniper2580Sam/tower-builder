@@ -144,6 +144,25 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### What enemy bases look like
+
+Samuel's requests, 1 January 2027. The designs are in `concepts/bases`, and can be looked round at https://sniper2580sam.github.io/tower-builder/concepts/bases/.
+
+- **Every base is different.** The world's seed decides its setting, the shape of its walls, its main building, what else is inside and where everything stands. The same seed always gives the same base. (Samuel's decision)
+- **The blocks match the biome:** its stone, wood, plaster and roofs. A base that crosses a border uses the biome that covers most of the ground inside its walls. (Samuel's decision) A tie goes to the biome at its middle. *(proposed)*
+- Each clan has its own banner colour and favourite roof, and some parts of a base are older and rougher than the rest. *(proposed)*
+- The setting changes too: on a knoll, hill, ridge or crag, in a clearing, behind a ditch, above a river with a bridge, or inside a moat. *(proposed)*
+- Every building stands up under the collapse rule. Long beams and wide floors are strapped with iron. *(proposed)*
+- Every front door can be walked to from the road, so troops and raiders can get around. *(proposed)*
+- Rooms are furnished for what they're used for. See "Furniture" in section 4.
+
+| Tier *(proposed)* | Made of | Defences | Buildings |
+|---|---|---|---|
+| Frontier | Logs, hide, thatch | A ring of sharpened logs, spikes, a log gate, watchtowers | A chief's tent or hall, tents, sometimes a hut or stable |
+| Stronghold | Rough stone, timber frames | Stone walls, often with timber galleries, square or round towers, a gatehouse | A tower house, timber hall or tall tower, barracks, forge, stable, houses |
+| Citadel | Cut stone | Thicker walls with battlements, towers, often a moat or river, usually two levels | A keep, a great hall, barracks, forge, stable, houses |
+| Dominion | The finest stone and carving | The largest walls and towers, a grand gatehouse, two levels | A great keep, a great hall and a small town |
+
 ### Small landmarks
 
 Ben's request, 1 January 2027. The details are *(proposed)*.
@@ -258,6 +277,25 @@ Prefabs snap into place, can be upgraded and obey gravity. Players can build the
 | Strategic | Embassy, War Beacon, barracks, stables |
 
 Lumber mills need trees nearby and mines need ore. *(proposed)*
+
+### Block shapes
+
+Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
+
+- Stone and wood also come as stairs, slabs, half-depth walls, low walls, fences, posts and beams. Each costs its share of a full block.
+- New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Players can make and use every block that bases are made of.
+
+### Furniture
+
+Samuel's decision, 1 January 2027: enemy bases and villages are furnished, players can craft the same furniture, and the key pieces do something. The details are *(proposed)*.
+
+- **Bed:** sets where you respawn while exploring. Defending the base still respawns you at the Heartstone, and attacking at the raid camp.
+- **Chest:** stores things. Inside the base it's part of the shared storage.
+- **Table and hearth:** meals made there give a longer bonus.
+- **Weapon rack:** holds real weapons and armour, which anyone on the team can take.
+- Everything else is decoration: chairs, benches, shelves, rugs, candles, desks, barrels and a throne.
 
 ### Automation
 
@@ -570,4 +608,6 @@ Chosen on 1 January 2027.
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
 | 3D graphics | Three.js |
+| Enemy bases | Each one different, made from the seed, in the blocks of the biome it's mostly in |
+| Furniture | Can be crafted. Key pieces do something, and the rest is decoration |
 | First build | Three small steps, each played before the next |

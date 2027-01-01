@@ -141,13 +141,14 @@ A tick box on the start and pause screen, remembered for next time. It tones dow
 
 ### 1.14 Concepts: enemy bases and the prefab kit
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.8
+- Try: On your phone or a PC, open https://sniper2580sam.github.io/tower-builder/concepts/bases/. Tap "Build another" a few times, change the tier and the biome, and tap "See inside". Drag to turn and pinch to zoom. Then look at the village and the single buildings. Which do you like, and what should change?
 
 Samuel's request, 1 January 2027. Design detailed prefab buildings, then bring them together into full enemy bases that flow and have defences, from a small camp to a great stronghold. They vary in size and tier, partly by mixing materials. Take inspiration from the best Minecraft builds, but every design is our own. New blocks can be added for detail, such as stairs, slabs and fences. Use the four stages in [docs/art](docs/art/README.md): Frontier, Stronghold, Citadel and Dominion. Every building must stand up under the collapse rule.
 
-This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. Building the chosen ones into the game comes later, as part of 3.6.
+This item only makes concepts for the brothers to look at and choose from, in `concepts/bases/`. It doesn't change the game. Building the chosen ones into the game comes later, as part of 3.6.
 
 ### 1.15 Save the world on your own computer
 
@@ -249,7 +250,7 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 ### 1.26 Concepts: small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.14
 
@@ -388,9 +389,9 @@ Carried as a kit, built on site, used on gates and walls.
 
 - Status: To do
 - Area: World
-- Needs: 2.7
+- Needs: 1.14, 2.7, 3.11
 
-One kind of fort with a banner core and defenders. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
+A fort with a banner core and defenders. Build it with `grow` from `concepts/bases/`, so every one is different, following "What enemy bases look like" in DESIGN.md. Move the parts it needs into `src/world`. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
 ### 3.7 Raid camp and respawns
 
@@ -423,6 +424,24 @@ Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that 
 - Needs: 1.22, 3.1
 
 Put a little loot in some of the landmarks from 1.22, better further from the start. Follow "Small landmarks" in DESIGN.md. Each can only be emptied once for now.
+
+### 3.11 More block shapes and materials
+
+- Status: In progress, Samuel, 2027-01-01
+- Area: World
+- Needs: 1.14
+
+Follow "Block shapes" in DESIGN.md. Add the shapes and materials that the chosen bases need, starting with stairs, slabs, half-depth walls, posts, windows, doors and iron. They obey the collapse rule, can be walked up and bumped into properly, and can be placed by players, turned to face them. `concepts/bases/kit/shapes.ts` has every shape as boxes. Ben owns how they look, and Samuel says they've agreed that his Claude can draw them with Ben's textures, for Ben to restyle later.
+
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
+
+### 3.12 Furniture
+
+- Status: To do
+- Area: World
+- Needs: 3.3, 3.11
+
+Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for each piece, and the four that do something: bed, chest, table and hearth, weapon rack. This doesn't hold up the 3.8 playtest.
 
 ## Stage 1, step 4: villages
 
@@ -502,6 +521,7 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 
 - **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Samuel, does that work for you?
 - **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Samuel, do you agree?
+- **Two meanings of "stronghold".** In section 6 of DESIGN.md it's a large enemy base that can't be captured. In Ben's art document it's the second of four building tiers, and the base designs in 1.14 use those four names. Suggestion: keep the tier names, and call the large bases "fortresses".
 
 ## To decide
 
