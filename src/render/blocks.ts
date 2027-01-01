@@ -4,6 +4,7 @@ import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
 import { isPlant, MATERIAL, SOLID } from '../world/materials';
 import type { World } from '../world/world';
+import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
@@ -231,7 +232,7 @@ function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, 
 const SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
 /** How bright daylight of this level looks, from 0 to 1, for the shader and for things that aren't part of a chunk. Never quite black, so it's always clear where a block will go. */
 const DARKEST = 0.06;
-const FADE = 1.8;
+const FADE = 1.3;
 const daylight = (level: number) => DARKEST + (1 - DARKEST) * (level / FULL) * Math.exp(-FADE * (1 - level / FULL));
 /** The colour of lamplight at full strength, and how it falls away. */
 const LAMPLIGHT = [4, 2.55, 1.2] as const;
@@ -260,7 +261,7 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
       if (sunlit === ShaderChunk.lights_fragment_begin) throw new Error('Three.js changed how it works out sunlight: check blockMaterials');
       shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(painted.replace('#include <lights_fragment_begin>', sunlit), '#include <lights_fragment_end>', LIT)}`;
     };
-    return material;
+    return fadeIntoSky(material);
   };
   return {
     solid: create({}),
@@ -350,7 +351,7 @@ export function createLandView(world: World, light: Light, distance: number): La
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
-        if (!material) singles.set(name, (material = new MeshLambertMaterial({ map: singlePicture(name) })));
+        if (!material) singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
         return material;
       });
     },

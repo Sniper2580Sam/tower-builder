@@ -47,7 +47,7 @@ export interface Light {
 const SIDEWAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** The six ways light can go. The third is straight down. */
 const WAYS = [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]] as const;
-const DOWN = 2;
+const DOWN = WAYS[2];
 const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
 
 /** Light can't reach a chunk from further than this. */
@@ -154,26 +154,28 @@ export function createLight(world: Lit): Light {
     return levels;
   }
 
+  /** A chunk the change touches, and what its light was before. */
+  interface Touched { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array; before: Uint8Array | null }
+
   /** Brings one kind of light up to date. `shift` is 4 for daylight and 0 for lamps. */
-  function update(cells: readonly Cell[], shift: 0 | 4, before: Map<number, number>, known: Map<number, { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array }>): void {
+  function update(cells: readonly Cell[], shift: 0 | 4, known: Map<number, Touched>): void {
     const bySky = shift === 4;
+    const other = 15 << (4 - shift);
     // The chunk last looked at, because the next place is nearly always in the same one.
-    let [lastKey, last] = [-1, null as { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array } | null];
-    const find = (x: number, z: number) => {
+    let lastKey = -1;
+    let last: Touched | null = null;
+    const find = (x: number, z: number): Touched => {
       const key = keyOf(x >> 4, z >> 4);
       if (key === lastKey) return last!;
       let found = known.get(key);
-      if (!found) known.set(key, (found = { cx: x >> 4, cz: z >> 4, levels: chunk(x >> 4, z >> 4), blocks: world.chunk(x >> 4, z >> 4) }));
-      [lastKey, last] = [key, found];
+      if (!found) known.set(key, (found = { cx: x >> 4, cz: z >> 4, levels: chunk(x >> 4, z >> 4), blocks: world.chunk(x >> 4, z >> 4), before: null }));
+      lastKey = key;
+      last = found;
       return found;
     };
-    const read = (x: number, y: number, z: number) => (find(x, z).levels[blockIndex(x & 15, y, z & 15)]! >> shift) & 15;
-    const write = (x: number, y: number, z: number, level: number) => {
-      const { cx, cz, levels } = find(x, z);
-      const index = blockIndex(x & 15, y, z & 15);
-      const cell = keyOf(cx, cz) * 32768 + index;
-      if (!before.has(cell)) before.set(cell, levels[index]!);
-      levels[index] = (levels[index]! & (15 << (4 - shift))) | (level << shift);
+    const write = (at: Touched, index: number, level: number) => {
+      at.before ??= at.levels.slice();
+      at.levels[index] = (at.levels[index]! & other) | (level << shift);
     };
 
     // Take away everything that could have come through a changed block. Whatever is at least as bright beside that
@@ -182,41 +184,45 @@ export function createLight(world: Lit): Light {
     const bright: number[] = [];
     for (const { x, y, z } of cells) {
       if (y < 0 || y >= HEIGHT) continue;
-      gone.push(x, y, z, read(x, y, z));
-      write(x, y, z, 0);
+      const at = find(x, z);
+      const index = blockIndex(x & 15, y, z & 15);
+      gone.push(x, y, z, (at.levels[index]! >> shift) & 15);
+      write(at, index, 0);
     }
     for (let i = 0; i < gone.length; i += 4) {
-      const [x, y, z, was] = [gone[i]!, gone[i + 1]!, gone[i + 2]!, gone[i + 3]!];
-      const shines = bySky ? 0 : SHINES[find(x, z).blocks[blockIndex(x & 15, y, z & 15)]!]!;
-      if (shines) { write(x, y, z, shines); bright.push(x, y, z); }
-      // Above the top of the world it's always full daylight.
-      if (bySky && y === HEIGHT - 1) {
-        const left = FULL - LOSES[find(x, z).blocks[blockIndex(x & 15, y, z & 15)]!]!;
-        if (left > 0) { write(x, y, z, left); bright.push(x, y, z); }
-      }
-      for (let way = 0; way < 6; way++) {
-        const [nx, ny, nz] = [x + WAYS[way]![0], y + WAYS[way]![1], z + WAYS[way]![2]];
+      const x = gone[i]!, y = gone[i + 1]!, z = gone[i + 2]!, was = gone[i + 3]!;
+      const at = find(x, z);
+      const index = blockIndex(x & 15, y, z & 15);
+      const block = at.blocks[index]!;
+      // Lamps shine by themselves, and above the top of the world it's always full daylight.
+      const own = !bySky ? SHINES[block]! : y === HEIGHT - 1 ? FULL - LOSES[block]! : 0;
+      if (own > 0) { write(at, index, own); bright.push(x, y, z); }
+      for (const way of WAYS) {
+        const nx = x + way[0], ny = y + way[1], nz = z + way[2];
         if (ny < 0 || ny >= HEIGHT) continue;
-        const level = read(nx, ny, nz);
+        const next = find(nx, nz);
+        const there = blockIndex(nx & 15, ny, nz & 15);
+        const level = (next.levels[there]! >> shift) & 15;
         if (!level) continue;
         if (level < was || (bySky && way === DOWN && was === FULL && level === FULL)) {
-          write(nx, ny, nz, 0);
+          write(next, there, 0);
           gone.push(nx, ny, nz, level);
         } else bright.push(nx, ny, nz);
       }
     }
     // Then let it all spread again.
     for (let i = 0; i < bright.length; i += 3) {
-      const [x, y, z] = [bright[i]!, bright[i + 1]!, bright[i + 2]!];
-      const level = read(x, y, z);
-      if (!level) continue;
-      for (let way = 0; way < 6; way++) {
-        const [nx, ny, nz] = [x + WAYS[way]![0], y + WAYS[way]![1], z + WAYS[way]![2]];
+      const x = bright[i]!, y = bright[i + 1]!, z = bright[i + 2]!;
+      const level = (find(x, z).levels[blockIndex(x & 15, y, z & 15)]! >> shift) & 15;
+      if (level < 2) continue;
+      for (const way of WAYS) {
+        const nx = x + way[0], ny = y + way[1], nz = z + way[2];
         if (ny < 0 || ny >= HEIGHT) continue;
-        const loses = LOSES[find(nx, nz).blocks[blockIndex(nx & 15, ny, nz & 15)]!]!;
-        if (loses === FULL) continue;
+        const next = find(nx, nz);
+        const there = blockIndex(nx & 15, ny, nz & 15);
+        const loses = LOSES[next.blocks[there]!]!;
         const left = bySky && way === DOWN && level === FULL && !loses ? FULL : level - Math.max(1, loses);
-        if (left > read(nx, ny, nz)) { write(nx, ny, nz, left); bright.push(nx, ny, nz); }
+        if (left > ((next.levels[there]! >> shift) & 15)) { write(next, there, left); bright.push(nx, ny, nz); }
       }
     }
   }
@@ -242,16 +248,26 @@ export function createLight(world: Lit): Light {
         }
         return [...different.values()];
       }
-      const known = new Map<number, { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array }>();
-      const before = new Map<number, number>();
-      update(cells, 4, before, known);
-      update(cells, 0, before, known);
-      for (const [cell, was] of before) {
-        const index = cell % 32768;
-        const { cx, cz, levels } = known.get((cell - index) / 32768)!;
-        if (levels[index] === was) continue;
-        const [x, z] = [index & 15, (index >> 4) & 15];
-        for (const dx of x === 0 ? [0, -1] : x === 15 ? [0, 1] : [0]) for (const dz of z === 0 ? [0, -1] : z === 15 ? [0, 1] : [0]) different.set(keyOf(cx + dx, cz + dz), [cx + dx, cz + dz]);
+      const known = new Map<number, Touched>();
+      update(cells, 4, known);
+      update(cells, 0, known);
+      for (const { cx, cz, levels, before } of known.values()) {
+        if (!before) continue;
+        // Which sides of the chunk look different: 9 places, with the middle as 4. A change at an edge shows next door.
+        const sides = new Uint8Array(9);
+        for (let index = 0; index < levels.length; index++) {
+          if (levels[index] === before[index]) continue;
+          const x = index & 15, z = (index >> 4) & 15;
+          const dx = x === 0 ? -1 : x === 15 ? 1 : 0, dz = z === 0 ? -1 : z === 15 ? 1 : 0;
+          sides[4] = 1;
+          sides[4 + dx] = 1;
+          sides[4 + dz * 3] = 1;
+          sides[4 + dx + dz * 3] = 1;
+        }
+        sides.forEach((yes, side) => {
+          const [x, z] = [cx + (side % 3) - 1, cz + Math.floor(side / 3) - 1];
+          if (yes) different.set(keyOf(x, z), [x, z]);
+        });
       }
       return [...different.values()];
     },

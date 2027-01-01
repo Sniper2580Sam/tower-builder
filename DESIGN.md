@@ -57,6 +57,9 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
 - Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
 - Lamps, torches, forges and fires light what's around them with a warm glow.
+- Daylight falls straight down at full strength, and fades by one of fifteen steps for each block it goes sideways or into shade. Lamps start almost as bright and fade the same way. Leaves and water dim it. *(numbers proposed)*
+- Nowhere is ever completely black. *(proposed)*
+- Players can place glass and lamps. Glass holds up like stone but breaks easily. *(proposed)*
 - Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
@@ -85,7 +88,8 @@ Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and 
 
 Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
 
-- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. Ben hasn't agreed to this one yet.
+- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing.
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -167,7 +171,7 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 
 ### Villages
 
-Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
 
 - Players can **trade** there, take on **jobs**, and **hire people**.
 - Trade swaps spare loot for materials and gear from other biomes.
@@ -337,7 +341,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. An acacia coming down about three blocks away is right at the limit. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Unless effects are reduced, some things up close still go over that: a tall wall falling within about four blocks of you, or about six if it's full of windows, and a long row of TNT going off within about three blocks, or about four on snow. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -475,7 +479,7 @@ After each raid, a short report shows where attackers broke through and what col
 
 ### Stage 1: is it fun?
 
-A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. The playtest still decides whether collapsing stays as it is.
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. Ben added health, the sword and the bow (2.2) the same day. The playtest still decides whether collapsing stays as it is.
 
 **Step 1: collapse**
 

@@ -159,9 +159,10 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.5
+- Try: Build a small room with a roof and no windows, and go inside. Break a hole in a wall, then put glass in it (key 9). Watch the light come in and fade across the floor. Then place a lamp (key 0) in a dark corner. Is indoors bright enough to build in, and dark enough to want lamps?
 
 Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and from lamps, the way Minecraft does: it starts full and fades with each block it passes. Daylight comes in through windows, doors and holes, and changes at once when blocks are broken, placed or fall. Keep it as plain functions in `src/world`, work out each chunk as it's made, and only redo what a change touches. Add a lamp and a glass block to test with. A big collapse must still run smoothly.
 
@@ -177,9 +178,10 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 ### 1.18 Sky, clouds and warmer light
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.9
+- Try: Look up, then turn slowly all the way round. Stand still for a minute and watch the clouds move, then sprint towards distant hills. Do the clouds suit the blocky land, is the light warm enough, and does any land pop into view?
 
 Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
@@ -241,7 +243,7 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 - Area: World
 - Needs: 1.7, 1.14
 
-Samuel's request, 1 January 2027. Waits for Ben's answer to question 3 under "To decide". Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. Check it with someone who hasn't played before, if you can.
+Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
 
 ### 1.26 Concepts: small landmarks
 
@@ -250,6 +252,14 @@ Samuel's request, 1 January 2027. Waits for Ben's answer to question 3 under "To
 - Needs: 1.14
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
+
+### 1.27 Fix: too much flashing up close
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.18
+
+Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
 
 ## Stage 1, step 2: raiders
 
@@ -265,9 +275,11 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
-- Needs: 1.7
+- Needs: 1.6
+
+Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 
 Minecraft-simple combat, kept separate so blocking and dodging can be added later. Falling blocks hurt whoever they land on: `pieces` in `src/world/falling.ts` has them, and until now they pass straight through players. Health slowly returns out of combat. Hits need to feel heavy: see "How it should feel" in DESIGN.md.
 
@@ -395,7 +407,7 @@ Put a little loot in some of the landmarks from 1.22, better further from the st
 
 ## Stage 1, step 4: villages
 
-Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
+Follow "Villages" in DESIGN.md. Both brothers have agreed to this step, as long as it comes after raids work.
 
 ### 4.1 Place a village
 
@@ -469,8 +481,8 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **Villages in stage 1.** Samuel wants neutral villages to trade with, take jobs from and hire people at, built as a fourth step of stage 1. Ben, do you agree with the idea, and with doing it in stage 1 instead of later? Nothing in step 4 starts until you do.
-- **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027.
+- **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Samuel, does that work for you?
+- **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Samuel, do you agree?
 
 ## To decide
 
@@ -478,8 +490,6 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 
 1. What is the crafting order, and which tools are needed for which materials?
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
-3. How does a new player learn to build something that stays up?
-   - Samuel's answer, 1 January 2027, waiting for Ben to agree: by seeing it happen. They start beside a half-ruined tower, where knocking out a post brings down the floor above, with no text.
-4. What do the barracks and stables do?
-5. What should the game be called?
+3. What do the barracks and stables do?
+4. What should the game be called?
    - Both brothers, 1 January 2027: "Heartstone" is fine as a working name, and the real name can wait. It's one letter away from Blizzard's Hearthstone, so choose another before sharing the game widely.
