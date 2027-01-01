@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
-import { createPlayer, movePlayer, type Moves, type Player } from '../src/players/player';
+import { createPlayer, eyeOf, movePlayer, tallOf, type Moves, type Player } from '../src/players/player';
 import type { IsSolid } from '../src/world/solid';
 import { BLOCK } from '../src/world/blocks';
 import { wildLand } from '../src/world/land';
 import { World } from '../src/world/world';
 
 const DT = 1 / 60;
-const still: Moves = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
+const still: Moves = { forward: 0, right: 0, jump: false, sprint: false, crouch: false, yaw: 0 };
 const flat: IsSolid = (_x, y) => y < 0;
 
 function play(from: Player, moves: Partial<Moves>, seconds: number, world: IsSolid = flat, each?: (p: Player) => void): Player {
@@ -61,6 +61,52 @@ describe('jumping', () => {
   it('stops at a ceiling', () => {
     const room: IsSolid = (_x, y) => y < 0 || y === 2;
     play(standing, { jump: true }, 2, room, (p) => expect(p.y + tuning.playerHeight).toBeLessThanOrEqual(2.00001));
+  });
+});
+
+describe('crouching', () => {
+  const cliff: IsSolid = (x, y, z) => y < 0 && z >= 0 && x < 3;
+  const low: Partial<Moves> = { crouch: true };
+  it('is slower, and beats sprinting', () => {
+    expect(speed(play(standing, { forward: 1, sprint: true, ...low }, 1))).toBeCloseTo(tuning.crouchSpeed, 1);
+  });
+  it('stops at an edge, whichever way it is reached', () => {
+    for (const moves of [{ forward: 1 }, { forward: 1, right: 1 }, { right: 1 }]) {
+      const p = play(standing, { ...moves, ...low }, 5, cliff);
+      expect(p.y).toBe(0);
+      expect(p.onGround).toBe(true);
+    }
+    expect(play(standing, { forward: 1, ...low }, 5, cliff).z).toBeLessThan(0);
+    expect(play(standing, { forward: 1 }, 1, cliff).y).toBeLessThan(0);
+  });
+  it('stops at an edge even from a sprint', () => {
+    const fast = play(createPlayer({ x: 0.5, y: 0, z: 6 }), { forward: 1, sprint: true }, 0.85, cliff);
+    expect(fast.onGround).toBe(true);
+    expect(play(fast, { forward: 1, sprint: true, ...low }, 3, cliff).y).toBe(0);
+  });
+  it('can still slide along an edge, and jump off it', () => {
+    const edge = play(standing, { forward: 1, ...low }, 2, cliff);
+    expect(play(edge, { forward: 1, right: -1, ...low }, 1, cliff).x).toBeLessThan(edge.x - 1);
+    expect(play(edge, { forward: 1, jump: true, ...low }, 1, cliff).y).toBeLessThan(0);
+  });
+  it('falls if the ground goes', () => expect(play(play(standing, low, 0.2), low, 0.5, () => false).y).toBeLessThan(-1));
+  it('only stands up where there is room', () => {
+    const room: IsSolid = (_x, y) => y < 0 || y === 2;
+    const hop = play(play(standing, low, 0.2), { ...low, jump: true }, 0.18, room);
+    expect(hop.y + tuning.playerHeight).toBeGreaterThan(2);
+    const letGo = play(hop, {}, DT, room);
+    expect(letGo.crouched).toBe(true);
+    play(hop, {}, 1, room, (p) => expect(p.y + tallOf(p, tuning)).toBeLessThanOrEqual(2.00001));
+    const landed = play(hop, {}, 1, room);
+    expect(landed.crouched).toBe(false);
+    expect(landed.onGround).toBe(true);
+  });
+  it('lowers the eyes smoothly, and raises them again', () => {
+    const half = play(standing, low, 0.06);
+    expect(half.low).toBeGreaterThan(0.3);
+    expect(half.low).toBeLessThan(0.7);
+    expect(eyeOf(play(standing, low, 1), tuning)).toBeCloseTo(tuning.crouchEye);
+    expect(eyeOf(play(play(standing, low, 1), {}, 1), tuning)).toBeCloseTo(tuning.eyeHeight);
   });
 });
 
@@ -157,11 +203,11 @@ describe('blocks', () => {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let p = createPlayer(spawn);
     for (let i = 0; i < 3000; i++) {
-      const moves = { forward: Math.round(random() * 2 - 1), right: Math.round(random() * 2 - 1), jump: random() > 0.4, sprint: random() > 0.5, yaw: random() * 7 };
+      const moves = { forward: Math.round(random() * 2 - 1), right: Math.round(random() * 2 - 1), jump: random() > 0.4, sprint: random() > 0.5, crouch: random() > 0.7, yaw: random() * 7 };
       for (let step = 0; step < 15; step++) p = movePlayer(p, { ...still, ...moves }, testArea, tuning, DT, world.isWater);
       const half = tuning.playerWidth / 2 - 0.001;
       for (const [dx, dz] of [[-half, -half], [half, -half], [-half, half], [half, half]] as const) {
-        for (const dy of [0.001, 0.9, tuning.playerHeight - 0.001]) {
+        for (const dy of [0.001, 0.9, tallOf(p, tuning) - 0.001]) {
           expect(testArea(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z + dz))).toBe(false);
         }
       }

@@ -6,7 +6,7 @@ import { aim, createBuilder, type Hands, PLACEABLE, weaponIn } from './players/b
 import { createDummies } from './players/dummies';
 import { createFight } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
-import { createPlayer, movePlayer } from './players/player';
+import { createPlayer, eyeOf, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
@@ -44,7 +44,6 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
   let before = player;
   const builder = createBuilder(world, tuning);
   let hands: Hands = input.hands();
-  const still = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
   const healthView = createHealthView(document, effects);
@@ -59,13 +58,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
           falls.forget();
         }
         const up = life.down === 0;
-        player = movePlayer(player, up ? input.moves() : still, world.isSolid, tuning, dt, world.isWater);
+        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
         const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const changed = builder.step(player, aimed, hands, dt);
         const weapon = up ? weaponIn(hands.slot) : null;
-        const blows = fight.step({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, ...input.look() }, weapon, hands.breaking, dt);
+        const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
         if (changed) {
           view.changed(changed);
           collapses.changed([changed]);
@@ -74,14 +73,15 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
         const blasts = tnt.step(dt, happened);
         const { x, y, z } = player;
         const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
-        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tuning.playerHeight, health: life.health }, collapses.pieces, blasts, dt);
+        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health }, collapses.pieces, blasts, dt);
         for (const foe of dummies.foes) dangers(foe, collapses.pieces, blasts, dt);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
         view.step(dt, happened, blasts);
+        view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
         healthView.step(dt, lost, life.health);
-        sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
+        sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
         sound.play(happened);
         sound.fight(blows, fight.drawn, lost);
         sound.blast(dt, tnt.fuses, blasts);
@@ -91,7 +91,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y, player.y) + (life.down ? 0.5 : tuning.eyeHeight);
+      const y = between(before.y, player.y) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
       const aimed = life.down || weaponIn(hands.slot) ? null : target()?.block ?? null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0, life.down === 0);

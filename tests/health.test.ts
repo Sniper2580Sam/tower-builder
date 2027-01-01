@@ -110,7 +110,7 @@ describe('falling blocks', () => {
 });
 
 describe('falling a long way', () => {
-  const still = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
+  const still = { forward: 0, right: 0, jump: false, sprint: false, crouch: false, yaw: 0 };
   /** Walks off a ledge this high, and adds up the damage. */
   function fall(height: number, { jump = false, water = 0, thrown = 0 } = {}): number {
     const isSolid = (x: number, y: number) => y < 0 || (x < 0 && y < height);

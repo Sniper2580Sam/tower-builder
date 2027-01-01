@@ -88,6 +88,8 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
       right: on('KeyD') - on('KeyA'),
       jump: held.has('Space'),
       sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
+      // Not Ctrl: with W, that closes the browser tab.
+      crouch: held.has('KeyC'),
       yaw,
     }),
     hands() {

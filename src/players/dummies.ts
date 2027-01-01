@@ -2,14 +2,12 @@ import { MATERIAL } from '../world/materials';
 import type { World } from '../world/world';
 import type { Foe } from './fight';
 import { healthy } from './health';
-import { createPlayer, movePlayer, type Player, type Tuning } from './player';
+import { createPlayer, movePlayer, type Player, STILL, type Tuning } from './player';
 
 /** Seconds until a beaten dummy stands up again. */
 const AWAY = 4;
 /** How far ahead of the start they stand, and how far to the right. One is close enough for the sword, the others are for the bow. */
 const SPOTS = [[6, 2], [15, -3], [26, 4]] as const;
-
-const still = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
 
 /** The nearest flat, open spot to this column, close to this height. Null if there's nowhere. */
 function findSpot(world: World, x: number, y: number, z: number): { x: number; y: number; z: number } | null {
@@ -41,7 +39,7 @@ export function createDummies(world: World, start: { x: number; y: number; z: nu
     step(dt: number): void {
       for (const body of bodies) {
         // They drop if the ground is dug away, but never walk.
-        body.fall = movePlayer(body.fall, still, world.isSolid, t, dt);
+        body.fall = movePlayer(body.fall, STILL, world.isSolid, t, dt);
         body.foe.y = body.fall.y;
         if (body.foe.health.now > 0) continue;
         body.away += dt;
