@@ -267,7 +267,9 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 - Status: To do
 - Area: Players
-- Needs: 1.7
+- Needs: 1.6
+
+Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 
 Minecraft-simple combat, kept separate so blocking and dodging can be added later. Falling blocks hurt whoever they land on: `pieces` in `src/world/falling.ts` has them, and until now they pass straight through players. Health slowly returns out of combat. Hits need to feel heavy: see "How it should feel" in DESIGN.md.
 
