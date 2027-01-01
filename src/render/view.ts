@@ -10,7 +10,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
-import { createFollow } from './follow';
+import { createFollow, PACES } from './follow';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
@@ -130,7 +130,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
       // As far as a blast throws the player: see throwPlayer.
-      if (effects.reduced && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) follow.thrown(clock);
+      if ((effects.reduced || !fresh) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
+        follow.thrown(clock, effects.reduced ? PACES.reduced : PACES.chain);
+      }
       for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
@@ -143,7 +145,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
-      const from = effects.reduced ? follow.from(eye, clock + ahead) : eye;
+      const from = follow.from(eye, clock + ahead);
       const cell = [Math.floor(from.x), Math.floor(from.y), Math.floor(from.z)] as const;
       const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);

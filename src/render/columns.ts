@@ -43,3 +43,27 @@ export function joinColumns(pieces: readonly Piece[], isSolid: IsSolid, ahead: n
   }
   return columns;
 }
+
+/** How fast a wall has to be falling for its windows to be filled right up. */
+const FILLED_AT = 7;
+
+/**
+ * Broken blocks that pour down into the windows of falling walls as they pick up speed. Otherwise bright sky and dark
+ * stone stream past like a strobe light when a wall full of windows falls close by. They start out hidden inside the
+ * blocks above. `landing` says whether something has just landed in a column, because then the last window is filled down
+ * to the ground. They're only for show, and the rules know nothing about them.
+ */
+export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, landing: (x: number, z: number) => boolean): Piece[] {
+  const filling: Piece[] = [];
+  const key = (x: number, y: number, z: number) => `${x},${z},${Math.round(y)}`;
+  const falling = new Set(pieces.map(({ x, y, z }) => key(x, y, z)));
+  for (const piece of pieces) {
+    const { x, y, z, speed } = piece;
+    const under = Math.round(y) - 1;
+    let gap = 0;
+    while (gap <= FILLS && !falling.has(key(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
+    if (gap > FILLS || !(falling.has(key(x, under - gap, z)) || landing(x, z))) continue;
+    for (let i = 1; i <= gap; i++) filling.push({ ...piece, y: y - i * Math.min(1, speed / FILLED_AT) });
+  }
+  return filling;
+}
