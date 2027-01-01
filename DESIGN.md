@@ -80,7 +80,7 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Water is still at first: it doesn't flow. *(proposed)*
 - Players can swim. Water breaks a fall, holding jump swims up, and pushing against a low bank climbs out. Swimming is slower than walking. *(proposed)*
 - The world is surrounded by sea, with islands off the south. *(proposed)*
-- Cutting right through a trunk brings down everything above the cut. Leaves need a log of their own nearby, so a felled tree doesn't hang from its neighbour. *(proposed)*
+- Cutting right through a trunk brings down everything above the cut, unless it still touches the ground beside it. Leaves need a log of their own nearby, so a felled tree doesn't hang from its neighbour. *(proposed)*
 
 ### Wild land and enemy bases
 
