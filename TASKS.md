@@ -306,7 +306,7 @@ Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too 
 
 ### 1.34 Mouse speed and field of view sliders
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.29
 
