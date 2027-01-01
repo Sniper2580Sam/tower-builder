@@ -322,7 +322,7 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 ### 1.36 Life on the sea bed
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.8
 
