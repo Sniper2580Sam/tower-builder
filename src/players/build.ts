@@ -6,7 +6,7 @@ import { facing, findTarget, type Target } from './aim';
 import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
 /** What players can place, in the order of the number keys. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt'] as const;
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp'] as const;
 
 /** What comes after the blocks on the hotbar, each with its own key. */
 export const WEAPONS = ['sword', 'bow'] as const;
@@ -41,21 +41,36 @@ export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning
 /**
  * Breaks and places blocks for one player. Every click counts, and holding a button repeats.
  * step() changes the world and returns the block that changed, if any.
+ *
+ * After breaking a block, there's a short wait before one can go back in the same space, or before a lamp can go
+ * anywhere. Otherwise breaking and placing a lamp, or the block in the only window, over and over would make a dark room
+ * flash like a strobe light. A click during the wait isn't lost: the block goes in at the end of it.
  */
 export function createBuilder(world: World, t: Tuning) {
   let wait = 0;
+  let broke: { at: Target['block']; ago: number } | null = null;
+  let late = false;
   return {
     step(player: Player, target: Target | null, hands: Hands, dt: number): Target['block'] | null {
       wait = Math.max(0, wait - dt);
+      if (broke && (broke.ago += dt) >= t.putBack) broke = null;
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const breaking = wants(hands.breaking);
+      const placing = wants(hands.placing) || (late && !broke);
       const kind = PLACEABLE[hands.slot];
       // With a weapon out, the buttons are for fighting.
-      if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
-      wait = t.buildRepeat;
-      if (breaking) return canBreak(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
+      if (!broke || breaking) late = false;
+      if (!target || !kind || (!breaking && !placing)) return null;
+      if (breaking) {
+        wait = t.buildRepeat;
+        if (!canBreak(target.block) || !world.set(target.block.x, target.block.y, target.block.z, BLOCK.air)) return null;
+        broke = { at: target.block, ago: 0 };
+        return target.block;
+      }
       // Building on a plant replaces it.
       const front = isPlant(world.get(target.block.x, target.block.y, target.block.z)) ? target.block : target.front;
+      if (broke && (kind === 'lamp' || (front.x === broke.at.x && front.y === broke.at.y && front.z === broke.at.z))) { late = true; return null; }
+      wait = t.buildRepeat;
       if (touchesPlayer(front, player, t) || SOLID[world.get(front.x, front.y, front.z)]) return null;
       return world.set(front.x, front.y, front.z, BLOCK[kind]) ? front : null;
     },

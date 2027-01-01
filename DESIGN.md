@@ -57,6 +57,10 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
 - Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
 - Lamps, torches, forges and fires light what's around them with a warm glow.
+- Daylight falls straight down at full strength, and fades by one of fifteen steps for each block it goes sideways or into shade. Lamps start almost as bright and fade the same way. Leaves and water dim it. *(numbers proposed)*
+- Nowhere is ever completely black. *(proposed)*
+- Players can place glass and lamps. Glass holds up like stone but breaks easily, and shatters as soon as it falls. *(proposed)*
+- After a block is broken, it takes about a third of a second before another can go in the same space, or before a lamp can go anywhere. That stops a room being flicked between light and dark fast enough to break the rule under "No strobing". A click during that time isn't lost. *(proposed)*
 - Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.

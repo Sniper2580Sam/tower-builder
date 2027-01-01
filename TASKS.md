@@ -160,9 +160,10 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.5
+- Try: Build a small room with a roof and no windows, and go inside. Break a hole in a wall, then put glass in it (key 9). Watch the light come in and fade across the floor. Then place a lamp (key 0) in a dark corner. Is indoors bright enough to build in, and dark enough to want lamps?
 
 Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and from lamps, the way Minecraft does: it starts full and fades with each block it passes. Daylight comes in through windows, doors and holes, and changes at once when blocks are broken, placed or fall. Keep it as plain functions in `src/world`, work out each chunk as it's made, and only redo what a change touches. Add a lamp and a glass block to test with. A big collapse must still run smoothly.
 
@@ -283,6 +284,14 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 - Try: Open Settings and change a few keys, then play with them. Is it clear what to do, and do your keys still work after closing and opening the game again?
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
+
+### 1.31 Fix: TNT on snow may still flash too much
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.27
+
+Found by the playtester in 1.16, and on `main` before it. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance.
 
 ## Stage 1, step 2: raiders
 

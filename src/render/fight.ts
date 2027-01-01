@@ -107,14 +107,26 @@ function onTop(material: MeshLambertMaterial): MeshLambertMaterial {
   return copy;
 }
 
+/** Gives a model materials of its own, and returns a way to set how brightly it's lit, from 0 to 1. */
+function lightable(model: Group, copy = (material: MeshLambertMaterial) => material.clone()): (bright: number) => void {
+  const own = new Map<MeshLambertMaterial, MeshLambertMaterial>();
+  model.traverse((one) => {
+    if (!(one instanceof Mesh)) return;
+    const was = one.material as MeshLambertMaterial;
+    if (!own.has(was)) own.set(was, copy(was));
+    one.material = own.get(was);
+  });
+  return (bright) => { for (const [was, mine] of own) mine.color.copy(was.color).multiplyScalar(bright); };
+}
+
 const AHEAD = new Vector3(0, 0, 1);
 /** Arrows in flight closer to the eyes than this aren't drawn. One shot softly starts right in your face, and a few in a row would flash like a strobe light. */
 const CLEAR = 2;
 const SWING = tuning.swordRepeat * 0.8;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
-/** Weapons in the player's hands, arrows, and the practice dummies. */
-export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: Fight, dummies: readonly Foe[]) {
+/** Weapons in the player's hands, arrows, and the practice dummies. `brightAt` says how well lit a place is, from 0 to 1. */
+export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: Fight, dummies: readonly Foe[], brightAt: (x: number, y: number, z: number) => number) {
   const hand = new Group();
   hand.scale.setScalar(0.42);
   camera.add(hand);
@@ -123,13 +135,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   const { bow, bend } = makeBow();
   const arm = makeArm();
   hand.add(sword, bow, arm);
-  const copies = new Map<MeshLambertMaterial, MeshLambertMaterial>();
-  hand.traverse((one) => {
-    if (!(one instanceof Mesh)) return;
-    const was = one.material as MeshLambertMaterial;
-    if (!copies.has(was)) copies.set(was, onTop(was));
-    one.material = copies.get(was);
-  });
+  const lightHand = lightable(hand, onTop);
 
   const { shaft, head, feathers } = arrowShape();
   const flying = ([[shaft, WOOD], [head, IRON], [feathers, FEATHER]] as const).map(([shape, material]) => {
@@ -144,7 +150,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   const figures = dummies.map((foe) => {
     const model = makeDummy();
     scene.add(model);
-    return { foe, model, rock: 0, turn: 0, down: 0 };
+    return { foe, model, light: lightable(model), rock: 0, turn: 0, down: 0 };
   });
 
   /** Seconds into the swing, and how much longer it's held still because it just hit something. */
@@ -156,11 +162,19 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   let held: Weapon | null = null;
   const [matrix, turn, ahead, size, place] = [new Matrix4(), new Quaternion(), new Vector3(0, 0, -1), new Vector3(1, 1, 1), new Vector3()];
   const way = new Vector3();
+  const shade = new Color();
+  const brightOn = ({ x, y, z }: { x: number; y: number; z: number }, up = 0) => brightAt(Math.floor(x), Math.floor(y + up), Math.floor(z));
+  /** How well lit the player's hands are. It changes smoothly, as they walk in and out of the light. */
+  let glow = 1;
 
   const fly = ({ x, y, z, vx, vy, vz }: Arrow, i: number, later: number) => {
     turn.setFromUnitVectors(ahead, way.set(vx, vy, vz).normalize());
     matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size);
-    for (const mesh of flying) mesh.setMatrixAt(i, matrix);
+    shade.setScalar(brightOn({ x, y, z }));
+    for (const mesh of flying) {
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, shade);
+    }
   };
 
   return {
@@ -171,6 +185,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
         out = aim = 0;
         swing = SWING;
       }
+      glow += (brightOn(camera.position) - glow) * (1 - Math.exp(-8 * dt));
       out = Math.min(1, out + dt * 3.2);
       // Lowers slowly, so that it stays up through a few quick shots instead of bobbing.
       aim = Math.max(0, Math.min(1, aim + (fight.drawn > 0 ? 5 : -1.2) * dt));
@@ -194,6 +209,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     /** `clock` is in seconds, and `later` is how far we are towards the next step. `up` is false while the player is down. */
     draw(clock: number, later: number, up: boolean): void {
       hand.visible = up;
+      lightHand(glow);
       sword.visible = held === 'sword';
       bow.visible = held === 'bow';
       const low = (1 - ease(out)) * 0.85;
@@ -227,8 +243,10 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
       for (const mesh of flying) {
         mesh.count = arrows.length;
         mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
-      for (const { foe, model, rock, turn: from, down } of figures) {
+      for (const { foe, model, light, rock, turn: from, down } of figures) {
+        light(brightOn(foe, 0.5));
         const lean = rock * 0.35 * Math.cos(clock * 9) + ease(down) * 1.45;
         model.position.set(foe.x, foe.y, foe.z);
         model.rotation.set(-lean, 0, 0);

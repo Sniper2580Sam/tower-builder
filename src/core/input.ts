@@ -66,8 +66,9 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     const key = keyOf(e.code);
     held.add(key);
     if (key === settings.keys.light && !e.repeat) lighting = true;
-    const number = Number(/^Digit([1-9])$/.exec(e.code)?.[1]);
-    if (number <= PLACEABLE.length) slot = number - 1;
+    // 1 to 9, and then 0 for the tenth.
+    const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
+    if (number <= PLACEABLE.length) slot = (number + 9) % 10;
     const weapon = WEAPONS.findIndex((one) => settings.keys[one] === key);
     if (weapon >= 0) slot = PLACEABLE.length + weapon;
   });

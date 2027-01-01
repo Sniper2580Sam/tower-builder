@@ -43,6 +43,8 @@
   "hardwood": { "kind": "built", "weight": 1, "span": 4, "toughness": 6 },
   "stone": { "kind": "built", "weight": 3, "span": 2, "toughness": 18 },
   "tnt": { "kind": "built", "weight": 1, "span": 1, "toughness": 3 },
+  "glass": { "kind": "built", "weight": 1, "span": 2, "toughness": 2, "clear": true },
+  "lamp": { "kind": "built", "weight": 1, "span": 2, "toughness": 3, "shines": 14 },
 
   "tallGrass": { "kind": "plant", "weight": 0 },
   "flowers": { "kind": "plant", "weight": 0 },

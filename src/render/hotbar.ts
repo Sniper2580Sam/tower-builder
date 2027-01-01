@@ -3,7 +3,7 @@ import { BLOCK } from '../world/blocks';
 import { blockPictures } from './blocks';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
-  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT',
+  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp',
 };
 /** Twice the size it's shown at, so it stays sharp on fine screens. */
 const SIZE = 96;
@@ -87,7 +87,8 @@ export function createHotbar(box: HTMLElement) {
     return slot;
   };
   const slots = [
-    ...PLACEABLE.map((kind, i) => make(corner(`${i + 1}`), blockIcon(BLOCK[kind]), NAMES[kind])),
+    // The tenth is on the 0 key.
+    ...PLACEABLE.map((kind, i) => make(corner(`${(i + 1) % 10}`), blockIcon(BLOCK[kind]), NAMES[kind])),
     ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow')),
   ];
   box.replaceChildren(...slots);

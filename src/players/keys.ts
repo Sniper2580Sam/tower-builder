@@ -29,7 +29,7 @@ export const nameOf = (key: string): string =>
 export function whyNotKey(code: string): string | null {
   if (!code) return "The game can't tell which key that is";
   if (/^(Control|Meta|Alt)/.test(code)) return `${nameOf(code.replace(/Left$|Right$/, ''))} can set off browser shortcuts, and some close the game`;
-  if (/^Digit[1-8]$/.test(code)) return 'The numbers 1 to 8 choose blocks';
+  if (/^Digit/.test(code)) return 'The number keys choose blocks';
   if (/^(Escape|F\d+|ContextMenu|PrintScreen|CapsLock|NumLock|ScrollLock|Pause)$/.test(code)) return `${nameOf(code)} is used by the browser or the computer`;
   return null;
 }
