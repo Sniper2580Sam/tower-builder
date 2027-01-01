@@ -225,7 +225,7 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.1
 
