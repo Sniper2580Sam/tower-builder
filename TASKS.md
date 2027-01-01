@@ -767,3 +767,4 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 
 1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.
+3. Should water flow into holes beside it? Now it stays where it is, so digging or using TNT under water leaves a hole full of air. Flowing in would fill moats dug beside a river, and would flood tunnels.
