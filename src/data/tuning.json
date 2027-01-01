@@ -6,6 +6,8 @@
   "jumpHeight": 1.25,
   "gravity": 26,
   "maxFallSpeed": 50,
+  "collapseWarning": 0.6,
+  "collapseShake": 1,
   "playerWidth": 0.6,
   "playerHeight": 1.8,
   "eyeHeight": 1.62,

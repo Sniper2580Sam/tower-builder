@@ -1,0 +1,133 @@
+import type { Happenings } from '../world/falling';
+import { MATERIAL } from '../world/materials';
+
+interface Ear { x: number; y: number; z: number; yaw: number }
+
+/** Beyond this many blocks, nothing is heard. */
+const EARSHOT = 70;
+
+/** Creaks, cracks and crashes, all made by the computer, so there are no sound files. */
+export function createSound() {
+  let audio: AudioContext | null = null;
+  let out: AudioNode;
+  let noise: AudioBuffer;
+  let ear: Ear = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** How many sounds are playing, so that a big collapse doesn't turn into mush. */
+  let playing = 0;
+
+  /** Somewhere to send a sound, quieter with distance and to the correct side. Null if it's too far or too busy. */
+  function place(x: number, y: number, z: number, loudness: number): { to: AudioNode; now: number; audio: AudioContext } | null {
+    if (!audio || audio.state !== 'running' || playing > 24) return null;
+    const [dx, dy, dz] = [x - ear.x, y - ear.y, z - ear.z];
+    const far = Math.hypot(dx, dy, dz);
+    if (far > EARSHOT) return null;
+    const volume = audio.createGain();
+    volume.gain.value = (loudness * (1 - far / EARSHOT)) / (1 + far * 0.08);
+    const side = audio.createStereoPanner();
+    side.pan.value = far < 1 ? 0 : ((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / far) * 0.8;
+    volume.connect(side).connect(out);
+    return { to: volume, now: audio.currentTime, audio };
+  }
+
+  function track(source: AudioScheduledSourceNode): void {
+    playing++;
+    source.onended = () => { playing--; };
+  }
+
+  /** A burst of filtered noise: thuds, cracks and rumbles. */
+  function burst(x: number, y: number, z: number, loudness: number, pitch: number, length: number, delay = 0, sharp = 0.9): void {
+    const spot = place(x, y, z, loudness);
+    if (!spot) return;
+    const start = spot.now + delay;
+    const source = spot.audio.createBufferSource();
+    source.buffer = noise;
+    const filter = spot.audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = sharp;
+    filter.frequency.setValueAtTime(pitch, start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, pitch * 0.25), start + length);
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.0001, start);
+    shape.gain.exponentialRampToValueAtTime(1, start + 0.008);
+    shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(filter).connect(shape).connect(spot.to);
+    source.start(start, Math.random() * 1.5, length + 0.05);
+    track(source);
+  }
+
+  /** Wood groaning under strain: a low note that wobbles as it slides. */
+  function groan(x: number, y: number, z: number, loudness: number, length: number): void {
+    const spot = place(x, y, z, loudness);
+    if (!spot) return;
+    const { now } = spot;
+    const voice = spot.audio.createOscillator();
+    voice.type = 'sawtooth';
+    const low = 70 + Math.random() * 50;
+    for (let i = 0; i <= 8; i++) voice.frequency.linearRampToValueAtTime(low * (1 + i * 0.07 + Math.random() * 0.25), now + (length * i) / 8);
+    const filter = spot.audio.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 480 + Math.random() * 300;
+    filter.Q.value = 5;
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.0001, now);
+    shape.gain.linearRampToValueAtTime(0.9, now + length * 0.5);
+    shape.gain.linearRampToValueAtTime(0.0001, now + length);
+    voice.connect(filter).connect(shape).connect(spot.to);
+    voice.start(now);
+    voice.stop(now + length);
+    track(voice);
+  }
+
+  const middle = (cells: readonly { x: number; y: number; z: number }[]) => {
+    const sum = cells.reduce((a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z }), { x: 0, y: 0, z: 0 });
+    return [sum.x / cells.length + 0.5, sum.y / cells.length + 0.5, sum.z / cells.length + 0.5] as const;
+  };
+  const weigh = (block: number) => MATERIAL[block]?.weight ?? 1;
+
+  return {
+    /** Browsers only allow sound after a click, so call this when the game starts. */
+    wake(): void {
+      if (!audio) {
+        audio = new AudioContext();
+        // Keeps a big collapse from distorting.
+        const limit = audio.createDynamicsCompressor();
+        limit.threshold.value = -14;
+        limit.ratio.value = 8;
+        const volume = audio.createGain();
+        volume.gain.value = 0.7;
+        volume.connect(limit).connect(audio.destination);
+        out = volume;
+        noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      void audio.resume();
+    },
+    hear(from: Ear): void { ear = from; },
+    play({ warned, fell, landed, broken }: Happenings): void {
+      if (warned.length) {
+        const [x, y, z] = middle(warned);
+        const size = Math.min(1, 0.35 + Math.log10(warned.length) * 0.3);
+        const light = warned.filter((b) => weigh(b.block) < 2).length;
+        if (light) groan(x, y, z, size * 0.8, 0.6);
+        // Stone ticks and cracks instead.
+        if (light < warned.length) for (let i = 0; i < 4; i++) burst(x, y, z, size * 0.5, 2600 - i * 250, 0.05, i * 0.11 + Math.random() * 0.06, 3);
+      }
+      if (fell.length) {
+        const [x, y, z] = middle(fell);
+        const size = Math.min(1, 0.3 + Math.log10(fell.length) * 0.35);
+        burst(x, y, z, size, 900, 0.25);
+        if (fell.length > 12) burst(x, y, z, size, 170, Math.min(2.2, 0.8 + fell.length / 200));
+      }
+      if (landed.length) {
+        const [x, y, z] = middle(landed);
+        const heavy = landed.reduce((most, l) => Math.max(most, weigh(l.block)), 0);
+        const hard = landed.reduce((total, l) => total + l.force, 0);
+        const size = Math.min(1.2, 0.25 + Math.log10(1 + hard) * 0.35);
+        burst(x, y, z, size, heavy < 2 ? 1100 : 520, 0.22 + size * 0.25);
+        burst(x, y, z, size, 130, 0.3 + size * 0.3);
+      }
+      for (const { x, y, z, block } of broken.slice(0, 4)) burst(x, y, z, 0.7, weigh(block) < 2 ? 2200 : 1500, 0.16, 0, 2);
+    },
+  };
+}

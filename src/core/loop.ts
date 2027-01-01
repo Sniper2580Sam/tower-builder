@@ -1,4 +1,5 @@
-const STEP = 1 / 60;
+/** Seconds in one update. */
+export const STEP = 1 / 60;
 
 /**
  * Updates run at a fixed 60 per second, so the game plays the same on every screen.
