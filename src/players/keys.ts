@@ -1,14 +1,14 @@
 /** Everything a key can do, in the order it's listed in the settings. The hotbar numbers and Esc never change. */
 export const ACTIONS = {
   forward: 'Forwards', back: 'Backwards', left: 'Left', right: 'Right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch',
-  sword: 'Sword', bow: 'Bow', light: 'Light TNT',
+  sword: 'Sword', bow: 'Bow', light: 'Light TNT', heart: 'Heartstone',
 } as const;
 export type Action = keyof typeof ACTIONS;
 /** The key for each action, as the browser names it, such as KeyW. */
 export type Keys = Readonly<Record<Action, string>>;
 
 export const USUAL: Keys = {
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'Shift', crouch: 'KeyC', sword: 'KeyQ', bow: 'KeyE', light: 'KeyF',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'Shift', crouch: 'KeyC', sword: 'KeyQ', bow: 'KeyE', light: 'KeyF', heart: 'KeyH',
 };
 const all = Object.keys(ACTIONS) as Action[];
 

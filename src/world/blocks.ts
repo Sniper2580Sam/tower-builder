@@ -20,6 +20,8 @@ export const BLOCK = {
   // Placed by players, like the planks and stone.
   tnt: 49,
   glass: 50, lamp: 51,
+  // The Heartstone fills three of these, one above the other.
+  heartstone: 52,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

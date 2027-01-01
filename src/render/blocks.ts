@@ -13,7 +13,7 @@ const turf = (top: Picture, side: Picture): Look => ({ side, top, bottom: 'dirt'
 const log = (bark: Picture, rings: Picture): Look => ({ side: bark, top: rings, bottom: rings });
 
 /** How each block looks from the side, from above and from below. */
-const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air'>, Look> = {
+const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   grass: turf('grassTop', 'grassSide'), alpineGrass: turf('alpineTop', 'alpineSide'), dryGrass: turf('dryTop', 'drySide'),
   forestGrass: turf('forestTop', 'forestSide'), snow: turf('snowTop', 'snowSide'), moss: same('moss'),
   dirt: same('dirt'), sand: same('sand'), water: same('water'), ice: same('ice'),
@@ -136,7 +136,8 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
       for (let x = 0; x < CHUNK; x++) {
         const here = at(x, y, z);
         const block = nearby[here]!;
-        if (block === BLOCK.air) continue;
+        // The Heartstone is drawn by itself: see heartstone.ts.
+        if (block === BLOCK.air || block === BLOCK.heartstone) continue;
         if (block === BLOCK.water) addWater(water, x, y, z, here);
         else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
         // Glass is cut out like plants, so the gaps can be seen through.
