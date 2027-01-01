@@ -75,6 +75,8 @@ describe('where the Heartstone can go', () => {
     box(world, grass, [3, TOP, -40], [40, TOP, 40]);
     expect(settle(world, { x: 2, y: TOP, z: 0 }, tuning)).toEqual({ at: { x: 1, y: TOP, z: 0 }, problem: null });
     expect(settle(world, { x: 3, y: TOP + 1, z: 0 }, tuning)).toEqual({ at: { x: 4, y: TOP + 1, z: 0 }, problem: null });
+    // Not where the player is standing.
+    expect(settle(world, { x: 2, y: TOP, z: 0 }, tuning, ({ x, z }) => x !== 1 || Math.abs(z) > 1).at).toEqual({ x: 0, y: TOP, z: 0 });
     // Level ground stays where it's pointed at.
     expect(settle(world, here, tuning)).toEqual({ at: here, problem: null });
   });

@@ -130,9 +130,9 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
 
 /**
  * Where the Heartstone goes when someone points here, and why it can't, or null if it can. Most land is gently stepped, so
- * if this isn't level it goes to the nearest place up to `heartNudge` blocks away that is.
+ * if this isn't level it goes to the nearest place up to `heartNudge` blocks away that is, and that's `free`.
  */
-export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom' | 'heartGround' | 'heartNudge'>): { at: Cell; problem: Refusal | null } {
+export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom' | 'heartGround' | 'heartNudge'>, free: (cell: Cell) => boolean = () => true): { at: Cell; problem: Refusal | null } {
   const problem = whyNot(world, at, t.heartRoom, t.heartGround);
   if (problem !== 'uneven') return { at, problem };
   const near: Cell[] = [];
@@ -141,7 +141,7 @@ export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom'
     if (y !== null && Math.abs(y - at.y) <= DROP) near.push({ x: at.x + dx, y, z: at.z + dz });
   }
   const far = ({ x, y, z }: Cell) => Math.hypot(x - at.x, y - at.y, z - at.z);
-  const found = near.sort((a, b) => far(a) - far(b)).find((cell) => far(cell) <= t.heartNudge && isLevel(world, cell) && !whyNot(world, cell, t.heartRoom, t.heartGround));
+  const found = near.sort((a, b) => far(a) - far(b)).find((cell) => far(cell) <= t.heartNudge && isLevel(world, cell) && free(cell) && !whyNot(world, cell, t.heartRoom, t.heartGround));
   return found ? { at: found, problem: null } : { at, problem };
 }
 
@@ -276,8 +276,11 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
       if (!pointed) { checked = ''; spot = refusal = problem = null; return []; }
       // Plants and blocks nearby can change while it's held, so look again whenever something's placed too.
       const here = `${pointed.x},${pointed.y},${pointed.z}`;
-      if (!spot || here !== checked || placing.clicked) { ({ at: spot, problem } = settle(world, pointed, t)); checked = here; }
-      const inTheWay = column(spot).some(touches);
+      const free = (cell: Cell) => !column(cell).some(touches);
+      // If it moved to level ground and the player has walked into it there, it moves again.
+      const walkedInto = spot && !free(spot) && `${spot.x},${spot.y},${spot.z}` !== here;
+      if (!spot || here !== checked || placing.clicked || walkedInto) { ({ at: spot, problem } = settle(world, pointed, t, free)); checked = here; }
+      const inTheWay = !free(spot);
       refusal = problem ?? (inTheWay ? 'you' : null);
       if (!placing.clicked || refusal) return [];
       at = spot;
