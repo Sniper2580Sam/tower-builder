@@ -2,38 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { BASES } from '../concepts/bases/examples';
 import { PIECES, pieceNames } from '../concepts/bases/catalogue';
 import { type Grown, grow, mostlyIn } from '../concepts/bases/grow';
-import { Build, type Shape } from '../concepts/bases/kit/grid';
+import { Build } from '../concepts/bases/kit/grid';
 import { type Region, REGIONS, styleFor, type Tier } from '../concepts/bases/kit/style';
 import { check, falling, floating, steady } from '../concepts/bases/stands';
+import { shutOut } from './walk';
 
 const regions = Object.keys(REGIONS) as Region[];
 const tiers = [1, 2, 3, 4] as const;
 const print = (build: Build) => [...build.cells].map(([key, kind]) => `${key}:${kind.block}/${kind.shape}/${kind.way}`).sort().join();
 // Enough to cover every tier and biome, without slowing the other tests down.
 const sample = tiers.flatMap((tier) => Array.from({ length: [0, 4, 4, 3, 1][tier]! }, (_, i) => ({ tier: tier as Tier, seed: 100 + i * 7, region: regions[(i + tier) % 6]! })));
-
-/** Things you can walk through or past. Everything else blocks the way. */
-const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'torch', 'candle', 'ladder', 'sill']);
-/** Walks in from the road, stepping up one block at a time, and returns the buildings that can't be got into. */
-function shutOut({ build, road, inside }: Pick<Grown, 'build' | 'road' | 'inside'>): string[] {
-  // Doors made of dark planks open.
-  const solid = (x: number, y: number, z: number) => { const kind = build.get(x, y, z); return kind ? !SOFT.has(kind.shape) && kind.block !== 'water' && !(kind.block.endsWith('PlankDark') && kind.shape === 'cube') : y < build.land!(x, z); };
-  const fits = (x: number, y: number, z: number) => solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
-  let [x, y, z] = road;
-  while (!fits(x, y, z) && y < road[1] + 4) y++;
-  const seen = new Set([Build.key(x, y, z)]);
-  const queue = [[x, y, z] as const];
-  for (const [px, py, pz] of queue) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (const up of [0, 1, -1, -2, -3]) {
-    const [nx, ny, nz] = [px + dx, py + up, pz + dz];
-    const key = Build.key(nx, ny, nz);
-    if (seen.has(key) || !fits(nx, ny, nz) || (up === 1 && solid(px, py + 2, pz)) || Math.abs(nx) > 120 || Math.abs(nz) > 120) continue;
-    seen.add(key);
-    queue.push([nx, ny, nz]);
-  }
-  // Furniture can be in the way of the exact spot, so right beside it will do.
-  const near = ([ix, iy, iz]: readonly number[]) => [-1, 0, 1].some((i) => [-1, 0, 1].some((k) => [0, 1].some((h) => seen.has(Build.key(ix! + i, iy! + h, iz! + k)))));
-  return inside.filter(({ at }) => !near(at)).map(({ name, at }) => `${name} at ${at.join()}`);
-}
 
 describe('enemy bases made from a seed', () => {
   it.each(sample)('tier $tier, seed $seed in the $region stands up, has nothing floating, and can be walked right into', ({ tier, seed, region }) => {

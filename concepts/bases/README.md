@@ -6,6 +6,7 @@ Detailed buildings, and whole enemy bases made from them. Look round them at htt
 |---|---|
 | `grow.ts` | `grow(seed, tier, region)` makes a whole base. `outline(seed, tier)` gives just the line of its walls, and `mostlyIn` picks the biome for a base on a border |
 | `examples.ts` | Four bases and a village, laid out by hand |
+| `landmarks.ts` | The ten small landmarks. `landmark(kind, seed, region)` makes one |
 | `catalogue.ts` | Every building and prop on its own |
 | `stands.ts` | Checks a build against the collapse rule (`falling`), adds iron straps where something reaches too far (`steady`), and finds anything that touches nothing (`floating`) |
 | `kit/` | The parts: materials for each biome, block shapes, walls, roofs, towers, buildings, furniture and the land |

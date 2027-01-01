@@ -4,16 +4,17 @@ import type { Style } from './style';
 
 export type Use = 'home' | 'bedroom' | 'barracks' | 'tavern' | 'hall' | 'throne' | 'maps' | 'treasury' | 'store' | 'kitchen' | 'lookout' | 'chief';
 /** The inside of a room: the floor is at y, and furniture stands on it from x0, z0 to x1, z1. */
-export interface Room { x0: number; z0: number; x1: number; z1: number; y: number; high?: number; /** Where people come in, which stays clear. */ door?: [number, number] }
+export interface Room { x0: number; z0: number; x1: number; z1: number; y: number; high?: number; /** Where people come in, which stays clear. */ door?: [number, number]; /** Another way through, which stays clear too. */ through?: [number, number] }
 
 export function furnish(b: Build, room: Room, use: Use, s: Style, salt = 1): void {
-  const { x0, z0, x1, z1, y, high = 4, door } = room;
+  const { x0, z0, x1, z1, y, high = 4, door, through } = room;
   if (x1 - x0 < 2 || z1 - z0 < 2) return;
   const blanket = `${s.plankDark}+${s.flag}`;
   const [midX, midZ] = [Math.round((x0 + x1) / 2), Math.round((z0 + z1) / 2)];
   let roll = 0;
   const random = () => chance(x0 * 31 + roll++, y, z0 * 17 + z1, salt);
-  const free = (x: number, z: number, h = 0) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && !b.has(x, y + h, z) && !(door && Math.abs(x - door[0]) <= 1 && Math.abs(z - door[1]) <= 2)
+  const ways = [door, through].filter((way) => !!way);
+  const free = (x: number, z: number, h = 0) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && !b.has(x, y + h, z) && !ways.some((way) => Math.abs(x - way[0]) <= 1 && Math.abs(z - way[1]) <= 2)
     // Nobody puts a bed in front of the fire.
     && !WAYS.some(([dx, dz]) => b.get(x + dx, y, z + dz)?.block === 'embers');
   const put = (x: number, h: number, z: number, block: string, shape: Parameters<Build['put']>[4] = 'cube', way = 0) => b.put(x, y + h, z, block, shape, way);
