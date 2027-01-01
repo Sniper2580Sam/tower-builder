@@ -295,13 +295,13 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
 
-### 1.31 Fix: TNT on snow may still flash too much
+### 1.31 Fix: a few things may still flash too much
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.27
 
-Found by the playtester in 1.16, and on `main` before it. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance.
+Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
 
 ## Stage 1, step 2: raiders
 
