@@ -2,6 +2,7 @@
 //   npm run task list
 //   npm run task claim 1.1
 //   npm run task release 1.1
+//   npm run task done 1.1      once a brother has played it and is happy
 // A claim is a small pull request that changes one status line on main. Its branch name is the lock:
 // GitHub only lets one person create claim-1.1, so two Claudes can't both get the item.
 import { spawnSync } from 'node:child_process';
@@ -10,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const STATUS = /^(To do|In progress, [^,]+, \d{4}-\d{2}-\d{2}|Done, \d{4}-\d{2}-\d{2})$/;
+const STATUS = /^(To do|In progress, [^,]+, \d{4}-\d{2}-\d{2}|Ready to play, \d{4}-\d{2}-\d{2}|Done, \d{4}-\d{2}-\d{2})$/;
 
 export function parse(text) {
   return text.replace(/\r/g, '').split(/^### /m).slice(1).map((block) => {
@@ -18,14 +19,15 @@ export function parse(text) {
     const field = (name) => new RegExp(`^- ${name}: (.+)$`, 'm').exec(block)?.[1].trim() ?? '';
     const needs = field('Needs');
     return {
-      id, title, status: field('Status'), area: field('Area'),
+      id, title, status: field('Status'), area: field('Area'), tryIt: field('Try'),
       needs: needs === 'nothing' ? [] : needs.split(',').map((n) => n.trim()),
     };
   });
 }
 
-const isDone = (item) => !!item?.status.startsWith('Done');
-export const waitingOn = (item, items) => item.needs.filter((id) => !isDone(items.find((i) => i.id === id)));
+/** Built and reviewed. Others can build on it, even if the brothers haven't played it yet. */
+const isBuilt = (item) => /^(Done|Ready to play)/.test(item?.status ?? '');
+export const waitingOn = (item, items) => item.needs.filter((id) => !isBuilt(items.find((i) => i.id === id)));
 
 /** Returns a list of problems. Empty means the file is fine. */
 export function problems(items) {
@@ -35,6 +37,7 @@ export function problems(items) {
     if (!/^\d+\.\d+$/.test(item.id ?? '')) found.push(`Bad item heading: ${item.id} ${item.title}`);
     if (ids.indexOf(item.id) !== ids.lastIndexOf(item.id)) found.push(`${item.id} is used twice`);
     if (!STATUS.test(item.status)) found.push(`${item.id} has a bad status: "${item.status}"`);
+    if (item.status.startsWith('Ready') && !item.tryIt) found.push(`${item.id} is ready to play but has no "- Try:" line`);
     if (!item.area) found.push(`${item.id} has no area`);
     for (const need of item.needs) if (!ids.includes(need)) found.push(`${item.id} needs "${need}", which doesn't exist`);
     const waiting = waitingOn(item, items);
@@ -126,12 +129,13 @@ async function main([command = 'list', id]) {
   }
 
   const item = items.find((i) => i.id === id);
-  if (!['claim', 'release'].includes(command)) stop('Use: list, claim <item> or release <item>');
+  if (!['claim', 'release', 'done'].includes(command)) stop('Use: list, claim <item>, release <item> or done <item>');
   if (!item) stop(`There's no item ${id ?? '(none given)'} in TASKS.md.`);
 
   const { owner, repo, names } = JSON.parse(readFileSync(new URL('../infra/github.json', import.meta.url), 'utf8'));
   const { login } = JSON.parse(run('gh', ['api', 'user']).out);
   const me = names[login] ?? login;
+  const today = new Date().toISOString().slice(0, 10);
   const target = { id, repo: `${owner}/${repo}`, branch: `claim-${id}` };
 
   if (command === 'claim') {
@@ -139,9 +143,13 @@ async function main([command = 'list', id]) {
     if (item.area === 'Playtest') stop(`${id} is for both brothers to play, not for Claude to build.`);
     const waiting = waitingOn(item, items);
     if (waiting.length) stop(`${id} can't start until ${waiting.join(', ')} is done.`);
-    const today = new Date().toISOString().slice(0, 10);
     await publish({ ...target, title: `Claim ${id} for ${me}`, text: setStatus(text, id, `In progress, ${me}, ${today}`) });
     console.log(`${id} is yours. Start your work branch from the latest origin/main.`);
+  } else if (command === 'done') {
+    const played = item.status.startsWith('Ready to play') || (item.area === 'Playtest' && item.status === 'To do');
+    if (!played || waitingOn(item, items).length) stop(`${id} isn't ready to play yet: it's "${item.status}".`);
+    await publish({ ...target, title: `${id} played and done`, text: setStatus(text, id, `Done, ${today}`) });
+    console.log(`${id} is done.`);
   } else {
     if (!item.status.startsWith('In progress')) stop(`${id} isn't in progress.`);
     if (!item.status.startsWith(`In progress, ${me},`) && !process.argv.includes('--force')) {

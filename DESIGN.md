@@ -364,4 +364,5 @@ Chosen on 1 January 2027.
 | World size | Invite only, up to eight players |
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
+| 3D graphics | Three.js |
 | First build | Three small steps, each played before the next |
