@@ -146,6 +146,14 @@ Samuel's request, 1 January 2027. Design detailed prefab buildings, then bring t
 
 This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. Building the chosen ones into the game comes later, as part of 3.6.
 
+### 1.15 Save the world on your own computer
+
+- Status: To do
+- Area: Core
+- Needs: 1.4, 1.12
+
+Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -336,7 +344,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, and a larger world.
 
