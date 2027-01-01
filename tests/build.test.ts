@@ -91,6 +91,20 @@ describe('breaking and placing', () => {
     expect(touchesPlayer({ x: 0, y: 9, z: 0 }, player, tuning)).toBe(false);
     expect(touchesPlayer({ x: 1, y: 10, z: 0 }, player, tuning)).toBe(false);
   });
+  it('lets a player pressed right up against a space build in it', () => {
+    const half = tuning.playerWidth / 2;
+    for (let i = 0; i < 4000; i++) {
+      // Stopped flush against the edge at `edge`, the way slide() in player.ts does it.
+      const edge = (i % 300) - 150;
+      const from = edge - half - 0.0137 * (i % 17) - 0.001;
+      const x = from + (edge - (from + half));
+      const other = edge + half + 0.0137 * (i % 17);
+      const player = { ...createPlayer(flat.start()), x };
+      expect(touchesPlayer({ x: edge, y: 10, z: 0 }, player, tuning)).toBe(false);
+      expect(touchesPlayer({ x: edge - 1, y: 10, z: 0 }, { ...player, x: other + (edge - (other - half)) }, tuning)).toBe(false);
+      expect(touchesPlayer({ x: edge, y: 10, z: 0 }, { ...player, x: x + 0.001 }, tuning)).toBe(true);
+    }
+  });
   it('does nothing when looking at the sky', () => {
     const { step } = setUp();
     expect(step({ breaking: click }, 1)).toBeNull();

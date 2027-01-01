@@ -106,9 +106,10 @@ While sprinting, hills appear suddenly at the left and right of the screen, and 
 
 ### 1.10 Fix: small building annoyances
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.4
+- Try: Build with your nose against a wall: is a block ever refused when there's clearly room? Look at the outline on dark rock. Then scroll through the blocks with your own mouse, and a trackpad if you have one. Does it stop where you expect, and does it still work while you hold Shift to sprint?
 
 Found by the playtester in 1.4. Pressed right up against a spot, placing there is very occasionally refused by a rounding error: give `touchesPlayer` in `src/players/build.ts` the same tiny gap as `hitsBlock` in `player.ts`. The outline is hard to see on dark rock. A trackpad or smooth wheel may flick between blocks, because every scroll event moves one slot.
 

@@ -76,7 +76,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   land.follow(start.x, start.z, Infinity);
 
   // Slightly bigger than a block, so the lines don't sink into it.
-  const outline = new LineSegments(new EdgesGeometry(new BoxGeometry(1.004, 1.004, 1.004)), new LineBasicMaterial({ color: '#1b1b1b' }));
+  const edges = (x: number, y: number, z: number, color: string) =>
+    new LineSegments(new EdgesGeometry(new BoxGeometry(x, y, z)), new LineBasicMaterial({ color }));
+  // A dark line around the block, and a light one just inside each side, so one of them shows whatever the colour.
+  // The light ones also stay in sight in a corner, where the blocks next door hide the dark one.
+  const [out, inset] = [1.004, 0.975];
+  const outline = edges(out, out, out, '#1b1b1b').add(
+    edges(out, inset, inset, '#f2f2f2'), edges(inset, out, inset, '#f2f2f2'), edges(inset, inset, out, '#f2f2f2'),
+  );
   outline.visible = false;
   scene.add(outline);
 
