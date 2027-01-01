@@ -178,6 +178,16 @@ describe('drawing', () => {
     world.set(16, 2, 2, BLOCK.stone);
     expect([count(world), count(world, 1)]).toEqual([9, 5]);
   });
+  it('shows water through glass, but not through stone', () => {
+    const world = new World(empty);
+    world.set(4, 2, 4, BLOCK.water);
+    // Each side is drawn twice, to be seen from in the water too.
+    expect(count(world, 0, 0, 'water')).toBe(12);
+    world.set(5, 2, 4, BLOCK.glass);
+    expect(count(world, 0, 0, 'water')).toBe(12);
+    world.set(5, 2, 4, BLOCK.stone);
+    expect(count(world, 0, 0, 'water')).toBe(10);
+  });
   it('points every side outwards, in front of the block', () => {
     const world = new World(empty);
     world.set(1, 1, 1, BLOCK.stone);

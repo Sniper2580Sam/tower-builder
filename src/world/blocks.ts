@@ -19,6 +19,7 @@ export const BLOCK = {
   tallGrass: 40, flowers: 41, blueFlowers: 42, reeds: 43, dryTuft: 44, scrub: 45, winterGrass: 46, fern: 47, mushrooms: 48,
   // Placed by players, like the planks and stone.
   tnt: 49,
+  glass: 50, lamp: 51,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

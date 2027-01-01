@@ -18,6 +18,7 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
 import { wildLand } from './world/land';
+import { createLight } from './world/light';
 import { World } from './world/world';
 
 function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: HTMLElement): void {
@@ -32,7 +33,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
   const fight = createFight(world.isSolid, dummies.foes, tuning);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
-  const view = createView(canvas, world, collapses, tnt, fight, dummies.foes, effects, start);
+  const light = createLight(world);
+  const view = createView(canvas, world, light, collapses, tnt, fight, dummies.foes, effects, start);
   const sound = createSound();
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
   const input = createInput(document.body, tuning.mouseSensitivity, createSettings(menu), (playing) => {
@@ -79,6 +81,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
         view.step(dt, happened, blasts);
+        const different = [...(changed ? [changed] : []), ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
+        if (different.length) view.relit(light.changed(different));
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
         healthView.step(dt, lost, life.health);
@@ -88,6 +92,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
         sound.blast(dt, tnt.fuses, blasts);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
+      light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;

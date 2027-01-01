@@ -4,9 +4,10 @@ import {
 } from 'three';
 import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
+import { MATERIAL } from '../world/materials';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
-import { joinColumns } from './columns';
+import { fillWindows, joinColumns, type Windows } from './columns';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
@@ -15,6 +16,13 @@ import { crackTexture } from './textures';
 const MOST = { pieces: 6000, cracks: 4000, rubble: 1600, dust: 900 };
 /** How long rubble lies around, in seconds. */
 const RUBBLE_STAYS = 12;
+/** What rubble from a chain of TNT is darkened towards. */
+const SCORCHED = new Color('#5c5044');
+/** Glass breaks as soon as it falls, so panes and the sky behind them never stream past like a strobe light. */
+const shatters = (block: number) => !!MATERIAL[block]?.clear;
+const SHARDS = new Color('#9db3bb');
+/** At most one block in this many, going down a wall, tumbles freely. */
+const LOOSE_EVERY = 5;
 
 /** Quarter turns, as a block can only be turned in right angles and still fit its place. */
 const TURNS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new Quaternion().setFromEuler(
@@ -44,7 +52,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { near: number; far: number }, effects: Effects) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, brightAt: (x: number, y: number, z: number) => number, haze: { near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -53,6 +61,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const scale = new Vector3();
   const turned = new Quaternion();
   const axis = new Vector3();
+  const shade = new Color();
   const random = (from: number, to: number) => from + Math.random() * (to - from);
 
   const instances = (material: Lambert | MeshBasicMaterial | MeshLambertMaterial[], most: number, shadows: boolean) => {
@@ -72,7 +81,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
-    if (!colour) colours.set(block, (colour = averageColour(faces(block)[0]!)));
+    if (!colour) colours.set(block, (colour = shatters(block) ? SHARDS : averageColour(faces(block)[0]!)));
     return colour;
   };
 
@@ -83,6 +92,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const rubble = instances(fadeIntoSky(new Lambert()), MOST.rubble, true);
   const bits: Bit[] = [];
   const puffs: Puff[] = [];
+  let windows: Windows = new Map();
 
   const cloud = new BufferGeometry();
   const spot = (size: number) => new BufferAttribute(new Float32Array(MOST.dust * size), size).setUsage(DynamicDrawUsage);
@@ -129,7 +139,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
       const bit = {
         x: x + random(0.15, 0.85), y: y + random(0.15, 0.8), z: z + random(0.15, 0.85),
         vx: random(-1, 1) * speed, vy: random(0.3, 1) * speed, vz: random(-1, 1) * speed,
-        size: random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
+        size: shatters(block) ? random(0.06, 0.16) : random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
       };
       bits.push(bit);
       made.push(bit);
@@ -143,6 +153,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
       // Fewer bits each when there's a lot going on.
       const share = Math.min(1, 120 / (landed.length + broken.length + 1));
       for (const { x, y, z, block, force } of landed) {
+        if (shatters(block)) continue;
         const speed = Math.min(4.5, 1.5 + force * 0.12);
         shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
         if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
@@ -151,12 +162,16 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         shatter(x, y, z, block, 6, 2.5);
         puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
       }
-      for (const { x, y, z, block } of fell) if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+      for (const { x, y, z, block } of fell) {
+        // Only a few shards, however big the wall: hundreds of specks falling against a bright sky flicker too.
+        if (shatters(block)) { if (Math.random() < 40 / fell.length) shatter(x, y, z, block, 3, 1.2); }
+        else if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+      }
     },
 
     /** Throws what a blast destroyed outwards, with smoke. Less of both if it isn't `fresh`: see tnt.ts. */
     blast({ at, gone }: Blast, fresh: boolean): void {
-      const share = Math.min(1, (fresh ? 90 : 25) / gone.length);
+      const share = Math.min(1, (fresh ? 90 : 8) / gone.length);
       for (const { x, y, z, block } of gone) {
         if (Math.random() > share) continue;
         const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
@@ -165,6 +180,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
           bit.vx += dx * by;
           bit.vy += Math.abs(dy) * by + 2;
           bit.vz += dz * by;
+          // Scorched, because pale sand or snow flying past dark smoke, over and over, flickers.
+          if (!fresh) bit.colour.lerp(SCORCHED, 0.7);
         }
       }
       for (let i = 0; i < (fresh ? 26 : 8); i++) {
@@ -236,21 +253,28 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
         }
       }
-      for (const { x, y, z, block, speed, from } of effects.reduced ? [] : collapses.pieces) {
+      const whole = effects.reduced ? [] : collapses.pieces.filter(({ block }) => !shatters(block));
+      const filled = fillWindows(whole, isSolid, windows);
+      windows = filled.windows;
+      [...whole, ...filled.filling].forEach(({ x, y, z, block, speed, from }, i) => {
         let mesh = falling.get(block);
         if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
-        if (mesh.count >= MOST.pieces) continue;
+        if (mesh.count >= MOST.pieces) return;
         const now = y - speed * ahead;
         // Most of a wall comes down in one piece, hardly tipping, while loose blocks here and there tumble freely. If
-        // they all tumbled, light and dark rows would stream past like a strobe light when a big wall falls close by.
+        // they all tumbled, or several in a row going down, light and dark rows would stream past like a strobe light when
+        // a big wall falls close by.
         const far = from - now;
         const roll = Math.sin(x * 12.9898 + z * 78.233 + from * 37.719);
-        const loose = Math.abs(Math.sin(x * 91.17 + z * 47.53 + from * 13.71) * 43758.5453) % 1 < 0.15;
+        const chance = Math.abs(Math.sin(x * 91.17 + z * 47.53 + Math.floor(from / LOOSE_EVERY) * 13.71) * 43758.5453) % 1;
+        const loose = i < whole.length && chance < 0.6 && Math.floor(from) % LOOSE_EVERY === Math.abs(x * 3 + z) % LOOSE_EVERY;
         const tilt = loose ? Math.min(1.4, far * 0.12) * (0.4 + Math.abs(roll)) : Math.min(0.12, far * 0.03) * roll;
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
         turned.setFromAxisAngle(axis, tilt);
-        mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(0.98)));
-      }
+        // As light as whatever it's falling past.
+        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
+        mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(loose ? 0.98 : 1)));
+      });
       const crack = (x: number, y: number, z: number, hurt: number) => {
         const mesh = cracks[Math.min(2, Math.floor(hurt * 3))]!;
         // Turned a different way on each block, so a cracked wall doesn't look like wallpaper.
@@ -268,16 +292,17 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         // Shrinks away at the end.
         const size = bit.size * Math.min(1, (RUBBLE_STAYS - bit.age) / 1.5);
         rubble.setMatrixAt(i, matrix.compose(at.set(bit.x, bit.y, bit.z), turned, scale.setScalar(Math.max(0.001, size))));
-        rubble.setColorAt(i, bit.colour);
+        rubble.setColorAt(i, shade.copy(bit.colour).multiplyScalar(brightAt(Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))));
       });
-      if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
+      for (const mesh of [...falling.values(), rubble]) if (mesh.count && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       // Only send what's being drawn to the graphics card.
       for (const mesh of [...falling.values(), ...cracks, rubble, plain]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;
         position.setXYZ(i, p.x, p.y, p.z);
-        colour.setXYZ(i, p.colour.r, p.colour.g, p.colour.b);
+        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+        colour.setXYZ(i, p.colour.r * lit, p.colour.g * lit, p.colour.b * lit);
         look.setXY(i, p.size * (0.6 + old * 1.6), (effects.reduced ? 0.25 : 0.55) * (1 - old) * Math.min(1, old * 10));
       });
       cloud.setDrawRange(0, puffs.length);

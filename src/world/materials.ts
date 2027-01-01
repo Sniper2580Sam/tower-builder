@@ -9,8 +9,10 @@ import { BLOCK } from './blocks';
  *
  * toughness is how hard a landing it takes to smash a built block: the weight of what lands on it times how far that
  * fell, added up.
+ *
+ * clear blocks let light straight through. shines is how brightly a block glows, from 1 to 15.
  */
-export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number }
+export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number; clear?: boolean; shines?: number }
 
 /** What each block is made of, by block number. Air has no entry. */
 export const MATERIAL: (Material | undefined)[] = [];

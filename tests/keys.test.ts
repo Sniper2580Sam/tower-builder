@@ -23,11 +23,11 @@ describe('choosing keys', () => {
     expect(keyOf('ShiftRight')).toBe(keyOf('ShiftLeft'));
     expect(changeKey(USUAL, 'crouch', 'ShiftRight')).toMatchObject({ crouch: 'Shift', sprint: 'KeyC' });
   });
-  it.each(['Escape', 'ControlLeft', 'ControlRight', 'MetaLeft', 'AltLeft', 'F5', 'F11', 'Digit1', 'Digit8', 'CapsLock', ''])('refuses %s, and says why', (code) => {
+  it.each(['Escape', 'ControlLeft', 'ControlRight', 'MetaLeft', 'AltLeft', 'F5', 'F11', 'Digit1', 'Digit8', 'Digit0', 'CapsLock', ''])('refuses %s, and says why', (code) => {
     expect(whyNotKey(code)).toBeTruthy();
     expect(changeKey(USUAL, 'crouch', code)).toEqual(USUAL);
   });
-  it.each(['Digit9', 'Digit0', 'KeyZ', 'ArrowUp', 'Tab', 'Enter', 'Numpad5', 'Comma'])('allows %s', (code) => expect(whyNotKey(code)).toBeNull());
+  it.each(['KeyZ', 'ArrowUp', 'Tab', 'Enter', 'Numpad5', 'Comma'])('allows %s', (code) => expect(whyNotKey(code)).toBeNull());
 });
 
 describe('remembering keys', () => {

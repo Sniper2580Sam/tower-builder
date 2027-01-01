@@ -43,3 +43,48 @@ export function joinColumns(pieces: readonly Piece[], isSolid: IsSolid, ahead: n
   }
   return columns;
 }
+
+/** The widest opening, in blocks, that counts as a window. Anything wider is a room or a gap between buildings. */
+const WIDEST = 4;
+/** How fast a wall has to be falling for its windows to be filled right up. */
+const FILLED_AT = 7;
+
+/** Windows being filled, by the block above each one, and how many blocks tall they are. */
+export type Windows = ReadonlyMap<number, number>;
+
+/** One number for each place in the world, because making words for thousands of blocks every frame is slow. */
+const spot = (x: number, y: number, z: number) => (Math.round(y) * 8192 + x) * 8192 + z;
+
+/**
+ * Broken blocks that pour down into the windows of falling walls as they pick up speed. Otherwise bright sky and dark
+ * stone stream past like a strobe light when a wall full of windows falls close by. They start out hidden inside the
+ * blocks above, and a window that isn't filled by the time it's falling fast never is, so they never pop into view.
+ * They're only for show, and the rules know nothing about them. Pass the `windows` from the last call back in.
+ */
+export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows: Windows): { filling: Piece[]; windows: Windows } {
+  const filling: Piece[] = [];
+  const still = new Map<number, number>();
+  const falling = new Set(pieces.map(({ x, y, z }) => spot(x, y, z)));
+  const walled = (x: number, y: number, z: number) => [[1, 0], [0, 1]].some(([dx, dz]) => {
+    const wall = (way: number) => {
+      for (let i = 1; i <= WIDEST; i++) if (falling.has(spot(x + dx! * way * i, y, z + dz! * way * i))) return i;
+      return Infinity;
+    };
+    return wall(1) + wall(-1) - 1 <= WIDEST;
+  });
+  for (const piece of pieces) {
+    const { x, y, z, speed, from } = piece;
+    const under = Math.round(y) - 1;
+    if (falling.has(spot(x, under, z))) continue;
+    const window = spot(x, from, z);
+    const tall = windows.get(window);
+    if (tall === undefined && speed >= FILLED_AT) continue;
+    let gap = 0;
+    while (gap <= (tall ?? FILLS) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
+    // Once it's being filled, it stays filled when the wall under it has landed.
+    if (tall === undefined && !(gap && gap <= FILLS && falling.has(spot(x, under - gap, z)) && walled(x, under, z))) continue;
+    still.set(window, tall ?? gap);
+    for (let i = 1; i <= Math.min(gap, tall ?? gap); i++) filling.push({ ...piece, y: y - i * Math.min(1, speed / FILLED_AT) });
+  }
+  return { filling, windows: still };
+}

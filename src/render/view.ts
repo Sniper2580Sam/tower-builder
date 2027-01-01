@@ -5,14 +5,15 @@ import {
 import tuning from '../data/tuning.json';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
-import { CHUNK } from '../world/generate';
+import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
+import type { Light } from '../world/light';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
-import { certainDistance, createLandView, WATER_TOP } from './blocks';
+import { brightness, certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
-import { createFollow } from './follow';
+import { createFollow, PACES } from './follow';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
@@ -39,6 +40,8 @@ export interface View {
   draw(eye: Place, yaw: number, pitch: number, target: Place | null, ahead: number, up: boolean): void;
   /** Call after a block changes. */
   changed(block: Place): void;
+  /** Call with the chunks whose light has changed: see Light. */
+  relit(chunks: readonly [number, number][]): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
   /** Call every step, with whether the player is sprinting. */
@@ -47,7 +50,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, tnt: Tnt, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -93,7 +96,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
     sun.position.copy(sun.target.position).addScaledVector(toSun, 120);
   };
 
-  const land = createLandView(world, VIEW);
+  const land = createLandView(world, light, VIEW);
   scene.add(land.group);
   land.follow(start.x, start.z, Infinity);
 
@@ -109,9 +112,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   outline.visible = false;
   scene.add(outline);
 
-  const falls = createCollapseView(scene, land.faces, world.isSolid, air, effects);
+  // Rounding can put a speck of dust just inside a wall, where it's dark. Then it's as bright as the space above.
+  const brightAt = (x: number, y: number, z: number): number => {
+    const at = world.isSolid(x, y, z) ? y + 1 : y;
+    return at < 0 || at >= HEIGHT ? 1 : brightness(light.chunk(x >> 4, z >> 4)[blockIndex(x & 15, at, z & 15)]!);
+  };
+  const falls = createCollapseView(scene, land.faces, world.isSolid, brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
-  const blades = createFightView(scene, camera, fight, dummies);
+  const blades = createFightView(scene, camera, fight, dummies, brightAt);
   /** How hard the view is shaking. */
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
@@ -120,6 +128,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   let rush = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
   let clock = 0;
+  /** When to stop keeping a chain of TNT calm. */
+  let calmUntil = 0;
   const seen = new Vector3();
   const follow = createFollow(world.isSolid);
 
@@ -134,6 +144,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
 
   return {
     changed: ({ x, z }) => land.changed(x, z),
+    relit: (chunks) => land.relit(chunks),
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
@@ -143,8 +154,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
+      // More TNT is about to go beside it, so this is a chain, and its first blast counts too.
+      const chain = (!fresh && blasts.length > 0) || blasts.some(({ at }) => tnt.fuses.some((f) => Math.hypot(f.x - at.x, f.y - at.y, f.z - at.z) <= tuning.blastRadius * 2));
+      if (chain) calmUntil = clock + 1;
       // As far as a blast throws the player: see throwPlayer.
-      if (effects.reduced && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) follow.thrown(clock);
+      if ((effects.reduced || clock < calmUntil) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
+        follow.thrown(clock, effects.reduced ? PACES.reduced : PACES.chain);
+      }
       for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
@@ -163,10 +179,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
-      land.calm(effects.reduced);
+      // Bright red blocks would flash in and out behind the smoke.
+      land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
-      const from = effects.reduced ? follow.from(eye, clock + ahead) : eye;
+      const from = follow.from(eye, clock + ahead);
       const cell = [Math.floor(from.x), Math.floor(from.y), Math.floor(from.z)] as const;
       const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);

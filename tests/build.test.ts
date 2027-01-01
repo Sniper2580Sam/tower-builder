@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { facing, findTarget } from '../src/players/aim';
-import { aim, canBreak, createBuilder, type Hands, touchesPlayer } from '../src/players/build';
+import { aim, canBreak, createBuilder, type Hands, PLACEABLE, touchesPlayer } from '../src/players/build';
 import { createPlayer } from '../src/players/player';
 import { BLOCK } from '../src/world/blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from '../src/world/generate';
@@ -121,6 +121,30 @@ describe('breaking and placing', () => {
     for (let i = 0; i < 60; i++) if (other.step({ breaking: hold }, -0.9)) dug++;
     expect(dug).toBeGreaterThanOrEqual(4);
     expect(dug).toBeLessThanOrEqual(5);
+  });
+  it.each([['a lamp', PLACEABLE.indexOf('lamp')], ['a block in the same space', 0]])('never lets %s go on and off fast enough to flash', (_, slot) => {
+    const { world, step } = setUp();
+    // Clicking both buttons as fast as anything could, for ten seconds.
+    const placed: number[] = [];
+    for (let i = 0, on = false; i < 600; i++) {
+      const block = step(on ? { breaking: click, slot } : { placing: click, slot }, -0.9);
+      if (!block) continue;
+      on = !on;
+      if (on) placed.push(i * DT);
+      expect(world.isSolid(block.x, block.y, block.z)).toBe(on);
+    }
+    expect(placed.length).toBeGreaterThan(20);
+    for (let i = 1; i < placed.length; i++) expect(placed[i]! - placed[i - 1]!).toBeGreaterThan(1 / 3);
+  });
+  it('puts a block back in the same space a moment later, from one click', () => {
+    const { world, step } = setUp();
+    const dug = step({ breaking: click }, DOWN)!;
+    expect(step({ placing: click, slot: 1 }, DOWN)).toBeNull();
+    let back = null;
+    for (let i = 0; i < 30 && !back; i++) back = step({ slot: 1 }, DOWN);
+    expect(back).toEqual(dug);
+    expect(world.get(dug.x, dug.y, dug.z)).toBe(BLOCK.stone);
+    for (let i = 0; i < 60; i++) expect(step({ slot: 1 }, DOWN)).toBeNull();
   });
   it('keeps the bottom layer and the edge of the world', () => {
     expect(canBreak({ x: 0, y: 0, z: 0 })).toBe(false);
