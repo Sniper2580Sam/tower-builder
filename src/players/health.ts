@@ -6,7 +6,7 @@ import { createPlayer, type Player, type Tuning } from './player';
 import type { Blast } from './tnt';
 
 /** What can hurt someone. */
-export type Cause = 'fall' | 'blast' | 'crush';
+export type Cause = 'fall' | 'blast' | 'crush' | 'drown';
 
 /** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit, and `from` is what it was, if known. */
 export interface Health { now: number; readonly most: number; calm: number; from: Cause | null }

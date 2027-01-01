@@ -2,6 +2,7 @@ import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
+import { BUBBLES, bubblesFor } from './breath';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
 
@@ -39,6 +40,7 @@ export function createSound() {
 
   let dull: BiquadFilterNode | null = null;
   let wasDown = false;
+  let [bubblesLeft, lastShare, gasping] = [BUBBLES, 1, false];
   /** Seconds until the next heartbeat. */
   let beat = 0;
 
@@ -111,7 +113,7 @@ export function createSound() {
   }
 
   /** A soft note that fades away, right where the player is. */
-  function note(pitch: number, loudness: number, length: number, delay: number): void {
+  function note(pitch: number, loudness: number, length: number, delay: number, rise = 0.25): void {
     const spot = place(ear.x, ear.y, ear.z, loudness);
     if (!spot) return;
     const start = spot.now + delay;
@@ -119,7 +121,7 @@ export function createSound() {
     voice.frequency.value = pitch;
     const shape = spot.audio.createGain();
     shape.gain.setValueAtTime(0.0001, start);
-    shape.gain.exponentialRampToValueAtTime(1, start + 0.25);
+    shape.gain.exponentialRampToValueAtTime(1, start + rise);
     shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
     voice.connect(shape).connect(spot.to);
     voice.start(start);
@@ -194,6 +196,15 @@ export function createSound() {
       beat = 1.25;
       burst(ear.x, ear.y, ear.z, 0.55, 95, 0.16);
       burst(ear.x, ear.y, ear.z, 0.4, 80, 0.18, 0.24);
+    },
+    /** Call every step, with how much air is left from 0 to 1. Each bubble pops, and coming up after a while is a gasp. */
+    breathe(share: number): void {
+      const bubbles = bubblesFor(share);
+      if (bubbles < bubblesLeft) note(620 + Math.random() * 120, 0.1, 0.12, 0, 0.01);
+      if (share > lastShare && lastShare < 0.5 && !gasping) burst(ear.x, ear.y, ear.z, 0.35, 2600, 0.45, 0, 0.7);
+      gasping = share > lastShare;
+      bubblesLeft = bubbles;
+      lastShare = share;
     },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {

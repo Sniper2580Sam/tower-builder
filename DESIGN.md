@@ -209,7 +209,7 @@ Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The de
 Ben's request, 2 January 2027, and Samuel agreed the same day. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
 
 - **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
-- **Air:** a row of bubbles shows how much is left, as in Minecraft. When it runs out, health drains. Upgrades and enchantments give more air over time.
+- **Air:** a full breath lasts 15 seconds. A row of ten bubbles above the health bar pops one by one, then the player loses a tenth of their health every second. Air comes back in about two seconds at the surface. Upgrades and enchantments give more air over time.
 - **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
 - **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.
 - **Underwater bases:** enemy bases to raid where TNT doesn't work, so players need another way in. They would be an exception to "not in water" under "Wild land and enemy bases".

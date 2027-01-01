@@ -4,6 +4,7 @@ import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
 import { isPlant, MATERIAL, SOLID } from '../world/materials';
 import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
+import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
@@ -128,8 +129,6 @@ class Shape {
 }
 
 const UP = [0, 1, 0] as const;
-/** The top of still water sits a little below the banks. */
-export const WATER_TOP = 0.875;
 
 export type ChunkShapes = Record<'solid' | 'plants' | 'water', BufferGeometry | null>;
 

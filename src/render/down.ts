@@ -37,7 +37,7 @@ export function downLook(since: number, left: number, back: number, reduced: boo
   return { tip: 0, sink: reduced ? 0 : asleep * 0.6, drain: asleep, black: asleep };
 }
 
-const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks' };
+const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks', drown: 'You ran out of air' };
 export const downWords = (from: Cause | null): string => (from ? WORDS[from] : 'You went down');
 
 /** Fades the picture and shows what got the player, with the wait until they're back. */
