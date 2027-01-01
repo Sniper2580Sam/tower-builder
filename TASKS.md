@@ -128,6 +128,14 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 
 Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before.
 
+### 1.13 A setting to reduce effects
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.5, 1.6
+
+A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
