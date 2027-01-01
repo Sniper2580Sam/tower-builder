@@ -79,6 +79,19 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
 - Water is still at first: it doesn't flow. *(proposed)*
 
+### Wild land and enemy bases
+
+From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
+
+- Most of the map is open, wild country to explore, gather in and build on. Enemy bases are landmarks in it, not a continuous city. The castles in the concept pictures show what one base looks like, not how crowded the map is.
+- Bases and the walls, roads and cleared ground around them take up no more than about 5% of the land.
+- Base locations are random but come from the world's seed, as in Minecraft. Every new world has them in different places. Within one world they stay put, so players can remember, map and return to them.
+- To place them, split the map into squares of 320 blocks. About half the squares get one base, at a random spot inside. That makes roughly 30 bases. The next one is typically 45 seconds' sprint away, with some bigger empty stretches.
+- No two bases are closer than 160 blocks, and none is within 300 blocks of where players start.
+- A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
+- Outposts are common and can be anywhere. Strongholds are rare and far from the start.
+- A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
+
 ### Transport
 
 Faster options unlock as players progress, making distant areas practical to reach. Vehicles are for transport only, never combat.
