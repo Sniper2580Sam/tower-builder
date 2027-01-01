@@ -10,6 +10,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
+import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
 const VIEW = tuning.viewDistance;
@@ -41,17 +42,20 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
-  const sky = new Color('#a9cfe8');
   const scene = new Scene();
-  scene.background = sky;
+  const toSun = new Vector3(30, 45, 20).normalize();
+  const sky = createSky(renderer, toSun);
   // Solid haze before the land runs out, so new land is never seen arriving.
   const haze = certainDistance(VIEW) - 1;
-  const air = { colour: sky, near: haze * 0.5, far: haze };
+  const air = { colour: DAY.low, near: haze * 0.5, far: haze };
   const underwater = { colour: new Color('#2f6f8c'), near: 0, far: 18 };
-  const fog = new Fog(sky, air.near, air.far);
+  const fog = new Fog(DAY.low, air.near, air.far);
   scene.fog = fog;
-  const lookThrough = ({ colour, near, far }: typeof air) => {
-    scene.background = fog.color = colour;
+  const lookThrough = (through: typeof air) => {
+    const { colour, near, far } = through;
+    fog.color = colour;
+    scene.background = through === air ? sky.picture : colour;
+    SKY_UNIFORMS.skyOpen.value = through === air ? 1 : 0;
     fog.near = near;
     fog.far = far;
   };
@@ -59,8 +63,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
-  scene.add(new HemisphereLight('#e4efff', '#b3ad8c', 2.5));
-  const sun = new DirectionalLight('#fff1d6', 2.3);
+  scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
+  const sun = new DirectionalLight('#ffe9c8', 2.55);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   sun.shadow.normalBias = 0.03;
@@ -68,7 +72,6 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   scene.add(sun, sun.target);
 
   // The sun follows the player, in steps of one shadow pixel so that shadow edges don't shimmer.
-  const toSun = new Vector3(30, 45, 20).normalize();
   const across = new Vector3(0, 1, 0).cross(toSun).normalize();
   const along = new Vector3().crossVectors(toSun, across);
   const pixel = (SHADOWS * 2) / SHADOW_PIXELS;
@@ -96,11 +99,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   outline.visible = false;
   scene.add(outline);
 
-  const falls = createCollapseView(scene, land.faces, world.isSolid, { colour: sky, near: haze * 0.5, far: haze }, effects);
+  const falls = createCollapseView(scene, land.faces, world.isSolid, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
   /** How hard the view is shaking, and for how long it has been. */
   let shake = 0;
   let shaken = 0;
+  /** Seconds played, which moves the clouds. */
+  let clock = 0;
   const seen = new Vector3();
 
   const fit = () => {
@@ -127,6 +132,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       shaken += dt;
+      clock += dt;
     },
     draw(eye, yaw, pitch, target, ahead) {
       seen.set(eye.x, eye.y, eye.z);
@@ -143,6 +149,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       camera.rotation.set(pitch + Math.sin(shaken * 53) * sway, yaw + Math.sin(shaken * 41) * sway, Math.sin(shaken * 37) * sway);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
+      sky.paint(camera, clock);
       renderer.render(scene, camera);
     },
   };

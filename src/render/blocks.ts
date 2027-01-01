@@ -3,6 +3,7 @@ import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
 import type { World } from '../world/world';
+import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
@@ -210,7 +211,7 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
       shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\n${swap(shader.fragmentShader, '#include <map_fragment>',
         'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;')}`;
     };
-    return material;
+    return fadeIntoSky(material);
   };
   return {
     solid: create({}),
@@ -293,7 +294,7 @@ export function createLandView(world: World, distance: number): LandView {
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
-        if (!material) singles.set(name, (material = new MeshLambertMaterial({ map: singlePicture(name) })));
+        if (!material) singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
         return material;
       });
     },
