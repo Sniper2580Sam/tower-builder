@@ -118,6 +118,14 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 Waits for 1.8 because both change the same drawing files. Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
+### 1.12 Bigger world: 5120 by 5120
+
+- Status: To do
+- Area: World
+- Needs: 1.8
+
+Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -264,4 +272,3 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
-7. Is 2560 by 2560 blocks big enough? Sprinting from the middle to an edge takes a little over three minutes, before any horses or boats. Ben wants the map to feel expansive.
