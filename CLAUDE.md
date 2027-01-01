@@ -32,6 +32,9 @@ Take items from your own brother's areas. If nothing there is free, he can take 
 | World: blocks, terrain, collapse | `src/world`, `src/data` | Samuel |
 | Art and sound | `src/render` | Ben |
 | Infrastructure | `infra`, `scripts`, `.github` | Samuel |
+| Concepts | `concepts/<name>` | Whoever's item it is |
+
+Each set of concepts has its own folder. If it has an `index.html`, it's published at `/concepts/<name>/` next to the game.
 
 ## Working rules
 
