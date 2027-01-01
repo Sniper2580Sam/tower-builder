@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Base designs - Tower Builder</title>
+<style>:root{--ink:#f6efe2;--quiet:#c3b7a3;--panel:#2b241d;--chip:#3d342a;--line:#594c3d;--gold:#e3b04b}*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--panel);color:var(--ink);overscroll-behavior:none;flex-direction:column;font:15px/1.35 system-ui,sans-serif;display:flex}#view{flex:1;min-height:0;position:relative;overflow:hidden}canvas{touch-action:none;cursor:grab;width:100%;height:100%;display:block}#wait{pointer-events:none;place-items:center;font-size:17px;display:grid;position:absolute;inset:0}#wait span{background:#2b241de0;border-radius:8px;padding:10px 18px}#wait[hidden]{display:none}#panel{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px;display:grid}h1{margin:0;font:600 19px/1.2 Georgia,Times New Roman,serif}#about{color:var(--quiet);min-height:2.7em;margin:2px 0 0}.row{scrollbar-width:none;border:0;gap:6px;min-width:0;margin:0 -12px;padding:0 12px;display:flex;overflow-x:auto}.row::-webkit-scrollbar{display:none}button{border:1px solid var(--line);background:var(--chip);min-height:42px;color:var(--ink);font:inherit;cursor:pointer;white-space:nowrap;border-radius:8px;flex:none;padding:0 14px}button[aria-pressed=true]{border-color:var(--gold);background:#54431f}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}#again{background:var(--gold);border-color:var(--gold);color:#2b2011;font-weight:600}#what button{flex:1}#cut{color:var(--quiet);align-items:center;gap:10px;display:flex}#cut[hidden],.row[hidden],button[hidden]{display:none}#cut input{min-width:0;height:32px;accent-color:var(--gold);flex:1}body.bare #panel{display:none}body.bare{background:0 0}@media (height<=520px),(width>=1000px){body{flex-direction:row}#panel{grid-auto-rows:max-content;align-content:start;width:340px;padding-top:16px;overflow-y:auto}.row{flex-wrap:wrap;overflow:visible}#what button{padding:0 8px}#what,#most{order:-1}#panel>div:first-child{order:-2}}</style>
+  <script type="module" crossorigin src="../../assets/index-DVa49Afh.js"></script>
+  <link rel="modulepreload" crossorigin href="../../assets/three.module-DAfZaHDv.js">
+  <link rel="modulepreload" crossorigin href="../../assets/trees-c034gdED.js">
+</head>
+<body>
+<div id="view"><canvas aria-label="3D view of the base. Drag to turn it, and pinch or scroll to zoom."></canvas><div id="wait" role="status"><span>Building…</span></div></div>
+<main id="panel">
+  <div><h1 id="title">Base designs</h1><p id="about"></p></div>
+  <div class="row" id="what" role="group" aria-label="What to look at"></div>
+  <div class="row" id="which" role="group" aria-label="Which one"></div>
+  <div class="row" id="tiers" role="group" aria-label="Tier"></div>
+  <div class="row" id="regions" role="group" aria-label="Biome"></div>
+  <div class="row" id="most"><button id="again">Build another</button><button id="evening" aria-pressed="false">Evening</button><button id="inside" aria-pressed="false">See inside</button></div>
+  <label id="cut" hidden>Height shown <input type="range" min="1" step="1"></label>
+</main>
+</body>
+</html>
