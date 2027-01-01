@@ -29,6 +29,12 @@
       #blocks span { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; background: rgb(18 24 32 / 70%); border-radius: 4px; visibility: hidden; }
       #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 60%); }
       #blocks .chosen span { visibility: visible; }
+      #health { position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); display: none; align-items: center; gap: 7px; }
+      #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
+      #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
+      #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      #hurt { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgb(58 12 8 / 0%) 45%, rgb(58 12 8 / 85%) 100%); }
+      #down { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); padding: 8px 20px; font-size: 20px; background: rgb(28 20 16 / 75%); border-radius: 6px; display: none; }
       #menu label { justify-self: start; margin-top: 20px; padding: 6px 14px; background: rgb(28 20 16 / 55%); border-radius: 6px; cursor: pointer; }
       #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: #f0b45f; }
       #menu small { display: block; }
@@ -41,13 +47,17 @@
       .playing #menu { display: none; }
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
-      .playing #blocks { display: flex; }
+      .playing #down.shown { display: block; }
+      .playing #blocks, .playing #health { display: flex; }
     </style>
   </head>
   <body>
     <canvas id="game" aria-label="Game"></canvas>
     <div id="aim"></div>
+    <div id="hurt"></div>
     <div id="blocks"></div>
+    <div id="health"><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#d9694f" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><div><i></i></div></div>
+    <div id="down"></div>
     <div id="hint">F to light</div>
     <div id="menu">
       <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
@@ -57,9 +67,10 @@
         <dt>Mouse</dt><dd>Look</dd>
         <dt>Space</dt><dd>Jump, or swim up</dd>
         <dt>Shift</dt><dd>Sprint</dd>
-        <dt>Left click</dt><dd>Break</dd>
+        <dt>Left click</dt><dd>Break, or attack</dd>
         <dt>Right click</dt><dd>Place</dd>
         <dt>1 to 8 or scroll</dt><dd>Choose block</dd>
+        <dt>Q or E</dt><dd>Sword or bow (hold to draw it)</dd>
         <dt>F</dt><dd>Light TNT</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
