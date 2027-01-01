@@ -302,7 +302,7 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 - Area: Players
 - Needs: 1.6, 3.11
 
-Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel hasn't seen this yet.
+Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel agreed on 2 January 2027.
 
 ### 1.34 Mouse speed and field of view sliders
 
@@ -318,7 +318,7 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 - Area: Players
 - Needs: 1.4
 
-Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel hasn't seen this yet. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
+Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel agreed on 2 January 2027. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
 
 ### 1.36 Life on the sea bed
 
@@ -334,7 +334,7 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 - Area: Players
 - Needs: 1.33
 
-Ben's request after playing 1.6, 2 January 2027. Samuel hasn't seen it yet. Two parts, and they can be two pull requests:
+Ben's request after playing 1.6, 2 January 2027, and Samuel agreed the same day. Two parts, and they can be two pull requests:
 
 - **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
 - **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. That's Claude's reading of Ben's request, so check it with him when he plays it. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
@@ -423,7 +423,7 @@ Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make
 
 ### 2.9 A blue Heartstone while placing it
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.1
 
@@ -431,11 +431,11 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 2.1
 
-Ben's request after playing 2.1, 2 January 2027. Samuel hasn't seen it yet. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
+Ben's request after playing 2.1, 2 January 2027, and Samuel agreed the same day. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
 
 ### 2.11 Blocks that burn and blocks that don't
 
@@ -443,7 +443,7 @@ Ben's request after playing 2.1, 2 January 2027. Samuel hasn't seen it yet. It c
 - Area: World
 - Needs: 1.7, 1.33
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Wood already "burns" in section 3 of DESIGN.md, but nothing does in the game. Wood, leaves, hay and thatch catch fire. Stone, iron, glass and tiles don't, and stop it spreading. Thatch and tiles arrive in 3.13, and hay in 3.14. "Storms" in DESIGN.md already says rain puts fires out. When a burnt block goes, whatever it held up falls. Ask the brothers before building: what starts a fire, how fast it spreads, and what puts it out. It must always burn out or be easy to stop, so one spark can't take a whole base. Fire flickers, so measure it against "No strobing", and keep it running smoothly in a forest.
+Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "burns" in section 3 of DESIGN.md, but nothing does in the game. Wood, leaves, hay and thatch catch fire. Stone, iron, glass and tiles don't, and stop it spreading. Thatch and tiles arrive in 3.13, and hay in 3.14. "Storms" in DESIGN.md already says rain puts fires out. When a burnt block goes, whatever it held up falls. Ask the brothers before building: what starts a fire, how fast it spreads, and what puts it out. It must always burn out or be easy to stop, so one spark can't take a whole base. Fire flickers, so measure it against "No strobing", and keep it running smoothly in a forest.
 
 ### 2.12 Holding your breath
 
@@ -535,7 +535,7 @@ Passes if you want to play it a second time.
 - Area: World
 - Needs: 3.1
 
-Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
+Follow "Drops and picking up" in DESIGN.md. Breaking a block gives that block, if the player has the right tool: see "Tools" in DESIGN.md. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
 
 ### 3.10 Loot in small landmarks
 
@@ -586,15 +586,23 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben has agreed to the table, to shovels and axes only making things quicker, and to slow breaking without the right pickaxe. The point marked *(proposed)* still needs his answer, and Samuel needs to agree to all of it before this is built.
+Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker and to slow breaking without the right pickaxe. Ask Samuel about those two, and both of them about the point marked *(proposed)*, before building this.
 
-### 3.16 Fortified stone
+### 3.16 A map that fills in as you explore
+
+- Status: To do
+- Area: Core
+- Needs: 3.1
+
+Both brothers agreed on 2 January 2027. Players have a map from the start that only shows where they've been. It shows your base and friends *(proposed)*, and landmarks, enemy bases and villages once you've found them *(proposed)*. Work out how it looks with both of them first. It has to be saved with the world.
+
+### 3.17 Fortified stone
 
 - Status: To do
 - Area: World
 - Needs: 1.33, 3.11
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Ask the brothers what it's made from before adding a recipe. Suggestion: stone and a little iron, at the forge (3.3), so iron still matters.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet, so ask him before building it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Ask the brothers what it's made from before adding a recipe. Suggestion: stone and a little iron, at the forge (3.3), so plain stone and iron both still matter.
 
 ## Stage 1, step 4: villages
 
@@ -672,20 +680,11 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Ben confirmed it on 2 January 2027. Samuel, does that work for you?
-- **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Ben added on 2 January 2027 that they can be turned off in Settings. Samuel, do you agree?
-- **Two meanings of "stronghold".** In section 6 of DESIGN.md it's a large enemy base that can't be captured. In Ben's art document it's the second of four building tiers, and the base designs in 1.14 use those four names. Suggestion: keep the tier names, and call the large bases "fortresses". Ben agrees, 2 January 2027. Samuel, do you? If so, change the name throughout DESIGN.md.
-- **Breaking stone by hand.** Samuel's answer of 1 January 2027 is that breaking a block by hand gives you that block. Ben agreed on 2 January 2027 that stone, iron and diamond need the right pickaxe, and that without it they break very slowly and give nothing: see "Tools" in DESIGN.md. Samuel, are you happy to change yours?
+Nothing at the moment.
 
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. What is the crafting order, and which tools are needed for which materials?
-   - Ben, 2 January 2027: agrees to the table under "Tools" in section 3 of DESIGN.md, to shovels and axes only making things quicker, and to slow breaking without the right pickaxe. The point marked *(proposed)* there is still open. See 3.15. Samuel, do you agree? What order everything else is crafted in is still open.
-2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
-3. What do the barracks and stables do?
-   - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 8 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
-4. What should the game be called?
-   - Both brothers, 1 January 2027: the real name can wait, but choose it before sharing the game widely.
-   - Ben's working name for now, 1 January 2027: Keepfall, because Heartstone is one letter away from Blizzard's Hearthstone. Samuel hasn't had his say on it.
+1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
+2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.
