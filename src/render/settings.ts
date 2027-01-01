@@ -2,6 +2,8 @@ import { type Action, ACTIONS, changeKey, type Keys, nameOf, readKeys, USUAL, wh
 
 const SAVED = 'keys';
 
+export interface Settings { readonly keys: Keys }
+
 /** Remembers the chosen keys on this computer, and shows them wherever they're mentioned on the page. */
 function createKeys(page: Document) {
   let saved: string | null = null;
@@ -26,7 +28,7 @@ function createKeys(page: Document) {
 }
 
 /** The settings page on the menu. Returns the keys in use: read them live, because they can change while paused. */
-export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
+export function createSettings(menu: HTMLElement): Settings {
   const find = <T extends HTMLElement>(id: string) => {
     const found = menu.querySelector<T>(id);
     if (!found) throw new Error(`index.html is missing ${id}`);

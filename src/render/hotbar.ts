@@ -119,3 +119,4 @@ export function createHotbar(box: HTMLElement) {
     },
   };
 }
+export type Hotbar = ReturnType<typeof createHotbar>;
