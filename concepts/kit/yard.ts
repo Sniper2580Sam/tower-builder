@@ -13,9 +13,9 @@ export const tent = (s: Style, { a = 2, c = 3, grand = false } = {}): Build => m
   const high = a + 1.5;
   for (const e of [-c, c]) for (let y = 0; y < high; y++) b.put(0, y, e, s.timber, 'post');
   for (let x = -a; x <= a; x++) for (let z = -c; z <= c; z++) b.put(x, -1, z, grand ? 'red' : 'hay');
-  roof(b, [-a - 1, -c], [a + 1, c], (x) => 0.5 + (a + 1 - Math.abs(x)) * (grand ? 1.5 : 1.25), (_x, z) => (grand && (z + c) % 4 < 2 ? 'cream' : !grand && Math.abs(z) === c ? 'hideRoof' : cloth));
-  for (let x = -a; x <= a; x++) for (let y = 0; y < (a + 0.4 - Math.abs(x)) * (grand ? 1.5 : 1.2); y++) { b.put(x, y, -c, grand ? 'cream' : 'hide'); if (Math.abs(x) > 1) b.put(x, y, c, grand ? 'cream' : 'hide'); }
-  const top = Math.ceil(0.5 + (a + 1) * (grand ? 1.5 : 1.25));
+  roof(b, [-a - 1, -c], [a + 1, c], (x) => 0.5 + (a + 1 - Math.abs(x)) * 1.5, (_x, z) => (grand && (z + c) % 4 < 2 ? 'cream' : !grand && Math.abs(z) === c ? 'hideRoof' : cloth));
+  for (let x = -a; x <= a; x++) for (let y = 0; y < (a + 0.4 - Math.abs(x)) * 1.5; y++) { b.put(x, y, -c, grand ? 'cream' : 'hide'); if (Math.abs(x) > 1) b.put(x, y, c, grand ? 'cream' : 'hide'); }
+  const top = Math.ceil(0.5 + (a + 1) * 1.5);
   for (const e of [-c, c]) b.put(0, top, e, s.timber, 'pole');
   furnish(b, { x0: -a + 1, z0: -c + 1, x1: a - 1, z1: c - 1, y: 0, door: [0, c - 1] }, 'chief', s, a + c);
   if (grand) { b.put(0, top + 1, c, s.timber, 'pole').put(0, top + 2, c, s.timber, 'pole'); pennant(b, 0, top + 1, c, s); b.put(0, 2, c - 1, 'iron', 'hanging'); for (const x of [-a - 1, a + 1]) { for (let y = 0; y < 4; y++) b.put(x, y, c + 1, s.timber, 'pole'); hang(b, x, 3, c, 2, 0, s); } }

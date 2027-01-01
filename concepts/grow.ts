@@ -1,4 +1,5 @@
-// Makes a whole base from a seed. The same seed always gives the same base, and no two seeds give the same one.
+// Makes a whole base from a seed. The same seed always gives the same base, and no two seeds give the same one. The
+// region only changes what it is made of, so the same seed somewhere else is the same base in other materials.
 import { randomFrom } from '../src/world/noise';
 import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
 import { Build, turn, type Way, WAYS } from './kit/grid';
@@ -35,7 +36,7 @@ export function mostlyIn<B>(shape: Flat[], biomeAt: (x: number, z: number) => B)
 const made = (fill: (b: Build) => void) => { const b = new Build(); fill(b); return b; };
 
 export function grow(seed: number, tier: Tier, region: Region): Grown {
-  const random = randomFrom(seed * 7919 + tier * 101 + region.length * 13 + 17);
+  const random = randomFrom(seed * 7919 + tier * 101 + 17);
   for (let i = 0; i < 5; i++) random();
   const between = (a: number, b: number) => a + Math.floor(random() * (b - a + 1));
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;

@@ -1,5 +1,5 @@
 // The prefab kit. Every building is made facing south (+z), with its foot at y 0 and its middle at 0, 0.
-import { Build, chance, turn, WAYS } from './grid';
+import { Build, chance, type Spot, turn, WAYS } from './grid';
 import { arch, bracket, curtain, disc, facing, hang, joists, lintel, pennant, props, rim, roof, roundTower, window } from './parts';
 import { climb, furnish, type Use } from './rooms';
 import type { Style } from './style';
@@ -78,6 +78,7 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
     return m !== null && d !== null && d > m + 0.4 ? d : null;
   };
   const reach = Math.max(wide, end) + 1;
+  const spot = (u: number, h: number, v: number) => (ridge === 'z' ? [x + u, h, z + v] : [x + v, h, z + u]) as Spot;
   const put = (u: number, h: number, v: number, block: string, shape: Parameters<Build['put']>[4] = 'cube', way = 0) => (ridge === 'z' ? b.put(x + u, h, z + v, block, shape, way) : b.put(x + v, h, z + u, block, shape, turn(way, 1)));
   // Gable walls first, so the roof sits over them.
   const facingEnd = (e: number) => (e > 0 ? 0 : 2) + (ridge === 'z' ? 0 : 1);
@@ -100,7 +101,7 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
     }
   }
   const uv = (px: number, pz: number) => (ridge === 'z' ? [px - x, pz - z] : [pz - z, px - x]) as [number, number];
-  roof(b, [x - reach, z - reach], [x + reach, z + reach], height, (px, pz) => { const [u, v] = uv(px, pz); return Math.abs(v) >= end || Math.abs(u) >= wide ? s.edge : s.tiles(px, pz); }, { snow: s.snow });
+  roof(b, [x - reach, z - reach], [x + reach, z + reach], height, (px, pz) => { const [u, v] = uv(px, pz); return Math.abs(v) >= end || Math.abs(u) >= wide ? s.edge : s.tiles(px, pz); }, { snow: s.snow, over: true });
   if (dormers.length) {
     roof(b, [x - reach, z - reach], [x + reach, z + reach], dormers2, (px, pz) => (Math.abs(uv(px, pz)[0]) === front + 1 ? s.edge : s.tiles(px, pz)), { snow: s.snow, over: true, open: true });
     for (const d of dormers) for (const e of [-1, 1]) for (const v of [-2, 2]) for (let u = front - 1; u > 0; u--) for (let h = Math.ceil(main(u, 0)!); h < Math.floor(peakOf) - 3; h++) put(e * u, h, d + v, s.fill);
@@ -115,10 +116,10 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
   const offset: [number, number] = [x - a, z - c];
   for (let f = 0; f <= floors; f++) joists(b, [x - a + 1, z - c + 1], [x + a - 1, z + c - 1], y + f * STOREY, offset, 4, s.timber, across);
   for (let v = -long; v <= long; v += 4) {
-    for (let h = eaves + 1; h < comb; h++) put(0, h, v, s.timber, Math.abs(v) === long ? 'cube' : 'post');
+    for (let h = eaves + 1; h < comb; h++) b.add(...spot(0, h, v), s.timber, Math.abs(v) === long ? 'cube' : 'post');
     if (half > 4 && Math.abs(v) < long) for (const u of [-4, 4]) {
       for (let h = y + 1; h < eaves; h++) if ((h - y) % STOREY) put(u, h, v, s.timber, 'post');
-      for (let h = eaves + 1; h < Math.floor(main(u, 0)!) - 1; h++) put(u, h, v, s.timber, 'post');
+      for (let h = eaves + 1; h < Math.floor(main(u, 0)!) - 1; h++) b.add(...spot(u, h, v), s.timber, 'post');
     }
   }
   for (let v = -end; v <= end; v++) b.strap(ridge === 'z' ? x : x + v, comb, ridge === 'z' ? z + v : z);

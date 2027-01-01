@@ -62,7 +62,9 @@ export class Site {
       const edge = x === x0 || x === x1 || z === z0 || z === z1;
       const from = edge ? bottom : Math.min(h - 1, ...around.map((n) => n - 1));
       const lane = this.isLane(x, z);
-      const cliff = drop >= 3;
+      // Judged on the smooth shape of the land, so bare rock runs in bands instead of in single blocks.
+      const slope = Math.hypot(this.shape(x + 1.5, z) - this.shape(x - 1.5, z), this.shape(x, z + 1.5) - this.shape(x, z - 1.5)) / 3;
+      const cliff = drop >= 1 && slope > 1.3;
       for (let y = h - 1; y >= from; y--) {
         const down = h - 1 - y;
         const soil = 2 + Math.round(patchy(x, 0, z, 6, 32) * 2);
