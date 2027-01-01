@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { createBuilder, touchesPlayer } from '../src/players/build';
+import { comeBack } from '../src/players/health';
 import { createPlayer } from '../src/players/player';
 import { createTnt } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
 import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
-import { CHUNK, HEIGHT } from '../src/world/generate';
-import { type Asked, canBeReached, createHeartstone, TALL, whyNot } from '../src/world/heartstone';
+import { CHUNK, HALF, HEIGHT } from '../src/world/generate';
+import { type Asked, beside, canBeReached, createHeartstone, TALL, whyNot } from '../src/world/heartstone';
 import { wildLand } from '../src/world/land';
 import { World } from '../src/world/world';
 
@@ -34,7 +35,7 @@ function ring(world: World, from: number, to: number, deep: number, block: numbe
   }
 }
 const here = { x: 0, y: TOP, z: 0 };
-const why = (world: World, at: Cell = here) => whyNot(world, at, ROOM);
+const why = (world: World, at: Cell = here) => whyNot(world, at, ROOM, tuning.heartGround);
 
 describe('where the Heartstone can go', () => {
   it('goes on open ground, and on top of grass and flowers', () => {
@@ -52,6 +53,20 @@ describe('where the Heartstone can go', () => {
     expect(why(world, { x: 9, y: TOP + 1, z: 9 })).toBe('ground');
     world.set(19, TOP, 9, oakLog);
     expect(why(world, { x: 19, y: TOP + 1, z: 9 })).toBe('ground');
+  });
+  it('needs the ground it keeps to be solid right down, so nothing can bring it down later', () => {
+    const world = field();
+    // A cellar with a roof three blocks thick, off to one side.
+    box(world, air, [3, TOP - 7, -2], [8, TOP - 4, 2]);
+    expect(why(world)).toBe('hollow');
+    expect(why(world, { ...here, x: -1 })).toBeNull();
+    box(world, stone, [3, TOP - 7, -2], [8, TOP - 4, 2]);
+    expect(why(world)).toBe('hollow');
+  });
+  it('says so when it would stand in water', () => {
+    const world = field();
+    world.set(0, TOP - 1, 0, water);
+    expect(why(world, { x: 0, y: TOP - 1, z: 0 })).toBe('water');
   });
   it('needs clear sky, so not under a roof, a tree or the ground', () => {
     for (const block of [stone, oakLeaves, rock]) {
@@ -129,7 +144,7 @@ describe('where the Heartstone can go', () => {
 
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
-const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, ...change });
+const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, ...change });
 
 describe('carrying and placing it', () => {
   const placed = (world: World) => {
@@ -148,6 +163,44 @@ describe('carrying and placing it', () => {
     expect([heart.at, heart.held]).toEqual([here, false]);
     for (const { x, y, z } of cells) expect(world.get(x, y, z)).toBe(heartstone);
     expect(findFalling(world, cells)).toEqual([]);
+  });
+  it("won't go where the player is standing, and says why", () => {
+    const heart = createHeartstone(field(), tuning, null);
+    heart.step(asked({ key: click }), 0.02);
+    expect(heart.step(asked({ placing: click, touches: () => true }), 0.02)).toEqual([]);
+    expect([heart.refusal, heart.words(null, 'H')]).toEqual(['you', "You're standing in the way"]);
+    heart.step(asked(), 0.02);
+    expect(heart.refusal).toBeNull();
+  });
+  it("can't be taken out again and again fast enough to flash", () => {
+    const heart = createHeartstone(field(), tuning, null);
+    let shown = 0;
+    for (let i = 0, was = false; i < 300; i++) {
+      // Every step, either its key or a different block: whichever might bring it back.
+      heart.step(asked(i % 2 ? { key: click, slot: i % 3 } : { slot: (i + 1) % 3 }), 1 / 60);
+      if (heart.held && !was) shown++;
+      was = heart.held;
+    }
+    expect(shown).toBeGreaterThan(3);
+    expect(shown).toBeLessThanOrEqual(15);
+  });
+  it('goes back in the pack if anything ever brings it down', () => {
+    const world = field();
+    const { heart } = placed(world);
+    world.set(0, TOP + 1, 0, air);
+    expect(heart.step(asked(), 0.02)).toHaveLength(TALL - 1);
+    expect([heart.at, world.get(0, TOP, 0), world.get(0, TOP + 2, 0)]).toEqual([null, air, air]);
+    expect(heart.words(null, 'H')).toContain('back in your pack');
+    heart.step(asked({ key: click }), 1);
+    expect(heart.held).toBe(true);
+  });
+  it('says so when someone tries to dig the ground it keeps', () => {
+    const { heart } = placed(field());
+    const dig = (x: number) => { heart.step(asked({ digging: true, target: { block: { x, y: TOP - 1, z: 0 }, front: here } }), 0.02); return heart.words(null, 'H'); };
+    expect(dig(4)).toBe('');
+    expect(dig(3)).toBe('The Heartstone protects this ground');
+    for (let i = 0; i < 100; i++) heart.step(asked(), 0.02);
+    expect(heart.words(null, 'H')).toBe('');
   });
   it('keeps the hands busy until the button that placed it is let go', () => {
     const heart = createHeartstone(field(), tuning, null);
@@ -232,5 +285,38 @@ describe('carrying and placing it', () => {
     expect(createHeartstone(world, tuning, here).at).toEqual(here);
     expect(createHeartstone(world, tuning, { ...here, x: 7 }).at).toBeNull();
     expect(createHeartstone(field(), tuning, here).at).toBeNull();
+  });
+});
+
+describe('coming back beside it', () => {
+  const back = (world: World, at: Cell = here) => comeBack(beside(world, at), world.isSolid);
+  it('is right next to it on open ground', () => {
+    const { x, y, z } = back(field());
+    expect([Math.max(Math.abs(x - 0.5), Math.abs(z - 0.5)), y]).toEqual([1, TOP]);
+  });
+  it('stays up there on the edge of a cliff, and never lands on top of a post', () => {
+    const world = field();
+    box(world, air, [1, TOP - 12, -30], [30, TOP - 1, 30]);
+    box(world, air, [-30, TOP - 12, 1], [0, TOP - 1, 30]);
+    box(world, stone, [-1, TOP, -1], [-1, TOP + 14, -1]);
+    const { x, y, z } = back(world);
+    expect(y).toBe(TOP);
+    expect(x < 1 && z < 1).toBe(true);
+  });
+  it('is inside the keep built round it, or on top if there is no room at all', () => {
+    const world = field();
+    ring(world, 3, 3, 0);
+    for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) if (Math.max(Math.abs(x), Math.abs(z)) === 3) box(world, stone, [x, TOP, z], [x, TOP + 5, z]);
+    expect(back(world).y).toBe(TOP);
+    box(world, stone, [-2, TOP, -2], [2, TOP + 5, 2]);
+    expect(back(world).y).toBe(TOP + 6);
+  });
+  it('stays in the world at its very edge, and always finishes', () => {
+    for (const edge of [HALF - 1, -HALF]) {
+      const { x, y } = back(field(), { x: edge, y: TOP, z: edge });
+      expect(Math.abs(x)).toBeLessThan(HALF);
+      expect(y).toBe(TOP);
+    }
+    expect(comeBack({ x: HALF + 3, y: TOP, z: 0 }, field().isSolid).y).toBeLessThanOrEqual(HEIGHT);
   });
 });

@@ -18,7 +18,7 @@ import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
-import { createHeartstone } from './world/heartstone';
+import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { World } from './world/world';
@@ -63,7 +63,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
       if (input.playing()) {
         if (life.step(dt)) {
           // Beside the Heartstone, once there is one.
-          before = player = comeBack(heart.at ? { x: heart.at.x + 1.5, y: heart.at.y, z: heart.at.z + 1.5 } : start, world.isSolid);
+          before = player = comeBack(heart.at ? beside(world, heart.at) : start, world.isSolid);
           falls.forget();
         }
         const up = life.down === 0;
@@ -71,7 +71,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
         hands = input.hands();
         const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
+        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         const built = heart.busy || moved.length ? null : builder.step(player, aimed, hands, dt);
         const changed = built ? [...moved, built] : moved;
@@ -105,9 +105,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
       const y = between(before.y, player.y) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
-      const aimed = life.down || weaponIn(hands.slot) ? null : target()?.block ?? null;
+      const pointed = life.down ? null : target()?.block ?? null;
+      const aimed = weaponIn(hands.slot) ? null : pointed;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      heartWords.textContent = heart.words(aimed, nameOf(settings.keys.heart));
+      heartWords.textContent = life.down ? '' : heart.words(pointed, nameOf(settings.keys.heart));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0, life.down === 0);
       healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot);
