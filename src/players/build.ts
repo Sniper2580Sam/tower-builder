@@ -83,6 +83,9 @@ export function planFor(world: World, target: Target, slot: number, shape: Shape
   return { cell, block, form: formOf(SHAPE[shape], way, high && (shape === 'slab' || shape === 'stairs')) };
 }
 
+/** True if there's room for it, with nobody standing there. */
+export const fits = (world: World, { cell, form }: Plan, player: Player, t: Tuning) => !touchesPlayer(cell, player, t, boxesAt(world, cell.x, cell.y, cell.z, form));
+
 /**
  * Breaks and places blocks for one player. Every click counts, and holding a button repeats.
  * step() changes the world and returns the block that changed, if any. `keeps` says which blocks nobody can break: see
@@ -101,7 +104,7 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       wait = t.buildRepeat;
       if (breaking) return canBreak(target.block) && !keeps(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
       const plan = planFor(world, target, hands.slot, hands.shape, yaw);
-      if (!plan || touchesPlayer(plan.cell, player, t, boxesAt(world, plan.cell.x, plan.cell.y, plan.cell.z, plan.form))) return null;
+      if (!plan || !fits(world, plan, player, t)) return null;
       return world.set(plan.cell.x, plan.cell.y, plan.cell.z, plan.block, plan.form) ? plan.cell : null;
     },
   };

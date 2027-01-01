@@ -6,7 +6,7 @@ import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
-import { aim, createBuilder, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
+import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
@@ -148,7 +148,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const plan = pointed && !heart.held && input.playing() ? planFor(world, pointed, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = heart.words(aimed);
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
       healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot, hands.shape);
     },
