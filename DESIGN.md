@@ -299,7 +299,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
 - H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy will be blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027. Coming in 2.9.) Trying to dig the ground it keeps says why not, too. *(proposed)*
-- It will need flat ground. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.10.)
+- It needs level ground: the 3 by 3 blocks under and around it. (Ben's request, 2 January 2027, and Samuel agreed the same day.) Most land is gently stepped, so pointing at a step moves the see-through copy to the nearest level place, up to four blocks away. If there's none, it says so. *(the last two points proposed)*
 - Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
 - Players who go down come back beside it, at its own height if there's room. *(proposed)*
 - It can't be placed right beside an enemy base. *(proposed)*

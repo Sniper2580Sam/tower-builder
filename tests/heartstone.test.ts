@@ -8,7 +8,7 @@ import { BLOCK } from '../src/world/blocks';
 import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
 import { CHUNK, HALF, HEIGHT } from '../src/world/generate';
-import { type Asked, beside, canBeReached, createHeartstone, TALL, whyNot } from '../src/world/heartstone';
+import { type Asked, beside, canBeReached, createHeartstone, settle, TALL, whyNot } from '../src/world/heartstone';
 import { wildLand } from '../src/world/land';
 import { World } from '../src/world/world';
 
@@ -53,6 +53,42 @@ describe('where the Heartstone can go', () => {
     expect(why(world, { x: 9, y: TOP + 1, z: 9 })).toBe('ground');
     world.set(19, TOP, 9, oakLog);
     expect(why(world, { x: 19, y: TOP + 1, z: 9 })).toBe('ground');
+  });
+  it('needs level ground right round it', () => {
+    for (const [dx, dz] of [[1, 0], [-1, 1], [0, -1]] as const) {
+      const edge = field();
+      edge.set(dx, TOP - 1, dz, air);
+      expect(why(edge)).toBe('uneven');
+      const corner = field();
+      corner.set(dx, TOP, dz, grass);
+      expect(why(corner)).toBe('uneven');
+    }
+    // Only right round it. And walls and steps players have built can be as close as they like.
+    const world = field();
+    world.set(2, TOP, 0, grass);
+    world.set(1, TOP, 0, stone);
+    expect(why(world)).toBeNull();
+  });
+  it('goes to the nearest level ground when someone points at a step', () => {
+    const world = field();
+    // A step one block up, from x 3 onwards.
+    box(world, grass, [3, TOP, -40], [40, TOP, 40]);
+    expect(settle(world, { x: 2, y: TOP, z: 0 }, tuning)).toEqual({ at: { x: 1, y: TOP, z: 0 }, problem: null });
+    expect(settle(world, { x: 3, y: TOP + 1, z: 0 }, tuning)).toEqual({ at: { x: 4, y: TOP + 1, z: 0 }, problem: null });
+    // Level ground stays where it's pointed at.
+    expect(settle(world, here, tuning)).toEqual({ at: here, problem: null });
+  });
+  it('only looks for level ground close by, and never goes anywhere it could not be placed', () => {
+    const bumpy = field();
+    for (let x = -12; x <= 12; x += 2) for (let z = -12; z <= 12; z++) bumpy.set(x, TOP, z, grass);
+    expect(settle(bumpy, { x: 1, y: TOP, z: 0 }, tuning)).toEqual({ at: { x: 1, y: TOP, z: 0 }, problem: 'uneven' });
+    // The nearest level ground has a cellar under it, so it goes the other way.
+    const hollow = field();
+    for (let z = -12; z <= 12; z++) hollow.set(0, TOP, z, grass);
+    box(hollow, air, [3, TOP - 8, -12], [12, TOP - 5, 12]);
+    const { at, problem } = settle(hollow, { x: 1, y: TOP, z: 0 }, tuning);
+    expect(problem).toBeNull();
+    expect(at).toEqual({ x: -2, y: TOP, z: 0 });
   });
   it('needs the ground it keeps to be solid right down, so nothing can bring it down later', () => {
     const world = field();
@@ -135,7 +171,7 @@ describe('where the Heartstone can go', () => {
         while (y > 0 && !world.isSolid(x, y - 1, z)) y--;
         if (world.isWater(x, y, z)) continue;
         tried++;
-        if (!why(world, { x, y, z })) good++;
+        if (!settle(world, { x, y, z }, tuning).problem) good++;
       }
       expect(good / tried, `${biome}: ${good} of ${tried}`).toBeGreaterThan(0.35);
     }
