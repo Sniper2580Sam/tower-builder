@@ -1,6 +1,6 @@
 // Checks a concept build against the game's own collapse rule.
-import { BLOCK } from '../src/world/blocks';
-import { findFalling } from '../src/world/collapse';
+import { BLOCK } from '../../src/world/blocks';
+import { findFalling } from '../../src/world/collapse';
 import { Build, type Kind, type Shape } from './kit/grid';
 
 const UP = 50;

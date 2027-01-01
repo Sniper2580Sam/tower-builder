@@ -1,6 +1,6 @@
 // Makes a whole base from a seed. The same seed always gives the same base, and no two seeds give the same one. The
 // region only changes what it is made of, so the same seed somewhere else is the same base in other materials.
-import { randomFrom } from '../src/world/noise';
+import { randomFrom } from '../../src/world/noise';
 import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
 import { Build, turn, type Way, WAYS } from './kit/grid';
 import { palisade, roundTower } from './kit/parts';
@@ -9,7 +9,7 @@ import { REGIONS, type Region, type Style, styleFor, type Taste, type Tier } fro
 import * as yard from './kit/yard';
 
 type Flat = [number, number];
-export interface Grown { build: Build; /** How far it reaches each way, for pointing a camera at it. */ size: Flat; facts: string[] }
+export interface Grown { build: Build; /** How far it reaches each way, for pointing a camera at it. */ size: Flat; facts: string[]; /** Where the road comes in from, and the front door of each building. */ road: [number, number, number]; doors: { name: string; at: [number, number, number] }[] }
 
 const CLOTHS = ['Red', 'Blue', 'Green', 'Gold', 'Black'] as const;
 /** Roofs and plasters that suit each region, besides its usual ones. */
@@ -103,7 +103,7 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   facts.push({ knoll: 'on a knoll', hollow: 'in a clearing', hill: 'on a hill', plain: 'behind a ditch', ridge: 'on a ridge', river: 'above a river', crag: 'on a crag', moat: 'inside a moat' }[setting]!);
   if (rise) facts.push('two levels');
 
-  const margin = tier === 1 ? 17 : tier === 2 ? 24 : 27;
+  const margin = tier === 1 ? 17 : tier === 2 ? 24 : setting === 'river' || setting === 'moat' ? 34 : 27;
   const far = { x: Math.max(...shape.map(([x]) => Math.abs(x))) + margin, z: Math.max(...shape.map(([, z]) => Math.abs(z))) + margin };
   const onRoad = (x: number, z: number) => z > gz - 2 && Math.abs(x - gx - Math.sin((z - gz) / 11) * 2.5 * ease(6, 20, z - gz)) < 4;
   const bend = random() * 9;
@@ -113,6 +113,10 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
     if (setting === 'moat') { const d = inside(x, z); return Math.abs(d - 11) - 5; }
     return 99;
   };
+  // A bridge runs from the gate to where the far bank is level ground again.
+  const bridged = setting === 'river' || setting === 'moat';
+  let landing = gz + 10;
+  while (bridged && landing < far.z - 6 && [-3, 0, 3].some((i) => water(gx + i, landing) < 5)) landing++;
   const site = new Site(s, [-far.x, -far.z, far.x, far.z], (x, z) => {
     const d = inside(x, z);
     if (d < (tier === 1 ? 1.5 : 3.6)) return level(x, z);
@@ -123,6 +127,7 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
     if (setting === 'crag') h = ledges(h, 4, 0.5);
     if (setting === 'plain' && !onRoad(x, z)) h -= 4 * ease(4.5, 6, d) * (1 - ease(9, 11, d));
     const wet = water(x, z);
+    if (bridged && z > gz + 10) h *= Math.max(ease(0, 9, z - landing), ease(5, 14, Math.abs(x - gx)));
     return wet < 5 ? Math.min(h, -10 + Math.max(0, h + 10) * ease(0, 5, wet)) : h;
   }, -4, (x, z) => water(x, z) < 5);
 
@@ -257,6 +262,9 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   }
   const counts = new Map<string, number>();
   for (const [name, make, upper] of list) { const [piece, door] = make(); if (place(name, piece, door, { tries: 900, gap: tier === 1 ? 1 : 2, upper: upper && rise ? true : undefined }) || place(name, piece, door, { tries: 1400, gap: 1 })) counts.set(name, (counts.get(name) ?? 0) + 1); }
+  // If the big ones didn't fit, fill the gaps with cottages and tents, so no base looks empty.
+  const few = [0, 3, 4, 7, 11][tier]!;
+  for (let i = 0; i < 8 && tier > 1 && placed.length < few; i++) if (!place('house', house(mixed(0.35), { a: 4, c: 4, chimneys: [[-3, -3]] }), [0, 7], { tries: 900, gap: 1 })) place('tent', yard.tent(s, { a: 2, c: 3 }), [0, 5], { tries: 900, gap: 1 });
   facts.push(`${placed.length} buildings`);
   place('well', tier === 1 ? yard.campfire(s) : yard.well(s), undefined, { want: middle, gap: 1, tries: 300 });
   // Loose things, tucked in beside the buildings they belong to.
@@ -330,7 +338,7 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
     const gate = tier === 3 && maybe(0.2) ? older : s;
     site.set(gatehouse(gate, { grand: tier === 4 && maybe(0.6), towers: gate.tier === 2 ? 'square' : 'round', top: maybe(0.7) ? 'house' : 'open', high: tall + between(6, tier === 4 ? 14 : 9), peak: maybe(0.75) ? 'cone' : 'open' }), gx, gz - 1, 0, 0);
     facts.push(hoarding ? 'timber galleries' : 'battlements', `${kind} towers`);
-    if (setting === 'river' || setting === 'moat') crossing(site, gx, gz + 6, gz + (setting === 'river' ? 25 : 18), s);
+    if (bridged) crossing(site, gx, gz + 6, landing, s);
     if (tier === 2 || maybe(0.3)) for (let i = 0; i < 6; i++) { const x = gx + (i % 2 ? 1 : -1) * (8 + (i >> 1) * 8); if (water(x, gz + 12) > 6) site.set(yard.spikes(s, 5), x, gz + 12, 0); }
   }
 
@@ -342,7 +350,9 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   }
   site.woods([0, 34, 46, 60, 110][tier]!, 7, (x, z) => inside(x, z) > (tier === 1 ? 8 : 12) && water(x, z) > 7 && !(Math.abs(x - gx) < (tier === 1 ? 24 : 10) && z > gz - (tier === 1 ? 6 : 0)), seed + 5);
   site.plants();
-  return { build: b, size: [far.x - margin, far.z - margin], facts };
+  const start = road[3]!;
+  const doors = placed.flatMap(({ name, door }) => (door ? [{ name, at: [door[0], level(...door), door[1]] as [number, number, number] }] : []));
+  return { build: b, size: [far.x - margin, far.z - margin], facts, road: [start[0], site.ground(...start), start[1]], doors };
 }
 
 /** A low door with a step, for towers that don't come with one. */

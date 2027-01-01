@@ -1,7 +1,7 @@
 // The ground a base stands on: hills, water, paths, trees and grass.
-import { BLOCK } from '../../src/world/blocks';
-import { randomFrom } from '../../src/world/noise';
-import { growTree, type Tree } from '../../src/world/trees';
+import { BLOCK } from '../../../src/world/blocks';
+import { randomFrom } from '../../../src/world/noise';
+import { growTree, type Tree } from '../../../src/world/trees';
 import { Build, chance, patchy } from './grid';
 import { line } from './parts';
 import type { Style } from './style';

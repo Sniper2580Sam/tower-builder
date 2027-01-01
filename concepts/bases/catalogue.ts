@@ -20,3 +20,9 @@ export const PIECES: Record<string, (s: Style) => Build> = {
   forge: yard.forge, stable: (s) => yard.stable(s), windmill: yard.windmill, bellTower: yard.bellTower, ballista: yard.ballista, well: yard.well,
   stall: (s) => yard.stall(s, ['cabbage', 'hay', 'gold']), noticeBoard: yard.noticeBoard, cart: yard.cart, cage: yard.cage, field: (s) => yard.field(s),
 };
+/** What to call each one. */
+export const pieceNames: Record<string, string> = {
+  tent: 'Tent', grandTent: "Chief's tent", campfire: 'Campfire', watchtower: 'Watchtower', logGate: 'Log gate', cottage: 'Cottage', house: 'House', tavern: 'Tavern', barracks: 'Barracks', storehouse: 'Storehouse', forge: 'Forge',
+  stable: 'Stable', windmill: 'Windmill', bellTower: 'Bell tower', wall: 'Wall', tower: 'Round tower', openTower: 'Open tower', squareTower: 'Square tower', gatehouse: 'Gatehouse', towerHouse: 'Tower house', greatHall: 'Great hall', keep: 'Keep',
+  ballista: 'Ballista', well: 'Well', stall: 'Market stall', noticeBoard: 'Notice board', cart: 'Cart', cage: 'Cage', field: 'Field',
+};

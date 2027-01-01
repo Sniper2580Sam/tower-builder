@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Base designs - Tower Builder</title>
+<style>
+:root { --ink: #f6efe2; --quiet: #c3b7a3; --panel: #2b241d; --chip: #3d342a; --line: #594c3d; --gold: #e3b04b; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--panel); color: var(--ink); font: 15px/1.35 system-ui, sans-serif; overscroll-behavior: none; }
+#view { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#wait { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 17px; }
+#wait span { padding: 10px 18px; border-radius: 8px; background: rgb(43 36 29 / .88); }
+#wait[hidden] { display: none; }
+#panel { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+h1 { margin: 0; font: 600 19px/1.2 Georgia, 'Times New Roman', serif; }
+#about { margin: 2px 0 0; color: var(--quiet); min-height: 2.7em; }
+.row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; border: 0; min-width: 0; }
+.row::-webkit-scrollbar { display: none; }
+button { flex: none; min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--chip); color: var(--ink); font: inherit; cursor: pointer; white-space: nowrap; }
+button[aria-pressed=true] { border-color: var(--gold); background: #54431f; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+#again { background: var(--gold); border-color: var(--gold); color: #2b2011; font-weight: 600; }
+#what button { flex: 1; }
+#cut { display: flex; align-items: center; gap: 10px; color: var(--quiet); }
+#cut[hidden], .row[hidden], button[hidden] { display: none; }
+#cut input { flex: 1; min-width: 0; height: 32px; accent-color: var(--gold); }
+body.bare #panel { display: none; }
+body.bare { background: none; }
+@media (max-height: 520px), (min-width: 1000px) {
+  body { flex-direction: row; }
+  #panel { width: 340px; align-content: start; grid-auto-rows: max-content; overflow-y: auto; padding-top: 16px; }
+  .row { flex-wrap: wrap; overflow: visible; }
+  #what button { padding: 0 8px; }
+}
+</style>
+</head>
+<body>
+<div id="view"><canvas aria-label="3D view of the base. Drag to turn it, and pinch or scroll to zoom."></canvas><div id="wait" role="status"><span>Building…</span></div></div>
+<main id="panel">
+  <div><h1 id="title">Base designs</h1><p id="about"></p></div>
+  <div class="row" id="what" role="group" aria-label="What to look at"></div>
+  <div class="row" id="which" role="group" aria-label="Which one"></div>
+  <div class="row" id="tiers" role="group" aria-label="Tier"></div>
+  <div class="row" id="regions" role="group" aria-label="Biome"></div>
+  <div class="row"><button id="again">Build another</button><button id="evening" aria-pressed="false">Evening</button><button id="inside" aria-pressed="false">See inside</button></div>
+  <label id="cut" hidden>Height shown <input type="range" min="1" step="1"></label>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
