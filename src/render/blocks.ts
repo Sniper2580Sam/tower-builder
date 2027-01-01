@@ -2,7 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMateria
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT } from '../world/generate';
 import type { World } from '../world/world';
-import { dirtTexture, grassSideTexture, grassTexture, rockTexture, stoneTexture, tntTexture, tntTopTexture, woodTexture } from './textures';
+import { calmTntTexture, dirtTexture, grassSideTexture, grassTexture, rockTexture, stoneTexture, tntTexture, tntTopTexture, woodTexture } from './textures';
 
 const TEXTURES = {
   grassTop: grassTexture, grassSide: grassSideTexture, dirt: dirtTexture, rock: rockTexture, wood: woodTexture, stone: stoneTexture,
@@ -101,6 +101,8 @@ export interface LandView {
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
+  /** Draws TNT in duller colours, for when effects are reduced. */
+  calm(on: boolean): void;
 }
 
 /** Draws the chunks around the player. */
@@ -109,6 +111,8 @@ export function createLandView(world: World, distance: number): LandView {
   const materials = Object.fromEntries(
     Object.entries(TEXTURES).map(([look, texture]) => [look, new MeshLambertMaterial({ map: texture() })]),
   ) as Record<Look, MeshLambertMaterial>;
+  const calmTnt = calmTntTexture();
+  const usual = { tntSide: materials.tntSide.map, tntTop: materials.tntTop.map };
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
@@ -143,6 +147,9 @@ export function createLandView(world: World, distance: number): LandView {
       for (const [nx, nz] of [[x, z], [x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]] as const) {
         stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
       }
+    },
+    calm(on) {
+      for (const look of ['tntSide', 'tntTop'] as const) materials[look].map = on ? calmTnt : usual[look];
     },
     follow(x, z, most) {
       // Straight away, so a broken block never lingers.

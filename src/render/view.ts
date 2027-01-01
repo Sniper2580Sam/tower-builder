@@ -124,6 +124,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
+      land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       camera.position.set(eye.x, eye.y, eye.z);

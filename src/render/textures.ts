@@ -84,6 +84,12 @@ export const woodTexture = () => texture(42001, (x, y, random) => {
   return shade(166, 122, 74, (gap ? 0.68 : 0.9 + (plank % 2) * 0.06) + random() * 0.1);
 });
 
+/** TNT with effects reduced: dull, and nearly all one shade, so it doesn't flicker when a blast throws you past a row of it. */
+export const calmTntTexture = () => texture(55001, (x, y, random) => {
+  const light = 0.97 + random() * 0.06;
+  if (Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 7) return shade(112, 74, 64, light);
+  return Math.abs(x - 7.5) + Math.abs(y - 7.5) < 4.5 ? shade(146, 98, 82, light) : shade(130, 80, 68, light);
+});
 /** A red powder crate with dark iron bands and a pale diamond, so it can't be mistaken for anything else. */
 export const tntTexture = () => texture(53001, (x, y, random) => {
   const light = 0.9 + random() * 0.14;

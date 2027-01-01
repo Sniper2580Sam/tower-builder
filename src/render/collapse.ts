@@ -6,6 +6,7 @@ import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
+import { joinColumns } from './columns';
 import type { Effects } from './effects';
 import { crackTexture } from './textures';
 
@@ -221,13 +222,12 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
     draw(collapses: Collapses, ahead: number, tall: number): void {
       for (const mesh of [...falling.values(), ...cracks, plain]) mesh.count = 0;
-      for (const { x, y, z, block, speed, from } of collapses.pieces) {
-        if (effects.reduced) {
-          if (plain.count >= MOST.pieces) break;
-          // Reaches a block further down, or daylight would flash under a wall each time a row of it lands.
-          plain.setMatrixAt(plain.count++, matrix.makeScale(1, 2, 1).setPosition(x + 0.5, y - speed * ahead, z + 0.5));
-          continue;
+      if (effects.reduced) {
+        for (const { x, z, bottom, top } of joinColumns(collapses.pieces, isSolid, ahead).slice(0, MOST.pieces)) {
+          plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
         }
+      }
+      for (const { x, y, z, block, speed, from } of effects.reduced ? [] : collapses.pieces) {
         let mesh = falling.get(block);
         if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
         if (mesh.count >= MOST.pieces) continue;
