@@ -257,7 +257,7 @@ Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` 
 
 ### 1.27 Fix: too much flashing up close
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.18
 
