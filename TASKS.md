@@ -114,7 +114,7 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 ### 1.11 Smoother natural textures
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2, 1.8
 
