@@ -51,7 +51,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
 - 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
-- The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. A bigger world gets more regions, not larger ones. Beaches, sea cliffs and islands stay the same size. *(proposed)*
+- The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. The world grew mostly by adding regions instead of stretching them. Beaches, sea cliffs and islands stay the same size. *(proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
