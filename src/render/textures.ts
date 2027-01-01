@@ -123,6 +123,13 @@ const tntTop: Paint = (x, y, random) => {
   return shade(POWDER_RED, light * (x % 4 === 3 ? 0.78 : 1));
 };
 
+/** TNT with effects reduced: dull, and nearly all one shade, so it doesn't flicker when a blast throws you past a row of it. */
+const tntCalm: Paint = (x, y, random) => {
+  const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 7;
+  const middle = Math.abs(x - 7.5) + Math.abs(y - 7.5) < 4.5;
+  return shade(hex(edge ? '#94695c' : middle ? '#b58a78' : '#a5796a'), 0.97 + random() * 0.06);
+};
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -155,7 +162,7 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a', 9), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  tntSide, tntTop,
+  tntSide, tntTop, tntCalm,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;
@@ -215,11 +222,11 @@ export function crackTexture(stage: number): CanvasTexture {
   return result;
 }
 
-/** All the pictures in one stack, so a whole chunk can be drawn in one go. */
-export function pictureStack(): DataArrayTexture {
+/** All the pictures in one stack, so a whole chunk can be drawn in one go. `instead` shows some of them as others. */
+export function pictureStack(instead: Partial<Record<Picture, Picture>> = {}): DataArrayTexture {
   const data = new Uint8Array(SIZE * SIZE * 4 * NAMES.length);
   NAMES.forEach((name, layer) => {
-    const dots = dotsOf(name);
+    const dots = dotsOf(instead[name] ?? name);
     // See-through dots take the picture's average colour, so edges don't go dark in the distance.
     const solid = dots.filter((d) => d !== null);
     const average = [0, 1, 2].map((i) => solid.reduce((sum, d) => sum + d[i]!, 0) / solid.length) as unknown as Colour;

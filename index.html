@@ -20,7 +20,10 @@
       #blocks { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: none; gap: 8px; }
       #blocks span { white-space: nowrap; padding: 6px 12px; background: rgb(18 24 32 / 55%); border: 2px solid transparent; }
       #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 80%); }
-      #menu a, .unsupported dl { display: none; }
+      #menu label { justify-self: center; margin-top: 20px; padding: 6px 14px; background: rgb(18 24 32 / 55%); cursor: pointer; }
+      #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; }
+      #menu small { display: block; }
+      #menu a, .unsupported dl, .unsupported label { display: none; }
       .unsupported #menu { cursor: default; padding: 24px; }
       .unsupported #menu a { display: inline; color: inherit; }
       .playing #menu { display: none; }
@@ -48,6 +51,7 @@
         <dt>F</dt><dd>Light TNT</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
+      <label><input type="checkbox" id="reduce" />Reduce effects<small>Less shaking, flashing and dust</small></label>
       <a href="built/">See pictures and clips instead</a>
     </div>
     <script type="module" src="/src/main.ts"></script>
