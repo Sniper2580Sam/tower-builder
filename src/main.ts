@@ -59,7 +59,7 @@ function play(canvas: HTMLCanvasElement): void {
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.reduce((n, w) => n + w.doomed.length, 0), falling: collapses.pieces.length }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

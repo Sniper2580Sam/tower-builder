@@ -48,7 +48,8 @@ export function createSound() {
     filter.frequency.exponentialRampToValueAtTime(Math.max(40, pitch * 0.25), start + length);
     const shape = spot.audio.createGain();
     shape.gain.setValueAtTime(0.0001, start);
-    shape.gain.exponentialRampToValueAtTime(1, start + 0.008);
+    // A low filter lets through little of the noise, so low sounds need more push to be heard.
+    shape.gain.exponentialRampToValueAtTime(Math.min(3, Math.max(1, Math.sqrt(1000 / pitch))), start + 0.008);
     shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
     source.connect(filter).connect(shape).connect(spot.to);
     source.start(start, Math.random() * 1.5, length + 0.05);
@@ -94,7 +95,7 @@ export function createSound() {
         limit.threshold.value = -14;
         limit.ratio.value = 8;
         const volume = audio.createGain();
-        volume.gain.value = 0.7;
+        volume.gain.value = 2.4;
         volume.connect(limit).connect(audio.destination);
         out = volume;
         noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
@@ -109,15 +110,15 @@ export function createSound() {
         const [x, y, z] = middle(warned);
         const size = Math.min(1, 0.35 + Math.log10(warned.length) * 0.3);
         const light = warned.filter((b) => weigh(b.block) < 2).length;
-        if (light) groan(x, y, z, size * 0.8, 0.6);
+        if (light) groan(x, y, z, size * 1.8, 0.6);
         // Stone ticks and cracks instead.
-        if (light < warned.length) for (let i = 0; i < 4; i++) burst(x, y, z, size * 0.5, 2600 - i * 250, 0.05, i * 0.11 + Math.random() * 0.06, 3);
+        if (light < warned.length) for (let i = 0; i < 4; i++) burst(x, y, z, size * 1.2, 2600 - i * 250, 0.05, i * 0.11 + Math.random() * 0.06, 3);
       }
       if (fell.length) {
         const [x, y, z] = middle(fell);
         const size = Math.min(1, 0.3 + Math.log10(fell.length) * 0.35);
         burst(x, y, z, size, 900, 0.25);
-        if (fell.length > 12) burst(x, y, z, size, 170, Math.min(2.2, 0.8 + fell.length / 200));
+        if (fell.length > 12) burst(x, y, z, size * 1.5, 220, Math.min(2.2, 0.8 + fell.length / 200));
       }
       if (landed.length) {
         const [x, y, z] = middle(landed);
@@ -125,7 +126,7 @@ export function createSound() {
         const hard = landed.reduce((total, l) => total + l.force, 0);
         const size = Math.min(1.2, 0.25 + Math.log10(1 + hard) * 0.35);
         burst(x, y, z, size, heavy < 2 ? 1100 : 520, 0.22 + size * 0.25);
-        burst(x, y, z, size, 130, 0.3 + size * 0.3);
+        burst(x, y, z, size, 190, 0.3 + size * 0.3);
       }
       for (const { x, y, z, block } of broken.slice(0, 4)) burst(x, y, z, 0.7, weigh(block) < 2 ? 2200 : 1500, 0.16, 0, 2);
     },
