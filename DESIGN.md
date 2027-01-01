@@ -416,7 +416,7 @@ Chosen on 1 January 2027.
 | Combat | Minecraft-simple now, room to expand later |
 | Raid difficulty | Grows with Heartstone level |
 | Catching up | All unlocks shared by the team |
-| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel still to confirm |
+| Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel agreed |
 | Players in a world | Invite only, up to eight |
 | World | 5120 by 5120 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |
