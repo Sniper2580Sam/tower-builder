@@ -492,7 +492,7 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 
 ### 2.13 A death that feels like something
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
 
