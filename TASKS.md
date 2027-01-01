@@ -431,7 +431,7 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 2.1
 
