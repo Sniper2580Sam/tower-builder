@@ -6,6 +6,7 @@ import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
+import { createHotbar } from './render/hotbar';
 import { createSound } from './render/sound';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
@@ -33,7 +34,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
-  const labels = [...document.querySelectorAll('#blocks span')];
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   startLoop(
     (dt) => {
@@ -65,7 +66,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
       const aimed = target()?.block ?? null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
-      labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
+      hotbar.choose(hands.slot);
     },
   );
 
