@@ -571,9 +571,10 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot
 
 ### 2.18 Fix: the see-through Heartstone can flash
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.9
+- Try: Take out the Heartstone and move it around. Does it still keep up with you?
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
