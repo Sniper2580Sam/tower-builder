@@ -16,6 +16,9 @@ const BURNS = colours('#fff3c4', '#ffc14d', '#f0731f', '#7a3016', '#35302d');
 /** For later blasts in a chain: no bright start, and amber instead of red, because flashing red is the riskiest kind. */
 const BURNS_CALMLY = colours('#b98250', '#85603f', '#4a423c');
 
+/** With effects reduced: about as bright as grass all the way through, so it doesn't flash light then dark. */
+const BURNS_STEADILY = colours('#a8845a', '#9c8a62');
+
 interface Flame { x: number; y: number; z: number; size: number; age: number; life: number; burns: Color[] }
 interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
 
@@ -47,17 +50,20 @@ export function createTntView(scene: Scene, radius: number, effects: Effects) {
   return {
     /** Returns false for blasts to keep calm: those that follow another too closely, or all of them with effects reduced. */
     show(blasts: readonly Blast[]): boolean {
-      const fresh = quiet >= CALM && !effects.reduced;
+      const first = quiet >= CALM;
+      const fresh = first && !effects.reduced;
+      // With effects reduced, only the first blast in a chain has any fire. The rest are smoke.
+      const balls = fresh ? 16 : !effects.reduced ? 7 : first ? 4 : 0;
       if (blasts.length) quiet = 0;
       for (const { at } of blasts) {
         // One big ball in the middle, with smaller ones billowing out of it.
-        for (let i = 0; i < (fresh ? 16 : 7); i++) {
+        for (let i = 0; i < balls; i++) {
           if (flames.length >= MOST.fire) flames.shift();
           const out = i ? radius * 0.5 : 0;
           flames.push({
             x: at.x + 0.5 + random(-out, out), y: at.y + 0.5 + random(-out * 0.3, out), z: at.z + 0.5 + random(-out, out),
             size: radius * (i ? random(0.16, 0.34) : 0.5) * (fresh ? 1 : 0.65), age: i ? -random(0, 0.08) : 0, life: random(0.3, 0.6),
-            burns: fresh ? BURNS : BURNS_CALMLY,
+            burns: fresh ? BURNS : effects.reduced ? BURNS_STEADILY : BURNS_CALMLY,
           });
         }
       }
@@ -93,12 +99,13 @@ export function createTntView(scene: Scene, radius: number, effects: Effects) {
       glow.count = Math.min(MOST.lit, fuses.length);
       for (let i = 0; i < glow.count; i++) {
         const { x, y, z, left, lit } = fuses[i]!;
-        // Pulses twice a second, and swells just before it goes. With effects reduced, it glows steadily.
-        const pulse = 0.5 + (effects.reduced ? 0 : 0.5 * Math.sin(left * Math.PI * 4));
+        // Pulses twice a second, and swells just before it goes. With effects reduced, it's faint and
+        // steady, because each block in a row brightening just before it goes looks like flashing.
+        const bright = effects.reduced ? 0.07 : 0.08 + (0.5 + 0.5 * Math.sin(left * Math.PI * 4)) * 0.3;
         const size = 1.01 + Math.max(0, 0.3 - left) * 0.5;
         glow.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(x + 0.5, y + 0.5, z + 0.5));
         // Builds up slowly, so TNT set off in a chain hardly glows. Otherwise a white flash runs along the whole row.
-        glow.setColorAt(i, colour.setScalar((0.08 + pulse * 0.3) * Math.min(1, lit / 0.8) ** 2));
+        glow.setColorAt(i, colour.setScalar(bright * Math.min(1, lit / 0.8) ** 2));
       }
       sparkles.count = sparks.length;
       sparks.forEach((s, i) => sparkles.setMatrixAt(i, matrix.makeTranslation(s.x, s.y, s.z)));

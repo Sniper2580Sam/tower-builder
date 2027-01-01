@@ -127,7 +127,7 @@ const tntTop: Paint = (x, y, random) => {
 const tntCalm: Paint = (x, y, random) => {
   const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 7;
   const middle = Math.abs(x - 7.5) + Math.abs(y - 7.5) < 4.5;
-  return shade(hex(edge ? '#704a40' : middle ? '#926252' : '#825044'), 0.97 + random() * 0.06);
+  return shade(hex(edge ? '#94695c' : middle ? '#b58a78' : '#a5796a'), 0.97 + random() * 0.06);
 };
 
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
