@@ -3,7 +3,7 @@
   "repo": "tower-builder",
   "description": "A game by two brothers and their two Claudes",
   "visibility": "public",
-  "collaborators": [],
+  "collaborators": ["benmenzel89-hub"],
   "approvalsNeeded": 0,
   "settings": {
     "has_issues": true,
