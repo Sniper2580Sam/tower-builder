@@ -5,6 +5,7 @@ import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
+import { createEffects, type Effects } from './render/effects';
 import { createSound } from './render/sound';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
@@ -12,14 +13,14 @@ import { createCollapses } from './world/falling';
 import { wildLand } from './world/land';
 import { World } from './world/world';
 
-function play(canvas: HTMLCanvasElement): void {
+function play(canvas: HTMLCanvasElement, effects: Effects): void {
   const land = wildLand(tuning.worldSeed);
   const world = new World(land);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
   const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
-  const view = createView(canvas, world, collapses, tnt, start);
+  const view = createView(canvas, world, collapses, tnt, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -74,12 +75,13 @@ function play(canvas: HTMLCanvasElement): void {
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 const start = document.querySelector('.start');
-if (!canvas || !start) throw new Error('index.html is missing #game or .start');
+const reduce = document.querySelector<HTMLInputElement>('#reduce');
+if (!canvas || !start || !reduce) throw new Error('index.html is missing #game, .start or #reduce');
 
 const problem = whyNot();
 if (problem) {
   start.textContent = problem;
   document.body.classList.add('unsupported');
 } else {
-  play(canvas);
+  play(canvas, createEffects(reduce));
 }

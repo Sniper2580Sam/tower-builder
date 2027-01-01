@@ -9,6 +9,7 @@ import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
+import type { Effects } from './effects';
 import { createTntView } from './tnt';
 
 const VIEW = tuning.viewDistance;
@@ -35,7 +36,7 @@ export interface View {
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, tnt: Tnt, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, tnt: Tnt, effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -95,8 +96,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   outline.visible = false;
   scene.add(outline);
 
-  const falls = createCollapseView(scene, land.faces, world.isSolid, { colour: sky, near: haze * 0.5, far: haze });
-  const bangs = createTntView(scene, tuning.blastRadius);
+  const falls = createCollapseView(scene, land.faces, world.isSolid, { colour: sky, near: haze * 0.5, far: haze }, effects);
+  const bangs = createTntView(scene, tuning.blastRadius, effects);
   /** How hard the view is shaking, and for how long it has been. */
   let shake = 0;
   let shaken = 0;
@@ -131,13 +132,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
+      land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       const cell = [Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)] as const;
       const deep = eye.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);
       camera.position.set(eye.x, eye.y, eye.z);
-      const sway = shake * 0.01 * tuning.collapseShake;
+      const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
       camera.rotation.set(pitch + Math.sin(shaken * 53) * sway, yaw + Math.sin(shaken * 41) * sway, Math.sin(shaken * 37) * sway);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
