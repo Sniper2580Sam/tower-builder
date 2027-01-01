@@ -283,7 +283,7 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 2.1 Place the Heartstone
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.6
 
