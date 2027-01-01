@@ -267,7 +267,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. Samuel's branch `join-1.5-and-1.8` already combines them. Merge 1.5 first, then 1.8 from that branch, adding any later fixes to 1.5.
+- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. 1.5 is merged. Samuel's branch `join-1.5-and-1.8` already combines them, but from an earlier 1.5, so bring in the later fixes from `main` when merging 1.8.
 - **A stray `node_modules` link** is committed on `join-1.5-and-1.8`. Take it out before merging 1.8, and change `node_modules/` to `node_modules` in `.gitignore` so it can't happen again.
 - **TNT (1.6) and 1.8 both add blocks to choose from.** TNT is block 49, after 1.8's 48. Whichever merges second puts TNT last in `PLACEABLE` in `src/players/build.ts` and on the bar in `index.html`, gives it its two pictures, and makes blasts leave water alone.
 - **Who builds 1.12, the bigger world?** It's in Samuel's area and builds on his 1.8 layout. Ben asked for it.
