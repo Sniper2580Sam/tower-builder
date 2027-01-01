@@ -430,6 +430,16 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make them bigger on screen and more realistic in shape. The hand looks awful: it's a row of round lumps, so give it a proper fist with fingers and a thumb that grips. The bowstring goes through the hand and arm: nothing may pass through anything else, at rest or drawn. The sword swing needs more movement, so it looks like a real cut. Keep what 2.2 worked out: the blade sticks for a moment when it lands, and the sword doesn't cross the view both ways, because that flickers. Measure it against "No strobing", don't let it hide what the player is aiming at, and check it at both ends of the field of view if 1.34 is in. Everything is in `src/render/fight.ts`.
 
+Samuel said much the same on 2 January 2027: the attacks look clunky, and he'd like them as natural as in other games. He's happy for Ben's Claude to do this. What his Claude found:
+
+- **Why it looks stiff now:** every swing is the same cut from the same place, the arm is one straight piece, and nothing else on screen moves.
+- **Chain the swings,** as Valheim and Vermintide 2 do. For example right to left, then back left to right from where the first one ended, then an overhead chop. Start again after a pause.
+- **Use the whole body,** as Chivalry 2 does: bend the elbow, move the shoulder, and lean the view a degree or two into the cut. "Reduce effects" keeps the view still.
+- **No wind-up for players.** Diablo 3 left it out so that attacks answer at once. Put the weight into the follow-through instead.
+- **Let the weapon lag** a little behind when the player turns quickly, and settle, as in Vermintide 2.
+
+Keep the swing separate from the sword's shape, because more weapons are coming: see 2.14 to 2.17.
+
 ### 2.9 A blue Heartstone while placing it
 
 - Status: In progress, Ben, 2027-01-01
@@ -469,6 +479,38 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 - Needs: 2.2
 
 Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
+
+### 2.14 Damage types, and the spear
+
+- Status: To do
+- Area: Players
+- Needs: 2.3, 2.8
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
+
+### 2.15 Battle axe
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
+
+### 2.16 War hammer
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, so agree with 1.35 and 3.15 on how that fits with pickaxes.
+
+### 2.17 Crossbow
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
 
 ## Stage 1, step 3: the loop
 
