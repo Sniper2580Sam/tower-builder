@@ -259,9 +259,10 @@ Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` 
 
 ### 1.27 Fix: too much flashing up close
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.18
+- Try: Knock down a tall wall full of windows from close by, then set off a long row of TNT. Does it still feel exciting, and is anything uncomfortable to look at? Anyone sensitive to flashing should tick "Reduce effects" first.
 
 Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
 
