@@ -194,8 +194,8 @@ const mushroom = (): Paint => (x, y) => {
 };
 
 const IRON = hex('#3e3c40');
-const POWDER_RED = hex('#b0342a');
-const powder = boards('#b0342a');
+const POWDER_RED = hex('#a93129');
+const powder = boards('#a93129');
 /** A red powder crate with dark iron bands and a pale diamond, so it can't be mistaken for anything else. */
 const tntSide: Paint = (x, y) => {
   const band = ease(2.1, 1.9, Math.min(y, 16 - y));
@@ -214,7 +214,7 @@ const tntTop: Paint = (x, y) => {
 
 /** TNT with effects reduced: dull, and nearly all one shade, so it doesn't flicker when a blast throws you past a row of it. */
 const tntCalm: Paint = (x, y) => {
-  const edge = ease(2.1, 1.9, Math.min(y, 16 - y));
+  const edge = ease(1.2, 0.8, Math.min(x, y, 16 - x, 16 - y));
   const middle = ease(4.9, 4.6, Math.abs(x - 8) + Math.abs(y - 8));
   return shade(mix(mix(hex('#825044'), hex('#926252'), middle), hex('#704a40'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
 };
