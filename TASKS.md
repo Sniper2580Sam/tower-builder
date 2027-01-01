@@ -122,9 +122,10 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 
 ### 1.12 Bigger world: 5120 by 5120
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.8
+- Try: Pick a direction and sprint for five minutes. Does the land keep changing, and does it still run smoothly at the end? Then start with `?start=highlands` and look up at the mountains, and with `?start=forest` and find a giant tree on a slope.
 
 Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before. Small things from the 1.8 review to tidy up here: a giant tree's wide base can overhang lower ground and leave a gap underneath, and a few lone grass or snow blocks still sit in Highlands rock.
 
@@ -169,6 +170,14 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 - Needs: 1.11, 1.16
 
 Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+
+### 1.18 Sky, clouds and warmer light
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.9
+
+Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
 ## Stage 1, step 2: raiders
 
@@ -385,8 +394,10 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: the ground right around it can't be dug. Moats are fine further out, but raiders can bridge them, so a moat slows a raid without stopping it.
 2. What is the crafting order, and which tools are needed for which materials?
 3. How do players find their way: a map, markers or both?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: markers first, for your base and friends. A map comes later, once there are forts and villages to find.
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
