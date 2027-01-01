@@ -37,18 +37,24 @@ export async function openWorld(seed: number | null): Promise<Opened> {
   if (seed !== null) return { save: newWorld(seed), store: null, trouble: null, note: "You're just looking round this world. Nothing here is saved." };
   let store: Store;
   let save: Save | null = null;
+  let mine = true;
   try {
     store = await openStore();
     const id = (await store.current()) ?? (await store.list())[0]?.id;
+    // Nobody else may be saving it while it's read, or this would start from an old copy and undo what they did next.
+    mine = !id || (await claim(id));
     if (id) save = await store.load(id);
     if (!save) {
       save = newWorld(seedFrom(''));
       await add(store, save);
+      mine = await claim(save.id);
     }
+    // Asks the browser not to clear it away when it runs short of room.
+    void navigator.storage?.persist?.().catch(() => {});
   } catch {
     return { save: save ?? newWorld(seedFrom('')), store: null, trouble: "This browser isn't saving your world. Download it to keep it.", note: null };
   }
-  if (!(await claim(save.id))) return { save, store: null, trouble: "This world is open in another tab, so nothing you do in this one is saved.", note: null };
+  if (!mine) return { save, store: null, trouble: "This world is open in another tab, so nothing you do in this one is saved.", note: null };
   const moved = save.land !== LAND_VERSION;
   return { save: { ...save, land: LAND_VERSION }, store, trouble: null, note: moved ? 'The land has changed in an update since you last played, so parts of what you built might be buried or floating.' : null };
 }
@@ -77,16 +83,30 @@ export function createWorldMenu({ save, store, note }: Opened, saver: Saver): { 
   let message = note;
 
   const show = (trouble: string | null) => {
-    status.textContent = message ?? trouble ?? 'Saved in this browser as you play.';
+    status.textContent = [trouble, message].filter(Boolean).join(' ') || 'Saved in this browser as you play.';
     status.classList.toggle('trouble', !!trouble || !!message);
     box.dataset.trouble = trouble ?? '';
   };
   const say = (text: string) => { message = text; show(saver.trouble); };
-  /** Saves this world, then opens another. */
+  let leaving = false;
+  let warned = false;
+  /** Saves this world, then opens another. Does nothing if that's already under way, so a double click can't do it twice. */
   const leaveFor = async (next: () => Promise<void>) => {
-    await saver.now();
-    try { await next(); } catch { say("That didn't work: this browser won't store another world."); return; }
-    location.assign(location.pathname);
+    if (leaving) return;
+    leaving = true;
+    try {
+      if (store && !(await saver.now()) && !warned) {
+        warned = true;
+        say("If you leave now, you'll lose what you've just done. Download this world first, or do that again to leave it.");
+        return;
+      }
+      await next();
+      location.assign(location.pathname);
+    } catch {
+      say("That didn't work: this browser won't store another world.");
+    } finally {
+      leaving = false;
+    }
   };
 
   find('.name').textContent = save.name;
@@ -98,13 +118,10 @@ export function createWorldMenu({ save, store, note }: Opened, saver: Saver): { 
   const list = async (): Promise<About[]> => { try { return (await (store ?? (await openStore())).list()); } catch { return []; } };
   void list().then((all) => {
     const others = all.filter((about) => about.id !== save.id);
-    worlds.hidden = !others.length;
+    find<HTMLElement>('.others').hidden = !others.length;
     worlds.append(...others.map(({ id, name, saved }) => new Option(`${name}, last played ${new Date(saved).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}`, id)));
   });
-  worlds.addEventListener('change', () => {
-    const id = worlds.value;
-    if (id) void leaveFor(async () => (await openStore()).setCurrent(id));
-  });
+  find('.switch').addEventListener('click', () => void leaveFor(async () => (await openStore()).setCurrent(worlds.value)));
 
   find('.new').addEventListener('click', () => {
     making.hidden = !making.hidden;

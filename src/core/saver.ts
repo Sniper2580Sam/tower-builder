@@ -20,6 +20,8 @@ export interface Saver {
   step(dt: number): void;
   /** Saves anything that's changed. Resolves to true once everything is safely stored. */
   now(): Promise<boolean>;
+  /** Call when the page might be closing. Starts saving straight away, even if an older save hasn't finished. */
+  leave(): void;
   /** The whole world as it is right now, for downloading. Works even if the browser won't store anything. */
   snapshot(): Save;
   /** Why the world isn't being saved, or null if it is. */
@@ -91,6 +93,8 @@ export function createSaver(save: Save, running: Running, store: Store | null, t
       void now();
     },
     now,
+    // There's no time to wait for a turn. The browser keeps overlapping saves in order, so the newest still wins.
+    leave() { if (store) void write(); },
     snapshot() { gather(); return { ...about, chunks: new Map(chunks) }; },
     get trouble() { return trouble; },
   };

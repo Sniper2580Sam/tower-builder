@@ -4,6 +4,8 @@
   "groundGrip": 14,
   "airGrip": 3,
   "jumpHeight": 1.25,
+  "lateJump": 0.1,
+  "earlyJump": 0.12,
   "gravity": 26,
   "maxFallSpeed": 50,
   "swimSpeed": 3.2,

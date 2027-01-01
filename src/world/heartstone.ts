@@ -17,8 +17,7 @@ export interface HeartTuning { heartGround: number; heartRoom: number; packUpTim
 
 /** Why the Heartstone can't go somewhere. */
 export type Refusal = 'blocked' | 'ground' | 'sky' | 'cut off';
-/** What to tell the player. */
-export const REFUSALS: Record<Refusal, string> = {
+const REFUSALS: Record<Refusal, string> = {
   blocked: "Something's in the way",
   ground: 'It needs natural ground under it',
   sky: 'It needs open sky above it',
@@ -129,12 +128,19 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get held() { return held; },
     /** Where it would go, while it's held. */
     get spot() { return spot; },
-    /** Why it can't go there. */
+    /** Why it can't go there, or null if it can. */
     get refusal() { return refusal; },
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
+    /** What to tell the player about it, or nothing. */
+    words(aimed: Cell | null): string {
+      if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? 'Hold H to pack up the Heartstone' : '';
+      if (!held) return 'H: take out the Heartstone';
+      if (!spot) return 'Point at the ground to place the Heartstone';
+      return refusal ? REFUSALS[refusal] : 'Right click to place the Heartstone';
+    },
     /** True if this is the Heartstone, or ground it stops people digging. */
-    keeps({ x, y, z }: Cell): boolean {
+    keeps: ({ x, y, z }: Cell): boolean => {
       if (!at) return false;
       const block = world.get(x, y, z);
       return block === BLOCK.heartstone || (y < at.y && Math.abs(x - at.x) <= t.heartGround && Math.abs(z - at.z) <= t.heartGround && kindOf(block) === 'terrain');

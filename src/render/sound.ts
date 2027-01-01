@@ -112,6 +112,24 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** The Heartstone settling into the ground: a thud, then a deep bell that fades slowly. */
+    heart({ x, y, z }: { x: number; y: number; z: number }): void {
+      burst(x, y, z, 1.2, 300, 0.5);
+      for (const [pitch, loudness, length] of [[98, 0.5, 4], [196, 0.3, 3.2], [294, 0.16, 2.6], [494, 0.08, 1.8]] as const) {
+        const spot = place(x, y, z, loudness);
+        if (!spot) return;
+        const voice = spot.audio.createOscillator();
+        voice.frequency.value = pitch;
+        const shape = spot.audio.createGain();
+        shape.gain.setValueAtTime(0.0001, spot.now);
+        shape.gain.exponentialRampToValueAtTime(1, spot.now + 0.03);
+        shape.gain.exponentialRampToValueAtTime(0.0001, spot.now + length);
+        voice.connect(shape).connect(spot.to);
+        voice.start(spot.now);
+        voice.stop(spot.now + length);
+        track(voice);
+      }
+    },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
       for (const { at: { x, y, z } } of blasts.slice(0, 4)) {

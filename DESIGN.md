@@ -90,7 +90,9 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 
 - **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
 - **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
-- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing.
+- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
+- **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
+- **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
 - **Clues in the world.** Roads, lamps, banners and tall towers lead the eye to what matters. The Heartstone cracks and dims as it's damaged. The hotbar and a small health display stay on screen.
@@ -195,6 +197,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 - A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
 - Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
 - When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport

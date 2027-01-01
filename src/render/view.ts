@@ -4,14 +4,17 @@ import {
 } from 'three';
 import tuning from '../data/tuning.json';
 import type { Blast, Tnt } from '../players/tnt';
+import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
+import { type Heartstone, TALL } from '../world/heartstone';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
 import { createFollow } from './follow';
+import { createHeartView } from './heartstone';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
@@ -41,7 +44,7 @@ export interface View {
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -110,6 +113,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   };
   const falls = createCollapseView(scene, land.faces, world.isSolid, brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
+  const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   /** How hard the view is shaking. */
   let shake = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
@@ -148,7 +152,12 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     draw(eye, yaw, pitch, target, ahead) {
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
-      if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
+      // All of the Heartstone is outlined together.
+      const whole = target && heart.at && world.get(target.x, target.y, target.z) === BLOCK.heartstone ? heart.at : null;
+      const high = whole ? TALL : 1;
+      outline.scale.y = high;
+      const around = whole ?? target;
+      if (around) outline.position.set(around.x + 0.5, around.y + high / 2, around.z + 0.5);
       land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
@@ -161,6 +170,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       camera.rotation.set(pitch + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, Math.sin(clock * 37) * sway);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
+      stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);
       renderer.render(scene, camera);
     },

@@ -34,9 +34,9 @@ export interface Collapses {
   readonly warnings: readonly Warning[];
   readonly pieces: readonly Piece[];
   /** What a saved world needs to carry on from here: blocks about to fall, and damage that hasn't broken anything yet. */
-  unsettled(): { loose: Cell[]; hurt: (Cell & { force: number })[] };
+  unsettled(): { loose: Cell[]; air: Piece[]; hurt: (Cell & { force: number })[] };
   /** Carries on from a saved world. */
-  resume(from: { loose: readonly Cell[]; hurt: readonly (Cell & { force: number })[] }): void;
+  resume(from: { loose: readonly Cell[]; air: readonly Piece[]; hurt: readonly (Cell & { force: number })[] }): void;
   /** Blocks that have been hit but not smashed, and how close they are to breaking, from 0 to 1. */
   damaged(): (Cell & { hurt: number })[];
 }
@@ -155,6 +155,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   function resume(from: Parameters<Collapses['resume']>[0]): void {
+    pieces.push(...from.air.map((piece) => ({ ...piece })));
     // Working it out again also covers anything that was propped up at the last moment.
     changed(from.loose);
     for (const { x, y, z, force } of from.hurt) {
@@ -166,6 +167,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   return {
     changed, step, damaged, resume,
     unsettled: () => ({
+      air: pieces.map((piece) => ({ ...piece })),
       loose: [...waiting.values()].map(({ x, y, z }) => ({ x, y, z })),
       hurt: [...hurt.values()].filter(({ cell, block }) => world.get(cell.x, cell.y, cell.z) === block).map(({ cell, force }) => ({ x: cell.x, y: cell.y, z: cell.z, force })),
     }),
