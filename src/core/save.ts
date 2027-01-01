@@ -47,11 +47,14 @@ const nothing = (): Unsettled => ({ loose: [], lit: [], hurt: [] });
 export function packChunk(changes: Changes): string {
   let bytes = '';
   let last = -1;
+  const add = (value: number) => {
+    // Seven bits at a time. The eighth says there's more to come, so there's no limit to how many kinds of block there are.
+    for (; value > 127; value >>= 7) bytes += String.fromCharCode((value & 127) | 128);
+    bytes += String.fromCharCode(value);
+  };
   for (const [index, block] of [...changes].sort((a, b) => a[0] - b[0])) {
-    // Seven bits at a time. The eighth says there's more to come.
-    let gap = index - last - 1;
-    for (; gap > 127; gap >>= 7) bytes += String.fromCharCode((gap & 127) | 128);
-    bytes += String.fromCharCode(gap, block);
+    add(index - last - 1);
+    add(block);
     last = index;
   }
   return btoa(bytes);
@@ -61,17 +64,21 @@ export function unpackChunk(text: string): [index: number, block: number][] {
   let bytes: string;
   try { bytes = atob(text); } catch { throw new BadSave('This file is damaged, so it can\'t be opened.'); }
   const changes: [number, number][] = [];
-  let index = -1;
-  for (let i = 0; i < bytes.length;) {
-    let [gap, shift, byte] = [0, 0, 128];
-    while (byte & 128 && i < bytes.length) {
-      byte = bytes.charCodeAt(i++);
-      gap |= (byte & 127) << shift;
-      shift += 7;
+  let i = 0;
+  const next = (): number => {
+    let value = 0;
+    for (let shift = 0; shift < 28; shift += 7) {
+      const byte = bytes.charCodeAt(i++);
+      if (Number.isNaN(byte)) break;
+      value |= (byte & 127) << shift;
+      if (byte < 128) return value;
     }
-    const block = bytes.charCodeAt(i++);
-    index += gap + 1;
-    if (Number.isNaN(block) || index >= CELLS) throw new BadSave('This file is damaged, so it can\'t be opened.');
+    throw new BadSave('This file is damaged, so it can\'t be opened.');
+  };
+  for (let index = -1; i < bytes.length;) {
+    index += next() + 1;
+    const block = next();
+    if (index >= CELLS) throw new BadSave('This file is damaged, so it can\'t be opened.');
     // A block this game doesn't know must be from a newer one.
     if (!known.has(block)) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
     changes.push([index, block]);

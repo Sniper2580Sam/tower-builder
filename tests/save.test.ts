@@ -92,7 +92,7 @@ describe('a saved world', () => {
     expect(open({ version: SAVE_VERSION + 1 })).toThrow(/newer/);
     for (const bad of [{ seed: 'x' }, { seed: 1.5 }, { chunks: null }, { chunks: { '0,0': 5 } }, { chunks: { '900,0': '' } }, { chunks: { 'a,b': '' } }, { chunks: { '0,0': '!!' } }, { chunks: { '0,0': btoa('\xff\xff\xff\x7f\x01') } }, { chunks: { '0,0': btoa('\x01') } }]) expect(open(bad)).toThrow(BadSave);
     // A block from a newer game.
-    expect(open({ chunks: { '0,0': btoa('\x01\xfa') } })).toThrow(/newer/);
+    expect(open({ chunks: { '0,0': btoa('\x01\xfa\x01') } })).toThrow(/newer/);
     // Nonsense in the parts that don't matter is put right instead.
     const odd = open({ player: { x: 1e9 }, unsettled: { loose: [{ x: 0.5, y: 1, z: 2 }, 'x'], lit: 4 }, name: '', saved: 'yesterday', made: 7 })();
     expect([odd.player, odd.unsettled, odd.name]).toEqual([null, still, nameFor(5)]);
