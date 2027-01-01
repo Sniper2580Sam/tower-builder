@@ -1,6 +1,6 @@
 # Fortress Game: Design Document
 
-Working title only. Version 2, 1 January 2027. For personal use.
+Its name for now is Keepfall. Choose the real one before sharing the game widely. (Ben and Samuel, 1 and 2 January 2027) Version 2, 1 January 2027. For personal use.
 
 This file is the master copy. Change the design here, by pull request.
 
@@ -18,7 +18,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 
 1. Explore and gather materials.
 2. Build and strengthen the base.
-3. Raid outposts and strongholds for better loot.
+3. Raid outposts and fortresses for better loot.
 4. Defend against raids, or trigger harder ones for better rewards.
 5. Repair, improve, unlock new transport and push further out.
 
@@ -90,9 +90,12 @@ Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and 
 Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
 
 - **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
-- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. They can be turned off in Settings. (Ben and Samuel, 2 January 2027)
+- **A map that fills in.** Players have a map from the start, but it only shows where they've been, so finding places still matters. (Ben and Samuel, 2 January 2027)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
+- **Your own view.** Sliders in the settings change how fast the mouse turns and how wide the view is. (Ben's request, 2 January 2027. Coming in 1.34.)
+- **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -145,7 +148,7 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - To place them, split the map into squares of 512 blocks. About half the squares get one base, at a random spot inside. That makes roughly 50 bases. The next one is typically a little over a minute's sprint away, with some bigger empty stretches.
 - No two bases are closer than 200 blocks, and none is within 300 blocks of where players start.
 - A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
-- Outposts are common and can be anywhere. Strongholds are rare and far from the start.
+- Outposts are common and can be anywhere. Fortresses are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
 ### What enemy bases look like
@@ -191,6 +194,26 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 | Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
 | Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
+### Wildlife and farming
+
+Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The details are *(proposed)*.
+
+- **Animals:** made-up creatures of our own, apart from horses, different in each biome, so the game doesn't look copied. Most are calm and run from danger. A few defend themselves.
+- **Movement:** grass and leaves sway in the wind (1.38), with birds and insects around them.
+- **Farming:** more than wheat: other crops, and animals to keep. Farms are for building materials and for meals, which stay a bonus. Nobody has to farm to survive: see "Food" in section 5.
+
+### Under the sea
+
+Ben's request, 2 January 2027, and Samuel agreed the same day. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
+
+- **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
+- **Air:** a row of bubbles shows how much is left, as in Minecraft. When it runs out, health drains. Upgrades and enchantments give more air over time.
+- **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
+- **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.
+- **Underwater bases:** enemy bases to raid where TNT doesn't work, so players need another way in. They would be an exception to "not in water" under "Wild land and enemy bases".
+
+To settle before building the last one: if TNT never works under water, building a base under water would protect it from sappers too. How raids get through that needs an answer first.
+
 ### Villages
 
 Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
@@ -201,7 +224,7 @@ Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. 
 - Guards and a mason can be hired to work at the players' base.
 - Players can attack a village, and everything in it can be broken. The village then shuts its gates, stops trading for a while and repairs itself. It never turns hostile for good, so a stray blast isn't a disaster.
 - Each biome's villages use its own materials, and the same prefab kit as enemy bases. *(proposed)*
-- There are fewer villages than enemy bases, each at least 300 blocks from a stronghold. One is always within about 600 blocks of the start. *(proposed)*
+- There are fewer villages than enemy bases, each at least 300 blocks from a fortress. One is always within about 600 blocks of the start. *(proposed)*
 
 ### Worlds and saving
 
@@ -246,7 +269,24 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 | Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
 | Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
 
+Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
+
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
+
+### Tools
+
+Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the first point below it.
+
+| To gather | Players need |
+|---|---|
+| Soft ground, wood and leaves | Bare hands |
+| Stone | A wooden pickaxe |
+| Iron | A stone pickaxe |
+| Diamond, in distant forts and ruins | An iron pickaxe |
+
+- Shovels and axes only make soft ground and wood quicker.
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. *(proposed)*
+- A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
 
 ## 4. Base building
 
@@ -258,7 +298,8 @@ Diamond and the best enchanting materials only come from distant forts and ruins
 - The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
-- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. Trying to dig the ground it keeps says why not, too. *(proposed)*
+- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy will be blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027. Coming in 2.9.) Trying to dig the ground it keeps says why not, too. *(proposed)*
+- It will need flat ground. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.10.)
 - Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
 - Players who go down come back beside it, at its own height if there's room. *(proposed)*
 - It can't be placed right beside an enemy base. *(proposed)*
@@ -302,6 +343,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Blocks hold each other up only where they really touch. There's a gap above a low slab, so a full block left on top of one falls. Posts stretch up and down to meet what's there, beams stretch along their length, and fences, low walls, panes and bars reach out to what's beside them.
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
+- Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
 - Players can make and use every block that bases are made of.
 
@@ -329,7 +371,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
-- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
 - **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
@@ -374,7 +416,7 @@ Weight is the limit, not slots. Players can carry any number of different items 
 
 Samuel's answers, 1 January 2027, except where marked.
 
-- Breaking a block by hand gives you that block.
+- Breaking a block gives you that block, if you have the right tool for it: see "Tools" in section 3.
 - Blocks that fall and shatter give back everything they were made of, so a collapse is worth cleaning up.
 - Felling a tree gives all its wood. Leaves give nothing. *(leaves are proposed)*
 - Walk over something to pick it up. Weight still counts, so clearing a fallen castle takes several trips or a cart.
@@ -395,6 +437,8 @@ How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
 - It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
+- Tougher blocks will stand up to it better: wood as now, stone considerably better, and iron better again. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027. Coming in 1.33.)
+- Holes will have ragged edges, each a little different, and lit TNT will become a loose object that other blasts can throw. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.37.) It will go off when its fuse runs out instead of where it lands. *(proposed)*
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
@@ -440,14 +484,16 @@ These vary the enemy troops, not the physics.
   - **Frost:** slows players
   - **Stone:** resists arrows
 
-### Outposts and strongholds
+### Outposts and fortresses
+
+"Fortress" is how big and permanent a base is. "Stronghold" is only the name of a building tier, in section 3. (Ben and Samuel, 2 January 2027)
 
 After beating an **outpost**, players choose to:
 
 - **Capture it:** it becomes permanently theirs, as a respawn point and transport link.
 - **Leave it:** it regenerates, and returns harder with better loot.
 
-**Strongholds** are larger, can't be captured and always regenerate. *(proposed)*
+**Fortresses** are larger, can't be captured and always regenerate. *(proposed)*
 
 ### Capturing an outpost *(proposed)*
 
@@ -510,6 +556,7 @@ For casual building and exploring. Details *(proposed)*:
 
 - Defences are capped by base level so raids don't become too easy.
 - Heartstone level sets a pool of defence points. Turrets, guards and traps use them. *(proposed)*
+- The barracks set the most guards a base can have, and each guard still uses defence points. Stables wait until there are horses or carts. (Ben and Samuel, 2 January 2027)
 - Walls aren't capped, as materials, gravity and sappers already limit them. *(proposed)*
 
 ### Defence options *(proposed)*
