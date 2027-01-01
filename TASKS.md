@@ -250,7 +250,7 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 ### 1.26 Concepts: small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.14
 
