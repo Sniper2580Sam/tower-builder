@@ -1,4 +1,4 @@
-// Shows the people concepts. Add ?sheet=styles, friends, raiders, faces, far or turn to the address.
+// Shows the people concepts. Add ?sheet=styles, heads, friends, raiders, faces, far or turn to the address.
 import { Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
 import { PEOPLE, person } from './figures';
 import { STYLES } from './parts';
@@ -42,7 +42,7 @@ const look = (from: [number, number, number], to: [number, number, number]) => {
 };
 
 type Name = keyof typeof PEOPLE;
-const style = STYLES[(new URLSearchParams(location.search).get('style') ?? 'heroic') as keyof typeof STYLES];
+const style = STYLES[(new URLSearchParams(location.search).get('style') ?? 'stout') as keyof typeof STYLES];
 const row = (names: readonly (readonly [Name, string, string])[], gap: number) =>
   names.forEach(([name, text, small], i) =>
     stand(person(style, PEOPLE[name]), (i - (names.length - 1) / 2) * gap, 0, name === 'sapper' ? 0.95 : name === 'climber' ? 0.5 : 0.12 - (i - (names.length - 1) / 2) * 0.05, text, small));
@@ -55,6 +55,14 @@ if (sheet === 'styles') {
     tags.push({ text: words[key][0], small: words[key][1], at: new Vector3((i - 1) * 2.8, -0.12, 0) });
   });
   look([0, 1.6, 7.9], [0, 0.82, 0]);
+} else if (sheet === 'heads') {
+  ([['Before', 0.35], ['Big', 0.42], ['Bigger', 0.48], ['Silly', 0.56]] as const).forEach(([text, head], i) => {
+    const size = { ...STYLES.stout, head };
+    stand(person(size, PEOPLE.player), (i - 1.5) * 2.3 - 0.52, 0, 0.15);
+    stand(person(size, PEOPLE.mason), (i - 1.5) * 2.3 + 0.52, 0, -0.1);
+    tags.push({ text, small: `Head ${Math.round((head / 0.35) * 100)}%`, at: new Vector3((i - 1.5) * 2.3, -0.12, 0) });
+  });
+  look([0, 1.6, 8.2], [0, 0.85, 0]);
 } else if (sheet === 'friends') {
   row([['player', 'Player', 'Blue, plume and kite shield'], ['archer', 'Archer', 'Player or guard'], ['guard', 'Guard', 'Wide-brimmed helmet'], ['mason', 'Mason', 'Patches walls']], 1.35);
   look([0, 1.5, 6.3], [0, 1.0, 0]);

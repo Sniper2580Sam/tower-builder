@@ -106,7 +106,9 @@ export function person(style: Style, who: Person): Group {
   const hem = leg * (who.body === 'surcoat' ? 0.44 : who.body === 'mail' ? 0.34 : 0.28);
   const skirt = new Body([[-hem, wide * 0.92, wide * 0.72], [-hem * 0.55, wide * 0.84, wide * 0.63], [-hem * 0.1, wide * 0.73, wide * 0.51], [torso * 0.13, wide * 0.655 * gut, wide * 0.44 * gut]], 2.3, 9, who.body === 'mail' || who.body === 'quilt' ? 0.02 : 0.055);
   if (who.body === 'surcoat') make.body(trunk, new Body([[-hem * 0.84, wide * 0.84, wide * 0.64], [-hem * 0.1, wide * 0.7, wide * 0.48]], 2.3), MAIL, [0, 0, 0], { low: -0.0 });
-  make.body(trunk, skirt, coat);
+  // Mail is worn over cloth in their own side's colour.
+  make.body(trunk, skirt, who.body === 'mail' ? main : coat);
+  if (who.body === 'mail') make.body(trunk, skirt, MAIL, [0, 0, 0], { low: 0.45, high: 1, out: 0.008 });
   make.body(trunk, skirt, who.body === 'surcoat' ? (friend ? LINEN : DARK_LEATHER) : who.body === 'mail' ? BRASS : main, [0, 0, 0], { low: 0, high: who.body === 'mail' ? 0.03 : 0.1, out: 0.004, round: 0.004 });
 
   const front = (v: number, out = 0) => chest.at(v, 0, out)[2];
@@ -276,7 +278,7 @@ export function person(style: Style, who: Person): Group {
   if (who.beard === 'full') {
     // The beard wraps the jaw and hangs to the chest in a few locks.
     make.body(top, skull, hair, [0, 0, 0], { from: -1.45, to: 1.45, low: 0, high: 0.265, out: h * 0.03, round: h * 0.045 });
-    for (const way of [-1, 1]) make.body(top, skull, hair, [0, 0, 0], { from: way > 0 ? 0.95 : -1.5, to: way > 0 ? 1.5 : -0.95, low: 0.2, high: 0.56, out: h * 0.01, round: h * 0.02 });
+    for (const way of [-1, 1]) make.body(top, skull, hair, [0, 0, 0], { from: way > 0 ? 0.95 : -1.5, to: way > 0 ? 1.5 : -0.95, low: 0.2, high: 0.47, out: h * 0.006, round: h * 0.02 });
     for (const [x, long] of [[0, 0.3], [-0.1, 0.25], [0.1, 0.25], [-0.19, 0.17], [0.19, 0.17]] as const) {
       const lock = make.body(top, new Body([[-h * long, h * 0.02, h * 0.02, h * 0.03], [-h * long * 0.5, h * 0.12, h * 0.11, h * 0.01], [0, h * 0.17, h * 0.17], [h * 0.1, h * 0.1, h * 0.08]]), hair, [h * x, h * 0.1, h * (0.34 - Math.abs(x) * 0.5)]);
       lock.rotation.z = x * 0.8;

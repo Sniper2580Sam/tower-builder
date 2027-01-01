@@ -1,6 +1,8 @@
 # People concepts (1.21)
 
-Three styles for players, guards and raiders, for the brothers to choose from. Nothing here is in the game.
+Designs for players, guards and raiders. Nothing here is in the game.
+
+**Ben's choice, 1 January 2027: style A, Stout, with bigger heads ("Bigger", 137%).** Samuel hasn't seen them yet.
 
 | Style | Look |
 |---|---|
@@ -9,15 +11,16 @@ Three styles for players, guards and raiders, for the brothers to choose from. N
 | C: Faceted | In between, cut in flat planes |
 
 ![The three styles](1-three-styles.jpg)
-![Friends](2-friends.jpg)
-![Raiders](3-raiders.jpg)
-![How they look from a distance](4-in-the-distance.jpg)
-![All round](5-all-round.jpg)
-![Close up](6-faces.jpg)
+![Head sizes](2-head-sizes.jpg)
+![Friends](3-friends.jpg)
+![Raiders](4-raiders.jpg)
+![How they look from a distance](5-in-the-distance.jpg)
+![All round](6-all-round.jpg)
+![Close up](7-faces.jpg)
 
-- Ben's feedback on the first try, 1 January 2027: too much like Lego, and vary their heights. These are the second try.
+- Ben's feedback on the first try, 1 January 2027: too much like Lego, and vary their heights. Then: stout ones, with heads slightly too big for their bodies.
 - Friends wear blue and cream with a tower badge. Raiders wear rust red, dark leather and fur, with claw marks.
 - Each kind has its own height, build and outline, so they can be told apart before the colours are clear.
-- Pictures 2 to 6 use style B.
+- Pictures 3 to 7 use Ben's choice.
 
-To see them: `npm run dev`, then open `/concepts/people/`, with `?sheet=` `styles`, `friends`, `raiders`, `far`, `turn` or `faces`, and `&style=` `stout`, `heroic` or `faceted`. `node concepts/people/pictures.mjs` takes the pictures again.
+To see them: `npm run dev`, then open `/concepts/people/`, with `?sheet=` `styles`, `heads`, `friends`, `raiders`, `far`, `turn` or `faces`, and `&style=` `stout`, `heroic` or `faceted`. `node concepts/people/pictures.mjs` takes the pictures again.
