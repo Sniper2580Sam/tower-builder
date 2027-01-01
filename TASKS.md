@@ -195,9 +195,10 @@ Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of
 
 ### 1.20 Title screen
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Open the game, start it, pause and carry on. Is everything easy to read, and does it set the right mood? The name is only a working name.
 
 Ben's request, 1 January 2027. A proper title screen with the working name "Keepfall", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
 
@@ -231,9 +232,10 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
 
 Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `movePlayer` in `src/players/player.ts` only allows a jump on the exact step the player is on the ground. Allow it for about 0.1 seconds after stepping off a ledge, and remember a tap for about 0.12 seconds before landing. Put both numbers in `src/data/tuning.json`. Never allow two jumps in the air, and keep holding Space working as it does now.
 
