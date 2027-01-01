@@ -6,8 +6,11 @@ import { BLOCK } from './blocks';
  * - built blocks are placed by players. `span` is how many blocks sideways they can reach from their support.
  * - leaves reach out from their log in the same way, and may also hang.
  * - water and plants hold nothing up, and nothing stops players walking into them.
+ *
+ * toughness is how hard a landing it takes to smash a built block: the weight of what lands on it times how far that
+ * fell, added up.
  */
-export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number }
+export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number }
 
 /** What each block is made of, by block number. Air has no entry. */
 export const MATERIAL: (Material | undefined)[] = [];

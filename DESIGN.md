@@ -109,7 +109,8 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 - Nothing hangs from the block above it. *(proposed)*
 - A piece of terrain that has come loose stays up if something built is holding it. *(proposed)*
 - The load on a support never matters. Weight only affects falling damage and carrying. *(second sentence proposed)*
-- Cracks and creaking warn players before a collapse. *(proposed)*
+- Cracks and creaking warn players before a collapse. Propping it up in time stops it. *(proposed)*
+- Falling blocks shatter when they land. What they hit takes damage for their weight times how far they fell, and it adds up. Natural ground isn't damaged. *(proposed)*
 
 ### Materials *(proposed)*
 

@@ -3,7 +3,7 @@ import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
 import type { World } from '../world/world';
-import { LAYER, type Picture, pictureStack } from './textures';
+import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
 const same = (picture: Picture): Look => ({ side: picture, top: picture, bottom: picture });
@@ -27,6 +27,9 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air'>, Look> = {
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };
+const NAMES = Object.fromEntries(Object.entries(BLOCK).map(([name, block]) => [block, name])) as Record<number, keyof typeof LOOKS>;
+const lookOf = (block: number): Look => LOOKS[NAMES[block]!];
+
 /** The picture for each block's side, top and bottom: LAYERS[block * 3 + 0, 1 or 2]. */
 const LAYERS = new Uint8Array(256 * 3);
 for (const [name, look] of Object.entries(LOOKS)) {
@@ -235,6 +238,8 @@ export function certainDistance(distance: number): number {
 
 export interface LandView {
   readonly group: Group;
+  /** The materials of one block, in the order Three.js uses for the sides of a box. */
+  faces(block: number): MeshLambertMaterial[];
   /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
@@ -245,6 +250,8 @@ export interface LandView {
 export function createLandView(world: World, distance: number): LandView {
   const group = new Group();
   const materials = blockMaterials();
+  /** For blocks drawn on their own, made when they're first needed. */
+  const singles = new Map<Picture, MeshLambertMaterial>();
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
@@ -273,6 +280,14 @@ export function createLandView(world: World, distance: number): LandView {
 
   return {
     group,
+    faces(block) {
+      const { side, top, bottom } = lookOf(block);
+      return [side, side, top, bottom, side, side].map((name) => {
+        let material = singles.get(name);
+        if (!material) singles.set(name, (material = new MeshLambertMaterial({ map: singlePicture(name) })));
+        return material;
+      });
+    },
     changed(x, z) {
       // A block on the edge of a chunk also changes the sides and shading of its neighbours, corners included.
       for (let nx = x - 1; nx <= x + 1; nx++) {

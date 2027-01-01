@@ -1,4 +1,4 @@
-import { DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, SRGBColorSpace } from 'three';
+import { CanvasTexture, DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, SRGBColorSpace } from 'three';
 
 const SIZE = 16;
 /** Red, green and blue from 0 to 255, or null for a see-through dot. */
@@ -143,14 +143,63 @@ const NAMES = Object.keys(PICTURES) as Picture[];
 /** Which layer of the stack a picture is on. */
 export const LAYER = Object.fromEntries(NAMES.map((name, i) => [name, i])) as Record<Picture, number>;
 
-/** All the pictures in one stack, so a whole chunk can be drawn in one go. The same seed always paints the same. */
+/** Every dot of one picture, from the top left. The same name always paints the same. */
+function dotsOf(name: Picture): (Colour | null)[] {
+  let state = 7001 + LAYER[name] * 7919;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  const dots: (Colour | null)[] = [];
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) dots.push((PICTURES[name] as Paint)(x, y, random));
+  return dots;
+}
+
+/** One picture on its own, for things that aren't part of a chunk. */
+export function singlePicture(name: Picture): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  dotsOf(name).forEach((dot, i) => {
+    if (!dot) return;
+    ctx.fillStyle = `rgb(${dot.map(Math.round).join(',')})`;
+    ctx.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
+  });
+  const result = new CanvasTexture(canvas);
+  result.magFilter = NearestFilter;
+  result.colorSpace = SRGBColorSpace;
+  return result;
+}
+
+/** Dark jagged cracks on a clear background, from a few at stage 1 to many at stage 3. */
+export function crackTexture(stage: number): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  let state = 51001;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  ctx.fillStyle = 'rgb(20 16 12 / 82%)';
+  // The same cracks at every stage, with more added, so they seem to grow.
+  for (let i = 0; i < stage * 3; i++) {
+    let [x, y] = [16 + (random() - 0.5) * 10, 16 + (random() - 0.5) * 10];
+    let way = random() * Math.PI * 2;
+    for (let j = 0; j < 20; j++) {
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      way += (random() - 0.5) * 1.3;
+      x += Math.cos(way);
+      y += Math.sin(way);
+    }
+  }
+  const result = new CanvasTexture(canvas);
+  result.magFilter = NearestFilter;
+  result.colorSpace = SRGBColorSpace;
+  return result;
+}
+
+/** All the pictures in one stack, so a whole chunk can be drawn in one go. */
 export function pictureStack(): DataArrayTexture {
   const data = new Uint8Array(SIZE * SIZE * 4 * NAMES.length);
   NAMES.forEach((name, layer) => {
-    let state = 7001 + layer * 7919;
-    const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
-    const dots: (Colour | null)[] = [];
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) dots.push((PICTURES[name] as Paint)(x, y, random));
+    const dots = dotsOf(name);
     // See-through dots take the picture's average colour, so edges don't go dark in the distance.
     const solid = dots.filter((d) => d !== null);
     const average = [0, 1, 2].map((i) => solid.reduce((sum, d) => sum + d[i]!, 0) / solid.length) as unknown as Colour;

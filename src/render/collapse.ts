@@ -1,0 +1,235 @@
+import {
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial,
+  type MeshLambertMaterial, MeshLambertMaterial as Lambert, NormalBlending, Points, Quaternion, type Scene, ShaderMaterial, Vector3,
+} from 'three';
+import type { Collapses, Happenings } from '../world/falling';
+import type { IsSolid } from '../world/solid';
+import { crackTexture } from './textures';
+
+/** The most of each drawn at once, so that a huge collapse stays smooth. */
+const MOST = { pieces: 6000, cracks: 4000, rubble: 1600, dust: 900 };
+/** How long rubble lies around, in seconds. */
+const RUBBLE_STAYS = 12;
+
+/** Quarter turns, as a block can only be turned in right angles and still fit its place. */
+const TURNS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new Quaternion().setFromEuler(
+  new Euler((i & 3) * Math.PI / 2, ((i * 3) & 3) * Math.PI / 2, (i >> 2) * Math.PI / 2),
+));
+
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; spin: number; turn: number; age: number; colour: Color }
+interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; age: number; life: number; colour: Color }
+
+/** The six faces of a falling block, in the order of Three.js's box: right, left, top, bottom, front, back. */
+export type FaceMaterials = (block: number) => MeshLambertMaterial[];
+
+/** The average colour of a block, for its dust and rubble. */
+function averageColour(material: MeshLambertMaterial): Color {
+  const canvas = material.map!.image as HTMLCanvasElement;
+  const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
+  const [r, g, b] = sum.map((v) => v / (data.length / 4) / 255) as [number, number, number];
+  return new Color().setRGB(r, g, b, 'srgb');
+}
+
+/** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
+export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { colour: Color; near: number; far: number }) {
+  const group = new Group();
+  scene.add(group);
+  const cube = new BoxGeometry(1, 1, 1);
+  const matrix = new Matrix4();
+  const at = new Vector3();
+  const scale = new Vector3();
+  const turned = new Quaternion();
+  const axis = new Vector3();
+  const random = (from: number, to: number) => from + Math.random() * (to - from);
+
+  const instances = (material: Lambert | MeshBasicMaterial | MeshLambertMaterial[], most: number, shadows: boolean) => {
+    const mesh = new InstancedMesh(cube, material, most);
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = shadows;
+    group.add(mesh);
+    return mesh;
+  };
+
+  const falling = new Map<number, InstancedMesh>();
+  const colours = new Map<number, Color>();
+  const colourOf = (block: number) => {
+    let colour = colours.get(block);
+    if (!colour) colours.set(block, (colour = averageColour(faces(block)[0]!)));
+    return colour;
+  };
+
+  const cracks = [1, 2, 3].map((stage) => instances(new MeshBasicMaterial({
+    map: crackTexture(stage), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }), MOST.cracks, false));
+
+  const rubble = instances(new Lambert(), MOST.rubble, true);
+  const bits: Bit[] = [];
+  const puffs: Puff[] = [];
+
+  const cloud = new BufferGeometry();
+  const spot = (size: number) => new BufferAttribute(new Float32Array(MOST.dust * size), size).setUsage(DynamicDrawUsage);
+  const [position, colour, look] = [spot(3), spot(3), spot(2)];
+  cloud.setAttribute('position', position).setAttribute('tint', colour).setAttribute('look', look);
+  const dust = new Points(cloud, new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: NormalBlending,
+    uniforms: { tall: { value: 1 }, hazeColour: { value: haze.colour }, near: { value: haze.near }, far: { value: haze.far } },
+    // look.x is the size in blocks, and look.y how solid it is.
+    vertexShader: `
+      attribute vec3 tint; attribute vec2 look; uniform float tall;
+      varying vec3 vTint; varying float vSolid; varying float vFar;
+      void main() {
+        vec4 seen = modelViewMatrix * vec4(position, 1.0);
+        vTint = tint; vSolid = look.y; vFar = length(seen.xyz);
+        gl_PointSize = look.x * tall * projectionMatrix[1][1] * 0.5 / max(0.1, -seen.z);
+        gl_Position = projectionMatrix * seen;
+      }`,
+    fragmentShader: `
+      uniform vec3 hazeColour; uniform float near; uniform float far;
+      varying vec3 vTint; varying float vSolid; varying float vFar;
+      void main() {
+        float edge = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5));
+        gl_FragColor = vec4(mix(vTint, hazeColour, smoothstep(near, far, vFar)), edge * vSolid);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  dust.frustumCulled = false;
+  group.add(dust);
+
+  function puff(x: number, y: number, z: number, block: number, size: number, push: number): void {
+    if (puffs.length >= MOST.dust) puffs.shift();
+    // Dust is paler than the block it came from.
+    const tint = colourOf(block).clone().lerp(new Color('#d8cfbf'), 0.6);
+    puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
+  }
+
+  function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number): void {
+    for (let i = 0; i < pieces; i++) {
+      if (bits.length >= MOST.rubble) bits.shift();
+      bits.push({
+        x: x + random(0.15, 0.85), y: y + random(0.15, 0.8), z: z + random(0.15, 0.85),
+        vx: random(-1, 1) * speed, vy: random(0.3, 1) * speed, vz: random(-1, 1) * speed,
+        size: random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
+      });
+    }
+  }
+
+  return {
+    /** Starts the effects for what has just happened. */
+    show({ fell, landed, broken }: Happenings): void {
+      // Fewer bits each when there's a lot going on.
+      const share = Math.min(1, 120 / (landed.length + broken.length + 1));
+      for (const { x, y, z, block, force } of landed) {
+        const speed = Math.min(4.5, 1.5 + force * 0.12);
+        shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
+        if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
+      }
+      for (const { x, y, z, block } of broken) {
+        shatter(x, y, z, block, 6, 2.5);
+        puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
+      }
+      for (const { x, y, z, block } of fell) if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+    },
+
+    step(dt: number, collapses: Collapses): void {
+      for (const { doomed } of collapses.warnings) {
+        // A trickle of dust from under blocks that are about to go.
+        for (let i = 0; i < Math.min(3, doomed.length); i++) {
+          if (Math.random() > 0.35) continue;
+          const { x, y, z, block } = doomed[Math.floor(Math.random() * doomed.length)]!;
+          puff(x + Math.random(), y, z + Math.random(), block, random(0.3, 0.7), 0.15);
+          puffs.at(-1)!.vy = -random(0.8, 2);
+        }
+      }
+      for (const bit of bits) {
+        bit.age += dt;
+        if (bit.vy === 0 && bit.vx === 0) {
+          // Lying still, unless what it's on has gone.
+          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y - bit.size / 2 - 0.02), Math.floor(bit.z))) bit.vy = -0.1;
+          continue;
+        }
+        bit.vy -= 22 * dt;
+        bit.turn += bit.spin * dt;
+        for (const way of ['x', 'z'] as const) {
+          const speed = way === 'x' ? 'vx' : 'vz';
+          const old = bit[way];
+          bit[way] += bit[speed] * dt;
+          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))) continue;
+          bit[way] = old;
+          bit[speed] *= -0.3;
+        }
+        bit.y += bit.vy * dt;
+        const under = Math.floor(bit.y - bit.size / 2);
+        if (bit.vy < 0 && isSolid(Math.floor(bit.x), under, Math.floor(bit.z))) {
+          bit.y = under + 1 + bit.size / 2;
+          if (bit.vy > -2.5) bit.vx = bit.vy = bit.vz = bit.spin = 0;
+          else {
+            bit.vy *= -0.32;
+            bit.vx *= 0.55;
+            bit.vz *= 0.55;
+            bit.spin *= 0.5;
+          }
+        }
+      }
+      for (let i = bits.length - 1; i >= 0; i--) if (bits[i]!.age > RUBBLE_STAYS || bits[i]!.y < 0) bits.splice(i, 1);
+      for (const p of puffs) {
+        p.age += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vx *= 1 - 1.5 * dt;
+        p.vz *= 1 - 1.5 * dt;
+      }
+      for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.age > puffs[i]!.life) puffs.splice(i, 1);
+    },
+
+    /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
+    draw(collapses: Collapses, ahead: number, tall: number): void {
+      for (const mesh of [...falling.values(), ...cracks]) mesh.count = 0;
+      for (const { x, y, z, block, speed, from } of collapses.pieces) {
+        let mesh = falling.get(block);
+        if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
+        if (mesh.count >= MOST.pieces) continue;
+        const now = y - speed * ahead;
+        // Each block tips its own way, a little more the further it falls.
+        const roll = Math.sin(x * 12.9898 + z * 78.233 + from * 37.719);
+        axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
+        turned.setFromAxisAngle(axis, Math.min(1.4, (from - now) * 0.12) * (0.4 + Math.abs(roll)));
+        mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(0.98)));
+      }
+      const crack = (x: number, y: number, z: number, hurt: number) => {
+        const mesh = cracks[Math.min(2, Math.floor(hurt * 3))]!;
+        // Turned a different way on each block, so a cracked wall doesn't look like wallpaper.
+        turned.copy(TURNS[((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
+        if (mesh.count < MOST.cracks) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
+      };
+      for (const { doomed, left, warning } of collapses.warnings) for (const { x, y, z } of doomed) crack(x, y, z, warning ? 1 - left / warning : 1);
+      for (const { x, y, z, hurt } of collapses.damaged()) crack(x, y, z, hurt);
+
+      rubble.count = bits.length;
+      bits.forEach((bit, i) => {
+        axis.set(0.6, 0.5, 0.62).normalize();
+        turned.setFromAxisAngle(axis, bit.turn);
+        // Shrinks away at the end.
+        const size = bit.size * Math.min(1, (RUBBLE_STAYS - bit.age) / 1.5);
+        rubble.setMatrixAt(i, matrix.compose(at.set(bit.x, bit.y, bit.z), turned, scale.setScalar(Math.max(0.001, size))));
+        rubble.setColorAt(i, bit.colour);
+      });
+      if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
+      for (const mesh of [...falling.values(), ...cracks, rubble]) mesh.instanceMatrix.needsUpdate = true;
+
+      puffs.forEach((p, i) => {
+        const old = p.age / p.life;
+        position.setXYZ(i, p.x, p.y, p.z);
+        colour.setXYZ(i, p.colour.r, p.colour.g, p.colour.b);
+        look.setXY(i, p.size * (0.6 + old * 1.6), 0.55 * (1 - old) * Math.min(1, old * 10));
+      });
+      cloud.setDrawRange(0, puffs.length);
+      position.needsUpdate = colour.needsUpdate = look.needsUpdate = true;
+      dust.material.uniforms.tall!.value = tall;
+    },
+  };
+}

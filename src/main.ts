@@ -1,11 +1,13 @@
 import { createInput } from './core/input';
-import { startLoop } from './core/loop';
+import { startLoop, STEP } from './core/loop';
 import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
+import { createSound } from './render/sound';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
+import { createCollapses } from './world/falling';
 import { wildLand } from './world/land';
 import { World } from './world/world';
 
@@ -14,9 +16,12 @@ function play(canvas: HTMLCanvasElement): void {
   const world = new World(land);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
   const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
-  const view = createView(canvas, world, start);
+  const collapses = createCollapses(world, tuning);
+  const view = createView(canvas, world, collapses, start);
+  const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
+    if (playing) sound.wake();
   });
 
   let player = createPlayer(start);
@@ -33,7 +38,14 @@ function play(canvas: HTMLCanvasElement): void {
         player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
         const changed = builder.step(player, target(), hands, dt);
-        if (changed) view.changed(changed);
+        if (changed) {
+          view.changed(changed);
+          collapses.changed([changed]);
+        }
+        const happened = collapses.step(dt);
+        view.step(dt, happened);
+        sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
+        sound.play(happened);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
@@ -41,13 +53,13 @@ function play(canvas: HTMLCanvasElement): void {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
       const y = between(before.y, player.y) + tuning.eyeHeight;
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, target()?.block ?? null);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, target()?.block ?? null, input.playing() ? blend * STEP : 0);
       labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.reduce((n, w) => n + w.doomed.length, 0), falling: collapses.pieces.length }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
