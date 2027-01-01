@@ -108,10 +108,12 @@ export function createLife(t: Tuning) {
   };
 }
 
-/** Back at the starting place, on top of anything that's been built there. */
+/** Back at the starting place, on top of anything that's been built there, or on the floor of any hole dug there. */
 export function comeBack(start: { x: number; y: number; z: number }, isSolid: IsSolid): Player {
   let { y } = start;
   const [x, z] = [Math.floor(start.x), Math.floor(start.z)];
   while (isSolid(x, y, z) || isSolid(x, y + 1, z)) y++;
+  // Not left to fall: a deep enough hole would put them down again every time.
+  while (y > 0 && !isSolid(x, y - 1, z)) y--;
   return createPlayer({ x: start.x, y, z: start.z });
 }

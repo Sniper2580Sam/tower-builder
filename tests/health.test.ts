@@ -46,6 +46,10 @@ describe('health', () => {
     expect(comeBack({ x: 0.5, y: 3, z: 0.5 }, (_x, y) => y < 6).y).toBe(6);
     expect(comeBack({ x: 0.5, y: 3, z: 0.5 }, (_x, y) => y < 3 || y === 4).y).toBe(5);
   });
+  it('puts them on the floor of a hole dug there, so they never fall', () => {
+    expect(comeBack({ x: 0.5, y: 40, z: 0.5 }, (_x, y) => y < 12).y).toBe(12);
+    expect(comeBack({ x: 0.5, y: 40, z: 0.5 }, () => false).y).toBe(0);
+  });
 });
 
 describe('a blast', () => {
