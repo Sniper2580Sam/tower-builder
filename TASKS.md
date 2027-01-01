@@ -130,7 +130,7 @@ Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Mu
 
 ### 1.13 A setting to reduce effects
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.5, 1.6
 
