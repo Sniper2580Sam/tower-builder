@@ -25,7 +25,7 @@ function messAbout(world: World, seed: number): [number, number, number][] {
   for (const [x, y, z] of spots) world.set(x, y, z, blocks[Math.floor(random() * blocks.length)]!);
   return spots;
 }
-const running = (world: World): Running => ({ player: () => place, unsettled: () => still, edits: () => world.takeEdits() });
+const running = (world: World): Running => ({ player: () => place, unsettled: () => still, heartstone: () => null, edits: () => world.takeEdits() });
 
 describe('a saved world', () => {
   it.each([1, 77])('comes back exactly the same through a file (seed %i)', (seed) => {

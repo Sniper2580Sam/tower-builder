@@ -22,6 +22,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   const clicked = new Set<number>();
   let slot = Math.min(from.slot, PLACEABLE.length - 1);
   let lighting = false;
+  let heart = false;
   const scroll = createScroll();
   let { yaw, pitch } = from;
   const playing = () => document.pointerLockElement === target;
@@ -29,7 +30,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     held.clear();
     down.clear();
     clicked.clear();
-    lighting = false;
+    lighting = heart = false;
   };
 
   target.addEventListener('click', () => {
@@ -61,6 +62,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
     held.add(e.code);
     if (e.code === 'KeyF' && !e.repeat) lighting = true;
+    if (e.code === 'KeyH' && !e.repeat) heart = true;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
     if (number <= PLACEABLE.length) slot = (number + 9) % 10;
@@ -86,9 +88,9 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, lighting };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, lighting, heart: { clicked: heart, held: held.has('KeyH') } };
       clicked.clear();
-      lighting = false;
+      lighting = heart = false;
       return hands;
     },
     look: () => ({ yaw, pitch }),

@@ -1,5 +1,5 @@
 // Saves the world now and then while it's being played.
-import type { About, Place, Save, Unsettled } from './save';
+import type { About, Place, Save, Spot, Unsettled } from './save';
 import { packChunk, unpackChunk } from './save';
 import type { Store } from './store';
 
@@ -10,6 +10,7 @@ const EVERY = 2;
 export interface Running {
   player(): Place;
   unsettled(): Unsettled;
+  heartstone(): Spot | null;
   /** Chunks changed since this was last called. */
   edits(): { cx: number; cz: number; changes: ReadonlyMap<number, number> }[];
 }
@@ -43,7 +44,7 @@ export function createSaver(save: Save, running: Running, store: Store | null, t
       chunks.set(`${cx},${cz}`, packChunk(changes));
       unwritten.add(`${cx},${cz}`);
     }
-    about = { ...about, player: running.player(), unsettled: running.unsettled(), saved: new Date().toISOString() };
+    about = { ...about, player: running.player(), heartstone: running.heartstone(), unsettled: running.unsettled(), saved: new Date().toISOString() };
   }
   const report = (next: string | null) => {
     if (next === trouble) return;

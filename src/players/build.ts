@@ -11,8 +11,8 @@ export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood'
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
-/** `slot` picks from PLACEABLE. `lighting` is true on the step the key is pressed. */
-export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean }
+/** `slot` picks from PLACEABLE. `lighting` is true on the step the key is pressed. `heart` is the key for the Heartstone. */
+export interface Hands { breaking: Button; placing: Button; slot: number; lighting: boolean; heart: Button }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + t.eyeHeight, z: player.z };
@@ -35,9 +35,10 @@ export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning
 
 /**
  * Breaks and places blocks for one player. Every click counts, and holding a button repeats.
- * step() changes the world and returns the block that changed, if any.
+ * step() changes the world and returns the block that changed, if any. `keeps` says which blocks nobody can break: see
+ * heartstone.ts.
  */
-export function createBuilder(world: World, t: Tuning) {
+export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false) {
   let wait = 0;
   return {
     step(player: Player, target: Target | null, hands: Hands, dt: number): Target['block'] | null {
@@ -46,7 +47,7 @@ export function createBuilder(world: World, t: Tuning) {
       const breaking = wants(hands.breaking);
       if (!target || (!breaking && !wants(hands.placing))) return null;
       wait = t.buildRepeat;
-      if (breaking) return canBreak(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
+      if (breaking) return canBreak(target.block) && !keeps(target.block) && world.set(target.block.x, target.block.y, target.block.z, BLOCK.air) ? target.block : null;
       // Building on a plant replaces it.
       const front = isPlant(world.get(target.block.x, target.block.y, target.block.z)) ? target.block : target.front;
       const kind = PLACEABLE[hands.slot];

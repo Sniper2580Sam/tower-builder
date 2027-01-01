@@ -28,6 +28,8 @@ export interface About {
   saved: string;
   /** Where the player was, or null if they haven't played it yet. */
   player: Place | null;
+  /** The foot of the Heartstone, or null while it's still in the pack. */
+  heartstone: Spot | null;
   unsettled: Unsettled;
 }
 /** `chunks` has the changed blocks of each chunk, packed, under "cx,cz". */
@@ -121,6 +123,8 @@ export function fromFile(text: string): Save {
     made: day(file.made),
     saved: day(file.saved),
     player: readPlace(file.player),
+    // Saves from before there was a Heartstone have one in the pack.
+    heartstone: spots([file.heartstone], [])[0] ?? null,
     unsettled: { loose: spots(messy.loose, []), lit: spots(messy.lit, ['left']), hurt: spots(messy.hurt, ['force']) },
     chunks: good,
   };
@@ -143,7 +147,7 @@ export const newId = () => crypto.randomUUID();
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {
   const date = now.toISOString();
-  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, unsettled: nothing(), chunks: new Map() };
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, unsettled: nothing(), chunks: new Map() };
 }
 
 /** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */

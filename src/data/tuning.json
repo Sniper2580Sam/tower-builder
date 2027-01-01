@@ -22,6 +22,9 @@
   "eyeHeight": 1.62,
   "reach": 5,
   "buildRepeat": 0.22,
+  "heartGround": 3,
+  "heartRoom": 32,
+  "packUpTime": 2.5,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
   "cloudSpeed": 1.5
