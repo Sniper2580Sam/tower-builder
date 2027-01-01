@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { BLOCK } from '../src/world/blocks';
-import type { Cell } from '../src/world/collapse';
+import { type Cell, findFalling } from '../src/world/collapse';
+import { CHUNK, HEIGHT } from '../src/world/generate';
 import { createCollapses, type Happenings } from '../src/world/falling';
 import { MATERIAL } from '../src/world/materials';
+import { World } from '../src/world/world';
 
 const { air, rock, wood, stone } = BLOCK;
 const DT = 1 / 60;
@@ -125,6 +127,83 @@ describe('a collapse', () => {
     site.box(stone, [0, 61, 0], [0, 100, 0]);
     collapses.changed(site.box(air, [0, 61, 0]));
     expect(run(2).landed.every((l) => l.y === 61)).toBe(true);
+  });
+});
+
+describe('working it out quickly', () => {
+  const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  it('finds the same blocks as starting again, when more is broken while some are about to fall', () => {
+    const next = random(5);
+    const pick = (n: number) => Math.floor(next() * n);
+    let fell = 0;
+    for (let round = 0; round < 120; round++) {
+      const { site, collapses } = setUp();
+      const changed: Cell[] = [];
+      for (let i = 0; i < 14; i++) {
+        const from = [pick(12), 1 + pick(8), pick(12)];
+        const along = pick(3);
+        site.box(next() < 0.5 ? wood : stone, from, from.map((v, axis) => v + (axis === along ? 2 + pick(8) : pick(2))));
+      }
+      for (const { x, y, z } of findFalling(site, [...site.cells.keys()].map((at) => { const [x, y, z] = at.split(',').map(Number) as [number, number, number]; return { x, y, z }; }))) site.set(x, y, z, air);
+      for (let go = 0; go < 5; go++) {
+        const standing = [...site.cells].filter(([, block]) => block !== air).map(([at]) => at);
+        const lot: Cell[] = [];
+        for (let i = 0; i < 2 + pick(5) && standing.length; i++) {
+          const [x, y, z] = standing[pick(standing.length)]!.split(',').map(Number) as [number, number, number];
+          site.set(x, y, z, air);
+          lot.push({ x, y, z });
+        }
+        collapses.changed(lot);
+        changed.push(...lot);
+        const where = (cells: readonly Cell[]) => cells.map(({ x, y, z }) => `${x},${y},${z}`);
+        expect(where(collapses.warnings), `round ${round}`).toEqual(where(findFalling(site, changed)));
+      }
+      fell += collapses.warnings.length;
+    }
+    expect(fell).toBeGreaterThan(500);
+  });
+  it('leaves nothing floating, and counts every block once, when a huge keep falls on itself', () => {
+    const top = 20;
+    const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(rock, 0, CHUNK * CHUNK * top), start: () => ({ x: 0, y: top, z: 0 }) });
+    const built: Cell[] = [];
+    const half = 18;
+    for (let x = -half; x <= half; x++) for (let z = -half; z <= half; z++) for (let y = 0; y < 24; y++) {
+      const edge = Math.max(Math.abs(x), Math.abs(z)) >= half - 1;
+      if (!edge && y % 5 !== 4 && (x % 4 || z % 4)) continue;
+      world.set(x, top + y, z, edge ? stone : wood);
+      built.push({ x, y: top + y, z });
+    }
+    const collapses = createCollapses(world, tuning);
+    const cut = built.filter(({ y }) => y === top + 12);
+    for (const { x, y, z } of cut) world.set(x, y, z, air);
+    collapses.changed(cut);
+    let [fell, broken] = [0, 0];
+    for (let i = 0; i < 600; i++) {
+      const now = collapses.step(DT);
+      fell += now.fell.length;
+      broken += now.broken.length;
+    }
+    const left = built.filter(({ x, y, z }) => world.get(x, y, z) !== air);
+    expect(broken).toBeGreaterThan(1000);
+    expect(fell + broken + cut.length + left.length).toBe(built.length);
+    expect(findFalling(world, built)).toEqual([]);
+    expect([collapses.warnings.length, collapses.pieces.length]).toEqual([0, 0]);
+  }, 30_000);
+  it('saves what is smashed but not worked out yet', () => {
+    const { site, collapses } = setUp();
+    // A floor of wood on posts, and a slab of stone that drops on all of it at once.
+    for (let x = 0; x < 48; x += 4) for (let z = 0; z < 48; z += 4) site.box(wood, [x, 1, z], [x, 5, z]);
+    site.box(wood, [0, 6, 0], [47, 6, 47]);
+    const roof = site.box(stone, [0, 20, 0], [47, 20, 47]);
+    collapses.changed(roof);
+    let broken: Cell[] = [];
+    for (let i = 0; i < 200 && !broken.length; i++) broken = collapses.step(DT).broken;
+    expect(broken.length).toBeGreaterThan(1000);
+    // Saved and opened again at that very moment.
+    const again = createCollapses(site, tuning);
+    again.resume(collapses.unsettled());
+    for (let i = 0; i < 400; i++) again.step(DT);
+    expect(findFalling(site, broken)).toEqual([]);
   });
 });
 
