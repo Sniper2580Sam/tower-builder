@@ -173,7 +173,7 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 ### 1.18 Sky, clouds and warmer light
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.9
 
