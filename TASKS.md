@@ -386,8 +386,10 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: the ground right around it can't be dug. Moats are fine further out, but raiders can bridge them, so a moat slows a raid without stopping it.
 2. What is the crafting order, and which tools are needed for which materials?
 3. How do players find their way: a map, markers or both?
+   - Ben's answer, 1 January 2027, waiting for Samuel to agree: markers first, for your base and friends. A map comes later, once there are forts and villages to find.
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
