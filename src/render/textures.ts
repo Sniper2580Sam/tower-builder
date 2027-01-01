@@ -216,7 +216,7 @@ const tntTop: Paint = (x, y) => {
 const tntCalm: Paint = (x, y) => {
   const edge = ease(1.2, 0.8, Math.min(x, y, 16 - x, 16 - y));
   const middle = ease(4.9, 4.6, Math.abs(x - 8) + Math.abs(y - 8));
-  return shade(mix(mix(hex('#825044'), hex('#926252'), middle), hex('#704a40'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
+  return shade(mix(mix(hex('#a5796a'), hex('#b58a78'), middle), hex('#94695c'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
 };
 
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */

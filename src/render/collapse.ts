@@ -67,7 +67,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const falling = new Map<number, InstancedMesh>();
   // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
-  const plain = instances(new MeshBasicMaterial({ color: '#68645b' }), MOST.pieces, false);
+  const plain = instances(new MeshBasicMaterial({ color: '#857f72' }), MOST.pieces, false);
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
