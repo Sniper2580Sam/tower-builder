@@ -154,9 +154,10 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.4, 1.12
+- Try: Build something, then reload the page. It should all still be there, with you standing where you left off. Press Esc and try the world buttons: make a new world from a word you choose, switch back to your first one, and download it as a file. Is anything ever missing?
 
 Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
 
@@ -288,11 +289,20 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
 
+### 1.30 Fix: the game stops for a moment when something huge falls
+
+- Status: To do
+- Area: World
+- Needs: 1.5
+
+Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
 ### 1.31 Fix: a few things may still flash too much
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.27
+- Try: Set off a row of TNT on snow with `?start=frostlands` on the end of the address, and knock down a wall with long gaps across it. Does it still feel exciting, with the view held steady, and is anything uncomfortable to look at? Anyone sensitive to flashing should tick "Reduce effects" first, and stay well back from tall wooden buildings with open floors until 1.39 is done.
 
 Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
 
@@ -306,7 +316,7 @@ Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too 
 
 ### 1.34 Mouse speed and field of view sliders
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.29
 
@@ -322,7 +332,7 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 ### 1.36 Life on the sea bed
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.8
 
@@ -348,6 +358,22 @@ Work out the differences from the place and the world's seed, not `Math.random`,
 - Needs: 1.11
 
 Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
+
+### 1.39 Fix: tall open buildings flash as they fall
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.31
+
+Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
+
+### 1.40 Fix: reloading the page is a way out of trouble
+
+- Status: To do
+- Area: Core
+- Needs: 1.15
+
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
 ## Stage 1, step 2: raiders
 
@@ -415,11 +441,21 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 ### 2.8 Better hands, sword and bow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
 
 Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make them bigger on screen and more realistic in shape. The hand looks awful: it's a row of round lumps, so give it a proper fist with fingers and a thumb that grips. The bowstring goes through the hand and arm: nothing may pass through anything else, at rest or drawn. The sword swing needs more movement, so it looks like a real cut. Keep what 2.2 worked out: the blade sticks for a moment when it lands, and the sword doesn't cross the view both ways, because that flickers. Measure it against "No strobing", don't let it hide what the player is aiming at, and check it at both ends of the field of view if 1.34 is in. Everything is in `src/render/fight.ts`.
+
+Samuel said much the same on 2 January 2027: the attacks look clunky, and he'd like them as natural as in other games. He's happy for Ben's Claude to do this. What his Claude found:
+
+- **Why it looks stiff now:** every swing is the same cut from the same place, the arm is one straight piece, and nothing else on screen moves.
+- **Chain the swings,** as Valheim and Vermintide 2 do. For example right to left, then back left to right from where the first one ended, then an overhead chop. Start again after a pause.
+- **Use the whole body,** as Chivalry 2 does: bend the elbow, move the shoulder, and lean the view a degree or two into the cut. "Reduce effects" keeps the view still.
+- **No wind-up for players.** Diablo 3 left it out so that attacks answer at once. Put the weight into the follow-through instead.
+- **Let the weapon lag** a little behind when the player turns quickly, and settle, as in Vermintide 2.
+
+Keep the swing separate from the sword's shape, because more weapons are coming: see 2.14 to 2.17.
 
 ### 2.9 A blue Heartstone while placing it
 
@@ -460,6 +496,38 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 - Needs: 2.2
 
 Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
+
+### 2.14 Damage types, and the spear
+
+- Status: To do
+- Area: Players
+- Needs: 2.3, 2.8
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
+
+### 2.15 Battle axe
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
+
+### 2.16 War hammer
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, so agree with 1.35 and 3.15 on how that fits with pickaxes.
+
+### 2.17 Crossbow
+
+- Status: To do
+- Area: Players
+- Needs: 2.14
+
+Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
 
 ## Stage 1, step 3: the loop
 

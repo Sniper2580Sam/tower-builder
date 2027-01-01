@@ -238,6 +238,10 @@ Samuel's answers, 1 January 2027, except where marked.
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
+- A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
+- Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
+- When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
 
@@ -371,11 +375,36 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
 - **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
-- **Weapons:** swords, axes, bows and crossbows.
-- **Armour:** Minecraft-style material tiers.
+- **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
+- **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
 - **Enchanting:** applies to weapons and armour.
 - **Wear:** gear wears with use, but its maximum durability never drops.
 - **Repair:** done at a forge with the matching material. Enchantments are kept. Worn gear weakens gradually instead of suddenly breaking. *(proposed)*
+
+### Weapons
+
+Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben hasn't seen it yet. The details are *(proposed)*.
+
+| Weapon | Speed | Attack | Damage | Best for |
+|---|---|---|---|---|
+| Sword | Fast | Cuts from side to side, and can catch two at once | Cutting | Groups |
+| Battle axe | Slower | Heavy chops | Cutting | Shields and wood |
+| Spear | Medium | A long thrust | Piercing | Fighting from walls and through gaps |
+| War hammer | Slowest | An overhead smash that knocks back | Blunt | Armour and stone |
+| Bow | Hold to draw | An arcing shot | Piercing | Long range |
+| Crossbow | Slow to reload | A flat, hard shot | Piercing | One tough target |
+
+| Damage | Strong against | Weak against |
+|---|---|---|
+| Cutting | Cloth and leather | Mail and plate |
+| Piercing | Mail | Plate |
+| Blunt | Mail and plate | Padding |
+
+- **You can tell by looking.** What someone wears decides it, and Ben's people already wear cloth, padding, leather and mail. No labels or numbers on screen.
+- **A nudge, not a wall:** about half as much again for the right type, and a quarter less for the wrong one. Any weapon still works on anyone.
+- **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
+- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over.
+- A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
 
@@ -439,7 +468,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red and has the view follow gently. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Closest to the limit: two or more rows of TNT going off within about two blocks of you, long rows on sand, and a wall on snow with open storeys eight blocks high falling about four blocks away. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: tall wooden buildings with open storeys and few posts, at up to 91%, until 1.39 is done. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
