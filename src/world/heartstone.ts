@@ -132,10 +132,10 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get refusal() { return refusal; },
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
-    /** What to tell the player about it, or nothing. */
-    words(aimed: Cell | null): string {
-      if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? 'Hold H to pack up the Heartstone' : '';
-      if (!held) return 'H: take out the Heartstone';
+    /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
+    words(aimed: Cell | null, key: string): string {
+      if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
+      if (!held) return `${key}: take out the Heartstone`;
       if (!spot) return 'Point at the ground to place the Heartstone';
       return refusal ? REFUSALS[refusal] : 'Right click to place the Heartstone';
     },

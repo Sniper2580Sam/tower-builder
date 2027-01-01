@@ -33,8 +33,6 @@ function blockIcon(block: number): HTMLCanvasElement {
   return icon;
 }
 
-const KEYS: Record<(typeof WEAPONS)[number], string> = { sword: 'Q', bow: 'E' };
-
 /** A sword or a bow, drawn corner to corner. */
 function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
@@ -74,19 +72,24 @@ function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
 
 /** The row of things to hold, at the bottom of the screen: blocks, then weapons. */
 export function createHotbar(box: HTMLElement) {
-  const make = (key: string, icon: HTMLCanvasElement, title: string) => {
+  /** The key for a slot. Weapon keys can be changed, so the settings fill those in. */
+  const corner = (words: string, action = '') => {
+    const key = document.createElement('b');
+    key.textContent = words;
+    if (action) key.dataset.keys = action;
+    return key;
+  };
+  const make = (key: HTMLElement, icon: HTMLCanvasElement, title: string) => {
     const slot = document.createElement('div');
-    const corner = document.createElement('b');
-    corner.textContent = key;
     const name = document.createElement('span');
     name.textContent = title;
-    slot.append(corner, icon, name);
+    slot.append(key, icon, name);
     return slot;
   };
   const slots = [
     // The tenth is on the 0 key.
-    ...PLACEABLE.map((kind, i) => make(`${(i + 1) % 10}`, blockIcon(BLOCK[kind]), NAMES[kind])),
-    ...WEAPONS.map((weapon) => make(KEYS[weapon], weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow')),
+    ...PLACEABLE.map((kind, i) => make(corner(`${(i + 1) % 10}`), blockIcon(BLOCK[kind]), NAMES[kind])),
+    ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow')),
   ];
   box.replaceChildren(...slots);
   let shown = -1;
@@ -100,3 +103,4 @@ export function createHotbar(box: HTMLElement) {
     },
   };
 }
+export type Hotbar = ReturnType<typeof createHotbar>;
