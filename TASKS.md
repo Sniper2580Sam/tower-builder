@@ -423,7 +423,7 @@ Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make
 
 ### 2.9 A blue Heartstone while placing it
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.1
 
