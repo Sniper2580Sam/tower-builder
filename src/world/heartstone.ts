@@ -11,6 +11,8 @@ import { isPlant, MATERIAL, SOLID } from './materials';
 //   players have built can be broken through, and a moat dug afterwards can be bridged.
 // - The ground right around it can't be dug, so nobody can turn it into a pillar later.
 
+/** Long enough ago not to matter, in seconds. Saves can't hold Infinity. */
+export const LONG_AGO = 9999;
 /** How many blocks high it stands. */
 export const TALL = 3;
 /** What this needs from src/data/tuning.json. */
@@ -134,8 +136,8 @@ export interface Asked {
   raid: boolean;
 }
 
-/** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. */
-export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: Cell | null) {
+/** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. `from` is how much of it was left in a saved world. */
+export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: Cell | null, from: { health: number; calm: number } | null = null) {
   const stands = (cell: Cell | null) => !!cell && Array.from({ length: TALL }, (_, up) => world.get(cell.x, cell.y + up, cell.z)).every((block) => block === BLOCK.heartstone);
   let at = stands(placed) ? placed : null;
   let held = false;
@@ -147,8 +149,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   /** What's wrong with the place last checked, apart from someone standing in it. */
   let problem: Refusal | null = null;
   /** How much more it can take, and seconds since it was last hit. */
-  let health = t.heartHealth;
-  let calm = Infinity;
+  let health = at && from ? Math.min(t.heartHealth, from.health) : t.heartHealth;
+  let calm = at && from ? from.calm : Infinity;
   let lost = false;
   /** Seconds since it was last taken out. Taking it out and putting it away over and over would make the copy of it flash. */
   let out = Infinity;
@@ -191,6 +193,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get refusal() { return refusal; },
     /** How much of it is left, from 1 down to 0. */
     get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
+    /** What a saved world needs to know about it, or null if it's whole. */
+    get wounds() { return at && health > 0 && health < t.heartHealth ? { health, calm: Math.min(calm, LONG_AGO) } : null; },
     /** True on the step it breaks or falls, but not when it's packed up. */
     get lost() { return lost; },
     /** Raiders are hitting it. It breaks at the next step() if that's too much. */

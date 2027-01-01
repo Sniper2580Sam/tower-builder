@@ -237,6 +237,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
 - New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
 - A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Reloading the page changes nothing: a save also keeps the player's health and any wait to get back up, how much of the Heartstone is left, and a raid that's going on. *(proposed)*
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*

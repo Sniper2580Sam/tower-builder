@@ -380,9 +380,10 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.15
+- Try: Place the Heartstone, press G, and let the raiders hurt you and it. Then reload the page. Your health, the Heartstone's and the raiders should all be as you left them. Try it again while you're down: does the wait carry on?
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 

@@ -386,8 +386,22 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
     get about() { return coming > 0 || raiders.some(({ beaten, leaving }) => beaten === null && !leaving); },
     /** Sends some. They turn up as soon as the ways in have been worked out. */
     send(many: number): void { coming += many; },
-    /** Puts one somewhere, for tests. */
+    /** Puts one somewhere. */
     add,
+    /** Everyone still fighting, for a saved world, or null if there's no raid. */
+    saved(): { coming: number; raiders: (Place & { yaw: number; health: number })[] } | null {
+      const fighting = raiders.filter(({ beaten, leaving, health }) => beaten === null && !leaving && health.now > 0);
+      return coming || fighting.length ? { coming, raiders: fighting.map(({ x, y, z, yaw, health }) => ({ x, y, z, yaw, health: health.now })) } : null;
+    },
+    /** Carries on from a saved world. */
+    resume(from: { coming: number; raiders: readonly (Place & { yaw: number; health: number })[] } | null): void {
+      coming += from?.coming ?? 0;
+      for (const { x, y, z, yaw, health } of from?.raiders ?? []) {
+        const raider = add({ x, y, z });
+        raider.yaw = yaw;
+        raider.health.now = Math.min(raider.health.most, health);
+      }
+    },
     /** Call after blocks change, wherever they are. */
     changed(cells: readonly Cell[]): void {
       if (goal && cells.some(({ x, z }) => Math.abs(x - goal!.x) <= REACH && Math.abs(z - goal!.z) <= REACH)) old = true;

@@ -4,12 +4,16 @@ import { createSaver, restoreInto, type Running } from '../src/core/saver';
 import { type Store, storeName } from '../src/core/store';
 import { freeName, statusOf } from '../src/core/worlds';
 import tuning from '../src/data/tuning.json';
+import { createLife, hurt } from '../src/players/health';
 import { createTnt } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
 import { createCollapses } from '../src/world/falling';
 import { CHUNK, HALF, HEIGHT } from '../src/world/generate';
+import { createHeartstone } from '../src/world/heartstone';
 import { LAND_VERSION, wildLand } from '../src/world/land';
 import { randomFrom } from '../src/world/noise';
+import { createRaiders } from '../src/world/raiders';
+import { SHAPE } from '../src/world/shapes';
 import { World } from '../src/world/world';
 
 const oldFiles = import.meta.glob<string>('./saves/*.json', { query: '?raw', import: 'default', eager: true });
@@ -25,7 +29,7 @@ function messAbout(world: World, seed: number): [number, number, number][] {
   for (const [x, y, z] of spots) world.set(x, y, z, blocks[Math.floor(random() * blocks.length)]!);
   return spots;
 }
-const running = (world: World): Running => ({ player: () => place, unsettled: () => still, heartstone: () => null, time: () => 1234.5, edits: () => world.takeEdits() });
+const running = (world: World): Running => ({ player: () => place, heartstone: () => null, time: () => 1234.5, edits: () => world.takeEdits(), rest: () => ({ unsettled: still, heart: null, condition: null, raid: null, shapes: [] }) });
 
 describe('a saved world', () => {
   it.each([1, 77])('comes back exactly the same through a file (seed %i)', (seed) => {
@@ -152,12 +156,71 @@ describe('a saved world', () => {
     expect(collapses.pieces.length).toBe(50_000);
   });
   // Files people have downloaded have to open for ever. Never change these: add one for each new version.
-  it.each([1, 2])('still opens version %i', (version) => {
+  it.each([1, 2, 3])('still opens version %i', (version) => {
     const old = fromFile(oldFiles[`./saves/v${version}.json`]!);
     const world = new World(wildLand(old.seed));
     restoreInto(world, old);
     expect([old.name, old.seed, old.player?.slot, old.time]).toEqual(['Ravenholt', 1234, 2, version === 1 ? null : 950.5]);
     expect([world.get(3, 90, -4), world.get(4, 90, -4), world.get(-200, 80, 999)]).toEqual([BLOCK.stone, BLOCK.wood, BLOCK.tnt]);
+    expect([old.heart, old.condition, old.raid, old.shapes]).toEqual(version < 3 ? [null, null, null, []]
+      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15 }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
+  });
+  it('ignores health, raids and shapes that make no sense', () => {
+    const open = (change: object) => { const { heart, condition, raid, shapes } = fromFile(JSON.stringify({ ...JSON.parse(toFile(newWorld(5))) as object, ...change })); return [heart, condition, raid, shapes]; };
+    expect(open({ heart: { health: -5, calm: 0 }, condition: { health: 0, calm: 0, down: 0 }, raid: { coming: 'x' }, shapes: [[4, 99], [999, 1], 'x', null] })).toEqual([null, null, null, []]);
+    expect(open({ heart: 7, condition: 'fine', raid: { coming: 1e9, raiders: [{ x: 1e9, y: 5, z: 5, yaw: 0, health: 5 }, { x: 5, y: 50, z: 5, yaw: 0, health: 0 }, 4] }, shapes: 4 })).toEqual([null, null, { coming: 200, raiders: [] }, []]);
+  });
+});
+
+describe('reloading the page', () => {
+  const back = (change: Partial<Save>) => fromFile(toFile({ ...newWorld(1), ...change }));
+  it("doesn't heal anyone or skip the wait after going down", () => {
+    const life = createLife(tuning);
+    hurt(life.health, 8);
+    life.step(1);
+    const again = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down } }).condition);
+    expect([again.health.now, again.health.calm, again.down]).toEqual([tuning.health - 8, 1, 0]);
+
+    hurt(life.health, 99);
+    for (let i = 0; i < 4; i++) life.step(1);
+    const down = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down } }).condition);
+    expect([down.health.now, down.down]).toEqual([0, tuning.downFor - 4]);
+    let waited = 0;
+    while (!down.step(1)) waited++;
+    expect(waited).toBe(tuning.downFor - 5);
+    expect([down.health.now, down.down]).toEqual([tuning.health, 0]);
+  });
+  it("doesn't mend the Heartstone", () => {
+    const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(BLOCK.rock, 0, CHUNK * CHUNK * 20), start: () => ({ x: 0, y: 20, z: 0 }) });
+    for (let y = 20; y < 23; y++) world.set(0, y, 0, BLOCK.heartstone);
+    const foot = { x: 0, y: 20, z: 0 };
+    const heart = createHeartstone(world, tuning, foot);
+    expect(heart.wounds).toBeNull();
+    heart.hit(50);
+    const again = createHeartstone(world, tuning, foot, back({ heart: heart.wounds }).heart);
+    expect(again.strength).toBe(1 - 50 / tuning.heartHealth);
+    // Not if it isn't standing there any more.
+    expect(createHeartstone(world, tuning, null, heart.wounds).strength).toBe(1);
+  });
+  it("doesn't end a raid", () => {
+    const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(BLOCK.rock, 0, CHUNK * CHUNK * 20), start: () => ({ x: 0, y: 20, z: 0 }) });
+    for (let y = 20; y < 23; y++) world.set(0, y, 0, BLOCK.heartstone);
+    let hits = 0;
+    const raid = () => createRaiders({ world, toughness: () => 0, strike: () => {}, hitHeart: () => { hits++; } }, tuning, randomFrom(3));
+    const foot = { x: 0, y: 20, z: 0 };
+    const first = raid();
+    expect(first.saved()).toBeNull();
+    first.send(3);
+    expect(first.saved()).toEqual({ coming: 3, raiders: [] });
+    while (!first.raiders.length) first.step(1 / 60, foot, []);
+    for (let i = 0; i < 60; i++) first.step(1 / 60, foot, []);
+    first.raiders[0]!.health.now = 7;
+    const second = raid();
+    second.resume(back({ raid: first.saved() }).raid);
+    expect(second.raiders.map(({ x, y, z, health }) => [x, y, z, health.now])).toEqual(first.raiders.map(({ x, y, z, health }) => [x, y, z, health.now]));
+    expect(second.about).toBe(true);
+    for (let i = 0; i < 60 * 40 && !hits; i++) second.step(1 / 60, foot, []);
+    expect(hits).toBeGreaterThan(0);
   });
 });
 

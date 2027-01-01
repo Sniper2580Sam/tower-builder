@@ -89,9 +89,11 @@ export function createFalls(t: Tuning) {
 }
 
 /** A player's health, and the wait before they're back on their feet after losing it all. */
-export function createLife(t: Tuning) {
+/** `from` is how they were doing in a saved world. */
+export function createLife(t: Tuning, from: { health: number; calm: number; down: number } | null = null) {
   let health = healthy(t.health);
-  let left = t.downFor;
+  if (from) Object.assign(health, { now: from.down > 0 ? 0 : Math.min(t.health, from.health), calm: from.calm });
+  let left = from && from.down > 0 ? Math.min(t.downFor, from.down) : t.downFor;
   return {
     get health(): Health { return health; },
     /** Seconds until they're back, or 0 while they're up. */

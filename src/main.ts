@@ -24,7 +24,7 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
 import { HEIGHT } from './world/generate';
-import { beside, createHeartstone } from './world/heartstone';
+import { beside, createHeartstone, LONG_AGO } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { createRaiders } from './world/raiders';
@@ -55,13 +55,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
   const collapses = createCollapses(world, tuning);
-  const heart = createHeartstone(world, tuning, save.heartstone);
+  const heart = createHeartstone(world, tuning, save.heartstone, save.heart);
   const tnt = createTnt(world, collapses, tuning, heart.keeps);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
-  const life = createLife(tuning);
+  const life = createLife(tuning, save.condition);
   const dummies = createDummies(world, home, tuning);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
+  raid.resume(save.raid);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const fight = createFight(world.isSolid, foes, tuning, world.boxes);
@@ -81,7 +82,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       void saver.now();
       if (opened.store) askToKeep();
     }
-  }, start);
+  }, start, save.shapes);
 
   let player = createPlayer(start);
   // The land can change in an update. Never leave anyone stuck inside it.
@@ -97,9 +98,15 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
     player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
-    unsettled: () => ({ ...collapses.unsettled(), ...tnt.unsettled() }),
     heartstone: () => heart.at,
     time: () => time,
+    rest: () => ({
+      unsettled: { ...collapses.unsettled(), ...tnt.unsettled() },
+      heart: heart.wounds,
+      condition: life.health.now < tuning.health ? { health: life.health.now, calm: Math.min(life.health.calm, LONG_AGO), down: life.down } : null,
+      raid: raid.saved(),
+      shapes: input.shapes(),
+    }),
     edits: () => world.takeEdits(),
   }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
   warning.textContent = opened.trouble;
