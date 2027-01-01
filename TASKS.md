@@ -179,6 +179,40 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
+### 1.19 Block pictures on the hotbar
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.4
+
+Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of its block, drawn from the same textures as the world, as well as its number. The chosen block's name still shows, and it must be clear which one is chosen. Carrying and build mode come later, in 3.2.
+
+### 1.20 Title screen
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.4
+
+Ben's request, 1 January 2027. A proper title screen with the working name "Heartstone", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
+
+### 1.21 Concepts: people
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.8
+
+Ben's request, 1 January 2027. Design players, raiders and guards, following "People" under "Art direction" in DESIGN.md. Show a few styles side by side, and make sure friends and enemies can be told apart at a glance from a distance. Every design is our own.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. The chosen ones go in with 2.2 and 2.3.
+
+### 1.22 Small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.7, 1.12, 1.14
+
+Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -311,6 +345,14 @@ Passes if you want to play it a second time.
 
 Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
 
+### 3.10 Loot in small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.22, 3.1
+
+Put a little loot in some of the landmarks from 1.22, better further from the start. Follow "Small landmarks" in DESIGN.md. Each can only be emptied once for now.
+
 ## Stage 1, step 4: villages
 
 Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
@@ -401,3 +443,4 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
+   - Ben's working name for now, 1 January 2027: Heartstone. The real name is still open, and Samuel hasn't had his say.
