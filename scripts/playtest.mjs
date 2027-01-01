@@ -47,11 +47,12 @@ function manualClock() {
  * in pixels, shot(name) saves a picture, and errors collects anything the page complained about.
  *
  * start begins in another biome: heartlands, highlands, coast, frostlands, badlands or forest.
+ * seed picks the world, and it isn't saved. Use seed: null to play the way a brother does, with a random world that is.
  *
  * With item set to a TASKS.md number, pictures go to public/built/<item>/, and everything after start() is
  * recorded there as clip.mp4. Aim for 8 to 15 seconds. Each second takes about five to record.
  */
-export async function openGame({ item, start = '', width = item ? 960 : 1280, height = item ? 540 : 720 } = {}) {
+export async function openGame({ item, start = '', seed = 1, width = item ? 960 : 1280, height = item ? 540 : 720 } = {}) {
   const folder = item ? join(root, 'public/built', item) : shots;
   const frames = item && mkdtempSync(join(tmpdir(), 'frames-'));
   let frame = 0;
@@ -63,7 +64,7 @@ export async function openGame({ item, start = '', width = item ? 960 : 1280, he
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (item) await page.addInitScript(manualClock);
-  const open = (from) => page.goto(`${server.resolvedUrls.local[0]}${from && `?start=${from}`}`);
+  const open = (from) => page.goto(`${server.resolvedUrls.local[0]}?${new URLSearchParams({ ...(seed !== null && { seed }), ...(from && { start: from }) })}`);
   await open(start);
   mkdirSync(folder, { recursive: true });
 
@@ -87,7 +88,9 @@ export async function openGame({ item, start = '', width = item ? 960 : 1280, he
     state: () => page.evaluate(() => window.towerBuilder.state()),
     async start() {
       // Turning can leave the mouse outside the window.
-      mouse = { x: width / 2, y: height / 2 };
+      // The top of the screen is clear of the menu's buttons.
+      mouse = { x: width / 2, y: 10 };
+      await page.waitForFunction(() => window.towerBuilder, null, { timeout: 15000, polling: 100 });
       await page.mouse.click(mouse.x, mouse.y);
       await page.waitForFunction(() => window.towerBuilder?.state().playing, null, { timeout: 15000, polling: 100 });
       await pass(100);
