@@ -114,9 +114,10 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 ### 1.11 Smoother natural textures
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2, 1.8
+- Try: Walk through the Heartlands and up to a tree, then build a little stone and wood wall and stand close to it. Visit another biome with `?start=coast` or `?start=frostlands` on the end of the address. Can you tell every material apart at a glance, and does anything look busy, blurry or too repeated?
 
 Waits for 1.8 because both change the same drawing files. Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
@@ -213,6 +214,14 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 - Needs: 1.7, 1.12, 1.14
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
+
+### 1.23 Storms: how they look and sound
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.13, 1.17, 1.18
+
+Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
 ## Stage 1, step 2: raiders
 
@@ -418,7 +427,7 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
