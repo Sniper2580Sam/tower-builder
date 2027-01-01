@@ -3,6 +3,7 @@ import {
   PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer,
 } from 'three';
 import tuning from '../data/tuning.json';
+import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { CHUNK } from '../world/generate';
 import type { World } from '../world/world';
@@ -10,10 +11,14 @@ import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
+import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
+/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
+const SEES = 75;
+const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
 const SHADOWS = 64;
@@ -30,15 +35,19 @@ ShaderChunk.fog_vertex = ShaderChunk.fog_vertex.replace(AHEAD, 'length( mvPositi
 interface Place { x: number; y: number; z: number }
 
 export interface View {
-  /** `target` is the block to outline, if any. `ahead` is how far we are towards the next step, in seconds. */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, ahead: number): void;
+  /** `target` is the block to outline, if any. `ahead` is how far we are towards the next step, in seconds. `up` is false while the player is down. */
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, ahead: number, up: boolean): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with whether the player is sprinting. */
+  running(dt: number, fast: boolean): void;
+  /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
+  fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, tnt: Tnt, effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, collapses: Collapses, tnt: Tnt, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -61,7 +70,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
@@ -102,10 +111,17 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
 
   const falls = createCollapseView(scene, land.faces, world.isSolid, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
+  const blades = createFightView(scene, camera, fight, dummies);
   /** How hard the view is shaking. */
   let shake = 0;
+  /** A small nudge of the view from a hit, which settles again. */
+  let kick = 0;
+  /** How much of a sprint the view shows, from 0 to 1. */
+  let rush = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
   let clock = 0;
+  /** When to stop keeping a chain of TNT calm. */
+  let calmUntil = 0;
   const seen = new Vector3();
   const follow = createFollow(world.isSolid);
 
@@ -129,8 +145,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
+      // More TNT is about to go, so this is a chain, and its first blast counts too.
+      if (blasts.length && (!fresh || tnt.fuses.length)) calmUntil = clock + 1;
       // As far as a blast throws the player: see throwPlayer.
-      if ((effects.reduced || !fresh) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
+      if ((effects.reduced || clock < calmUntil) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
         follow.thrown(clock, effects.reduced ? PACES.reduced : PACES.chain);
       }
       for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
@@ -138,11 +156,21 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
     },
-    draw(eye, yaw, pitch, target, ahead) {
+    running(dt, fast) {
+      rush += (Number(fast) - rush) * (1 - Math.exp(-8 * dt));
+    },
+    fought(dt, weapon, blows, hurt) {
+      blades.step(dt, weapon, blows);
+      if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
+      if (blows.shot) kick += 0.008 * blows.shot;
+      kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
+    },
+    draw(eye, yaw, pitch, target, ahead, up) {
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
-      land.calm(effects.reduced);
+      // Bright red blocks would flash in and out behind the smoke.
+      land.calm(effects.reduced || clock < calmUntil);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
@@ -151,7 +179,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       lookThrough(deep && world.isWater(...cell) ? underwater : air);
       camera.position.set(from.x, from.y, from.z);
       const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
-      camera.rotation.set(pitch + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, Math.sin(clock * 37) * sway);
+      const nudge = effects.reduced ? 0 : kick;
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
+      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      blades.draw(clock + ahead, ahead, up);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
       sky.paint(camera, clock);

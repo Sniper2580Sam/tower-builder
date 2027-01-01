@@ -6,7 +6,7 @@ import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
-import { fillWindows, joinColumns } from './columns';
+import { fillWindows, joinColumns, type Windows } from './columns';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
@@ -15,8 +15,6 @@ import { crackTexture } from './textures';
 const MOST = { pieces: 6000, cracks: 4000, rubble: 1600, dust: 900 };
 /** How long rubble lies around, in seconds. */
 const RUBBLE_STAYS = 12;
-/** How long a column counts as landing after something lands in it. Long enough for a tall window to come past. */
-const LANDING_COUNTS = 0.5;
 /** At most one block in this many, going down a wall, tumbles freely. */
 const LOOSE_EVERY = 5;
 
@@ -87,8 +85,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const rubble = instances(fadeIntoSky(new Lambert()), MOST.rubble, true);
   const bits: Bit[] = [];
   const puffs: Puff[] = [];
-  /** Columns where something has just landed, and for how much longer that counts. */
-  const landings = new Map<string, number>();
+  let windows: Windows = new Map();
 
   const cloud = new BufferGeometry();
   const spot = (size: number) => new BufferAttribute(new Float32Array(MOST.dust * size), size).setUsage(DynamicDrawUsage);
@@ -149,7 +146,6 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
       // Fewer bits each when there's a lot going on.
       const share = Math.min(1, 120 / (landed.length + broken.length + 1));
       for (const { x, y, z, block, force } of landed) {
-        landings.set(`${x},${z}`, LANDING_COUNTS);
         const speed = Math.min(4.5, 1.5 + force * 0.12);
         shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
         if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
@@ -163,7 +159,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
     /** Throws what a blast destroyed outwards, with smoke. Less of both if it isn't `fresh`: see tnt.ts. */
     blast({ at, gone }: Blast, fresh: boolean): void {
-      const share = Math.min(1, (fresh ? 90 : 25) / gone.length);
+      const share = Math.min(1, (fresh ? 90 : 8) / gone.length);
       for (const { x, y, z, block } of gone) {
         if (Math.random() > share) continue;
         const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
@@ -190,10 +186,6 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         const { x, y, z, block } = doomed[Math.floor(Math.random() * doomed.length)]!;
         puff(x + Math.random(), y, z + Math.random(), block, random(0.3, 0.7), 0.15);
         puffs.at(-1)!.vy = -random(0.8, 2);
-      }
-      for (const [column, left] of landings) {
-        if (left > dt) landings.set(column, left - dt);
-        else landings.delete(column);
       }
       // Ticked in the middle of a collapse.
       if (effects.reduced) bits.length = 0;
@@ -247,9 +239,10 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
         }
       }
-      const filling = effects.reduced ? [] : fillWindows(collapses.pieces, isSolid, (x, z) => landings.has(`${x},${z}`));
-      const whole = effects.reduced ? 0 : collapses.pieces.length;
-      [...collapses.pieces.slice(0, whole), ...filling].forEach(({ x, y, z, block, speed, from }, i) => {
+      const whole = effects.reduced ? [] : collapses.pieces;
+      const filled = fillWindows(whole, isSolid, windows);
+      windows = filled.windows;
+      [...whole, ...filled.filling].forEach(({ x, y, z, block, speed, from }, i) => {
         let mesh = falling.get(block);
         if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
         if (mesh.count >= MOST.pieces) return;
@@ -260,7 +253,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         const far = from - now;
         const roll = Math.sin(x * 12.9898 + z * 78.233 + from * 37.719);
         const chance = Math.abs(Math.sin(x * 91.17 + z * 47.53 + Math.floor(from / LOOSE_EVERY) * 13.71) * 43758.5453) % 1;
-        const loose = i < whole && chance < 0.6 && Math.floor(from) % LOOSE_EVERY === Math.abs(x * 3 + z) % LOOSE_EVERY;
+        const loose = i < whole.length && chance < 0.6 && Math.floor(from) % LOOSE_EVERY === Math.abs(x * 3 + z) % LOOSE_EVERY;
         const tilt = loose ? Math.min(1.4, far * 0.12) * (0.4 + Math.abs(roll)) : Math.min(0.12, far * 0.03) * roll;
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
         turned.setFromAxisAngle(axis, tilt);

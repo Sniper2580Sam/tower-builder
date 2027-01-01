@@ -257,7 +257,7 @@ export interface LandView {
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
-  /** Draws TNT in duller colours, for when effects are reduced. */
+  /** Draws TNT in duller colours, for when effects are reduced or a chain of it is going off. */
   calm(on: boolean): void;
 }
 

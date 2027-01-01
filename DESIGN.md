@@ -144,6 +144,25 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### What enemy bases look like
+
+Samuel's requests, 1 January 2027. The designs are in `concepts/bases`, and can be looked round at https://sniper2580sam.github.io/tower-builder/concepts/bases/.
+
+- **Every base is different.** The world's seed decides its setting, the shape of its walls, its main building, what else is inside and where everything stands. The same seed always gives the same base. (Samuel's decision)
+- **The blocks match the biome:** its stone, wood, plaster and roofs. A base that crosses a border uses the biome that covers most of the ground inside its walls. (Samuel's decision) A tie goes to the biome at its middle. *(proposed)*
+- Each clan has its own banner colour and favourite roof, and some parts of a base are older and rougher than the rest. *(proposed)*
+- The setting changes too: on a knoll, hill, ridge or crag, in a clearing, behind a ditch, above a river with a bridge, or inside a moat. *(proposed)*
+- Every building stands up under the collapse rule. Long beams and wide floors are strapped with iron. *(proposed)*
+- Every front door can be walked to from the road, so troops and raiders can get around. *(proposed)*
+- Rooms are furnished for what they're used for. See "Furniture" in section 4.
+
+| Tier *(proposed)* | Made of | Defences | Buildings |
+|---|---|---|---|
+| Frontier | Logs, hide, thatch | A ring of sharpened logs, spikes, a log gate, watchtowers | A chief's tent or hall, tents, sometimes a hut or stable |
+| Stronghold | Rough stone, timber frames | Stone walls, often with timber galleries, square or round towers, a gatehouse | A tower house, timber hall or tall tower, barracks, forge, stable, houses |
+| Citadel | Cut stone | Thicker walls with battlements, towers, often a moat or river, usually two levels | A keep, a great hall, barracks, forge, stable, houses |
+| Dominion | The finest stone and carving | The largest walls and towers, a grand gatehouse, two levels | A great keep, a great hall and a small town |
+
 ### Small landmarks
 
 Ben's request, 1 January 2027. The details are *(proposed)*.
@@ -259,6 +278,25 @@ Prefabs snap into place, can be upgraded and obey gravity. Players can build the
 
 Lumber mills need trees nearby and mines need ore. *(proposed)*
 
+### Block shapes
+
+Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
+
+- Stone and wood also come as stairs, slabs, half-depth walls, low walls, fences, posts and beams. Each costs its share of a full block.
+- New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Players can make and use every block that bases are made of.
+
+### Furniture
+
+Samuel's decision, 1 January 2027: enemy bases and villages are furnished, players can craft the same furniture, and the key pieces do something. The details are *(proposed)*.
+
+- **Bed:** sets where you respawn while exploring. Defending the base still respawns you at the Heartstone, and attacking at the raid camp.
+- **Chest:** stores things. Inside the base it's part of the shared storage.
+- **Table and hearth:** meals made there give a longer bonus.
+- **Weapon rack:** holds real weapons and armour, which anyone on the team can take.
+- Everything else is decoration: chairs, benches, shelves, rugs, candles, desks, barrels and a throne.
+
 ### Automation
 
 Later in the game, workshops automatically craft lower-tier items such as arrows, planks and basic bolts from stored materials. High-tier gear stays handmade. *(last point proposed)*
@@ -273,6 +311,9 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.
@@ -340,7 +381,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Broken stone pours into the windows of falling walls, few blocks tumble at once, and the view follows gently when a chain of TNT throws you, all for this reason. Known gap, with or without effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble, turns TNT a duller red and has the view follow gently. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Closest to the limit, with or without effects reduced: two or more rows of TNT going off within about two blocks of you. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -567,4 +608,6 @@ Chosen on 1 January 2027.
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
 | 3D graphics | Three.js |
+| Enemy bases | Each one different, made from the seed, in the blocks of the biome it's mostly in |
+| Furniture | Can be crafted. Key pieces do something, and the rest is decoration |
 | First build | Three small steps, each played before the next |

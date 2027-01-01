@@ -8,6 +8,8 @@ import { parse } from './tasks.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = join(root, 'public/built');
 const safe = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** Turns web addresses into links, leaving out a full stop at the end. */
+const linked = (text) => text.replace(/https:\/\/[^\s<]*[^\s<.,;:!?)]/g, (url) => `<a href="${url}">${url}</a>`);
 const filesFor = (id) => (existsSync(join(source, id)) ? readdirSync(join(source, id)).sort() : []);
 
 const date = (item) => /\d{4}-\d{2}-\d{2}/.exec(item.status)?.[0] ?? '';
@@ -28,7 +30,7 @@ const cards = parse(readFileSync(join(root, 'TASKS.md'), 'utf8'))
 <p class="status">${safe(item.status)}</p>
 ${clip}
 <div class="pictures">${pictures.map((f) => `<a href="${item.id}/${f}"><img src="${item.id}/${f}" alt="${name(f)}" loading="lazy"></a>`).join('')}</div>
-${item.tryIt ? `<p><strong>Try it:</strong> ${safe(item.tryIt).replace(/`/g, '')}</p>` : ''}
+${item.tryIt ? `<p><strong>Try it:</strong> ${linked(safe(item.tryIt).replace(/`/g, ''))}</p>` : ''}
 </section>`;
   });
 
