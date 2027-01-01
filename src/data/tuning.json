@@ -5,6 +5,8 @@
   "airGrip": 3,
   "jumpHeight": 1.25,
   "lateJump": 0.1,
+  "stepUp": 0.55,
+  "stepSmooth": 14,
   "earlyJump": 0.12,
   "gravity": 26,
   "maxFallSpeed": 50,

@@ -3,6 +3,7 @@
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HALF, HEIGHT } from '../world/generate';
 import { LAND_VERSION } from '../world/land';
+import { isForm } from '../world/shapes';
 
 /**
  * Add one whenever a save is written differently, and teach fromFile to read the older kind too. Files people have
@@ -13,7 +14,7 @@ export const SAVE_VERSION = 1;
 export interface Spot { x: number; y: number; z: number }
 export interface Place extends Spot { yaw: number; pitch: number; slot: number }
 /** A block on its way down: see Piece in falling.ts. */
-export interface InAir extends Spot { block: number; speed: number; from: number }
+export interface InAir extends Spot { block: number; form?: number; speed: number; from: number }
 /**
  * Things that were still going on: blocks about to fall and already falling, TNT that was lit, where falling lit TNT
  * fell from, and damage to blocks that haven't broken.
@@ -39,7 +40,7 @@ export interface About {
 }
 /** `chunks` has the changed blocks of each chunk, packed, under "cx,cz". */
 export interface Save extends About { chunks: Map<string, string> }
-/** The changed blocks in one chunk: where each is, from blockIndex, and what's there now. */
+/** The changed blocks in one chunk: where each is, from blockIndex, and what's there now. A block's form, from shapes.ts, is added as 256 times its number. */
 export type Changes = Iterable<readonly [index: number, block: number]>;
 
 /** Something is wrong with a file. The message is meant for the player. */
@@ -87,7 +88,7 @@ export function unpackChunk(text: string): [index: number, block: number][] {
     const block = next();
     if (index >= CELLS) throw new BadSave('This world is damaged, so it can\'t be opened.');
     // A block this game doesn't know must be from a newer one.
-    if (!known.has(block)) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
+    if (!known.has(block & 255) || !isForm(block >> 8)) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
     changes.push([index, block]);
   }
   return changes;
@@ -133,7 +134,7 @@ export function fromFile(text: string): Save {
     heartstone: spots([file.heartstone], [])[0] ?? null,
     unsettled: {
       loose: spots(messy.loose, []),
-      air: (Array.isArray(messy.air) ? messy.air : []).filter(isInAir).map(({ x, y, z, block, speed, from }) => ({ x, y, z, block, speed, from })),
+      air: (Array.isArray(messy.air) ? messy.air : []).filter(isInAir).map(({ x, y, z, block, form, speed, from }) => ({ x, y, z, block, ...(isForm(form!) && form && { form }), speed, from })),
       lit: spots(messy.lit, ['left']),
       dropped: spots(messy.dropped, []),
       hurt: spots(messy.hurt, ['force']).filter(({ force }) => force > 0),

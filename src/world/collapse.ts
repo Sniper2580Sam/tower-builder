@@ -1,6 +1,7 @@
 import { BLOCK } from './blocks';
-import { HEIGHT } from './generate';
+import { blockIndex, HEIGHT } from './generate';
 import { MATERIAL } from './materials';
+import { joins, UP } from './shapes';
 
 // The rule, from section 3 of DESIGN.md:
 // - A built block stands on whatever holds it up from below, or reaches out sideways from a neighbour.
@@ -8,6 +9,8 @@ import { MATERIAL } from './materials';
 //   spans 2. Once the reach is used up, the next block falls. Going straight up is free, so a block on top of a
 //   beam has used as much reach as the beam below it.
 // - Nothing hangs from the block above it.
+// - Blocks only hold each other up where they touch. There's a gap above a slab, for example, so a full block on top of
+//   one has to be held from the side. Posts, beams and fences reach out to meet their neighbours: see shapes.ts.
 // - Terrain holds together whatever its shape. A piece only falls when nothing joins it to the ground any more. Logs
 //   are the same, so cutting right through a trunk brings down everything above the cut.
 // - Leaves reach out from a log as if they were built, except that they can also hang. They never hold up a log.
@@ -16,14 +19,22 @@ import { MATERIAL } from './materials';
 // - Ice floats, so any piece of it with water underneath counts as ground.
 
 export interface Cell { x: number; y: number; z: number }
-export interface FallingBlock extends Cell { block: number }
+/** `form` is its shape, from shapes.ts, if it isn't a full block. */
+export interface FallingBlock extends Cell { block: number; form?: number }
 /** A block that was broken, placed or blown up. Say what `block` was there if a blast destroyed it. */
 export interface Changed extends Cell { block?: number }
 
-export interface Blocks { get(x: number, y: number, z: number): number }
-export interface EditableBlocks extends Blocks { set(x: number, y: number, z: number, block: number): boolean }
+/** `form` and `forms` are only needed if some blocks have shapes: see shapes.ts. */
+export interface Blocks {
+  get(x: number, y: number, z: number): number;
+  form?(x: number, y: number, z: number): number;
+  forms?(cx: number, cz: number): Uint8Array | undefined;
+}
+export interface EditableBlocks extends Blocks { set(x: number, y: number, z: number, block: number, form?: number): boolean }
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** The same four, numbered as they are in shapes.ts. */
+const SIDE_NUMBER = [0, 1, 4, 5] as const;
 const UNSUPPORTED = 65535;
 
 const spans = MATERIAL.flatMap((m) => (m?.span ? [m.span] : []));
@@ -43,6 +54,8 @@ interface Column {
   x: number;
   z: number;
   blocks: Uint8Array;
+  /** The form of each, if any of them aren't full blocks. */
+  forms: Uint8Array | null;
   /** Reach used up so far, for each block that has a span. */
   used: Uint16Array;
   /** Terrain below this height runs unbroken down to the bottom of the world. */
@@ -80,13 +93,20 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
       for (let y = 0; y < HEIGHT; y++) blocks[y] = world.get(x, y, z);
       let groundTop = 0;
       while (groundTop < HEIGHT && isTerrain(blocks[groundTop]!)) groundTop++;
-      column = { x, z, blocks, used: new Uint16Array(HEIGHT).fill(UNSUPPORTED), groundTop, far: Infinity, sides: [] };
+      const all = world.forms?.(x >> 4, z >> 4);
+      const forms = all ? new Uint8Array(HEIGHT) : null;
+      if (forms) for (let y = 0; y < HEIGHT; y++) forms[y] = all![blockIndex(x & 15, y, z & 15)]!;
+      column = { x, z, blocks, forms, used: new Uint16Array(HEIGHT).fill(UNSUPPORTED), groundTop, far: Infinity, sides: [] };
       columns.set(key, column);
     }
     return column;
   }
   const beside = (column: Column, side: number): Column =>
     (column.sides[side] ??= columnAt(column.x + SIDES[side]![0], column.z + SIDES[side]![1]));
+
+  /** True if these two neighbours touch, so that one could hold up the other. `side` is as in shapes.ts, going from a to b. */
+  const touching = (a: Column, ay: number, b: Column, by: number, side: number) =>
+    (!a.forms && !b.forms) || joins(a.forms?.[ay] ?? 0, b.forms?.[by] ?? 0, side);
 
   const isFixed = (column: Column, y: number) =>
     y < column.groundTop || (column.blocks[y] === BLOCK.ice && column.blocks[y - 1] === BLOCK.water);
@@ -178,8 +198,11 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   /** Passes support on from a block that stands: free to the block above, one step to each side. */
   const pass = (column: Column, y: number, used: number) => {
     const leaves = isLeaves(column.blocks[y]!);
-    if (y + 1 < HEIGHT) reach(column, y + 1, used, false, leaves);
-    for (let side = 0; side < 4; side++) reach(beside(column, side), y, used, true, leaves);
+    if (y + 1 < HEIGHT && touching(column, y, column, y + 1, UP)) reach(column, y + 1, used, false, leaves);
+    for (let side = 0; side < 4; side++) {
+      const next = beside(column, side);
+      if (touching(column, y, next, y, SIDE_NUMBER[side]!)) reach(next, y, used, true, leaves);
+    }
     if (y > 0 && isLeaves(column.blocks[y - 1]!)) reach(column, y - 1, used, true, leaves);
   };
   const reach = (column: Column, y: number, used: number, takesStep: boolean, fromLeaves: boolean) => {
@@ -199,9 +222,9 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
       for (let y = column.groundTop; y < HEIGHT; y++) {
         const step = STEP[column.blocks[y]!]!;
         if (!step) continue;
-        if (y === 0 || isGround(column, y - 1)) support(column, y, 0);
+        if (y === 0 || (isGround(column, y - 1) && touching(column, y - 1, column, y, UP))) support(column, y, 0);
         else {
-          for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y)) support(column, y, step);
+          for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y) && touching(column, y, beside(column, side), y, SIDE_NUMBER[side]!)) support(column, y, step);
           if (y + 1 < HEIGHT && isLeaves(column.blocks[y]!) && isGround(column, y + 1)) support(column, y, step);
         }
       }
@@ -255,7 +278,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
 
   // 4. Whatever support didn't reach comes down. Further out than MAX_SPAN nothing can have changed.
   const falling: FallingBlock[] = [];
-  const fall = (column: Column, y: number) => falling.push({ x: column.x, y, z: column.z, block: column.blocks[y]! });
+  const fall = (column: Column, y: number) => falling.push({ x: column.x, y, z: column.z, block: column.blocks[y]!, form: column.forms?.[y] || undefined });
   for (const column of inReach) {
     if (column.far > MAX_SPAN) continue;
     for (let y = column.groundTop; y < HEIGHT; y++) {

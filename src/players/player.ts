@@ -1,5 +1,5 @@
 import type tuningFile from '../data/tuning.json';
-import type { IsSolid } from '../world/solid';
+import { allFull, type BoxesAt, type IsSolid } from '../world/solid';
 
 export type Tuning = typeof tuningFile;
 
@@ -14,6 +14,8 @@ export interface Player {
   tapped: number;
   /** Whether jump was held last step, to tell a new tap from holding it. */
   held: boolean;
+  /** How far below the feet the view still is, after stepping up. It catches up in a moment, so stairs feel smooth. */
+  lag: number;
 }
 
 /** forward and right run from -1 to 1. Yaw 0 faces -z, and turning left is positive. */
@@ -25,34 +27,48 @@ const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
 export const GAP = 1e-6;
 
 export function createPlayer(at: { x: number; y: number; z: number }): Player {
-  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false };
+  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false, lag: 0 };
 }
 
 function bounds(p: Player, axis: Axis, t: Tuning): [number, number] {
   return axis === 'y' ? [p.y, p.y + t.playerHeight] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
 }
 
-export function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning): boolean {
-  const range = (axis: Axis) => {
-    const [low, high] = bounds(p, axis, t);
-    return [Math.floor(low + GAP), Math.floor(high - GAP)] as const;
-  };
-  const [x0, x1] = range('x');
-  const [y0, y1] = range('y');
-  const [z0, z1] = range('z');
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (isSolid(x, y, z)) return true;
-  return false;
+export function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning, boxes: BoxesAt = allFull(isSolid)): boolean {
+  return edgeHit(p, 'y', 1, t, boxes) !== null;
+}
+
+const AXES = ['x', 'y', 'z'] as const;
+/** Where the edge of whatever the player is inside is, when moving this way along an axis, or null if they're clear of everything. */
+function edgeHit(p: Player, along: Axis, way: number, t: Tuning, boxes: BoxesAt): number | null {
+  const sides = AXES.map((axis) => bounds(p, axis, t));
+  const [xs, ys, zs] = sides.map(([low, high]) => [Math.floor(low + GAP), Math.floor(high - GAP)]) as [[number, number], [number, number], [number, number]];
+  const which = AXES.indexOf(along);
+  let edge: number | null = null;
+  for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) for (let z = zs[0]; z <= zs[1]; z++) {
+    const cell = [x, y, z] as const;
+    for (const box of boxes(x, y, z)) {
+      // Parts that reach into the next block are left to that block.
+      const from = (axis: number) => cell[axis]! + Math.max(0, box[axis]!) / 16;
+      const to = (axis: number) => cell[axis]! + Math.min(16, box[axis + 3]!) / 16;
+      if (!sides.every(([low, high], axis) => low + GAP < to(axis) && high - GAP > from(axis))) continue;
+      const near = way > 0 ? from(which) : to(which);
+      edge = edge === null ? near : way > 0 ? Math.min(edge, near) : Math.max(edge, near);
+    }
+  }
+  return edge;
 }
 
 /** Moves along one axis. On a hit, stops flush against the block and returns true. */
-function slide(p: Player, axis: Axis, distance: number, isSolid: IsSolid, t: Tuning): boolean {
+function slide(p: Player, axis: Axis, distance: number, boxes: BoxesAt, t: Tuning): boolean {
   // Short hops, so a fast fall can't skip through a thin floor.
   const hops = Math.max(1, Math.ceil(Math.abs(distance) / 0.25));
   for (let i = 0; i < hops; i++) {
     p[axis] += distance / hops;
-    if (!hitsBlock(p, isSolid, t)) continue;
+    const edge = edgeHit(p, axis, distance, t, boxes);
+    if (edge === null) continue;
     const [low, high] = bounds(p, axis, t);
-    p[axis] += distance > 0 ? Math.floor(high - GAP) - high : Math.floor(low + GAP) + 1 - low;
+    p[axis] += edge - (distance > 0 ? high : low);
     p[SPEED[axis]] = 0;
     return true;
   }
@@ -60,7 +76,7 @@ function slide(p: Player, axis: Axis, distance: number, isSolid: IsSolid, t: Tun
 }
 
 /** One step of walking, jumping, falling and swimming. Returns a new player and changes nothing else. */
-export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tuning, dt: number, isWater: IsSolid = () => false): Player {
+export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tuning, dt: number, isWater: IsSolid = () => false, boxes: BoxesAt = allFull(isSolid)): Player {
   const p = { ...player };
   const wet = (up: number) => isWater(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z));
   const swimming = wet(0.5);
@@ -93,16 +109,39 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   p.vy = pull(p.vy);
 
   const falling = p.vy <= 0;
-  const bankX = slide(p, 'x', p.vx * dt, isSolid, t);
-  const bankZ = slide(p, 'z', p.vz * dt, isSolid, t);
-  const hit = slide(p, 'y', p.vy * dt, isSolid, t);
+  p.lag *= Math.exp(-t.stepSmooth * dt);
+  const from = { ...p };
+  const bankX = slide(p, 'x', p.vx * dt, boxes, t);
+  const bankZ = slide(p, 'z', p.vz * dt, boxes, t);
+  if ((bankX || bankZ) && player.onGround && falling) {
+    // Something low is in the way, such as a slab or a stair, so step up onto it if that gets them further.
+    const up = { ...from, vy: 0 };
+    slide(up, 'y', t.stepUp, boxes, t);
+    slide(up, 'x', up.vx * dt, boxes, t);
+    slide(up, 'z', up.vz * dt, boxes, t);
+    slide(up, 'y', -t.stepUp, boxes, t);
+    const far = (q: Player) => Math.hypot(q.x - from.x, q.z - from.z);
+    if (up.y > from.y + GAP && far(up) > far(p) + GAP) {
+      const { vy } = p;
+      Object.assign(p, up, { vy, lag: p.lag + up.y - from.y });
+    }
+  }
+  let hit = slide(p, 'y', p.vy * dt, boxes, t);
+  if (!hit && falling && player.onGround && !swimming) {
+    // Walking down stairs, keep to the steps instead of dropping off each one.
+    const down = { ...p };
+    if (slide(down, 'y', -t.stepUp, boxes, t)) {
+      hit = true;
+      Object.assign(p, down, { lag: p.lag + down.y - p.y });
+    }
+  }
   p.onGround = hit && falling;
   if (!hit) p.vy = pull(p.vy);
   // Pushing against a bank at the surface climbs out of the water, if the bank is low enough to get onto.
   if (swimming && moves.jump && (bankX || bankZ) && !wet(1.2)) {
     const ahead = 0.3 / Math.max(0.01, Math.hypot(forward, right));
     const onTop = { ...p, x: p.x + (right * cos - forward * sin) * ahead, y: p.y + t.climbOut, z: p.z + (-right * sin - forward * cos) * ahead };
-    if (!hitsBlock(onTop, isSolid, t)) p.vy = Math.sqrt(2 * t.gravity * t.climbOut);
+    if (!hitsBlock(onTop, isSolid, t, boxes)) p.vy = Math.sqrt(2 * t.gravity * t.climbOut);
   }
   return p;
 }
