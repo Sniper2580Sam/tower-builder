@@ -177,9 +177,10 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 ### 1.18 Sky, clouds and warmer light
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.9
+- Try: Look up, then turn slowly all the way round. Stand still for a minute and watch the clouds move, then sprint towards distant hills. Do the clouds suit the blocky land, is the light warm enough, and does any land pop into view?
 
 Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
