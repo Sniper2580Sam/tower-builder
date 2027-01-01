@@ -442,7 +442,7 @@ Put a little loot in some of the landmarks from 1.22, better further from the st
 
 ### 3.11 More block shapes and materials
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-01
 - Area: World
 - Needs: 1.14
 - Try: Press R to go through the shapes of a block, or hold it and turn the wheel. Build a little house with stairs for a roof, glass panes for windows, posts at the corners and a fence outside, then walk in up the steps. Do the pieces go where you expect, the right way round?
