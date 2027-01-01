@@ -21,12 +21,20 @@ const PARTS: Record<Tree, { log: number; leaves: number }> = {
   hardwood: { log: BLOCK.hardwoodLog, leaves: BLOCK.hardwoodLeaves },
 };
 
+/**
+ * How far each tree's wood reaches from its trunk, counting along the grid. Trees whose wood touched would hold each
+ * other up when cut, so they're planted further apart than this. A slim tree is only a trunk.
+ */
+export const WOOD_REACH: Record<Tree, number> = { oak: 3, pine: 0, olive: 2, cypress: 0, spruce: 0, acacia: 4, palm: 1, hardwood: 7 };
+/** Trees that can also grow slim, for where there's no room for branches. */
+export const CAN_BE_SLIM = new Set<Tree>(['oak', 'hardwood']);
+
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const NEXT = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] as const;
 const key = (x: number, y: number, z: number) => ((x + 16) * 64 + z + 16) * 64 + y;
 
 /** Grows one tree. Blocks are relative to the trunk, with y 0 just above the ground. */
-export function growTree(tree: Tree, random: () => number): TreeBlock[] {
+export function growTree(tree: Tree, random: () => number, slim = false): TreeBlock[] {
   const { log, leaves } = PARTS[tree];
   const parts = new Map<number, TreeBlock>();
   const between = (low: number, high: number) => low + Math.floor(random() * (high - low + 1));
@@ -68,6 +76,7 @@ export function growTree(tree: Tree, random: () => number): TreeBlock[] {
       const height = between(6, 9);
       trunk(height);
       clump(0, height, 0, 3, 2);
+      if (slim) break;
       const turn = between(0, 3);
       for (let i = 0, count = between(2, 3); i < count; i++) {
         const [dx, dz] = SIDES[(turn + i) % 4]!;
@@ -104,8 +113,7 @@ export function growTree(tree: Tree, random: () => number): TreeBlock[] {
     case 'cypress': {
       const height = between(8, 12);
       trunk(height);
-      for (let y = 1; y <= height + 1; y++) clump(0, y, 0, y > height - 2 || y === 1 ? 0 : 1, 0);
-      put(0, height + 2, 0, leaves);
+      for (let y = 1; y <= height + 1; y++) clump(0, y, 0, y < height ? 1 : 0, 0);
       break;
     }
     case 'acacia': {
@@ -140,7 +148,7 @@ export function growTree(tree: Tree, random: () => number): TreeBlock[] {
     }
     case 'hardwood': {
       // A few young trees among the giants.
-      if (random() < 0.45) {
+      if (slim || random() < 0.35) {
         const height = between(6, 9);
         trunk(height);
         clump(0, height, 0, 3, 2);

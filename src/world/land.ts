@@ -1,9 +1,9 @@
-import { BIOMES, type Biome, type BiomeName, SEA, stripe } from './biomes';
+import { BIOMES, type Biome, type BiomeName, gentleness, SEA, stripe } from './biomes';
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
 import { MATERIAL } from './materials';
 import { hash, noise, ramp, randomFrom, rough } from './noise';
-import { growTree, TREE_HEIGHT, TREE_REACH, type Tree } from './trees';
+import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH } from './trees';
 
 /** The map is 6 by 6 regions. Each row lists its biomes, which are then shuffled along it. North (-z) is cold. */
 const ROWS: BiomeName[][] = [
@@ -77,7 +77,7 @@ export function wildLand(seed: number): WildLand {
     let height = weights > 0 ? total / weights : SEA - 14;
 
     // Lakes, and rivers in wide valleys.
-    const gentle = ramp(-0.08, 0.2, noise(seed + 211, x, z, 64));
+    const gentle = gentleness(seed, x, z);
     const lake = rough(seed + 127, x, z, 260, 2);
     height += (Math.min(height, 49.5) - height) * ramp(-0.27, -0.33, lake);
     height += (Math.min(height, 42) - height) * ramp(-0.34, -0.4, lake);
@@ -97,15 +97,14 @@ export function wildLand(seed: number): WildLand {
   }
   
 
-  /** How much higher or lower the next column is, in the steepest direction. */
-  function steepness(x: number, z: number, height: number): number {
-    return Math.max(
-      Math.abs(column(x + 1, z).height - height), Math.abs(column(x - 1, z).height - height),
-      Math.abs(column(x, z + 1).height - height), Math.abs(column(x, z - 1).height - height),
-    );
-  }
+  /** How much higher or lower the land is this far away, in the steepest direction. */
+  const steepness = (x: number, z: number, height: number, away: number) => Math.max(
+    Math.abs(column(x + away, z).height - height), Math.abs(column(x - away, z).height - height),
+    Math.abs(column(x, z + away).height - height), Math.abs(column(x, z - away).height - height),
+  );
 
-  function topOf(biome: Biome, x: number, z: number, height: number, steep: number): number {
+  /** The top block. `steep` is for the next column, and `steep2` for the one after. */
+  function topOf(biome: Biome, x: number, z: number, height: number, steep: number, steep2: number): number {
     if (height < SEA) {
       if (biome === BIOMES.forest || biome === BIOMES.heartlands) return height < SEA - 3 ? BLOCK.rock : BLOCK.dirt;
       return height < SEA - 7 ? biome.cliff : BLOCK.sand;
@@ -118,6 +117,8 @@ export function wildLand(seed: number): WildLand {
     if (biome === BIOMES.coast && height <= SEA + 2 && steep < 2) return BLOCK.sand;
     if (steep >= 3) return biome.cliff;
     if (biome === BIOMES.highlands) {
+      // Narrow ledges on a cliff stay bare, so a rock face isn't speckled with grass.
+      if (steep2 >= 5) return BLOCK.rock;
       const cold = height + noise(seed + 179, x, z, 34) * 9;
       if (cold > 92) return BLOCK.snow;
       if (cold > 82 && steep >= 1) return BLOCK.rock;
@@ -130,19 +131,26 @@ export function wildLand(seed: number): WildLand {
   /** Woods and clearings, in patches about 60 blocks across. */
   const isWooded = (biome: Biome, x: number, z: number) => noise(seed + 193, x, z, 62) < (biome.wooded - 0.5) * 1.1;
 
-  interface Planted extends Place { tree: Tree; seed: number }
-  const planted = new Map<number, Planted | null>();
+  interface Seedling extends Place { tree: Tree; seed: number }
+  interface Planted extends Seedling { slim: boolean }
+  const remembered = <T>(make: (px: number, pz: number) => T) => {
+    const known = new Map<number, T>();
+    return (px: number, pz: number): T => {
+      const at = (px + 4096) * 8192 + pz + 4096;
+      let found = known.get(at);
+      if (found === undefined) {
+        if (known.size > 20000) known.clear();
+        known.set(at, (found = make(px, pz)));
+      }
+      return found;
+    };
+  };
+  const seedlingIn = remembered(seedling);
   /** The tree growing in a 5 by 5 patch of ground, if there is one. */
-  function treeIn(px: number, pz: number): Planted | null {
-    const at = (px + 4096) * 8192 + pz + 4096;
-    let tree = planted.get(at);
-    if (tree === undefined) {
-      if (planted.size > 20000) planted.clear();
-      planted.set(at, (tree = plant(px, pz)));
-    }
-    return tree;
-  }
-  function plant(px: number, pz: number): Planted | null {
+  const treeIn = remembered(plant);
+
+  /** What would grow in a patch if it had all the room it wanted. */
+  function seedling(px: number, pz: number): Seedling | null {
     const roll = hash(seed + 197, px, pz);
     const luck = (roll >>> 8) / 16777216;
     if (luck > 0.5) return null;
@@ -153,30 +161,58 @@ export function wildLand(seed: number): WildLand {
     const oasis = biome === BIOMES.badlands && height <= SEA + 2;
     const grove = oasis ? { tree: 'palm' as const, chance: 0.22 } : isWooded(biome, x, z) ? biome.woods : biome.open;
     if (luck >= grove.chance) return null;
-    const steep = steepness(x, z, height);
-    const top = topOf(biome, x, z, height, steep);
+    const steep = steepness(x, z, height, 1);
+    const top = topOf(biome, x, z, height, steep, steepness(x, z, height, 2));
     if (steep > 2 || top === BLOCK.sand || top === BLOCK.rock || (top === biome.cliff && biome !== BIOMES.badlands)) return null;
-    // Giants need to stand clear of each other.
-    if (grove.tree === 'hardwood' && (px + pz * 2) % 3 !== 0) return null;
     return { x, y: height, z, tree: grove.tree, seed: hash(seed + 199, px, pz) };
+  }
+
+  /** Trees compete for room, and the one with the lower number wins. The loser grows slim, or not at all. */
+  function plant(px: number, pz: number): Planted | null {
+    const me = seedlingIn(px, pz);
+    if (!me) return null;
+    let slim = false;
+    const look = 4;
+    for (let i = -look; i <= look; i++) {
+      for (let j = -look; j <= look; j++) {
+        const other = i || j ? seedlingIn(px + i, pz + j) : null;
+        if (!other || other.seed > me.seed) continue;
+        const apart = Math.abs(other.x - me.x) + Math.abs(other.z - me.z);
+        if (apart < WOOD_REACH[other.tree] + 2) return null;
+        if (apart < WOOD_REACH[other.tree] + WOOD_REACH[me.tree] + 2) slim = true;
+      }
+    }
+    slim ||= meetsHillside(me);
+    return slim && !CAN_BE_SLIM.has(me.tree) ? null : { ...me, slim };
+  }
+
+  /** True if the land rises enough nearby for a branch to grow into it, which would hold the tree up when it's cut. */
+  function meetsHillside({ x, y, z, tree }: Seedling): boolean {
+    const reach = WOOD_REACH[tree];
+    for (let dx = -reach; dx <= reach; dx++) {
+      const rest = reach + 1 - Math.abs(dx);
+      for (let dz = -rest; dz <= rest; dz++) if (reach && column(x + dx, z + dz).height > y + 1) return true;
+    }
+    return false;
   }
 
   function chunk(cx: number, cz: number): Uint8Array {
     const cells = new Uint8Array(CHUNK * CHUNK * HEIGHT);
     const left = cx * CHUNK;
     const back = cz * CHUNK;
-    // One extra column on each side, to know how steep the ground is.
-    const wide = CHUNK + 2;
+    // Two extra columns on each side, to know how steep the ground is.
+    const wide = CHUNK + 4;
     const columns: Column[] = [];
-    for (let z = -1; z <= CHUNK; z++) for (let x = -1; x <= CHUNK; x++) columns.push(column(left + x, back + z));
+    for (let z = -2; z < CHUNK + 2; z++) for (let x = -2; x < CHUNK + 2; x++) columns.push(column(left + x, back + z));
 
     for (let z = 0; z < CHUNK; z++) {
       for (let x = 0; x < CHUNK; x++) {
-        const i = (z + 1) * wide + x + 1;
+        const i = (z + 2) * wide + x + 2;
         const { height, biome } = columns[i]!;
-        const around = [columns[i - 1]!.height, columns[i + 1]!.height, columns[i - wide]!.height, columns[i + wide]!.height] as const;
-        const steep = Math.max(...around.map((h) => Math.abs(h - height)));
-        const top = topOf(biome, left + x, back + z, height, steep);
+        const heights = (away: number) => [i - away, i + away, i - away * wide, i + away * wide].map((at) => columns[at]!.height);
+        const around = heights(1);
+        const steepest = (list: number[]) => Math.max(...list.map((h) => Math.abs(h - height)));
+        const top = topOf(biome, left + x, back + z, height, steepest(around), steepest(heights(2)));
         fill(cells, x, z, left + x, back + z, height, biome, top);
         if (height < SEA) {
           for (let y = height; y < SEA; y++) cells[blockIndex(x, y, z)] = BLOCK.water;
@@ -196,7 +232,7 @@ export function wildLand(seed: number): WildLand {
       for (let px = first(left); px <= last(left); px++) {
         const tree = treeIn(px, pz);
         if (!tree) continue;
-        for (const b of growTree(tree.tree, randomFrom(tree.seed))) {
+        for (const b of growTree(tree.tree, randomFrom(tree.seed), tree.slim)) {
           const x = tree.x + b.x - left;
           const z = tree.z + b.z - back;
           if (x < 0 || x >= CHUNK || z < 0 || z >= CHUNK) continue;

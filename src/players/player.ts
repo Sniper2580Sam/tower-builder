@@ -82,7 +82,11 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   const hit = slide(p, 'y', p.vy * dt, isSolid, t);
   p.onGround = hit && falling;
   if (!hit) p.vy = pull(p.vy);
-  // Pushing against a bank at the surface climbs out of the water.
-  if (swimming && moves.jump && (bankX || bankZ) && !wet(1.2)) p.vy = Math.sqrt(2 * t.gravity * t.climbOut);
+  // Pushing against a bank at the surface climbs out of the water, if the bank is low enough to get onto.
+  if (swimming && moves.jump && (bankX || bankZ) && !wet(1.2)) {
+    const ahead = 0.3 / Math.max(0.01, Math.hypot(forward, right));
+    const onTop = { ...p, x: p.x + (right * cos - forward * sin) * ahead, y: p.y + t.climbOut, z: p.z + (-right * sin - forward * cos) * ahead };
+    if (!hitsBlock(onTop, isSolid, t)) p.vy = Math.sqrt(2 * t.gravity * t.climbOut);
+  }
   return p;
 }

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK } from '../src/world/blocks';
-import { findFalling } from '../src/world/collapse';
+import { BIOME_NAMES } from '../src/world/biomes';
+import { collapse, findFalling } from '../src/world/collapse';
+import { wildLand } from '../src/world/land';
 import { MATERIAL } from '../src/world/materials';
 import { randomFrom } from '../src/world/noise';
-import { growTree, type Tree, TREE_HEIGHT, TREE_REACH, type TreeBlock } from '../src/world/trees';
+import { growTree, type Tree, TREE_HEIGHT, TREE_REACH, type TreeBlock, WOOD_REACH } from '../src/world/trees';
+import { World } from '../src/world/world';
 
 const TREES: Tree[] = ['oak', 'pine', 'olive', 'cypress', 'spruce', 'acacia', 'palm', 'hardwood'];
 const isLog = (b: { block: number }) => MATERIAL[b.block]!.kind === 'log';
@@ -33,6 +36,7 @@ describe.each(TREES)('%s', (tree) => {
         expect(Math.max(Math.abs(b.x), Math.abs(b.z))).toBeLessThanOrEqual(TREE_REACH);
         expect(b.y >= 0 && b.y < TREE_HEIGHT).toBe(true);
       }
+      for (const b of blocks.filter(isLog)) expect(Math.abs(b.x) + Math.abs(b.z)).toBeLessThanOrEqual(WOOD_REACH[tree]);
       expect(blocks.filter(isLog).length).toBeGreaterThan(3);
       expect(blocks.filter((b) => !isLog(b)).length).toBeGreaterThan(8);
     }
@@ -53,15 +57,35 @@ describe.each(TREES)('%s', (tree) => {
   });
 });
 
-it("a felled tree doesn't hang from its neighbour's branches, and the neighbour keeps its own", () => {
-  for (let seed = 0; seed < 30; seed++) {
-    const [one, two] = [growTree('oak', randomFrom(seed)), growTree('oak', randomFrom(seed + 100))];
-    const site = plant({ at: 0, blocks: one }, { at: 9, blocks: two });
-    const logs = (from: number, to: number) => [...site.cells].filter(([at, block]) => MATERIAL[block]!.kind === 'log' && Number(at.split(',')[0]) >= from && Number(at.split(',')[0]) <= to).length;
-    const before = logs(9, 9);
-    const falling = findFalling(site, site.cut(0, 2));
-    for (const b of falling) site.cells.delete(`${b.x},${b.y},${b.z}`);
-    expect([...site.cells].some(([at, block]) => block === BLOCK.oakLog && at.startsWith('0,') && Number(at.split(',')[1]) > 2)).toBe(false);
-    expect(logs(9, 9)).toBe(before);
+it('has leaves all the way up a cypress', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const blocks = growTree('cypress', randomFrom(seed));
+    const top = Math.max(...blocks.filter(isLog).map((b) => b.y));
+    for (let y = 1; y <= top; y++) expect(blocks.some((b) => b.y === y && !isLog(b)), `row ${y} of ${top}`).toBe(true);
   }
 });
+
+it.each([1, 2, 7, 42])("never leaves a felled tree hanging from its neighbours, on real land (seed %i)", (seed) => {
+  const land = wildLand(seed);
+  let felled = 0;
+  for (const name of BIOME_NAMES) {
+    const world = new World(land);
+    const isWood = (x: number, y: number, z: number) => MATERIAL[world.get(x, y, z)]?.kind === 'log';
+    const from = land.start(name);
+    for (let dx = -70; dx <= 70; dx++) for (let dz = -70; dz <= 70; dz++) {
+      const [x, z] = [Math.floor(from.x) + dx, Math.floor(from.z) + dz];
+      const y = land.column(x, z).height;
+      // The middle of a trunk: wood at the bottom that goes well up, and the thickest part of a giant.
+      if (!isWood(x, y, z) || !isWood(x, y + 2, z)) continue;
+      const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => isWood(x + i!, y + 2, z + j!)).length;
+      if (sides !== 0 && sides !== 4) continue;
+      const cut = [];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (isWood(x + i, y + 2, z + j)) cut.push({ x: x + i, y: y + 2, z: z + j });
+      for (const c of cut) world.set(c.x, c.y, c.z, BLOCK.air);
+      collapse(world, cut);
+      expect(isWood(x, y + 3, z), `${name}: tree at ${x}, ${y}, ${z}`).toBe(false);
+      felled++;
+    }
+  }
+  expect(felled).toBeGreaterThan(150);
+}, 60000);

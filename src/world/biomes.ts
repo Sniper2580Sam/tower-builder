@@ -38,7 +38,8 @@ function steps(height: number, size: number, gentle: number): number {
   const sharp = 1 - (0.03 + 0.97 * gentle);
   return base + size * ramp(sharp, 1, (height - base) / size);
 }
-const gentleness = (seed: number, x: number, z: number) => ramp(-0.08, 0.2, noise(seed + 211, x, z, 64));
+/** 1 where steps in the land are walkable slopes, and 0 where they're cliffs. */
+export const gentleness = (seed: number, x: number, z: number) => ramp(-0.08, 0.2, noise(seed + 211, x, z, 64));
 /** A raised shelf with a cliff for an edge, and wide ramps up it in places. */
 const shelf = (level: number, from: number, gentle: number) => ramp(from, from + 0.015 + 0.16 * gentle, level);
 
@@ -54,7 +55,7 @@ export const BIOMES = {
     top: BLOCK.grass,
     layers: [[BLOCK.dirt, 3], [BLOCK.limestone, 3], [BLOCK.rock, ALL_THE_WAY]],
     cliff: BLOCK.limestone,
-    woods: { tree: 'oak', chance: 0.36 },
+    woods: { tree: 'oak', chance: 0.46 },
     open: { tree: 'oak', chance: 0.012 },
     wooded: 0.34,
     plants: [[BLOCK.tallGrass, 0.1], [BLOCK.flowers, 0.014], [BLOCK.blueFlowers, 0.01]],
@@ -132,7 +133,7 @@ export const BIOMES = {
     top: BLOCK.forestGrass,
     layers: [[BLOCK.dirt, 5], [BLOCK.mossStone, 4], [BLOCK.rock, ALL_THE_WAY]],
     cliff: BLOCK.mossStone,
-    woods: { tree: 'hardwood', chance: 0.2 },
+    woods: { tree: 'hardwood', chance: 0.4 },
     // Clearings big enough to build in.
     open: { tree: 'hardwood', chance: 0 },
     wooded: 0.72,
