@@ -257,7 +257,7 @@ Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` 
 
 ### 1.27 Fix: too much flashing up close
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.18
 
@@ -271,11 +271,19 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
+### 1.29 Choose your own keys
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Players
+- Needs: 1.13
+
+Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.6
 
