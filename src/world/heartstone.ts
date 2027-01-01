@@ -5,7 +5,7 @@ import { HALF, HEIGHT } from './generate';
 import { isPlant, MATERIAL, SOLID } from './materials';
 
 // The rules, from "Choosing a location" in DESIGN.md:
-// - The Heartstone goes on natural ground, solid all the way down, with nothing above it but sky. So it's never
+// - The Heartstone goes on level natural ground, solid all the way down, with nothing above it but sky. So it's never
 //   underground, and nothing can be dug out from under it.
 // - Raiders must be able to walk to it, so never on a pillar or cut off by water. Only the land counts here. Anything
 //   players have built can be broken through, and a moat dug afterwards can be bridged.
@@ -14,14 +14,15 @@ import { isPlant, MATERIAL, SOLID } from './materials';
 /** How many blocks high it stands. */
 export const TALL = 3;
 /** What this needs from src/data/tuning.json. */
-export interface HeartTuning { heartGround: number; heartRoom: number; packUpTime: number; heartAgain: number; heartHealth: number; heartHeals: number; healAfter: number }
+export interface HeartTuning { heartGround: number; heartRoom: number; heartNudge: number; packUpTime: number; heartAgain: number; heartHealth: number; heartHeals: number; healAfter: number }
 
 /** Why the Heartstone can't go somewhere. */
-export type Refusal = 'blocked' | 'water' | 'ground' | 'hollow' | 'ice' | 'sky' | 'cut off' | 'you';
+export type Refusal = 'blocked' | 'water' | 'ground' | 'uneven' | 'hollow' | 'ice' | 'sky' | 'cut off' | 'you';
 const REFUSALS: Record<Refusal, string> = {
   blocked: "Something's in the way",
   water: "It can't stand in water",
   you: "You're standing in the way",
+  uneven: 'It needs level ground, and there is none close by',
   hollow: 'The ground under it is hollow',
   ice: "There's water under the ice here",
   ground: 'It needs natural ground under it',
@@ -94,6 +95,14 @@ export function beside(world: Blocks, { x, y, z }: Cell): { x: number; y: number
   return { x: best.x + 0.5, y: best.y, z: best.z + 0.5 };
 }
 
+/** True if the land is level right under and round this space, so it isn't on the edge of a step or squeezed in beside one. */
+function isLevel(world: Blocks, { x, y, z }: Cell): boolean {
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    if (kindOf(world.get(x + dx, y - 1, z + dz)) !== 'terrain' || kindOf(world.get(x + dx, y, z + dz)) === 'terrain') return false;
+  }
+  return true;
+}
+
 /** Why the Heartstone can't stand with its foot in this space, or null if it can. `ground` is how far round it the ground is kept. */
 export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: number): Refusal | null {
   if (y < 1 || y + TALL > HEIGHT) return 'sky';
@@ -106,6 +115,7 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
     if (!isEmpty(world.get(x + dx, above, z + dz))) return 'sky';
   }
   if (kindOf(world.get(x, y - 1, z)) !== 'terrain') return 'ground';
+  if (!isLevel(world, { x, y, z })) return 'uneven';
   // All the ground it will keep has to be solid right down, or a cellar and a moat could bring it down later.
   for (let dx = -ground; dx <= ground; dx++) for (let dz = -ground; dz <= ground; dz++) {
     let under = y - 1;
@@ -116,6 +126,23 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
     }
   }
   return canBeReached(world, { x, y, z }, room) ? null : 'cut off';
+}
+
+/**
+ * Where the Heartstone goes when someone points here, and why it can't, or null if it can. Most land is gently stepped, so
+ * if this isn't level it goes to the nearest place up to `heartNudge` blocks away that is.
+ */
+export function settle(world: Blocks, at: Cell, t: Pick<HeartTuning, 'heartRoom' | 'heartGround' | 'heartNudge'>): { at: Cell; problem: Refusal | null } {
+  const problem = whyNot(world, at, t.heartRoom, t.heartGround);
+  if (problem !== 'uneven') return { at, problem };
+  const near: Cell[] = [];
+  for (let dx = -t.heartNudge; dx <= t.heartNudge; dx++) for (let dz = -t.heartNudge; dz <= t.heartNudge; dz++) {
+    const y = landAt(world, at.x + dx, at.z + dz);
+    if (y !== null && Math.abs(y - at.y) <= DROP) near.push({ x: at.x + dx, y, z: at.z + dz });
+  }
+  const far = ({ x, y, z }: Cell) => Math.hypot(x - at.x, y - at.y, z - at.z);
+  const found = near.sort((a, b) => far(a) - far(b)).find((cell) => far(cell) <= t.heartNudge && isLevel(world, cell) && !whyNot(world, cell, t.heartRoom, t.heartGround));
+  return found ? { at: found, problem: null } : { at, problem };
 }
 
 /** What the player is doing this step. */
@@ -245,11 +272,11 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
       }
       // Choosing a block puts it away again.
       if (slot !== heldSlot) held = false;
-      spot = held ? spotAt(target) : null;
-      if (!spot) { checked = ''; refusal = problem = null; return []; }
+      const pointed = held ? spotAt(target) : null;
+      if (!pointed) { checked = ''; spot = refusal = problem = null; return []; }
       // Plants and blocks nearby can change while it's held, so look again whenever something's placed too.
-      const here = `${spot.x},${spot.y},${spot.z}`;
-      if (here !== checked || placing.clicked) { problem = whyNot(world, spot, t.heartRoom, t.heartGround); checked = here; }
+      const here = `${pointed.x},${pointed.y},${pointed.z}`;
+      if (!spot || here !== checked || placing.clicked) { ({ at: spot, problem } = settle(world, pointed, t)); checked = here; }
       const inTheWay = column(spot).some(touches);
       refusal = problem ?? (inTheWay ? 'you' : null);
       if (!placing.clicked || refusal) return [];
