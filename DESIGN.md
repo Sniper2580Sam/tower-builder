@@ -50,7 +50,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
-- 2560 by 2560 blocks. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
+- 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
@@ -86,8 +86,8 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Most of the map is open, wild country to explore, gather in and build on. Enemy bases are landmarks in it, not a continuous city. The castles in the concept pictures show what one base looks like, not how crowded the map is.
 - Bases and the walls, roads and cleared ground around them take up no more than about 5% of the land.
 - Base locations are random but come from the world's seed, as in Minecraft. Every new world has them in different places. Within one world they stay put, so players can remember, map and return to them.
-- To place them, split the map into squares of 320 blocks. About half the squares get one base, at a random spot inside. That makes roughly 30 bases. The next one is typically 45 seconds' sprint away, with some bigger empty stretches.
-- No two bases are closer than 160 blocks, and none is within 300 blocks of where players start.
+- To place them, split the map into squares of 512 blocks. About half the squares get one base, at a random spot inside. That makes roughly 50 bases. The next one is typically a little over a minute's sprint away, with some bigger empty stretches.
+- No two bases are closer than 200 blocks, and none is within 300 blocks of where players start.
 - A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
@@ -414,7 +414,7 @@ Chosen on 1 January 2027.
 | Catching up | All unlocks shared by the team |
 | Art | Changed the same day by Ben: smoother natural textures on visible blocks, instead of pixel textures. Samuel still to confirm |
 | Players in a world | Invite only, up to eight |
-| World | 2560 by 2560 blocks, with biomes that each have their own landscape, trees and wood colour |
+| World | 5120 by 5120 blocks, with biomes that each have their own landscape, trees and wood colour |
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
 | 3D graphics | Three.js |
