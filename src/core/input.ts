@@ -16,14 +16,14 @@ export interface Input {
   playing(): boolean;
 }
 
-/** The chosen keys, the number keys and the mouse. `settings.keys` is read live. Clicking `target` captures the mouse, and Esc lets it go. */
-export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys }, onChange: (playing: boolean) => void): Input {
+/** The chosen keys, the number keys and the mouse. `settings.keys` is read live. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off. */
+export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys }, onChange: (playing: boolean) => void, from = { yaw: 0, pitch: 0, slot: 0 }): Input {
   const held = new Set<string>();
   const LEFT = 0;
   const RIGHT = 2;
   const down = new Set<number>();
   const clicked = new Set<number>();
-  let slot = 0;
+  let slot = Math.min(from.slot, SLOTS - 1);
   let lighting = false;
   let heart = false;
   let raid = false;
@@ -33,8 +33,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   let turned = false;
   const nextShape = (by: number) => { const most = shapesFor(slot).length; if (most > 1) shapes[slot] = (shapes[slot]! + by + most) % most; };
   const scroll = createScroll();
-  let yaw = 0;
-  let pitch = 0;
+  let { yaw, pitch } = from;
   const playing = () => document.pointerLockElement === target;
   const letGo = () => {
     held.clear();
