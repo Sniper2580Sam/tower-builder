@@ -6,8 +6,9 @@ import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { MATERIAL } from '../world/materials';
 import type { Collapses, Happenings } from '../world/falling';
+import { SHAPE, shapeOf } from '../world/shapes';
 import type { IsSolid } from '../world/solid';
-import { fillWindows, joinColumns, type Windows } from './columns';
+import { FILLED_AT, fillWindows, joinColumns, type Windows } from './columns';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
@@ -18,8 +19,9 @@ const MOST = { pieces: 6000, shaped: 1500, cracks: 4000, rubble: 1600, dust: 900
 const RUBBLE_STAYS = 12;
 /** What rubble from a chain of TNT is darkened towards. */
 const SCORCHED = new Color('#5c5044');
-/** Glass breaks as soon as it falls, so panes and the sky behind them never stream past like a strobe light. */
-const shatters = (block: number) => !!MATERIAL[block]?.clear;
+/** Glass, fences and bars break up as soon as they fall, so they and the sky behind them never stream past like a strobe light. */
+const FLIMSY = new Set<number>([SHAPE.fence, SHAPE.pane, SHAPE.bars]);
+const shatters = (block: number, form = 0) => !!MATERIAL[block]?.clear || FLIMSY.has(shapeOf(form));
 const SHARDS = new Color('#9db3bb');
 /** At most one block in this many, going down a wall, tumbles freely. */
 const LOOSE_EVERY = 5;
@@ -92,7 +94,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
-    if (!colour) colours.set(block, (colour = shatters(block) ? SHARDS : averageColour(faces(block)[0]!)));
+    if (!colour) colours.set(block, (colour = MATERIAL[block]?.clear ? SHARDS : averageColour(faces(block)[0]!)));
     return colour;
   };
 
@@ -143,7 +145,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
   }
 
-  function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number): Bit[] {
+  function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number, small = shatters(block)): Bit[] {
     const made: Bit[] = [];
     // Rubble raining past you inside a tower flickers too. The dust and the plain columns still show the collapse.
     if (effects.reduced) return made;
@@ -152,7 +154,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       const bit = {
         x: x + random(0.15, 0.85), y: y + random(0.15, 0.8), z: z + random(0.15, 0.85),
         vx: random(-1, 1) * speed, vy: random(0.3, 1) * speed, vz: random(-1, 1) * speed,
-        size: shatters(block) ? random(0.06, 0.16) : random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
+        size: small ? random(0.06, 0.16) : random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
       };
       bits.push(bit);
       made.push(bit);
@@ -165,8 +167,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     show({ fell, landed, broken }: Happenings): void {
       // Fewer bits each when there's a lot going on.
       const share = Math.min(1, 120 / (landed.length + broken.length + 1));
-      for (const { x, y, z, block, force } of landed) {
-        if (shatters(block)) continue;
+      for (const { x, y, z, block, form, force } of landed) {
+        if (shatters(block, form)) continue;
         const speed = Math.min(4.5, 1.5 + force * 0.12);
         shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
         if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
@@ -175,9 +177,9 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         shatter(x, y, z, block, 6, 2.5);
         puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
       }
-      for (const { x, y, z, block } of fell) {
+      for (const { x, y, z, block, form } of fell) {
         // Only a few shards, however big the wall: hundreds of specks falling against a bright sky flicker too.
-        if (shatters(block)) { if (Math.random() < 40 / fell.length) shatter(x, y, z, block, 3, 1.2); }
+        if (shatters(block, form)) { if (Math.random() < 40 / fell.length) shatter(x, y, z, block, 3, 1.2, true); }
         else if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
       }
     },
@@ -266,12 +268,15 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
         }
       }
-      const whole = effects.reduced ? [] : collapses.pieces.filter(({ block }) => !shatters(block));
-      // Only full blocks hide the sky. Bars, fences and the like are drawn as well as what fills the gap behind them.
-      const solid = whole.filter(({ form }) => !form);
-      const filled = fillWindows(solid, isSolid, windows);
+      const all = effects.reduced ? [] : collapses.pieces;
+      const whole = all.filter(({ block, form }) => !shatters(block, form));
+      const filled = fillWindows(whole, isSolid, windows, all.filter(({ block, form }) => shatters(block, form)));
       windows = filled.windows;
-      [...solid, ...filled.filling, ...whole.filter(({ form }) => form)].forEach(({ x, y, z, block, form = 0, speed, from }, i) => {
+      const solid = whole.filter(({ form }) => !form);
+      // The sky shows past slabs, stairs and posts, so each turns into a whole lump as it picks up speed, growing from inside.
+      const shaped = whole.filter(({ form }) => form);
+      const lumps = solid.length + filled.filling.length + shaped.length;
+      [...solid, ...filled.filling, ...shaped, ...shaped.map((piece) => ({ ...piece, form: 0 }))].forEach(({ x, y, z, block, form = 0, speed, from }, i) => {
         const kind = block | (form << 8);
         const most = form ? MOST.shaped : MOST.pieces;
         let mesh = falling.get(kind);
@@ -290,7 +295,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         turned.setFromAxisAngle(axis, tilt);
         // As light as whatever it's falling past.
         mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
-        mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(loose ? 0.98 : 1)));
+        mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(i >= lumps ? Math.min(1, speed / FILLED_AT) : loose ? 0.98 : 1)));
       });
       const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {
         const stage = Math.min(2, Math.floor(hurt * 3));

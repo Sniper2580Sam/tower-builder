@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { aim, createBuilder, type Hands, planFor, PLACEABLE } from '../src/players/build';
-import { createPlayer, hitsBlock, movePlayer, type Player } from '../src/players/player';
+import { createPlayer, hitsBlock, movePlayer, type Player, STILL } from '../src/players/player';
 import { BLOCK } from '../src/world/blocks';
 import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
@@ -233,5 +233,50 @@ describe('shapes everywhere else', () => {
     expect(world.form(1, TOP, 1)).toBe(formOf(SHAPE.stairs, 2));
     world.set(1, TOP, 1, stone);
     expect(world.form(1, TOP, 1)).toBe(0);
+  });
+});
+
+describe('when a shape grows into someone', () => {
+  const { fence: fenceShape, pane, wall, bars, half } = SHAPE;
+  /** Presses into whatever is that way for a while, then stands still. */
+  const pressed = (world: World, from: { x: number; z: number }, yaw: number): Player => {
+    let p = createPlayer({ ...from, y: TOP });
+    for (let i = 0; i < 90; i++) p = movePlayer(p, { ...STILL, forward: i < 60 ? 1 : 0, yaw }, world.isSolid, tuning, 1 / 60, undefined, world.boxes);
+    return p;
+  };
+  const moved = (world: World, p: Player) => {
+    let now = p;
+    for (let i = 0; i < 30; i++) now = movePlayer(now, STILL, world.isSolid, tuning, 1 / 60, undefined, world.boxes);
+    return Math.hypot(now.x - p.x, now.y - p.y, now.z - p.z);
+  };
+  it('never pushes them through a wall', () => {
+    const world = flat();
+    for (let z = -4; z <= 4; z++) for (let y = 0; y < 4; y++) world.set(2, TOP + y, z, stone);
+    for (let x = -3; x <= 1; x++) world.set(x, TOP, 0, stone, formOf(wall));
+    const p = pressed(world, { x: 1.4, z: 2 }, 0);
+    world.set(0, TOP, 0, air);
+    expect(moved(world, p)).toBeLessThan(0.15);
+  });
+  it('hardly moves anyone, whatever is built and broken round them', () => {
+    const forms = [formOf(fenceShape), formOf(pane), formOf(wall), formOf(bars), formOf(half), formOf(half, 1), 0];
+    let seed = 5;
+    const random = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    for (let round = 0; round < 25; round++) {
+      const world = flat();
+      let p = createPlayer({ x: 0.5, y: TOP, z: 0.5 });
+      for (let i = 0; i < 400; i++) {
+        if (i % 4 === 0) {
+          const [x, z] = [random(5) - 2, random(5) - 2];
+          const form = forms[random(forms.length)]!;
+          const clear = !boxesAt(world, x, TOP, z, form).some(([x0, , z0, x1, , z1]) => p.x + 0.3 > x + x0 / 16 && p.x - 0.3 < x + x1 / 16 && p.z + 0.3 > z + z0 / 16 && p.z - 0.3 < z + z1 / 16);
+          if (random(3) === 0) world.set(x, TOP, z, air);
+          else if (clear) world.set(x, TOP, z, random(2) ? stone : wood, form);
+        }
+        const before = p;
+        p = movePlayer(p, { ...STILL, forward: 1, yaw: (random(8) * Math.PI) / 4 }, world.isSolid, tuning, 1 / 60, undefined, world.boxes);
+        expect(Math.hypot(p.x - before.x, p.z - before.z)).toBeLessThan(0.45);
+        expect(p.y).toBeLessThan(TOP + 0.6);
+      }
+    }
   });
 });

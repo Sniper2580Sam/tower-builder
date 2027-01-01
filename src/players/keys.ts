@@ -1,7 +1,7 @@
 /** Everything a key can do, in the order it's listed in the settings. The hotbar numbers and Esc never change. */
 export const ACTIONS = {
   forward: 'Forwards', back: 'Backwards', left: 'Left', right: 'Right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch',
-  sword: 'Sword', bow: 'Bow', light: 'Light TNT', shape: 'Change shape', heart: 'Heartstone',
+  sword: 'Sword', bow: 'Bow', light: 'Light TNT', shape: 'Shape', heart: 'Heartstone',
 } as const;
 export type Action = keyof typeof ACTIONS;
 /** The key for each action, as the browser names it, such as KeyW. */

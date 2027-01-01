@@ -1,4 +1,5 @@
 import type tuningFile from '../data/tuning.json';
+import type { Box } from '../world/shapes';
 import { allFull, type BoxesAt, type IsSolid } from '../world/solid';
 
 export type Tuning = typeof tuningFile;
@@ -50,6 +51,47 @@ export function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning, boxes: BoxesAt
 }
 
 const AXES = ['x', 'y', 'z'] as const;
+/** Every solid part the player is inside, with the block it belongs to. */
+function partsInside(p: Player, t: Tuning, boxes: BoxesAt): { cell: readonly [number, number, number]; box: Box }[] {
+  const sides = AXES.map((axis) => bounds(p, axis, t)) as [[number, number], [number, number], [number, number]];
+  const [xs, ys, zs] = sides.map(([low, high]) => [Math.floor(low + GAP), Math.floor(high - GAP)]) as typeof sides;
+  const found: { cell: readonly [number, number, number]; box: Box }[] = [];
+  for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) for (let z = zs[0]; z <= zs[1]; z++) {
+    const cell = [x, y, z] as const;
+    for (const box of boxes(x, y, z)) {
+      if (sides.every(([low, high], axis) => low + GAP < cell[axis]! + Math.min(16, box[axis + 3]!) / 16 && high - GAP > cell[axis]! + Math.max(0, box[axis]!) / 16)) found.push({ cell, box });
+    }
+  }
+  return found;
+}
+
+/** The furthest the player is moved to get them out of a shape that has grown, and out of a whole block put where they stand. */
+const NUDGE = 0.35;
+const SHOVE = 1;
+/**
+ * Fences, panes and low walls change shape as their neighbours do, and blocks can be put where someone stands. Anyone
+ * inside one is moved out the shortest way that's clear, and never through anything else. If there's no such way, they're
+ * left to walk out. Returns what to treat as solid until then.
+ */
+function getOut(p: Player, t: Tuning, boxes: BoxesAt): BoxesAt {
+  const inside = partsInside(p, t, boxes);
+  if (!inside.length) return boxes;
+  const others: BoxesAt = (x, y, z) => boxes(x, y, z).filter((box) => !inside.some(({ cell, box: one }) => cell[0] === x && cell[1] === y && cell[2] === z && one.every((v, i) => v === box[i])));
+  let best: Player | null = null;
+  let least = GAP + (inside.some(({ box }) => box.every((v, i) => v === (i < 3 ? 0 : 16))) ? SHOVE : NUDGE);
+  for (const [which, axis] of AXES.entries()) for (const way of [1, -1]) {
+    const [low, high] = bounds(p, axis, t);
+    const far = Math.max(...inside.map(({ cell, box }) => (way > 0 ? cell[which]! + Math.min(16, box[which + 3]!) / 16 - low : high - cell[which]! - Math.max(0, box[which]!) / 16)));
+    if (far >= least) continue;
+    const moved = { ...p };
+    if (slide(moved, axis, way * far, others, t) || partsInside(moved, t, boxes).length) continue;
+    [best, least] = [moved, far];
+  }
+  if (!best) return others;
+  Object.assign(p, { x: best.x, y: best.y, z: best.z });
+  return boxes;
+}
+
 /** Where the edge of whatever the player is inside is, when moving this way along an axis, or null if they're clear of everything. */
 function edgeHit(p: Player, along: Axis, way: number, t: Tuning, boxes: BoxesAt): number | null {
   const sides = AXES.map((axis) => bounds(p, axis, t));
@@ -89,6 +131,8 @@ function slide(p: Player, axis: Axis, distance: number, boxes: BoxesAt, t: Tunin
 /** One step of walking, jumping, falling and swimming. Returns a new player and changes nothing else. */
 export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tuning, dt: number, isWater: IsSolid = () => false, boxes: BoxesAt = allFull(isSolid)): Player {
   const p = { ...player };
+  // Everything below goes by these.
+  boxes = getOut(p, t, boxes);
   const wet = (up: number) => isWater(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z));
   const swimming = wet(0.5);
 
