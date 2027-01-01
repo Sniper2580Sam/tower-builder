@@ -337,9 +337,17 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 Ben's request after playing 1.6, 2 January 2027. Samuel hasn't seen it yet. Two parts, and they can be two pull requests:
 
 - **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
-- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
+- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. That's Claude's reading of Ben's request, so check it with him when he plays it. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
 
 Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Hitting lit TNT still puts it out, and something heavy landing on it still sets it off. `createTnt` needs the world's seed passed in. Loose TNT isn't a block, so make sure a save (1.15) doesn't lose it. A row no longer goes off in a neat wave, so once 1.31 is in, measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
+
+### 1.38 Grass and trees that move in the wind
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11
+
+Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
 
 ## Stage 1, step 2: raiders
 
@@ -572,6 +580,14 @@ The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one sm
 
 Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
 
+### 3.15 Shovel, pickaxe and axe
+
+- Status: To do
+- Area: Players
+- Needs: 1.35, 3.1
+
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. That split is *(proposed)*. They add to the speeds in 1.35. Ask both brothers before building: whether anything can't be broken without the right tool, and how tools improve, because the crafting order is still under "To decide".
+
 ## Stage 1, step 4: villages
 
 Follow "Villages" in DESIGN.md. Both brothers have agreed to this step, as long as it comes after raids work.
@@ -640,7 +656,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
-**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
+**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 
@@ -657,6 +673,7 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. What is the crafting order, and which tools are needed for which materials?
+   - Ben, 2 January 2027: there should be different tools, such as a shovel and a pickaxe. See 3.15. The crafting order is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
 4. What should the game be called?

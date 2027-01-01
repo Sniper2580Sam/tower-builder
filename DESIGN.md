@@ -193,6 +193,14 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 | Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
 | Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
+### Wildlife and farming
+
+Ben's request, 2 January 2027, for later. Samuel hasn't seen it yet. The details are *(proposed)*.
+
+- **Animals:** made-up creatures of our own, different in each biome, so the game doesn't look copied. Most are calm and run from danger. A few defend themselves.
+- **Movement:** grass and leaves sway in the wind (1.38), with birds and insects around them.
+- **Farming:** more than wheat: other crops, and animals to keep. Farms are for building materials and for meals, which stay a bonus. Nobody has to farm to survive: see "Food" in section 5.
+
 ### Under the sea
 
 Ben's request, 2 January 2027. Samuel hasn't seen it yet. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
