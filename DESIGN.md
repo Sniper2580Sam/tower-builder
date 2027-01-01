@@ -1,25 +1,372 @@
-# Design
+# Fortress Game: Design Document
 
-Fill this in together. Claude treats anything blank as undecided.
+Working title only. Version 2, 1 January 2027. For personal use.
 
-## Pitch
-One sentence:
+This file is the master copy. Change the design here, by pull request.
 
-## What players do each minute
+**How to read this:** unmarked rules are agreed. Items marked *(proposed)* are Claude's suggestions that nobody has specifically confirmed. Section 12 lists what was decided in version 2. All numbers are starting points to tune through play.
 
-## How you win or lose
+## 1. The game in brief
 
-## Players
-How many, and on one screen or online:
+A first-person, block-based fortress game set in an ongoing, procedurally generated world. Players settle wherever they like, build a base, defend it, and push outward by exploring and raiding AI clans.
 
-## Look and sound
+It draws on the building, gear and enchanting of original Minecraft, the base-against-base conflict of Minecraft Legends, and the destructible landscapes of Battlefield.
 
-## First version
-In:
+**What sets it apart:** structures obey gravity. Break the supports and whatever sits above comes down. Collapse is a weapon for both sides: you use it on enemy forts, and raiders use it on yours. *(last sentence proposed)*
 
-Not yet:
+### Core loop
 
-## Decisions
+1. Explore and gather materials.
+2. Build and strengthen the base.
+3. Raid outposts and strongholds for better loot.
+4. Defend against raids, or trigger harder ones for better rewards.
+5. Repair, improve, unlock new transport and push further out.
 
-| Date | Decision | Why |
-|---|---|---|
+### Fixed principles
+
+- PC only, with keyboard and mouse, played in the browser.
+- First-person, online, one to eight players, all on the same team in this version.
+- Worlds are private. Players join with an invite code.
+- Ongoing world with no rounds and no end goal. The aim is progressive world domination and base building.
+- Medieval weapons only. No modern guns or combat vehicles.
+- No raids while players are offline.
+- Pixel textures on simple blocks, all original artwork.
+- The team shares all unlocks: recipes, transport and base levels. Someone who plays less can join in straight away with gear from shared storage.
+- No undead or horror. Enemies are rival clans and bandits. *(proposed)*
+
+## 2. World
+
+- Procedurally generated, with terrain that can be dug, reshaped and destroyed.
+- Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
+- The ground around enemy forts can't be dug, so nobody can tunnel in.
+- Blasts don't crater that ground either, and raiders never dig. Players can still shape the ground at their own base. *(proposed)*
+- Loot and materials improve with distance from the start, and so does the danger.
+- The world pauses when nobody is online. *(proposed)*
+
+### Transport
+
+Faster options unlock as players progress, making distant areas practical to reach. Vehicles are for transport only, never combat.
+
+Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linking captured outposts.
+
+## 3. Structures and gravity
+
+- Every built block needs support. If lower blocks break, unsupported blocks above fall and can damage what they land on.
+- Each material reaches a set number of blocks sideways from its nearest support. Beyond that, it falls.
+- The load on a support never matters. Weight only affects falling damage and carrying. *(second sentence proposed)*
+- Cracks and creaking warn players before a collapse. *(proposed)*
+
+### Materials *(proposed)*
+
+| Material | Span | Strength | Trade-off |
+|---|---|---|---|
+| Wood | 4 blocks | Light, cheap, quick to build | Burns |
+| Stone | 2 blocks | Strong walls and foundations | Heavy, short spans |
+| Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
+| Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
+
+Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
+
+## 4. Base building
+
+### Choosing a location
+
+- Players build where they choose. There are no forced base sites.
+- Each new world starts with a Heartstone in the player's pack. Placing it founds the base. *(proposed)*
+- It must be placed on open ground with clear sky above. It can't go underground, on a pillar or anywhere cut off by water. Players can then build a keep around it.
+- It can't be placed right beside an enemy base. *(proposed)*
+- It can be packed up and moved for a material cost, but not during a raid. Old buildings stay behind. *(proposed)*
+
+### The Heartstone
+
+The key building that must be defended from raids. *(name and details proposed)*
+
+- Powers the forge, automation and recall home.
+- Covers a build radius that grows with upgrades. Turrets, workshops and blueprint repair only work inside it.
+- If destroyed, the team loses some stored loot and those functions until it's repaired. The whole base is never lost.
+- After a loss, no random raids come until it's repaired, for up to 60 minutes.
+
+### Building tools *(proposed)*
+
+- Drag out walls, floors and stairs instead of placing every block.
+- Save sections as blueprints and reuse them.
+- Support view shows how close each block is to its span limit, in green, amber or red.
+
+### Prefab buildings
+
+Prefabs snap into place, can be upgraded and obey gravity. Players can build their own walls and structures around them.
+
+| Type | Buildings |
+|---|---|
+| Production | Lumber mill, mine, quarry, farm |
+| Crafting | Forge, workshop, enchanting hall, storehouse |
+| Strategic | Embassy, War Beacon, barracks, stables |
+
+Lumber mills need trees nearby and mines need ore. *(proposed)*
+
+### Automation
+
+Later in the game, workshops automatically craft lower-tier items such as arrows, planks and basic bolts from stored materials. High-tier gear stays handmade. *(last point proposed)*
+
+### Maintenance and repair *(proposed)*
+
+- No decay over time. Only damage needs repair.
+- A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
+
+## 5. Gear and combat
+
+- **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
+- **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
+- **Health:** slowly returns out of combat.
+- **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
+- **Weapons:** swords, axes, bows and crossbows.
+- **Armour:** Minecraft-style material tiers.
+- **Enchanting:** applies to weapons and armour.
+- **Wear:** gear wears with use, but its maximum durability never drops.
+- **Repair:** done at a forge with the matching material. Enchantments are kept. Worn gear weakens gradually instead of suddenly breaking. *(proposed)*
+
+### Inventory and weight
+
+Weight is the limit, not slots. Players can carry any number of different items in one list that sorts and stacks itself. Item weights match the block weights used for falling damage. *(last point proposed)*
+
+**Carrying limits** *(proposed)*
+
+| Load | Effect |
+|---|---|
+| Up to 70% | None |
+| 70 to 100% | Slower, no sprinting |
+| Over 100% | Slow walk only, but pickups are never blocked |
+
+- Equipped gear counts at half weight.
+- Arrows, food and enchanting materials weigh almost nothing.
+- Better packs and a strength enchantment raise the limit.
+- Horses, carts, boats and rail carry progressively more.
+
+**Hotbar**
+
+- Always on screen for quick access to weapons, tools, blocks and consumables.
+- Nine positions, using keys 1 to 9 or the scroll wheel. *(proposed)*
+- Positions are shortcuts to carried items, so the hotbar adds no storage and doesn't limit what can be carried. *(proposed)*
+- Build mode swaps to a second hotbar for blocks and prefabs, so combat items stay where they are. *(proposed)*
+- Being on the hotbar doesn't make an item equipped. Most unequipped items still drop on death (see section 7), but their positions are remembered and refill when recovered. *(proposed)*
+
+**At the base** *(proposed)*
+
+- Building inside the Heartstone area uses blocks straight from storage, so weight doesn't slow construction.
+- All base storage is one searchable pool, which crafting also uses.
+- One button deposits everything except equipped gear and favourites.
+
+### Explosives and siege
+
+| Item | Role |
+|---|---|
+| TNT | Strong against structures, weak against people. Can be crafted or dropped by exploding enemies |
+| Battering ram | Carried as a kit and built on site. Used against gates and walls |
+| Catapult | Carried as a kit and built on site. Used against walls at range |
+| Mounted artillery | Mainly for base defence, and uses crafted ammo |
+
+Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
+
+## 6. Raiding enemy bases
+
+- Weaker bases pay less. Harder and more distant bases pay more.
+- Each base can have random modifiers, hidden until the attack begins.
+- After a failed attack, the fort stays damaged for about 10 minutes, then repairs itself. That leaves time for a quick second attempt.
+- An attack starts when the raid camp is placed or the fort is first damaged. It ends when the fort is beaten, respawns run out, or nobody has been near it for two minutes. *(proposed)*
+- A beaten base starts regenerating after a five-minute cooldown and returns harder.
+- Loot refills more slowly than the base, to prevent farming. *(proposed)*
+
+### Modifiers
+
+These vary the enemy troops, not the physics.
+
+- Different mixes of troop types
+- Troops that explode on death
+- Elemental troops, for example *(proposed)*:
+  - **Fire:** burns wood
+  - **Frost:** slows players
+  - **Stone:** resists arrows
+
+### Outposts and strongholds
+
+After beating an **outpost**, players choose to:
+
+- **Capture it:** it becomes permanently theirs, as a respawn point and transport link.
+- **Leave it:** it regenerates, and returns harder with better loot.
+
+**Strongholds** are larger, can't be captured and always regenerate. *(proposed)*
+
+### Capturing an outpost *(proposed)*
+
+1. Breach the walls and destroy the clan's banner core.
+2. Plant a banner, which costs a few materials.
+3. Hold it for 90 seconds against one counterattack.
+
+The outpost keeps any damage caused in the fight. Captured outposts also provide storage and a trickle of local resources, and are never raided. Players can also found their own outposts with a banner.
+
+## 7. Death and respawning
+
+- Players keep armour, one melee weapon, one ranged weapon, arrows and bolts, tools, and the Heartstone if they're carrying it.
+- Everything else is dropped, including blocks, food, TNT and siege kits.
+- There's no other penalty for dying while exploring, and dropped items don't expire.
+- Dropped items are marked so they can be recovered. *(proposed)*
+
+### When attacking
+
+- Players place a portable raid camp outside the enemy base and respawn there.
+- Each player gets **three respawns per raid**.
+- Respawning takes 10 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
+- Defenders can destroy the camp. Players then respawn at the nearest outpost or home. *(proposed)*
+- The raid fails when everyone is out of respawns. *(proposed)*
+
+### When defending *(proposed)*
+
+Players respawn at the Heartstone after 10 seconds, with no limit. Losing the Heartstone is the penalty.
+
+## 8. Defending the base
+
+### Random raids
+
+- Only happen while enough players are online. The team sets the minimum, up to half its members. *(upper limit proposed)*
+- Scale to the number online and to the Heartstone's level. Upgrading brings stronger defences and stronger raids together.
+- Never start while the team is attacking a fort. The raid waits until the attack ends, for 30 minutes at most. *(30-minute limit proposed)*
+- Arrive at semi-random intervals of 20 to 40 minutes, and never less than 15 minutes apart.
+- Only the main base is targeted.
+- A warning horn gives three minutes' notice, showing the raiders' direction and modifiers.
+- Players who are away get a free recall home. It only works while the base is under threat, from the warning horn until the raid ends. Anything above 100% carrying capacity stays behind in a marked bag. *(limits proposed)*
+
+### Embassy: pausing raids
+
+For casual building and exploring. Details *(proposed)*:
+
+- Pay tribute for a team-wide truce of 30, 60 or 120 minutes.
+- Anyone can start one. The others have 30 seconds to cancel it.
+- Attacking a clan ends the truce immediately.
+- New worlds begin with a free truce.
+
+### War Beacon: triggering raids
+
+- Anyone can start one. The others have 30 seconds to cancel it.
+- Players choose a difficulty tier, each with different benefits. Resources are brought to the base as the reward.
+- These raids are harder than exploring or raiding enemy bases.
+- They pay in bulk: lots of building materials and ore. Diamond and the best enchanting materials still have to be found far from home, so there's always a reason to travel.
+- Modifiers appear once the raid is committed, with three minutes to prepare. *(proposed)*
+- Winning unlocks the next tier. Losing costs the beacon fee, some stored loot and repairs. *(proposed)*
+
+### Defence cap
+
+- Defences are capped by base level so raids don't become too easy.
+- Heartstone level sets a pool of defence points. Turrets, guards and traps use them. *(proposed)*
+- Walls aren't capped, as materials, gravity and sappers already limit them. *(proposed)*
+
+### Defence options *(proposed)*
+
+- **Outer:** ditches and spikes to slow attackers
+- **Middle:** walls, gates and arrow slits to hold them
+- **Inner:** a keep around the Heartstone
+- **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
+- **Guards:** archers, plus a mason who patches walls mid-raid
+
+### Attacker roles *(proposed)*
+
+| Attacker | Behaviour |
+|---|---|
+| Ram crew | Heads for gates |
+| Sapper | Carries TNT to supports |
+| Climber | Uses ladders on walls |
+| Archer | Picks off guards and players |
+
+No single base design should beat every type. Sappers also prevent players from sealing the Heartstone inside a solid cube.
+
+After each raid, a short report shows where attackers broke through and what collapsed. *(proposed)*
+
+## 9. Build plan *(proposed)*
+
+### Stage 1: is it fun?
+
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes.
+
+**Step 1: collapse**
+
+- One small generated world with terrain that can be dug
+- Wood and stone blocks, with the span rule
+- TNT
+
+*Passes if:* collapsing a wall is satisfying and predictable, and a large collapse runs smoothly.
+
+**Step 2: raiders**
+
+- Heartstone placement
+- Sword and bow
+- One raid on the player's base, started by a button, with sappers and a ballista
+
+*Passes if:* attackers can reach and break into a base built anywhere reasonable.
+
+**Step 3: the loop**
+
+- Weight-based inventory and hotbar
+- Forge and lumber mill prefabs
+- Buildable battering ram
+- One enemy fort to raid, with a raid camp and three respawns
+
+*Passes if:* you want to play it a second time.
+
+### Stage 2: full raids
+
+Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration.
+
+### Stage 3: online
+
+Invite-only worlds for up to eight players, co-op, saved progress and raids that scale to player count.
+
+### Stage 4: depth
+
+Embassy, War Beacon tiers, automation, enchanting, more prefabs, transport and a larger world.
+
+## 10. Main risks
+
+| Risk | Response |
+|---|---|
+| Large collapses cause lag | Test in stage 1. Limit collapse size and turn distant debris into rubble |
+| Enemies can't handle unusual bases | Start with enemies that break through obstacles. Add ladders and boats later |
+| Collapses must match for eight players | Keep the game rules separate from the graphics from the start, so a server can run them |
+| Online play is complex and has running costs | Prove the game solo first, then choose hosting |
+| Too many features before the basics work | Add nothing to stage 1 until it has been played |
+| Other games already cover much of this | Play 7 Days to Die and Hostile Breach (a Hytale mod) before investing beyond stage 1 |
+
+## 11. Still to decide
+
+1. What should the game be called?
+2. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+3. What is the crafting order, and which tools are needed for which materials?
+4. How do players find their way: a map, markers or both?
+5. How does a new player learn to build something that stays up?
+6. What do the barracks and stables do?
+
+## 12. Decided in version 2
+
+Chosen on 1 January 2027.
+
+| Topic | Decision |
+|---|---|
+| Platform | PC only |
+| Collapse | A set span per material, with no stress calculation |
+| Terrain | Falls only when completely detached |
+| Raid timing | Never during an attack on a fort |
+| Players needed for a raid | A minimum the team sets |
+| After losing the Heartstone | Truce until repaired, up to 60 minutes |
+| War Beacon rewards | Bulk materials at home, rare ones far away |
+| Failed attacks | The fort repairs after about 10 minutes |
+| Tunnelling | No digging near forts |
+| Heartstone position | Open ground only |
+| Kept on death | Arrows and bolts, tools and the Heartstone, plus equipped gear |
+| Friendly fire | Explosives, siege weapons and collapses only |
+| Food | A bonus, no starving |
+| Combat | Minecraft-simple now, room to expand later |
+| Raid difficulty | Grows with Heartstone level |
+| Catching up | All unlocks shared by the team |
+| Art | Pixel textures |
+| World size | Invite only, up to eight players |
+| Dying while exploring | Dropped items only |
+| Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
+| First build | Three small steps, each played before the next |
