@@ -73,8 +73,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
-        // The click that places the Heartstone doesn't place a block too.
-        const built = heart.held || moved.length ? null : builder.step(player, aimed, hands, dt);
+        const built = heart.busy || moved.length ? null : builder.step(player, aimed, hands, dt);
         const changed = built ? [...moved, built] : moved;
         const weapon = up ? weaponIn(hands.slot) : null;
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);

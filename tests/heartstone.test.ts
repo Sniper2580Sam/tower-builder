@@ -149,6 +149,19 @@ describe('carrying and placing it', () => {
     for (const { x, y, z } of cells) expect(world.get(x, y, z)).toBe(heartstone);
     expect(findFalling(world, cells)).toEqual([]);
   });
+  it('keeps the hands busy until the button that placed it is let go', () => {
+    const heart = createHeartstone(field(), tuning, null);
+    expect(heart.busy).toBe(false);
+    heart.step(asked({ key: click }), 0.02);
+    expect(heart.busy).toBe(true);
+    expect(heart.step(asked({ placing: click }), 0.02)).toHaveLength(3);
+    for (let i = 0; i < 30; i++) {
+      expect(heart.busy).toBe(true);
+      heart.step(asked({ placing: { clicked: false, held: true } }), 0.02);
+    }
+    heart.step(asked(), 0.02);
+    expect(heart.busy).toBe(false);
+  });
   it('goes back in the pack with its key, or by choosing a block', () => {
     const heart = createHeartstone(field(), tuning, null);
     heart.step(asked({ key: click }), 0.02);

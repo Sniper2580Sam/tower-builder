@@ -103,6 +103,7 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   const stands = (cell: Cell | null) => !!cell && Array.from({ length: TALL }, (_, up) => world.get(cell.x, cell.y + up, cell.z)).every((block) => block === BLOCK.heartstone);
   let at = stands(placed) ? placed : null;
   let held = false;
+  let busy = false;
   let heldSlot = 0;
   let packing = 0;
   let spot: Cell | null = null;
@@ -126,6 +127,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get at() { return at; },
     /** True while it's out of the pack, ready to place. */
     get held() { return held; },
+    /** True while the hands have it, and until the button that placed it is let go. They can't build as well. */
+    get busy() { return held || busy; },
     /** Where it would go, while it's held. */
     get spot() { return spot; },
     /** Why it can't go there, or null if it can. */
@@ -147,6 +150,7 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     },
     /** Call every step. Returns the blocks that changed. */
     step({ key, placing, slot, target, touches }: Asked, dt: number): Cell[] {
+      if (!placing.held) busy = false;
       if (at) {
         const aimed = target && world.get(target.block.x, target.block.y, target.block.z) === BLOCK.heartstone;
         packing = key.held && aimed ? packing + dt : 0;
@@ -168,6 +172,7 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
       if (!placing.clicked || refusal || inTheWay) return [];
       at = spot;
       held = false;
+      busy = true;
       spot = null;
       return fill(at, BLOCK.heartstone);
     },
