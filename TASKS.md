@@ -83,7 +83,7 @@ Place it, light it, run. It breaks blocks in a radius, then calls `changed` from
 
 Both brothers play. Passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly. If it doesn't, change the rule or the feel before building step 2.
 
-Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy". He also finds TNT too strong: see 1.33. He hasn't said whether it passes. Samuel's turn to play.
+Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy". He also finds TNT too strong: see 1.33. For him, it passes once TNT is toned down. Samuel's turn to play.
 
 ### 1.8 Biomes and varied trees
 
@@ -98,7 +98,7 @@ Trees are natural, so cutting one through brings down whatever is no longer atta
 
 ### 1.9 Fix: distant hills pop into view
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2
 - Try: Sprint in one direction for a minute and watch the left and right edges, then stop and turn on the spot. Hills should fade in softly from the haze, never pop, and look equally hazy whichever way you face. Can you see far enough?
@@ -162,7 +162,7 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-01
 - Area: World
 - Needs: 1.5
 - Try: Build a small room with a roof and no windows, and go inside. Break a hole in a wall, then put glass in it (key 9). Watch the light come in and fade across the floor. Then place a lamp (key 0) in a dark corner. Is indoors bright enough to build in, and dark enough to want lamps?
@@ -237,7 +237,7 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.1
 - Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
@@ -272,7 +272,7 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.1
 - Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
@@ -281,7 +281,7 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 ### 1.29 Choose your own keys
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.13
 - Try: Open Settings and change a few keys, then play with them. Is it clear what to do, and do your keys still work after closing and opening the game again?
@@ -298,7 +298,7 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 
 ### 1.33 TNT does less to tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.6, 3.11
 
@@ -327,6 +327,27 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 - Needs: 1.8
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
+
+### 1.37 Wilder TNT
+
+- Status: To do
+- Area: Players
+- Needs: 1.33
+
+Ben's request after playing 1.6, 2 January 2027. Samuel hasn't seen it yet. Two parts, and they can be two pull requests:
+
+- **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
+- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. That's Claude's reading of Ben's request, so check it with him when he plays it. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
+
+Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Hitting lit TNT still puts it out, and something heavy landing on it still sets it off. `createTnt` needs the world's seed passed in. Loose TNT isn't a block, so make sure a save (1.15) doesn't lose it. A row no longer goes off in a neat wave, so once 1.31 is in, measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
+
+### 1.38 Grass and trees that move in the wind
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11
+
+Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
 
 ## Stage 1, step 2: raiders
 
@@ -557,7 +578,15 @@ The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one sm
 - Area: World
 - Needs: 3.1, 3.13
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant in soil turned with a hoe *(the hoe is proposed: see "Tools" in DESIGN.md)*, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
+
+### 3.15 Shovel, pickaxe and axe
+
+- Status: To do
+- Area: Players
+- Needs: 1.35, 3.1, 3.3, 3.9
+
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben has agreed to the table, and to shovels and axes only making things quicker. The points marked *(proposed)* still need his answer, and Samuel needs to agree to all of it before this is built.
 
 ## Stage 1, step 4: villages
 
@@ -627,7 +656,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
-**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
+**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 
@@ -638,14 +667,17 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 - **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Ben confirmed it on 2 January 2027. Samuel, does that work for you?
 - **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Ben added on 2 January 2027 that they can be turned off in Settings. Samuel, do you agree?
 - **Two meanings of "stronghold".** In section 6 of DESIGN.md it's a large enemy base that can't be captured. In Ben's art document it's the second of four building tiers, and the base designs in 1.14 use those four names. Suggestion: keep the tier names, and call the large bases "fortresses". Ben agrees, 2 January 2027. Samuel, do you? If so, change the name throughout DESIGN.md.
+- **Breaking stone by hand.** Samuel's answer of 1 January 2027 is that breaking a block by hand gives you that block. Ben agreed on 2 January 2027 that stone, iron and diamond need the right pickaxe: see "Tools" in DESIGN.md. Samuel, are you happy to change yours?
 
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. What is the crafting order, and which tools are needed for which materials?
+   - Ben, 2 January 2027: agrees to the table under "Tools" in section 3 of DESIGN.md, and to shovels and axes only making things quicker. The points marked *(proposed)* there are still open. See 3.15. Samuel, do you agree? What order everything else is crafted in is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
+   - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 8 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
 4. What should the game be called?
    - Both brothers, 1 January 2027: the real name can wait, but choose it before sharing the game widely.
    - Ben's working name for now, 1 January 2027: Keepfall, because Heartstone is one letter away from Blizzard's Hearthstone. Samuel hasn't had his say on it.

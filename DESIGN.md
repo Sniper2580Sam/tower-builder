@@ -193,6 +193,14 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 | Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
 | Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
+### Wildlife and farming
+
+Ben's request, 2 January 2027, for later. Samuel hasn't seen it yet. The details are *(proposed)*.
+
+- **Animals:** made-up creatures of our own, apart from horses, different in each biome, so the game doesn't look copied. Most are calm and run from danger. A few defend themselves.
+- **Movement:** grass and leaves sway in the wind (1.38), with birds and insects around them.
+- **Farming:** more than wheat: other crops, and animals to keep. Farms are for building materials and for meals, which stay a bonus. Nobody has to farm to survive: see "Food" in section 5.
+
 ### Under the sea
 
 Ben's request, 2 January 2027. Samuel hasn't seen it yet. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
@@ -259,6 +267,21 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 2.11.)
 
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
+
+### Tools
+
+Ben agreed to the table and the first point below it on 2 January 2027. Samuel hasn't seen it yet. It clashes with "Breaking a block by hand gives you that block" in section 5: see "Conflicts to sort out" in TASKS.md.
+
+| To gather | Players need |
+|---|---|
+| Soft ground, wood and leaves | Bare hands |
+| Stone | A wooden pickaxe |
+| Iron | A stone pickaxe |
+| Diamond, in distant forts and ruins | An iron pickaxe |
+
+- Shovels and axes only make soft ground and wood quicker.
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. *(proposed)*
+- A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
 
 ## 4. Base building
 
@@ -410,6 +433,7 @@ How TNT works *(proposed)*:
 - Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
 - It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
 - Tougher blocks will stand up to it better: wood as now, stone considerably better, and iron better again. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel hasn't seen it yet. Coming in 1.33.)
+- Holes will have ragged edges, each a little different, and lit TNT will become a loose object that other blasts can throw. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 1.37.) It will go off when its fuse runs out instead of where it lands. *(proposed)*
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
