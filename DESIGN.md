@@ -90,9 +90,11 @@ Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and 
 Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
 
 - **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
-- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. They can be turned off in Settings. (Ben's decisions, 1 and 2 January 2027. Samuel hasn't agreed to them yet.)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
+- **Your own view.** Sliders in the settings change how fast the mouse turns and how wide the view is. (Ben's request, 2 January 2027. Coming in 1.34.)
+- **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027. Coming in 1.35.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -191,6 +193,18 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 | Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
 | Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
+### Under the sea
+
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
+
+- **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
+- **Air:** a row of bubbles shows how much is left, as in Minecraft. When it runs out, health drains. Upgrades and enchantments give more air over time.
+- **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
+- **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.
+- **Underwater bases:** enemy bases to raid where TNT doesn't work, so players need another way in.
+
+To settle before building the last one: if TNT never works under water, flooding a base would protect it from sappers too. How raids get through that needs an answer first.
+
 ### Villages
 
 Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
@@ -242,6 +256,8 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 | Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
 | Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
 
+Wood, leaves and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 2.11.)
+
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
 ## 4. Base building
@@ -254,7 +270,8 @@ Diamond and the best enchanting materials only come from distant forts and ruins
 - The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
-- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. Trying to dig the ground it keeps says why not, too. *(proposed)*
+- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy will be blue where it can go, because red looks like a mistake. (Ben's request, 2 January 2027. Coming in 2.9.) Trying to dig the ground it keeps says why not, too. *(proposed)*
+- It will need flat ground. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 2.10.)
 - Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
 - Players who go down come back beside it, at its own height if there's room. *(proposed)*
 - It can't be placed right beside an enemy base. *(proposed)*
@@ -298,6 +315,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Blocks hold each other up only where they really touch. There's a gap above a low slab, so a full block left on top of one falls. Posts stretch up and down to meet what's there, beams stretch along their length, and fences, low walls, panes and bars reach out to what's beside them.
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
+- Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
 - Players can make and use every block that bases are made of.
 
@@ -391,6 +409,7 @@ How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
 - It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
+- Tougher blocks will stand up to it better: wood as now, stone considerably better, and iron better again. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Coming in 1.33.)
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
