@@ -19,9 +19,9 @@ const cards = parse(readFileSync(join(root, 'TASKS.md'), 'utf8'))
   .map((item) => {
     const files = filesFor(item.id);
     const pictures = files.filter((f) => f.endsWith('.jpg')).map(encodeURIComponent);
-    const clip = files.includes('clip.mp4')
-      ? `<video src="${item.id}/clip.mp4" poster="${pictures[0] ? `${item.id}/${pictures[0]}` : ''}" controls muted loop playsinline preload="metadata"></video>`
-      : '';
+    // The main clip first, with the first picture as its cover.
+    const clips = files.filter((f) => f.endsWith('.mp4')).sort((a, b) => Number(b === 'clip.mp4') - Number(a === 'clip.mp4')).map(encodeURIComponent);
+    const clip = clips.map((f, i) => `<video src="${item.id}/${f}"${i === 0 && pictures[0] ? ` poster="${item.id}/${pictures[0]}"` : ''} controls muted loop playsinline preload="metadata"></video>`).join('\n');
     const name = (f) => safe(decodeURIComponent(f).replace(/^\d+-|\.jpg$/g, '').replaceAll('-', ' '));
     return `<section>
 <h2>${safe(`${item.id} ${item.title}`)}</h2>
@@ -49,6 +49,7 @@ a { color: inherit; }
 section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 .status { margin: 2px 0 12px; color: var(--quiet); }
 video, img { display: block; width: 100%; height: auto; border-radius: 6px; }
+video + video { margin-top: 8px; }
 .pictures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
 </style>
 </head>

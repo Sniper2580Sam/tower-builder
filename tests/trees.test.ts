@@ -67,7 +67,7 @@ it('has leaves all the way up a cypress', () => {
 
 it.each([1, 2, 7, 42])("never leaves a felled tree hanging from its neighbours, on real land (seed %i)", (seed) => {
   const land = wildLand(seed);
-  let felled = 0;
+  let [felled, leaves, left] = [0, 0, 0];
   for (const name of BIOME_NAMES) {
     const world = new World(land);
     const isWood = (x: number, y: number, z: number) => MATERIAL[world.get(x, y, z)]?.kind === 'log';
@@ -82,10 +82,25 @@ it.each([1, 2, 7, 42])("never leaves a felled tree hanging from its neighbours, 
       const cut = [];
       for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (isWood(x + i, y + 2, z + j)) cut.push({ x: x + i, y: y + 2, z: z + j });
       for (const c of cut) world.set(c.x, c.y, c.z, BLOCK.air);
+      const before = crownOver(world, x, y, z);
       collapse(world, cut);
+      const after = crownOver(world, x, y, z);
+      leaves += before;
+      left += after;
       expect(isWood(x, y + 3, z), `${name}: tree at ${x}, ${y}, ${z}`).toBe(false);
       felled++;
     }
   }
   expect(felled).toBeGreaterThan(150);
+  // The next tree's leaves can reach in here, but hardly any.
+  expect(left / leaves).toBeLessThan(0.1);
 }, 60000);
+
+/** How many leaves there are right around the trunk, above where it's cut. */
+function crownOver(world: World, x: number, y: number, z: number): number {
+  let leaves = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let up = 3; up < TREE_HEIGHT; up++) {
+    if (MATERIAL[world.get(x + dx, y + up, z + dz)]?.kind === 'leaves') leaves++;
+  }
+  return leaves;
+}

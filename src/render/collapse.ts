@@ -218,7 +218,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         rubble.setColorAt(i, bit.colour);
       });
       if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
-      for (const mesh of [...falling.values(), ...cracks, rubble]) mesh.instanceMatrix.needsUpdate = true;
+      // Only send what's being drawn to the graphics card.
+      for (const mesh of [...falling.values(), ...cracks, rubble]) if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
 
       puffs.forEach((p, i) => {
         const old = p.age / p.life;

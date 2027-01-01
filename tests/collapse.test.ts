@@ -158,6 +158,16 @@ describe('terrain', () => {
     expect(falling.length).toBe(2 + 97 + hut.length);
     expect(places(falling)).toEqual(expect.arrayContaining(listed(hut)));
   });
+  it('floats on water if it is ice, even with no shore', () => {
+    const site = new Site();
+    site.box(BLOCK.water, [0, 1, 0], [6, 1, 6]);
+    site.box(BLOCK.ice, [0, 2, 0], [6, 2, 6]);
+    expect(findFalling(site, site.box(air, [3, 2, 3]))).toEqual([]);
+    // A shelf of ice past the water's edge falls once it's cut off.
+    const shelf = site.box(BLOCK.ice, [7, 2, 3], [9, 2, 3]);
+    expect(findFalling(site, shelf)).toEqual([]);
+    expect(places(findFalling(site, site.box(air, [7, 2, 3])))).toEqual(listed(shelf.slice(1)));
+  });
   it('stays up if something built is holding it', () => {
     const site = new Site();
     site.box(dirt, [0, 1, 0], [0, 4, 0]);
@@ -171,6 +181,31 @@ describe('terrain', () => {
 
 /** The same rule written the slow, obvious way: look at everything, over and over, until nothing changes. */
 function slowly(site: Site, size: number): string[] {
+  const { falling, used } = unsupported(site, size);
+  // How close each leaf is to a falling log, counted the same way as its reach.
+  const close = new Map<string, number>(falling.filter((at) => MATERIAL[site.cells.get(at)!]?.kind === 'log').map((at) => [at, 0]));
+  const leaves = [...site.cells].filter(([, block]) => MATERIAL[block]?.kind === 'leaves').map(([at]) => at);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const at of leaves) {
+      const [x, y, z] = at.split(',').map(Number) as [number, number, number];
+      let best = close.get(`${x},${y - 1},${z}`) ?? Infinity;
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]] as const) {
+        best = Math.min(best, (close.get(`${x + dx},${y + dy},${z + dz}`) ?? Infinity) + 1 / MATERIAL[site.cells.get(at)!]!.span!);
+      }
+      if (best > 1 + 1e-9 || best >= (close.get(at) ?? Infinity) - 1e-9) continue;
+      close.set(at, best);
+      changed = true;
+    }
+  }
+  const crowns = leaves.filter((at) => close.has(at) && close.get(at)! <= (used.get(at) ?? Infinity) + 1e-9);
+  const without = new Site();
+  without.cells = new Map([...site.cells].filter(([at]) => !crowns.includes(at)));
+  return [...new Set([...crowns, ...unsupported(without, size).falling])].sort();
+}
+
+/** Everything that nothing holds up, and how much reach the rest has used. */
+function unsupported(site: Site, size: number): { falling: string[]; used: Map<string, number> } {
   const all: Cell[] = [];
   for (let x = -1; x <= size; x++) for (let y = 0; y <= size; y++) for (let z = -1; z <= size; z++) if (site.get(x, y, z) !== air) all.push({ x, y, z });
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
@@ -213,7 +248,7 @@ function slowly(site: Site, size: number): string[] {
       }
     }
   }
-  return all.filter(({ x, y, z }) => !used.has(key(x, y, z))).map(({ x, y, z }) => key(x, y, z)).sort();
+  return { falling: all.filter(({ x, y, z }) => !used.has(key(x, y, z))).map(({ x, y, z }) => key(x, y, z)), used };
 }
 
 describe('checking the shortcut', () => {
@@ -247,6 +282,43 @@ describe('checking the shortcut', () => {
     }
     expect(fell).toBeGreaterThan(500);
   });
+  it('agrees with it on crowded woods, with things built in the trees', () => {
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = (n: number) => Math.floor(random() * n);
+    const size = 11;
+    let [crowns, stayed, treehouses] = [0, 0, 0];
+    for (let round = 0; round < 200; round++) {
+      const site = new Site();
+      const trunks: Cell[] = [];
+      for (let i = 0; i < 2 + pick(3); i++) {
+        const [x, z, top] = [pick(size), pick(size), 4 + pick(5)];
+        const [wide, low] = [1 + pick(3), 1 + pick(3)];
+        for (let y = top - low; y <= Math.min(size - 1, top + 1); y++) for (let dx = -wide; dx <= wide; dx++) for (let dz = -wide; dz <= wide; dz++) {
+          const [lx, lz] = [x + dx, z + dz];
+          if (lx >= 0 && lz >= 0 && lx < size && lz < size && site.get(lx, y, lz) === air && random() < 0.85) site.set(lx, y, lz, oakLeaves);
+        }
+        site.box(oakLog, [x, 1, z], [x, top, z]);
+        trunks.push({ x, y: 1 + pick(top - 1), z });
+      }
+      const planks: string[] = [];
+      for (const [at, block] of [...site.cells]) {
+        const [x, y, z] = at.split(',').map(Number) as [number, number, number];
+        if (block !== oakLeaves || random() > 0.06 || y + 1 >= size || site.get(x, y + 1, z) !== air) continue;
+        site.set(x, y + 1, z, wood);
+        planks.push(`${x},${y + 1},${z}`);
+      }
+      for (const at of slowly(site, size)) site.cells.set(at, air);
+      const cut = trunks.slice(0, 1 + pick(2));
+      for (const { x, y, z } of cut) site.set(x, y, z, air);
+      const falling = places(findFalling(site, cut));
+      expect(falling, `round ${round}`).toEqual(slowly(site, size));
+      crowns += falling.filter((at) => site.cells.get(at) === oakLeaves).length;
+      stayed += [...site.cells].filter(([at, block]) => block === oakLeaves && !falling.includes(at)).length;
+      treehouses += falling.filter((at) => planks.includes(at)).length;
+    }
+    for (const count of [crowns, stayed, treehouses]) expect(count).toBeGreaterThan(100);
+  }, 30000);
   it('is quick when a big keep comes down', () => {
     const site = new Site();
     site.box(stone, [0, 1, 0], [30, 60, 30]);
