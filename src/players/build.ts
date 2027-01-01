@@ -93,23 +93,33 @@ export const fits = (world: World, { cell, form }: Plan, player: Player, t: Tuni
  *
  * After breaking a block, there's a short wait before one can go back in the same space, or before a lamp can go
  * anywhere. Otherwise breaking and placing a lamp, or the block in the only window, over and over would make a dark room
- * flash like a strobe light. A click during the wait isn't lost: the block goes in at the end of it.
+ * flash like a strobe light. A click during the wait isn't lost: the same block goes in the
+ * same place at the end of it, whatever the player has moved on to.
  */
 export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false) {
   let wait = 0;
   let broke: { at: Target['block']; ago: number } | null = null;
-  let late = false;
+  /** What was asked for during the wait. */
+  let late: Plan | null = null;
+  const place = (plan: Plan, player: Player) => {
+    wait = t.buildRepeat;
+    return fits(world, plan, player, t) && world.set(plan.cell.x, plan.cell.y, plan.cell.z, plan.block, plan.form) ? plan.cell : null;
+  };
   return {
     step(player: Player, target: Target | null, hands: Hands, dt: number, yaw = 0): Target['block'] | null {
       wait = Math.max(0, wait - dt);
       if (broke && (broke.ago += dt) >= t.putBack) broke = null;
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const breaking = wants(hands.breaking);
-      const placing = wants(hands.placing) || (late && !broke);
+      if (breaking) late = null;
+      if (late && !broke) {
+        const plan = late;
+        late = null;
+        if (!SOLID[world.get(plan.cell.x, plan.cell.y, plan.cell.z)]) return place(plan, player);
+      }
       const kind = PLACEABLE[hands.slot];
       // With a weapon out, the buttons are for fighting.
-      if (!broke || breaking) late = false;
-      if (!target || !kind || (!breaking && !placing)) return null;
+      if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       if (breaking) {
         wait = t.buildRepeat;
         if (!canBreak(target.block) || keeps(target.block) || !world.set(target.block.x, target.block.y, target.block.z, BLOCK.air)) return null;
@@ -117,10 +127,9 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
         return target.block;
       }
       const plan = planFor(world, target, hands.slot, hands.shape, yaw);
-      if (broke && (kind === 'lamp' || (plan && plan.cell.x === broke.at.x && plan.cell.y === broke.at.y && plan.cell.z === broke.at.z))) { late = true; return null; }
+      if (broke && (kind === 'lamp' || (plan && plan.cell.x === broke.at.x && plan.cell.y === broke.at.y && plan.cell.z === broke.at.z))) { late = plan; return null; }
       wait = t.buildRepeat;
-      if (!plan || !fits(world, plan, player, t)) return null;
-      return world.set(plan.cell.x, plan.cell.y, plan.cell.z, plan.block, plan.form) ? plan.cell : null;
+      return plan && place(plan, player);
     },
   };
 }

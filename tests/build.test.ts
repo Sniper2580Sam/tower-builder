@@ -142,7 +142,8 @@ describe('breaking and placing', () => {
     const dug = step({ breaking: click }, DOWN)!;
     expect(step({ placing: click, slot: 1 }, DOWN)).toBeNull();
     let back = null;
-    for (let i = 0; i < 30 && !back; i++) back = step({ slot: 1 }, DOWN);
+    // They've already looked away and picked up something else.
+    for (let i = 0; i < 30 && !back; i++) back = step({ slot: PLACEABLE.indexOf('tnt') }, 0.5);
     expect(back).toEqual(dug);
     expect(world.get(dug.x, dug.y, dug.z)).toBe(BLOCK.stone);
     for (let i = 0; i < 60; i++) expect(step({ slot: 1 }, DOWN)).toBeNull();

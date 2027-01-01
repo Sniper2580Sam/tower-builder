@@ -73,7 +73,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning) }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
-        const built = heart.busy || moved.length ? null : builder.step(player, aimed, hands, dt, input.look().yaw);
+        const built = builder.step(player, heart.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
         const weapon = up ? weaponIn(hands.slot) : null;
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
