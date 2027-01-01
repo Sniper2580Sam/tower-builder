@@ -408,8 +408,8 @@ Samuel's answers, 1 January 2027, except where marked.
 How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
-- It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
-- Tougher blocks will stand up to it better: wood as now, stone considerably better, and iron better again. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel hasn't seen it yet. Coming in 1.33.)
+- It destroys wood and anything weaker within four blocks, stone within about two, and iron only where it touches the TNT. It also digs a small hole in the ground. Whatever that leaves without support comes down at once.
+- So tougher walls take more of it: one for wood, two for stone three blocks thick, and four for solid iron that thick. Iron posts or rows in a stone wall about halve how much falls. Thin shapes, such as fences and bars, are weaker than full blocks. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel hasn't seen it yet.)
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
