@@ -23,6 +23,8 @@ const SCORCHED = new Color('#5c5044');
 const FLIMSY = new Set<number>([SHAPE.fence, SHAPE.pane, SHAPE.bars]);
 const shatters = (block: number, form = 0) => !!MATERIAL[block]?.clear || FLIMSY.has(shapeOf(form));
 const SHARDS = new Color('#9db3bb');
+/** What falling blocks look like with effects reduced, in daylight. */
+const PLAIN = '#857f72';
 /** At most one block in this many, going down a wall, tumbles freely. */
 const LOOSE_EVERY = 5;
 
@@ -90,7 +92,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   const falling = new Map<number, InstancedMesh>();
   // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
-  const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: '#857f72' })), MOST.pieces, false);
+  const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: PLAIN })), MOST.pieces, false);
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
@@ -260,9 +262,10 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.age > puffs[i]!.life) puffs.splice(i, 1);
     },
 
-    /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
-    draw(collapses: Collapses, ahead: number, tall: number): void {
+    /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels, and `outdoors` how light it is outside, from 0 to 1. */
+    draw(collapses: Collapses, ahead: number, tall: number, outdoors: number): void {
       for (const mesh of [...falling.values(), ...cracks.values(), plain]) mesh.count = 0;
+      (plain.material as MeshBasicMaterial).color.set(PLAIN).multiplyScalar(outdoors);
       if (effects.reduced) {
         for (const { x, z, bottom, top } of joinColumns(collapses.pieces, isSolid, ahead).slice(0, MOST.pieces)) {
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
@@ -325,7 +328,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       puffs.forEach((p, i) => {
         const old = p.age / p.life;
         position.setXYZ(i, p.x, p.y, p.z);
-        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+        // Dust isn't lit by the sun or moon like everything else, so it has to darken by itself at night.
+        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) * outdoors;
         colour.setXYZ(i, p.colour.r * lit, p.colour.g * lit, p.colour.b * lit);
         look.setXY(i, p.size * (0.6 + old * 1.6), (effects.reduced ? 0.25 : 0.55) * (1 - old) * Math.min(1, old * 10));
       });

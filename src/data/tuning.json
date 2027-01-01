@@ -53,5 +53,7 @@
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
   "cloudSpeed": 1.5,
+  "dayMinutes": 15,
+  "nightMinutes": 5,
   "worldSeed": 1
 }

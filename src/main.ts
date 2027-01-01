@@ -9,6 +9,7 @@ import { comeBack, createDangers, createFalls, createLife, hurt } from './player
 import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
+import { TIME_NAMES, timeOf } from './render/day';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
 import { createHotbar } from './render/hotbar';
@@ -26,8 +27,11 @@ import { World } from './world/world';
 function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: HTMLElement): void {
   const land = wildLand(tuning.worldSeed);
   const world = new World(land);
-  // For playtesting: add ?start=badlands to the address to begin in another biome.
-  const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
+  // For playtesting: add ?start=badlands to the address to begin in another biome, and ?time=night for another time of day.
+  const asked = new URLSearchParams(location.search);
+  const start = land.start(BIOME_NAMES.find((name) => name === asked.get('start')));
+  /** Seconds since the first sunrise. */
+  let time = timeOf(TIME_NAMES.find((name) => name === asked.get('time')) ?? 'morning', tuning);
   const collapses = createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, null);
   const tnt = createTnt(world, collapses, tuning, heart.keeps);
@@ -61,6 +65,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
     (dt) => {
       before = player;
       if (input.playing()) {
+        time += dt;
         if (life.step(dt)) {
           // Beside the Heartstone, once there is one.
           before = player = comeBack(heart.at ? beside(world, heart.at) : start, world.isSolid);
@@ -111,7 +116,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart));
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time);
       healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
