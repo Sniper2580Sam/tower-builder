@@ -237,6 +237,18 @@ Weight is the limit, not slots. Players can carry any number of different items 
 - All base storage is one searchable pool, which crafting also uses.
 - One button deposits everything except equipped gear and favourites.
 
+### Drops and picking up
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- Breaking a block by hand gives you that block.
+- Blocks that fall and shatter give back everything they were made of, so a collapse is worth cleaning up.
+- Felling a tree gives all its wood. Leaves give nothing. *(leaves are proposed)*
+- Walk over something to pick it up. Weight still counts, so clearing a fallen castle takes several trips or a cart.
+- A collapse doesn't leave hundreds of loose items. Everything from it gathers into a few rubble piles, each holding a stack of materials. *(proposed)*
+- Blocks a blast destroys outright give back only a quarter, so TNT isn't the best way to mine. What falls afterwards still gives everything. *(proposed)*
+- When an enemy fort repairs itself, its rubble goes, so nobody can farm it by knocking down the same wall again and again. *(proposed)*
+
 ### Explosives and siege
 
 | Item | Role |

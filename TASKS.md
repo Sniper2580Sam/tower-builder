@@ -274,9 +274,17 @@ Three respawns each. Includes when an attack starts and ends, and the fort repai
 
 - Status: To do
 - Area: Playtest
-- Needs: 3.2, 3.5, 3.7
+- Needs: 3.2, 3.5, 3.7, 3.9
 
 Passes if you want to play it a second time.
+
+### 3.9 Drops and rubble piles
+
+- Status: To do
+- Area: World
+- Needs: 3.1
+
+Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
 
 ## Stage 1, step 4: villages
 
