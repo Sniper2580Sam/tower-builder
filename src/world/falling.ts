@@ -8,8 +8,8 @@ export interface FallTuning { gravity: number; maxFallSpeed: number; collapseWar
 /** A block on its way down. x and z are whole numbers, and y is the height of its underside. */
 export interface Piece { x: number; y: number; z: number; block: number; speed: number; from: number }
 
-/** A block that hit something and shattered. `force` is its weight times how far it fell. */
-export interface Landing extends Cell { block: number; force: number }
+/** A block that hit something and shattered. `force` is its weight times how far it fell, and `from` is the height it fell from. */
+export interface Landing extends Cell { block: number; force: number; from: number }
 
 /** A block that's about to come down. `left` runs from `warning` seconds to 0. */
 export interface Warning extends FallingBlock { left: number; warning: number }
@@ -57,10 +57,12 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     for (const cell of cells) hurt.delete(keyOf(cell));
     // Look again at what was about to fall too: this may have propped it up, or pulled down more.
     const next = new Map<string, Warning>();
+    // A blast hurries along only what it brings down itself, not a collapse somewhere else.
+    const hurried = new Set(warning < t.collapseWarning && waiting.size ? findFalling(world, cells).map(keyOf) : []);
     for (const block of findFalling(world, [...cells, ...waiting.values()])) {
       const key = keyOf(block);
       const old = waiting.get(key);
-      next.set(key, { ...block, left: Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
+      next.set(key, { ...block, left: old && !hurried.has(key) ? old.left : Math.min(old?.left ?? warning, warning), warning: old?.warning ?? warning });
       if (!old) warned.push(block);
     }
     waiting = next;
@@ -115,7 +117,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
         continue;
       }
       const force = (MATERIAL[piece.block]?.weight ?? 1) * (piece.from - below - 1);
-      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force });
+      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force, from: piece.from });
       const smashed = hit({ x: piece.x, y: below, z: piece.z }, force);
       if (smashed) broken.push(smashed);
     }

@@ -93,6 +93,16 @@ describe('a collapse', () => {
     collapses.changed(site.box(stone, [3, 1, 0]));
     expect(run(2).fell).toHaveLength(0);
   });
+  it('is not hurried along by a blast somewhere else', () => {
+    const { site, collapses, run } = setUp();
+    site.box(stone, [0, 1, 0], [0, 5, 0]);
+    site.box(stone, [200, 1, 0], [200, 5, 0]);
+    collapses.changed(site.box(air, [0, 1, 0]));
+    run(0.1);
+    collapses.changed(site.box(air, [200, 1, 0]), 0);
+    expect(run(0.3).fell.map((b) => b.x)).toEqual([200, 200, 200, 200]);
+    expect(run(0.3).fell.map((b) => b.x)).toEqual([0, 0, 0, 0]);
+  });
   it('can start at once, for blasts', () => {
     const { site, collapses } = setUp();
     site.box(stone, [0, 1, 0], [0, 5, 0]);

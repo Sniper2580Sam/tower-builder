@@ -68,9 +68,10 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement, wit
 
 ### 1.6 TNT
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.3, 1.4
+- Try: Put TNT at the foot of a tower, press F to light it, and run. Then try a row of it along a castle wall. Is three seconds long enough to get away, is the blast the right size, and does it throw you about the right amount? Big collapses look calmer now, so they don't strobe: do they still look good?
 
 Place it, light it, run. It breaks blocks in a radius, then calls `changed` from `src/world/falling.ts` once for the whole blast, with every block it broke. Its second number is the seconds of warning: use 0, or close to it, for a blast. Strong against structures, weak against people.
 
@@ -267,8 +268,9 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. Samuel's branch `join-1.5-and-1.8` already combines them. Merge 1.5 first, then 1.8 from that branch, adding any later fixes to 1.5.
+- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. 1.5 is merged. Samuel's branch `join-1.5-and-1.8` already combines them, but from an earlier 1.5, so bring in the later fixes from `main` when merging 1.8.
 - **A stray `node_modules` link** is committed on `join-1.5-and-1.8`. Take it out before merging 1.8, and change `node_modules/` to `node_modules` in `.gitignore` so it can't happen again.
+- **TNT (1.6) and 1.8 both add blocks to choose from.** TNT is block 49, after 1.8's 48. Whichever merges second puts TNT last in `PLACEABLE` in `src/players/build.ts` and on the bar in `index.html`, gives it its two pictures, and makes blasts leave water alone.
 - **Who builds 1.12, the bigger world?** It's in Samuel's area and builds on his 1.8 layout. Ben asked for it.
 - **Smoother natural textures (1.11)** are Ben's change to an earlier decision. Samuel still has to confirm.
 

@@ -4,6 +4,7 @@ import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
+import { createTnt, throwPlayer } from './players/tnt';
 import { createSound } from './render/sound';
 import { createView } from './render/view';
 import { createCollapses } from './world/falling';
@@ -14,7 +15,8 @@ function play(canvas: HTMLCanvasElement): void {
   const world = new World(plainLand(tuning.worldSeed, tuning.terrain));
   const start = world.land.start();
   const collapses = createCollapses(world, tuning);
-  const view = createView(canvas, world, collapses, start);
+  const tnt = createTnt(world, collapses, tuning);
+  const view = createView(canvas, world, collapses, tnt, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -26,6 +28,7 @@ function play(canvas: HTMLCanvasElement): void {
   const builder = createBuilder(world, tuning);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
+  const hint = document.querySelector('#hint');
   const labels = [...document.querySelectorAll('#blocks span')];
 
   startLoop(
@@ -34,15 +37,20 @@ function play(canvas: HTMLCanvasElement): void {
       if (input.playing()) {
         player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
         hands = input.hands();
-        const changed = builder.step(player, target(), hands, dt);
+        const aimed = target();
+        if (hands.lighting && aimed) tnt.light(aimed.block);
+        const changed = builder.step(player, aimed, hands, dt);
         if (changed) {
           view.changed(changed);
           collapses.changed([changed]);
         }
         const happened = collapses.step(dt);
-        view.step(dt, happened);
+        const blasts = tnt.step(dt, happened);
+        for (const blast of blasts) player = throwPlayer(player, blast, tuning);
+        view.step(dt, happened, blasts);
         sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
         sound.play(happened);
+        sound.blast(dt, tnt.fuses, blasts);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
@@ -50,13 +58,15 @@ function play(canvas: HTMLCanvasElement): void {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
       const y = between(before.y, player.y) + tuning.eyeHeight;
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, target()?.block ?? null, input.playing() ? blend * STEP : 0);
+      const aimed = target()?.block ?? null;
+      hint?.classList.toggle('shown', tnt.canLight(aimed));
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
       labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

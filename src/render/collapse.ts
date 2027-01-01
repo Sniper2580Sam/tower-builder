@@ -2,6 +2,8 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial,
   type MeshLambertMaterial, MeshLambertMaterial as Lambert, NormalBlending, Points, Quaternion, type Scene, ShaderMaterial, Vector3,
 } from 'three';
+import type { Blast } from '../players/tnt';
+import { BLOCK } from '../world/blocks';
 import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
 import { crackTexture } from './textures';
@@ -101,8 +103,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
   function puff(x: number, y: number, z: number, block: number, size: number, push: number): void {
     if (puffs.length >= MOST.dust) puffs.shift();
-    // Dust is paler than the block it came from.
-    const tint = colourOf(block).clone().lerp(new Color('#d8cfbf'), 0.6);
+    // Greyer than the block it came from. Not pale: blocks falling through pale dust flicker like a strobe light.
+    const tint = colourOf(block).clone().lerp(new Color('#8f887d'), 0.6);
     puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
   }
 
@@ -132,6 +134,29 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
       }
       for (const { x, y, z, block } of fell) if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+    },
+
+    /** Throws what a blast destroyed outwards, with smoke. Less of both if it isn't `fresh`: see tnt.ts. */
+    blast({ at, gone }: Blast, fresh: boolean): void {
+      const share = Math.min(1, (fresh ? 90 : 25) / gone.length);
+      for (const { x, y, z, block } of gone) {
+        if (Math.random() > share) continue;
+        const first = bits.length;
+        shatter(x, y, z, block, 2, 3);
+        const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
+        const by = random(5, 11) / (1 + Math.hypot(dx, dy, dz));
+        for (const bit of bits.slice(Math.min(first, bits.length - 2))) {
+          bit.vx += dx * by;
+          bit.vy += Math.abs(dy) * by + 2;
+          bit.vz += dz * by;
+        }
+      }
+      for (let i = 0; i < (fresh ? 26 : 8); i++) {
+        puff(at.x + 0.5 + random(-1.5, 1.5), at.y + 0.5 + random(-0.5, 1.5), at.z + 0.5 + random(-1.5, 1.5), BLOCK.rock, random(1.8, 3.6), 5);
+        const smoke = puffs.at(-1)!;
+        smoke.vy = random(0.5, 3);
+        smoke.colour.multiplyScalar(fresh ? random(0.35, 0.8) : random(0.7, 0.9));
+      }
     },
 
     step(dt: number, collapses: Collapses): void {
@@ -193,10 +218,14 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         if (!mesh) falling.set(block, (mesh = instances(faces(block), MOST.pieces, true)));
         if (mesh.count >= MOST.pieces) continue;
         const now = y - speed * ahead;
-        // Each block tips its own way, a little more the further it falls.
+        // Most of a wall comes down in one piece, hardly tipping, while loose blocks here and there tumble freely. If
+        // they all tumbled, light and dark rows would stream past like a strobe light when a big wall falls close by.
+        const far = from - now;
         const roll = Math.sin(x * 12.9898 + z * 78.233 + from * 37.719);
+        const loose = Math.abs(Math.sin(x * 91.17 + z * 47.53 + from * 13.71) * 43758.5453) % 1 < 0.15;
+        const tilt = loose ? Math.min(1.4, far * 0.12) * (0.4 + Math.abs(roll)) : Math.min(0.12, far * 0.03) * roll;
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
-        turned.setFromAxisAngle(axis, Math.min(1.4, (from - now) * 0.12) * (0.4 + Math.abs(roll)));
+        turned.setFromAxisAngle(axis, tilt);
         mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(0.98)));
       }
       const crack = (x: number, y: number, z: number, hurt: number) => {
@@ -205,7 +234,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         turned.copy(TURNS[((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
         if (mesh.count < MOST.cracks) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
       };
-      for (const { x, y, z, left, warning } of collapses.warnings) crack(x, y, z, warning ? 1 - left / warning : 1);
+      // Blasts give no warning, so their cracks would only flicker for an instant.
+      for (const { x, y, z, left, warning } of collapses.warnings) if (warning) crack(x, y, z, 1 - left / warning);
       for (const { x, y, z, hurt } of collapses.damaged()) crack(x, y, z, hurt);
 
       rubble.count = bits.length;

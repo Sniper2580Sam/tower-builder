@@ -20,6 +20,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   const down = new Set<number>();
   const clicked = new Set<number>();
   let slot = 0;
+  let lighting = false;
   let yaw = 0;
   let pitch = 0;
   const playing = () => document.pointerLockElement === target;
@@ -27,6 +28,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     held.clear();
     down.clear();
     clicked.clear();
+    lighting = false;
   };
 
   target.addEventListener('click', () => {
@@ -57,6 +59,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     // Stops Space scrolling, and Tab or Alt moving away from the game.
     if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
     held.add(e.code);
+    if (e.code === 'KeyF' && !e.repeat) lighting = true;
     const number = Number(/^Digit([1-9])$/.exec(e.code)?.[1]);
     if (number <= PLACEABLE.length) slot = number - 1;
   });
@@ -81,8 +84,9 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, lighting };
       clicked.clear();
+      lighting = false;
       return hands;
     },
     look: () => ({ yaw, pitch }),

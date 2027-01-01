@@ -2,10 +2,11 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMateria
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT } from '../world/generate';
 import type { World } from '../world/world';
-import { dirtTexture, grassSideTexture, grassTexture, rockTexture, stoneTexture, woodTexture } from './textures';
+import { dirtTexture, grassSideTexture, grassTexture, rockTexture, stoneTexture, tntTexture, tntTopTexture, woodTexture } from './textures';
 
 const TEXTURES = {
   grassTop: grassTexture, grassSide: grassSideTexture, dirt: dirtTexture, rock: rockTexture, wood: woodTexture, stone: stoneTexture,
+  tntSide: tntTexture, tntTop: tntTopTexture,
 } satisfies Record<string, () => Texture>;
 type Look = keyof typeof TEXTURES;
 
@@ -16,6 +17,7 @@ const LOOKS: Record<number, { side: Look; top: Look; bottom: Look }> = {
   [BLOCK.rock]: { side: 'rock', top: 'rock', bottom: 'rock' },
   [BLOCK.wood]: { side: 'wood', top: 'wood', bottom: 'wood' },
   [BLOCK.stone]: { side: 'stone', top: 'stone', bottom: 'stone' },
+  [BLOCK.tnt]: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
 };
 
 /** Each side of a block: which way it faces, and its corners, anticlockwise from bottom left. */
