@@ -40,8 +40,6 @@ function drawIcon(icon: HTMLCanvasElement, block: number, boxes: readonly Box[])
   }
 }
 
-const KEYS: Record<(typeof WEAPONS)[number], string> = { sword: 'Q', bow: 'E' };
-
 /** A sword or a bow, drawn corner to corner. */
 function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
@@ -81,38 +79,44 @@ function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
 
 /** The row of things to hold, at the bottom of the screen: blocks, then weapons. */
 export function createHotbar(box: HTMLElement) {
-  const make = (key: string, icon: HTMLCanvasElement, title: string) => {
+  /** The key for a slot. Weapon keys can be changed, so the settings fill those in. */
+  const corner = (words: string, action = '') => {
+    const key = document.createElement('b');
+    key.textContent = words;
+    if (action) key.dataset.keys = action;
+    return key;
+  };
+  const make = (key: HTMLElement, icon: HTMLCanvasElement, title: string) => {
     const slot = document.createElement('div');
-    const corner = document.createElement('b');
-    corner.textContent = key;
     const name = document.createElement('span');
     name.textContent = title;
-    slot.append(corner, icon, name);
+    slot.append(key, icon, name);
     return { slot, icon, name };
   };
   const blocks = PLACEABLE.map((kind, i) => {
     const icon = document.createElement('canvas');
     icon.width = icon.height = SIZE;
     // The tenth is on the 0 key, and any more than that can only be scrolled to.
-    const made = make(i < 10 ? `${(i + 1) % 10}` : '', icon, NAMES[kind]);
-    return { ...made, draw(shape: ShapeName) {
+    const made = make(corner(i < 10 ? `${(i + 1) % 10}` : ''), icon, NAMES[kind]);
+    return { ...made, draw(shape: ShapeName, key: string) {
       // Beams are turned so that their length shows.
       drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
-      made.name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? ', R to change shape' : ''}`;
+      made.name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
     } };
   });
-  for (const { draw } of blocks) draw('full');
-  const slots = [...blocks, ...WEAPONS.map((weapon) => make(KEYS[weapon], weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))].map(({ slot }) => slot);
+  for (const { draw } of blocks) draw('full', '');
+  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))].map(({ slot }) => slot);
   box.replaceChildren(...slots);
-  let [shown, shownShape] = [-1, 'full'];
+  let [shown, shownShape, shownKey] = [-1, 'full', ''];
   return {
-    /** Marks the chosen one, and shows its name and shape. */
-    choose(slot: number, shape: ShapeName): void {
-      if (slot === shown && shape === shownShape) return;
+    /** Marks the chosen one, and shows its name and shape. `key` is the name of the key that changes the shape. */
+    choose(slot: number, shape: ShapeName, key: string): void {
+      if (slot === shown && shape === shownShape && key === shownKey) return;
       slots[shown]?.classList.remove('chosen');
       slots[slot]?.classList.add('chosen');
-      blocks[slot]?.draw(shape);
-      [shown, shownShape] = [slot, shape];
+      blocks[slot]?.draw(shape, key);
+      [shown, shownShape, shownKey] = [slot, shape, key];
     },
   };
 }
+export type Hotbar = ReturnType<typeof createHotbar>;

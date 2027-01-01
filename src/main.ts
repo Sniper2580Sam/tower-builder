@@ -10,11 +10,13 @@ import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer
 import { createDummies } from './players/dummies';
 import { createFight } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
+import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
-import { createHotbar } from './render/hotbar';
+import { createHotbar, type Hotbar } from './render/hotbar';
+import { createSettings, type Settings } from './render/settings';
 import { createSound } from './render/sound';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
@@ -34,7 +36,7 @@ function refuse(opened: Opened, why: string, title: Title): void {
   createWorldMenu(opened, { now: async () => true, leave() {}, step() {}, snapshot: () => opened.save, trouble: why });
 }
 
-function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title): void {
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
   const { save } = opened;
   const land = wildLand(save.seed);
   const world = new World(land);
@@ -57,7 +59,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const light = createLight(world);
   const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, effects, start);
   const sound = createSound();
-  const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
+  const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
     fight.ease();
     if (playing) {
@@ -80,7 +82,6 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const hint = document.querySelector('#hint');
   const heartWords = document.querySelector('#heart')!;
   const healthView = createHealthView(document, effects);
-  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -147,10 +148,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const aimed = pointed?.block ?? null;
       const plan = pointed && !heart.held && input.playing() ? planFor(world, pointed, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      heartWords.textContent = heart.words(aimed);
+      heartWords.textContent = heart.words(aimed, nameOf(settings.keys.heart));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
       healthView.draw(life.health, life.down);
-      hotbar.choose(hands.slot, hands.shape);
+      hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
   );
 
@@ -173,11 +174,14 @@ if (problem) {
   // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= does the same, or it
   // would move you far from home in your own world.
   const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
+  // The settings fill in the keys shown on the hotbar, so the hotbar comes first.
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
+  const settings = createSettings(menu);
   title.say('Opening your world…');
   void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
     if (opened.broken) { refuse(opened, opened.broken, title); return; }
     title.say('Click to play');
-    try { play(canvas, effects, opened, title); } catch (error) {
+    try { play(canvas, effects, opened, title, hotbar, settings); } catch (error) {
       console.error(error);
       refuse(opened, WRONG, title);
     }

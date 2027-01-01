@@ -1,0 +1,120 @@
+import { type Action, ACTIONS, changeKey, type Keys, nameOf, readKeys, USUAL, whyNotKey } from '../players/keys';
+
+const SAVED = 'keys';
+
+export interface Settings { readonly keys: Keys }
+
+/** Remembers the chosen keys on this computer, and shows them wherever they're mentioned on the page. */
+function createKeys(page: Document) {
+  let saved: string | null = null;
+  // Some private windows refuse to remember anything. Changing keys still works there.
+  try { saved = localStorage.getItem(SAVED); } catch { /* not remembered */ }
+  let keys = readKeys(saved);
+  const show = () => {
+    // Anything marked with data-keys lists the keys for those actions.
+    for (const place of page.querySelectorAll<HTMLElement>('[data-keys]')) {
+      place.textContent = place.dataset.keys!.split(' ').map((action) => nameOf(keys[action as Action])).join(place.dataset.between ?? ' ');
+    }
+  };
+  return {
+    get now(): Keys { return keys; },
+    show,
+    use(next: Keys): void {
+      keys = next;
+      try { localStorage.setItem(SAVED, JSON.stringify(keys)); } catch { /* not remembered */ }
+      show();
+    },
+  };
+}
+
+/** The settings page on the menu. Returns the keys in use: read them live, because they can change while paused. */
+export function createSettings(menu: HTMLElement): Settings {
+  const find = <T extends HTMLElement>(id: string) => {
+    const found = menu.querySelector<T>(id);
+    if (!found) throw new Error(`index.html is missing ${id}`);
+    return found;
+  };
+  const [open, page, list, note, usual, done] = [find('#open-settings'), find('#settings'), find('#keys'), find('#key-note'), find('#usual-keys'), find('#close-settings')];
+  const keys = createKeys(document);
+  let changing: Action | null = null;
+  /** Whether settings have opened or closed since the last click. */
+  let turned = false;
+
+  const buttons = new Map<Action, HTMLButtonElement>();
+  for (const [action, words] of Object.entries(ACTIONS) as [Action, string][]) {
+    const row = document.createElement('div');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.addEventListener('click', () => ask(changing === action ? null : action));
+    const name = document.createElement('span');
+    name.textContent = words;
+    button.setAttribute('aria-label', words);
+    row.append(name, button);
+    list.append(row);
+    buttons.set(action, button);
+  }
+
+  function draw(words = 'Click a key, then press the one you want instead.'): void {
+    for (const [action, button] of buttons) {
+      button.textContent = action === changing ? 'Press a key' : nameOf(keys.now[action]);
+      button.classList.toggle('changing', action === changing);
+    }
+    note.textContent = words;
+  }
+  function ask(action: Action | null): void {
+    changing = action;
+    draw(action ? 'Press the new key, or Esc to keep the old one.' : undefined);
+  }
+  function show(on: boolean): void {
+    changing = null;
+    turned = true;
+    menu.classList.toggle('in-settings', on);
+    draw();
+    (on ? done : open).blur();
+  }
+
+  open.addEventListener('click', () => show(true));
+  done.addEventListener('click', () => show(false));
+  usual.addEventListener('click', () => {
+    changing = null;
+    keys.use(USUAL);
+    draw('Back to the usual keys.');
+  });
+  // The rest of a double or triple click on Done would tick "Reduce effects" or start the game, whichever has just appeared
+  // there. Only those are dropped: browsers can refuse the first clicks to carry on after a pause, so those must count.
+  menu.addEventListener('click', (e) => {
+    if (turned && e.detail > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    turned = false;
+  }, true);
+  // Clicking anywhere else on the menu starts the game, so nothing on this page may get that far.
+  for (const part of [open, page]) part.addEventListener('click', (e) => e.stopPropagation());
+  menu.addEventListener('click', (e) => { if (menu.classList.contains('in-settings')) e.stopPropagation(); });
+
+  addEventListener('keydown', (e) => {
+    if (!menu.classList.contains('in-settings')) return;
+    if (!changing) {
+      if (e.code === 'Escape') show(false);
+      return;
+    }
+    e.preventDefault();
+    if (e.repeat) return;
+    const action = changing;
+    if (e.code === 'Escape') return ask(null);
+    const problem = whyNotKey(e.code);
+    if (problem) return draw(`${problem}. Press another.`);
+    const next = changeKey(keys.now, action, e.code);
+    buttons.get(action)!.blur();
+    const swapped = (Object.keys(ACTIONS) as Action[]).find((one) => one !== action && next[one] !== keys.now[one]);
+    changing = null;
+    keys.use(next);
+    draw(swapped ? `${ACTIONS[swapped]} had that key, so it's now ${nameOf(next[swapped])}.` : undefined);
+  });
+
+  keys.show();
+  draw();
+  return { get keys() { return keys.now; } };
+}
