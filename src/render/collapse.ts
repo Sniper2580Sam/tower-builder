@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial,
   type MeshLambertMaterial, MeshLambertMaterial as Lambert, NormalBlending, Points, Quaternion, type Scene, ShaderMaterial, Vector3,
 } from 'three';
+import type { Struck } from '../players/build';
 import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { MATERIAL } from '../world/materials';
@@ -189,6 +190,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       }
     },
 
+    /** A few chips from a block that someone hit, and more when it breaks. */
+    chip({ block, done, at }: Struck): void {
+      for (const bit of shatter(at.x - 0.5, at.y - 0.5, at.z - 0.5, block, done < 1 ? 2 : 6, 1.6, true)) {
+        for (const way of ['x', 'y', 'z'] as const) bit[way] = at[way] + (bit[way] - at[way]) * 0.35;
+      }
+    },
+
     /** Throws what a blast destroyed outwards, with smoke. Less of both if it isn't `fresh`: see tnt.ts. */
     blast({ at, gone }: Blast, fresh: boolean): void {
       const share = Math.min(1, (fresh ? 90 : 8) / gone.length);
@@ -266,7 +274,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     },
 
     /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
-    draw(collapses: Collapses, ahead: number, tall: number): void {
+    draw(collapses: Collapses, dug: readonly Struck[], ahead: number, tall: number): void {
       for (const mesh of [...falling.values(), ...cracks.values(), plain]) mesh.count = 0;
       if (effects.reduced) {
         for (const { x, z, bottom, top } of joinColumns(collapses.pieces, isSolid, ahead).slice(0, MOST.pieces)) {
@@ -312,7 +320,12 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       };
       // Blasts give no warning, so their cracks would only flicker for an instant.
       for (const { x, y, z, form, left, warning } of collapses.warnings) if (warning) crack(x, y, z, 1 - left / warning, form);
-      for (const { x, y, z, form, hurt } of collapses.damaged()) crack(x, y, z, hurt, form);
+      const hitByHand = new Set<string>();
+      for (const { cell: { x, y, z }, form, done } of dug) {
+        hitByHand.add(`${x},${y},${z}`);
+        crack(x, y, z, done, form);
+      }
+      for (const { x, y, z, form, hurt } of collapses.damaged()) if (!hitByHand.has(`${x},${y},${z}`)) crack(x, y, z, hurt, form);
 
       rubble.count = bits.length;
       bits.forEach((bit, i) => {

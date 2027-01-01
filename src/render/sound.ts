@@ -1,3 +1,4 @@
+import type { Struck } from '../players/build';
 import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
@@ -149,6 +150,17 @@ export function createSound() {
         voice.stop(spot.now + length);
         track(voice);
       }
+    },
+    /** A block the player has just hit: a knock for wood, a tick for stone and a soft thump for the ground. Breaking it is deeper. */
+    dig({ cell, block, done }: Struck): void {
+      const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
+      const { kind = 'terrain', weight = 1 } = MATERIAL[block] ?? {};
+      const last = done >= 1;
+      const wooden = kind === 'log' || (kind === 'built' && weight < 2);
+      const hard = !wooden && (MATERIAL[block]?.hits ?? 1) > 1;
+      const pitch = (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16);
+      burst(x, y, z, 0.45 + done * 0.15, pitch, wooden ? 0.08 : hard ? 0.05 : 0.11, 0, hard ? 4 : 2);
+      if (last) burst(x, y, z, 0.5, pitch * 0.45, 0.16);
     },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
