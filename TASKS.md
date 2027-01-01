@@ -397,6 +397,16 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
+### 1.41 Fix: TNT at your feet on snow flashes too much
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.31
+
+Found by the playtester in 2.13, and on `main` before it. Three TNT going off beside the player on snow by day measured 27 to 78% of the worst part of the screen, depending on which way they were thrown. At night it was 13 to 14%. The player is thrown about, so white snow, dark dirt and sky swap places quickly. The limit is 25%: see "No strobing" in DESIGN.md. Try one TNT as well, and sand. Letting the view follow gently, as it already does for longer chains, may be enough.
+
+While there: in a small window, the words under the Heartstone wrap onto two lines and change with every waggle of the mouse. Steady them the way `src/render/steady.ts` steadies the see-through copy.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -561,9 +571,10 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot
 
 ### 2.18 Fix: the see-through Heartstone can flash
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.9
+- Try: Take out the Heartstone and move it around. Does it still keep up with you?
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
