@@ -3,6 +3,7 @@ import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
 import type { World } from '../world/world';
+import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
@@ -35,6 +36,13 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air'>, Look> = {
 const FALLING_LOOKS: Record<number, Look> = { [BLOCK.spruceLeaves]: same('spruceLeaves') };
 const NAMES = Object.fromEntries(Object.entries(BLOCK).map(([name, block]) => [block, name])) as Record<number, keyof typeof LOOKS>;
 const lookOf = (block: number): Look => LOOKS[NAMES[block]!];
+
+/** What a block looks like from the side and from above, for drawing it on the page. */
+export function blockPictures(block: number): { side: HTMLCanvasElement; top: HTMLCanvasElement } {
+  const { side, top } = lookOf(block);
+  const canvas = (name: Picture) => singlePicture(name).image as HTMLCanvasElement;
+  return { side: canvas(side), top: canvas(top) };
+}
 
 /** The picture for each block's side, top and bottom: LAYERS[block * 3 + 0, 1 or 2]. */
 const LAYERS = new Uint8Array(256 * 3);
@@ -210,7 +218,7 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
       shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\n${swap(shader.fragmentShader, '#include <map_fragment>',
         'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;')}`;
     };
-    return material;
+    return fadeIntoSky(material);
   };
   return {
     solid: create({}),
@@ -293,7 +301,7 @@ export function createLandView(world: World, distance: number): LandView {
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
-        if (!material) singles.set(name, (material = new MeshLambertMaterial({ map: singlePicture(name) })));
+        if (!material) singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
         return material;
       });
     },
