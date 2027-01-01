@@ -47,6 +47,7 @@
   "reach": 5,
   "buildRepeat": 0.22,
   "putBack": 0.35,
+  "cracksHeal": 4,
   "heartGround": 3,
   "heartRoom": 32,
   "packUpTime": 2.5,

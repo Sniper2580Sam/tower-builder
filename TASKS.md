@@ -345,9 +345,10 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 
 ### 1.35 Tougher blocks take longer to break
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.4
+- Try: Chop down a tree, then dig into a hill, clicking and holding. Do the numbers feel right, or does stone get boring?
 
 Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel agreed on 2 January 2027. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
 

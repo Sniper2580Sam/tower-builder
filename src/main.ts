@@ -87,7 +87,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   // The land can change in an update. Never leave anyone stuck inside it.
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
-  const builder = createBuilder(world, tuning, heart.keeps);
+  const builder = createBuilder(world, tuning, heart.keeps, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
@@ -144,6 +144,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
+        view.dug(builder.struck, builder.dug);
+        if (builder.struck) sound.dig(builder.struck);
         view.step(dt, happened, blasts);
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }

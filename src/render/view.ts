@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
-import type { Plan } from '../players/build';
+import type { Plan, Struck } from '../players/build';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
@@ -63,6 +63,8 @@ export interface View {
   relit(chunks: readonly [number, number][]): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with the block the player has just hit, if any, and every block that's cracked from being hit. */
+  dug(struck: Struck | null, dug: readonly Struck[]): void;
   /** Call every step, with whether the player is sprinting. */
   running(dt: number, fast: boolean): void;
   /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
@@ -161,6 +163,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
@@ -186,6 +189,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   return {
     changed: ({ x, z }) => land.changed(x, z),
     relit: (chunks) => land.relit(chunks),
+    dug(struck, all) {
+      if (struck) falls.chip(struck);
+      cracked = all;
+    },
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
@@ -256,7 +263,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees);
       crowd.draw(ahead / STEP);
-      falls.draw(collapses, ahead, canvas.height, moment.bright);
+      falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);
