@@ -8,6 +8,10 @@ interface Ear { x: number; y: number; z: number; yaw: number }
 /** Beyond this many blocks, nothing is heard. */
 const EARSHOT = 70;
 
+/** The highest pitch let through, usually and while the player is down. */
+const CLEAR = 20000;
+const DULL = 420;
+
 /** Creaks, cracks and crashes, all made by the computer, so there are no sound files. */
 export function createSound() {
   let audio: AudioContext | null = null;
@@ -32,6 +36,11 @@ export function createSound() {
     volume.connect(side).connect(out);
     return { to: volume, now: audio.currentTime, audio };
   }
+
+  let dull: BiquadFilterNode | null = null;
+  let wasDown = false;
+  /** Seconds until the next heartbeat. */
+  let beat = 0;
 
   function track(source: AudioScheduledSourceNode): void {
     playing++;
@@ -101,6 +110,23 @@ export function createSound() {
     track(string);
   }
 
+  /** A soft note that fades away, right where the player is. */
+  function note(pitch: number, loudness: number, length: number, delay: number): void {
+    const spot = place(ear.x, ear.y, ear.z, loudness);
+    if (!spot) return;
+    const start = spot.now + delay;
+    const voice = spot.audio.createOscillator();
+    voice.frequency.value = pitch;
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.0001, start);
+    shape.gain.exponentialRampToValueAtTime(1, start + 0.25);
+    shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    voice.connect(shape).connect(spot.to);
+    voice.start(start);
+    voice.stop(start + length);
+    track(voice);
+  }
+
   const middle = (cells: readonly { x: number; y: number; z: number }[]) => {
     const sum = cells.reduce((a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z }), { x: 0, y: 0, z: 0 });
     return [sum.x / cells.length + 0.5, sum.y / cells.length + 0.5, sum.z / cells.length + 0.5] as const;
@@ -123,7 +149,11 @@ export function createSound() {
         quieter.gain.value = 0.25;
         const ceiling = audio.createWaveShaper();
         ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.9 * Math.tanh(((i - 1024) / 1024) * (4 / 0.9)));
-        volume.connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
+        // Everything sounds far away while the player is down.
+        dull = audio.createBiquadFilter();
+        dull.type = 'lowpass';
+        dull.frequency.value = CLEAR;
+        volume.connect(dull).connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
         out = volume;
         noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
         const data = noise.getChannelData(0);
@@ -149,6 +179,21 @@ export function createSound() {
         voice.stop(spot.now + length);
         track(voice);
       }
+    },
+    /** Call every step. The world goes dull and a slow heartbeat takes over while the player is down, then it all opens up again. */
+    down(dt: number, isDown: boolean): void {
+      if (isDown !== wasDown) {
+        wasDown = isDown;
+        if (audio && dull) dull.frequency.setTargetAtTime(isDown ? DULL : CLEAR, audio.currentTime, isDown ? 0.25 : 0.7);
+        if (isDown) burst(ear.x, ear.y, ear.z, 1.1, 170, 0.7);
+        // Waking up: three soft notes, going up.
+        else for (const [i, pitch] of [196, 294, 392].entries()) note(pitch, 0.16, 2.4, i * 0.22);
+        beat = 1.2;
+      }
+      if (!isDown || (beat -= dt) > 0) return;
+      beat = 1.25;
+      burst(ear.x, ear.y, ear.z, 0.55, 95, 0.16);
+      burst(ear.x, ear.y, ear.z, 0.4, 80, 0.18, 0.24);
     },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
