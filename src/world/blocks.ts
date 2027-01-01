@@ -23,6 +23,8 @@ export const BLOCK = {
   // The Heartstone fills three of these, one above the other.
   heartstone: 52,
   iron: 53,
+  // Under water. All but the coral rock are plants, with water round them.
+  seaGrass: 54, kelp: 55, kelpTop: 56, redWeed: 57, pinkCoral: 58, purpleCoral: 59, yellowCoral: 60, shells: 61, coralRock: 62,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

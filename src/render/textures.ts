@@ -285,6 +285,75 @@ const ironPlate: SolidPaint = (x, y) => {
   return shade(mix(hex('#6d6f76'), hex('#9a9ca3'), ease(1.1, 0.5, rivet)), beaten * rim(x, y));
 };
 
+/** A strand of kelp: a wavy stalk with long leaves on both sides. It carries on into the block above, or ends in a point. */
+const strand = (code: string, top: boolean): Paint => {
+  const colour = hex(code);
+  return (x, y) => {
+    const up = 16 - y;
+    const thin = top ? 1 - ease(6, 14.5, up) : 1;
+    if (!thin) return null;
+    const stalk = 8 + Math.sin((up / 16) * Math.PI * 2) * 1.1;
+    for (const way of [1, -1]) {
+      // Two leaves a block on each side, rising and then drooping at the tip.
+      const at = wrap(up - (way > 0 ? 0 : 4), 8);
+      const out = (x - stalk) * way;
+      if (out < 0 || out > 6.6 * thin) continue;
+      const along = out / (6.6 * thin);
+      const middle = 1.6 + along * 4.6 - along * along * 1.6;
+      const off = Math.abs(at - middle);
+      const wide = 1.15 * Math.sqrt(along + 0.05) * (1.05 - along) * 2;
+      if (off < wide) return shade(colour, 0.9 + along * 0.34 - 0.16 * ease(0.25, 0, off) + (cloud(x, y, 5, 5, 41) - 0.5) * 0.1);
+    }
+    return Math.abs(x - stalk) < 0.55 * (0.4 + 0.6 * thin) ? shade(colour, 0.68) : null;
+  };
+};
+/** Coral with round stubby branches, as [x, height, x at the top, height at the top, how thick]. */
+const branches = (code: string, tips: string, list: readonly (readonly [number, number, number, number, number])[]): Paint => {
+  const [colour, end] = [hex(code), hex(tips)];
+  return (x, y) => {
+    const up = 16 - y;
+    let best: Colour | null = null;
+    let nearest = 1;
+    for (const [x0, y0, x1, y1, thick] of list) {
+      const [dx, dy] = [x1 - x0, y1 - y0];
+      const along = Math.min(1, Math.max(0, ((x - x0) * dx + (up - y0) * dy) / (dx * dx + dy * dy)));
+      const off = Math.hypot(x - x0 - dx * along, up - y0 - dy * along) / thick;
+      if (off >= nearest) continue;
+      nearest = off;
+      // Rounder in the middle, with pale growing tips and little bumps.
+      best = shade(mix(colour, end, ease(9, 14, up)), (1.08 - off * off * 0.34) * (0.95 + 0.1 * ease(0.5, 0.8, cloud(x, y, 9, 9, 43))));
+    }
+    return best;
+  };
+};
+const BRANCHES = [[8, 0, 8, 6, 1.5], [8, 4, 4.2, 9.5, 1.15], [8, 5, 11.6, 10.4, 1.15], [4.2, 9.5, 2.6, 13, 0.95], [4.2, 9.5, 6.4, 13.6, 0.95], [11.6, 10.4, 10.2, 14.4, 0.95], [11.6, 10.4, 14, 13.4, 0.95], [7, 2, 2.6, 5.6, 0.95], [9, 2, 13.6, 6, 0.95]] as const;
+const TUBES = [[7.6, 0, 7.4, 13, 1.7], [4.6, 0, 3.8, 8.6, 1.45], [11, 0, 11.8, 10.4, 1.5], [1.8, 0, 1.6, 4.6, 1.2], [14, 0, 14.3, 6.2, 1.25]] as const;
+/** A sea fan: ribs spreading from one foot, joined into a lacy net. */
+const fan = (code: string): Paint => {
+  const colour = hex(code);
+  return (x, y) => {
+    const [dx, up] = [x - 8, 16 - y];
+    const out = Math.hypot(dx, up - 1);
+    const turn = Math.atan2(dx, up - 1);
+    if (up < 3.5 && Math.abs(dx) < 0.9) return shade(colour, 0.72);
+    if (out > 13.4 + Math.sin(turn * 9) * 0.8 || Math.abs(turn) > 1.22) return null;
+    const rib = Math.abs(wrap(turn * 5.2 + Math.sin(out * 0.5) * 0.15, 1) - 0.5) * out * 0.19;
+    const ring = Math.abs(wrap(out * 0.52 + Math.cos(turn * 16) * 0.16, 1) - 0.5);
+    return rib < 0.26 ? shade(colour, 0.82) : ring < 0.2 ? shade(colour, 1.02 + out * 0.012) : null;
+  };
+};
+/** Scallop shells lying on the sand, seen from above, as [x, y, size, which way they point, colour]. */
+const scallops = (list: readonly (readonly [number, number, number, number, string])[]): Paint => (x, y) => {
+  for (const [cx, cy, size, way, code] of list) {
+    const [dx, dy] = [(x - cx) * Math.cos(way) + (y - cy) * Math.sin(way), (y - cy) * Math.cos(way) - (x - cx) * Math.sin(way)];
+    const turn = Math.atan2(dx, dy + size * 0.55);
+    const out = Math.hypot(dx, dy + size * 0.55) / size;
+    const edge = 1.32 - 0.05 * Math.abs(Math.sin(turn * 7)) - turn * turn * 0.24;
+    if (Math.abs(turn) < 1.1 && out < edge) return shade(hex(code), (0.8 + 0.24 * Math.abs(Math.cos(turn * 7))) * (0.86 + out * 0.16) * (1 - 0.12 * ease(0.1, 0, Math.abs(wrap(out * 3.4, 1) - 0.5))));
+  }
+  return null;
+};
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -316,6 +385,11 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
+  seaGrass: blades('#5fa363', [[2, 3, 10], [5, 3, 14], [7, 8, 15.5], [10, 12, 12.5], [13, 12, 9], [8, 6, 9], [11, 14, 7]]),
+  kelp: strand('#7f8f3c', false), kelpTop: strand('#8d9c42', true), redWeed: bushy('#a24b4e'),
+  pinkCoral: branches('#e0647f', '#ffc2c4', BRANCHES), purpleCoral: fan('#a06bd0'), yellowCoral: branches('#e59a3c', '#ffe08a', TUBES),
+  shells: scallops([[4.6, 5, 2.5, 0.5, '#f3ddc8'], [11.4, 10.6, 2.1, 2.6, '#e9b6a4'], [5.6, 12.6, 1.5, 4.4, '#cfc3d6']]),
+  coralRock: rocky('#c99a8b', 0.1),
   tntSide, tntTop, tntCalm, tntDull,
   glass: pane, lampSide, lampTop, iron: ironPlate,
 } satisfies Record<string, Paint>;

@@ -10,9 +10,11 @@ import { BLOCK } from './blocks';
  * toughness is how hard a landing it takes to smash a built block: the weight of what lands on it times how far that
  * fell, added up.
  *
+ * wet plants grow under water, and the water is still there round them.
+ *
  * clear blocks let light straight through. shines is how brightly a block glows, from 1 to 15.
  */
-export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number; clear?: boolean; shines?: number }
+export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number; wet?: boolean; clear?: boolean; shines?: number }
 
 /** What each block is made of, by block number. Air has no entry. */
 export const MATERIAL: (Material | undefined)[] = [];
@@ -25,4 +27,7 @@ for (const [name, number] of Object.entries(BLOCK)) {
 /** 1 for blocks that fill their space, by block number. Air, water and plants don't. */
 export const SOLID = new Uint8Array(256);
 MATERIAL.forEach((m, block) => { SOLID[block] = m && m.kind !== 'water' && m.kind !== 'plant' ? 1 : 0; });
+/** 1 for water, and for anything that has water round it. */
+export const WET = new Uint8Array(256);
+MATERIAL.forEach((m, block) => { WET[block] = m?.kind === 'water' || m?.wet ? 1 : 0; });
 export const isPlant = (block: number) => MATERIAL[block]?.kind === 'plant';

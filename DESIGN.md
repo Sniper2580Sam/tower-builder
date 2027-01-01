@@ -209,6 +209,8 @@ Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The de
 Ben's request, 2 January 2027, and Samuel agreed the same day. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
 
 - **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
+- **The bed so far (1.36):** patches of sand, mud and stone with boulders, in lakes, rivers and the sea. The Southern Coast and the Badlands are warm, with coral reefs in three colours, sea grass and shells. The Heartlands, Highlands and Ancient Forest have kelp forests, sea grass and red weed. The Frostlands are bare and rocky, with a little red weed and short kelp under the ice. Nothing sticks out of the water.
+- **Clear water:** light loses one step for each block of water instead of two, so most beds can be seen by day, and only the deep sea is dark.
 - **Air:** a row of bubbles shows how much is left, as in Minecraft. When it runs out, health drains. Upgrades and enchantments give more air over time.
 - **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
 - **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.

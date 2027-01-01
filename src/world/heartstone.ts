@@ -2,7 +2,7 @@ import type { Button } from '../players/build';
 import { BLOCK } from './blocks';
 import type { Blocks, Cell, EditableBlocks } from './collapse';
 import { HALF, HEIGHT } from './generate';
-import { isPlant, MATERIAL, SOLID } from './materials';
+import { isPlant, MATERIAL, SOLID, WET } from './materials';
 
 // The rules, from "Choosing a location" in DESIGN.md:
 // - The Heartstone goes on natural ground, solid all the way down, with nothing above it but sky. So it's never
@@ -29,13 +29,13 @@ const REFUSALS: Record<Refusal, string> = {
 };
 
 const kindOf = (block: number) => MATERIAL[block]?.kind;
-const isEmpty = (block: number) => block === BLOCK.air || isPlant(block);
+const isEmpty = (block: number) => block === BLOCK.air || (isPlant(block) && !WET[block]);
 
 /** The height someone stands at on the land here, ignoring trees and anything built, or null where the water is too deep to wade. */
 export function landAt(world: Blocks, x: number, z: number): number | null {
   for (let y = HEIGHT - 1, water = 0; y >= 0; y--) {
     const block = world.get(x, y, z);
-    if (block === BLOCK.water && ++water > 1) return null;
+    if (WET[block] && ++water > 1) return null;
     if (kindOf(block) === 'terrain' && block !== BLOCK.heartstone) return y + 1;
   }
   return null;
@@ -86,7 +86,7 @@ export function beside(world: Blocks, { x, y, z }: Cell): { x: number; y: number
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let up = -DROP; up <= DROP; up++) {
     const [cx, cy, cz] = [x + dx, y + up, z + dz];
     if ((!dx && !dz) || cy < 1 || Math.max(Math.abs(cx), Math.abs(cz)) >= HALF - 1) continue;
-    if (open(cx, cy - 1, cz) || !open(cx, cy, cz) || !open(cx, cy + 1, cz) || world.get(cx, cy + 1, cz) === BLOCK.water) continue;
+    if (open(cx, cy - 1, cz) || !open(cx, cy, cz) || !open(cx, cy + 1, cz) || WET[world.get(cx, cy + 1, cz)]) continue;
     const far = Math.abs(up) * 2 + Math.hypot(dx, dz);
     if (far < least) [best, least] = [{ x: cx, y: cy, z: cz }, far];
   }
@@ -98,7 +98,7 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
   if (y < 1 || y + TALL > HEIGHT) return 'sky';
   for (let up = 0; up < TALL; up++) {
     const block = world.get(x, y + up, z);
-    if (!isEmpty(block)) return block === BLOCK.water ? 'water' : 'blocked';
+    if (!isEmpty(block)) return WET[block] ? 'water' : 'blocked';
   }
   // Right round it too, so it isn't down a well.
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let above = y + TALL; above < HEIGHT; above++) {
