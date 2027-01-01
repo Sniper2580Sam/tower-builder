@@ -83,7 +83,7 @@ Place it, light it, run. It breaks blocks in a radius, then calls `changed` from
 
 Both brothers play. Passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly. If it doesn't, change the rule or the feel before building step 2.
 
-Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy". He also finds TNT too strong: see 1.33. He hasn't said whether it passes. Samuel's turn to play.
+Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy". He also finds TNT too strong: see 1.33. For him, it passes once TNT is toned down. Samuel's turn to play.
 
 ### 1.8 Biomes and varied trees
 
@@ -337,9 +337,9 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 Ben's request after playing 1.6, 2 January 2027. Samuel hasn't seen it yet. Two parts, and they can be two pull requests:
 
 - **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
-- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. Whatever it was holding up loses its support when it's lit.
+- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
 
-Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Decide what breaking lit TNT does now that it isn't a block: today that puts it out. A row no longer goes off in a neat wave, so measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
+Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Hitting lit TNT still puts it out, and something heavy landing on it still sets it off. `createTnt` needs the world's seed passed in. Loose TNT isn't a block, so make sure a save (1.15) doesn't lose it. A row no longer goes off in a neat wave, so once 1.31 is in, measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
 
 ## Stage 1, step 2: raiders
 
