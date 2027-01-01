@@ -8,10 +8,21 @@ export interface Player {
   x: number; y: number; z: number;
   vx: number; vy: number; vz: number;
   onGround: boolean;
+  /** Seconds left in which a jump still counts after stepping off a ledge. */
+  ledge: number;
+  /** Seconds left in which a tap of jump is remembered, for landing. */
+  tapped: number;
+  /** Whether jump was held last step, to tell a new tap from holding it. */
+  held: boolean;
+  crouched: boolean;
+  /** From 0 when standing to 1 when crouched, easing between them so the view doesn't snap. */
+  low: number;
 }
 
 /** forward and right run from -1 to 1. Yaw 0 faces -z, and turning left is positive. */
-export interface Moves { forward: number; right: number; jump: boolean; sprint: boolean; yaw: number }
+export interface Moves { forward: number; right: number; jump: boolean; sprint: boolean; crouch: boolean; yaw: number }
+/** Asking for nothing. */
+export const STILL: Moves = { forward: 0, right: 0, jump: false, sprint: false, crouch: false, yaw: 0 };
 
 type Axis = 'x' | 'y' | 'z';
 const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
@@ -19,11 +30,17 @@ const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
 export const GAP = 1e-6;
 
 export function createPlayer(at: { x: number; y: number; z: number }): Player {
-  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false };
+  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false, crouched: false, low: 0 };
 }
 
+export const tallOf = (p: Player, t: Tuning) => (p.crouched ? t.crouchHeight : t.playerHeight);
+/** How high the eyes are above the feet. */
+export const eyeOf = (p: Player, t: Tuning) => t.eyeHeight + (t.crouchEye - t.eyeHeight) * p.low;
+/** Seconds to crouch or stand up, as it looks. */
+const CROUCH_TAKES = 0.12;
+
 function bounds(p: Player, axis: Axis, t: Tuning): [number, number] {
-  return axis === 'y' ? [p.y, p.y + t.playerHeight] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
+  return axis === 'y' ? [p.y, p.y + tallOf(p, t)] : [p[axis] - t.playerWidth / 2, p[axis] + t.playerWidth / 2];
 }
 
 function hitsBlock(p: Player, isSolid: IsSolid, t: Tuning): boolean {
@@ -59,8 +76,12 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   const wet = (up: number) => isWater(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z));
   const swimming = wet(0.5);
 
+  // Standing up needs room overhead.
+  p.crouched = (moves.crouch && !swimming) || (p.crouched && hitsBlock({ ...p, crouched: false }, isSolid, t));
+  p.low = Math.max(0, Math.min(1, p.low + (p.crouched ? dt : -dt) / CROUCH_TAKES));
+
   const length = Math.max(1, Math.hypot(moves.forward, moves.right));
-  const speed = swimming ? t.swimSpeed : moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
+  const speed = swimming ? t.swimSpeed : p.crouched ? t.crouchSpeed : moves.sprint && moves.forward > 0 ? t.sprintSpeed : t.walkSpeed;
   const forward = (moves.forward / length) * speed;
   const right = (moves.right / length) * speed;
   const sin = Math.sin(moves.yaw);
@@ -69,7 +90,16 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   p.vx += (right * cos - forward * sin - p.vx) * grip;
   p.vz += (-right * sin - forward * cos - p.vz) * grip;
 
-  if (moves.jump && p.onGround) p.vy = Math.sqrt(2 * t.gravity * t.jumpHeight);
+  // A jump counts a moment late, after stepping off a ledge, or a moment early, just before landing.
+  p.tapped = moves.jump && !p.held && !swimming ? t.earlyJump : Math.max(0, p.tapped - dt);
+  p.held = moves.jump;
+  // Not while rising, or a jump could add to a throw from a blast.
+  const footing = p.onGround || (p.ledge > 0 && p.vy <= 0);
+  p.ledge = p.onGround ? t.lateJump : Math.max(0, p.ledge - dt);
+  if (footing && (moves.jump || p.tapped > 0)) {
+    p.vy = Math.sqrt(2 * t.gravity * t.jumpHeight);
+    p.ledge = p.tapped = 0;
+  }
   // Half of gravity before the move and half after, so jump height doesn't depend on the step length.
   // Water slows every fall to a gentle sinking, and holding jump swims up instead.
   const pull = (vy: number) => (swimming
@@ -78,8 +108,16 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   p.vy = pull(p.vy);
 
   const falling = p.vy <= 0;
-  const bankX = slide(p, 'x', p.vx * dt, isSolid, t);
-  const bankZ = slide(p, 'z', p.vz * dt, isSolid, t);
+  // Crouching on the ground stops at the edge instead of stepping off it.
+  const careful = p.crouched && p.onGround && falling;
+  const walk = (axis: 'x' | 'z'): boolean => {
+    const from = p[axis];
+    const hit = slide(p, axis, p[SPEED[axis]] * dt, isSolid, t);
+    if (careful && !hitsBlock({ ...p, y: p.y - 0.1 }, isSolid, t)) [p[axis], p[SPEED[axis]]] = [from, 0];
+    return hit;
+  };
+  const bankX = walk('x');
+  const bankZ = walk('z');
   const hit = slide(p, 'y', p.vy * dt, isSolid, t);
   p.onGround = hit && falling;
   if (!hit) p.vy = pull(p.vy);

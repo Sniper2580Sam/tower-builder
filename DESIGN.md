@@ -61,6 +61,40 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
 
+### Storms
+
+Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and Samuel hasn't agreed to them yet.
+
+**Stage 1: how storms look and sound.** They change nothing about the rules.
+
+- Short and occasional. The sky darkens first, as a warning.
+- Each biome has its own: rain and mist in the Heartlands and Ancient Forest, sea storms and rough water on the Southern Coast, blizzards in the Frostlands and Highlands, dust storms in the Badlands.
+- When and where they come is worked out from the world's seed and its clock, so everyone in a world sees the same storm.
+- Lightning is a distant bolt with a soft glow, never a flash of the whole screen, and it's left out when effects are reduced. Rain, snow and dust follow "No strobing" in section 5.
+
+**Stage 2: how storms change a fight.** This comes with full raids.
+
+- Everyone sees less far, so attackers on both sides can get closer before they're spotted.
+- Rain puts out fires, so wood is safer in the wet.
+- Strong wind makes arrows less accurate.
+- Thunder hides noise, such as digging or an axe on a gate.
+
+**Storms never damage buildings or make anything fall.** Losing a tower to bad luck would feel unfair: things fall because someone broke them.
+
+### How it should feel
+
+Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
+
+- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
+- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
+- **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
+- **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
+- **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
+- **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
+- **Clues in the world.** Roads, lamps, banners and tall towers lead the eye to what matters. The Heartstone cracks and dims as it's damaged. The hotbar and a small health display stay on screen.
+- **Fairer luck.** See "Loot" in section 6.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
@@ -110,6 +144,25 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### What enemy bases look like
+
+Samuel's requests, 1 January 2027. The designs are in `concepts/bases`, and can be looked round at https://sniper2580sam.github.io/tower-builder/concepts/bases/.
+
+- **Every base is different.** The world's seed decides its setting, the shape of its walls, its main building, what else is inside and where everything stands. The same seed always gives the same base. (Samuel's decision)
+- **The blocks match the biome:** its stone, wood, plaster and roofs. A base that crosses a border uses the biome that covers most of the ground inside its walls. (Samuel's decision) A tie goes to the biome at its middle. *(proposed)*
+- Each clan has its own banner colour and favourite roof, and some parts of a base are older and rougher than the rest. *(proposed)*
+- The setting changes too: on a knoll, hill, ridge or crag, in a clearing, behind a ditch, above a river with a bridge, or inside a moat. *(proposed)*
+- Every building stands up under the collapse rule. Long beams and wide floors are strapped with iron. *(proposed)*
+- Every front door can be walked to from the road, so troops and raiders can get around. *(proposed)*
+- Rooms are furnished for what they're used for. See "Furniture" in section 4.
+
+| Tier *(proposed)* | Made of | Defences | Buildings |
+|---|---|---|---|
+| Frontier | Logs, hide, thatch | A ring of sharpened logs, spikes, a log gate, watchtowers | A chief's tent or hall, tents, sometimes a hut or stable |
+| Stronghold | Rough stone, timber frames | Stone walls, often with timber galleries, square or round towers, a gatehouse | A tower house, timber hall or tall tower, barracks, forge, stable, houses |
+| Citadel | Cut stone | Thicker walls with battlements, towers, often a moat or river, usually two levels | A keep, a great hall, barracks, forge, stable, houses |
+| Dominion | The finest stone and carving | The largest walls and towers, a grand gatehouse, two levels | A great keep, a great hall and a small town |
+
 ### Small landmarks
 
 Ben's request, 1 January 2027. The details are *(proposed)*.
@@ -136,7 +189,7 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 
 ### Villages
 
-Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
 
 - Players can **trade** there, take on **jobs**, and **hire people**.
 - Trade swaps spare loot for materials and gear from other biomes.
@@ -194,6 +247,7 @@ Diamond and the best enchanting materials only come from distant forts and ruins
 - Players build where they choose. There are no forced base sites.
 - Each new world starts with a Heartstone in the player's pack. Placing it founds the base. *(proposed)*
 - It must be placed on open ground with clear sky above. It can't go underground, on a pillar or anywhere cut off by water. Players can then build a keep around it.
+- The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - It can't be placed right beside an enemy base. *(proposed)*
 - It can be packed up and moved for a material cost, but not during a raid. Old buildings stay behind. *(proposed)*
 
@@ -224,6 +278,25 @@ Prefabs snap into place, can be upgraded and obey gravity. Players can build the
 
 Lumber mills need trees nearby and mines need ore. *(proposed)*
 
+### Block shapes
+
+Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
+
+- Stone and wood also come as stairs, slabs, half-depth walls, low walls, fences, posts and beams. Each costs its share of a full block.
+- New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Players can make and use every block that bases are made of.
+
+### Furniture
+
+Samuel's decision, 1 January 2027: enemy bases and villages are furnished, players can craft the same furniture, and the key pieces do something. The details are *(proposed)*.
+
+- **Bed:** sets where you respawn while exploring. Defending the base still respawns you at the Heartstone, and attacking at the raid camp.
+- **Chest:** stores things. Inside the base it's part of the shared storage.
+- **Table and hearth:** meals made there give a longer bonus.
+- **Weapon rack:** holds real weapons and armour, which anyone on the team can take.
+- Everything else is decoration: chairs, benches, shelves, rugs, candles, desks, barrels and a throne.
+
 ### Automation
 
 Later in the game, workshops automatically craft lower-tier items such as arrows, planks and basic bolts from stored materials. High-tier gear stays handmade. *(last point proposed)*
@@ -238,6 +311,9 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.
@@ -305,7 +381,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. An acacia coming down about three blocks away is right at the limit. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Unless effects are reduced, some things up close still go over that: a tall wall falling within about four blocks of you, or about six if it's full of windows, and a long row of TNT going off within about three blocks, or about four on snow. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -319,6 +395,21 @@ Siege kits take about 20 seconds to build and return some materials when packed 
 - An attack starts when the raid camp is placed or the fort is first damaged. It ends when the fort is beaten, respawns run out, or nobody has been near it for two minutes. *(proposed)*
 - A beaten base starts regenerating after a five-minute cooldown and returns harder.
 - Loot refills more slowly than the base, to prevent farming. *(proposed)*
+
+### Weak spots
+
+Samuel's decision, 1 January 2027. The details are *(proposed)*.
+
+- Parts of an enemy base are older and rougher than the rest. Those parts break more easily, so a sharp-eyed player can pick the best place to attack.
+- They always look the part: rough or cracked stone, moss and older roofs. Nothing on screen points them out.
+- How far a block reaches doesn't change. Old stone only takes less damage before it breaks.
+
+### Loot
+
+Samuel's decision, 1 January 2027. The details are *(proposed)*.
+
+- Luck evens out. Each beaten base that gives nothing rare raises the odds for the next one, until something turns up. Then it starts again.
+- A base never has the same modifiers as the last one the team attacked.
 
 ### Modifiers
 
@@ -428,7 +519,7 @@ After each raid, a short report shows where attackers broke through and what col
 
 ### Stage 1: is it fun?
 
-A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes.
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. Ben added health, the sword and the bow (2.2) the same day. The playtest still decides whether collapsing stays as it is.
 
 **Step 1: collapse**
 
@@ -464,7 +555,7 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 
 ### Stage 2: full raids
 
-Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration.
+Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration, and storms that change a fight *(the last one proposed)*.
 
 ### Stage 3: online
 
@@ -517,4 +608,6 @@ Chosen on 1 January 2027.
 | Dying while exploring | Dropped items only |
 | Starting a truce or War Beacon raid | Anyone, with 30 seconds for others to cancel |
 | 3D graphics | Three.js |
+| Enemy bases | Each one different, made from the seed, in the blocks of the biome it's mostly in |
+| Furniture | Can be crafted. Key pieces do something, and the rest is decoration |
 | First build | Three small steps, each played before the next |
