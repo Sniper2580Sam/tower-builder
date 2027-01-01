@@ -328,6 +328,19 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
 
+### 1.37 Wilder TNT
+
+- Status: To do
+- Area: Players
+- Needs: 1.33
+
+Ben's request after playing 1.6, 2 January 2027. Samuel hasn't seen it yet. Two parts, and they can be two pull requests:
+
+- **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
+- **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. Whatever it was holding up loses its support when it's lit.
+
+Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Decide what breaking lit TNT does now that it isn't a block: today that puts it out. A row no longer goes off in a neat wave, so measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
