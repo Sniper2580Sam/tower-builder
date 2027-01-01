@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
-import { type Body, blastHurt, comeBack, createDangers, createFallingHits, createLife, healthy, hurt } from '../src/players/health';
+import { type Body, blastHurt, comeBack, createDangers, createFallingHits, createFalls, createLife, healthy, hurt } from '../src/players/health';
+import { createPlayer, movePlayer, type Player } from '../src/players/player';
 import { BLOCK } from '../src/world/blocks';
 import { createCollapses, type Piece } from '../src/world/falling';
 
@@ -105,5 +106,58 @@ describe('falling blocks', () => {
     const lost = createDangers(tuning)(who, [piece], [{ at: { x: 3, y: 0, z: 0 }, gone: [] }], DT);
     expect(lost).toBeCloseTo(3 + blastHurt({ at: { x: 3, y: 0, z: 0 }, gone: [] }, who, tuning));
     expect(who.health.now).toBeCloseTo(20 - lost);
+  });
+});
+
+describe('falling a long way', () => {
+  const still = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
+  /** Walks off a ledge this high, and adds up the damage. */
+  function fall(height: number, { jump = false, water = 0, thrown = 0 } = {}): number {
+    const isSolid = (x: number, y: number) => y < 0 || (x < 0 && y < height);
+    const isWater = (x: number, y: number) => x >= 0 && y >= 0 && y < water;
+    const falls = createFalls(tuning);
+    let p: Player = createPlayer({ x: -1, y: height, z: 0 });
+    let total = 0;
+    for (let i = 0; i < 400; i++) {
+      // Jumps from right beside the edge.
+      p = movePlayer(p, { ...still, right: p.x < 2 ? 1 : 0, jump: jump && p.x > -0.1 && p.x < 0.3 && p.onGround }, isSolid, tuning, DT, isWater);
+      if (thrown && i === 120) p = { ...p, vy: Math.sqrt(2 * tuning.gravity * thrown), onGround: false };
+      total += falls.step(p, isWater(Math.floor(p.x), Math.floor(p.y)));
+    }
+    expect(p.x).toBeGreaterThan(1);
+    return total;
+  }
+  it('is free below five blocks, even with a jump', () => {
+    for (const height of [1, 3, 4]) expect(fall(height) + fall(height, { jump: true })).toBe(0);
+  });
+  it('hurts from five blocks, and more from higher', () => {
+    expect(fall(5)).toBeCloseTo(tuning.fallHurt);
+    expect(fall(5, { jump: true })).toBeCloseTo(fall(5), 0);
+    expect(fall(10)).toBeCloseTo(tuning.fallHurt * 6);
+    expect(fall(14)).toBeGreaterThanOrEqual(tuning.health - 0.01);
+  });
+  it('never hurts in water, even shallow', () => {
+    expect(fall(12, { water: 3 })).toBe(0);
+    expect(fall(30, { water: 1 })).toBe(0);
+  });
+  it('forgets the fall once in water, so climbing out is free', () => {
+    const falls = createFalls(tuning);
+    const at = (y: number, onGround: boolean, inWater: boolean) => falls.step({ ...createPlayer({ x: 0, y, z: 0 }), onGround }, inWater);
+    expect(at(30, true, false) + at(3, false, true) + at(4, false, false) + at(4, true, false)).toBe(0);
+  });
+  it('does not hurt when a fast fall reaches the bottom of a puddle in one step', () => {
+    const falls = createFalls(tuning);
+    falls.step({ ...createPlayer({ x: 0, y: 30, z: 0 }), onGround: true }, false);
+    expect(falls.step({ ...createPlayer({ x: 0, y: 0, z: 0 }), onGround: true }, true)).toBe(0);
+  });
+  it('counts being thrown up high', () => {
+    expect(fall(0, { thrown: 3 })).toBe(0);
+    expect(fall(0, { thrown: 9 })).toBeGreaterThan(0);
+  });
+  it('does not count being moved back to the start', () => {
+    const falls = createFalls(tuning);
+    falls.step({ ...createPlayer({ x: 0, y: 40, z: 0 }), onGround: true }, false);
+    falls.forget();
+    expect(falls.step({ ...createPlayer({ x: 0, y: 2, z: 0 }), onGround: true }, false)).toBe(0);
   });
 });

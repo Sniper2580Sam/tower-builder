@@ -20,6 +20,8 @@
   "blastDigs": 2.3,
   "blastPush": 11,
   "blastHurt": 16,
+  "fallFrom": 5,
+  "fallHurt": 2,
   "health": 20,
   "healAfter": 6,
   "healSpeed": 1,

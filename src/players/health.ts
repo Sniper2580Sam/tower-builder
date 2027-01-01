@@ -67,6 +67,26 @@ export function createDangers(t: Tuning) {
     hurt(body.health, blasts.reduce((sum, blast) => sum + blastHurt(blast, body, t), fallingHits(pieces, body, dt)));
 }
 
+/**
+ * How much a player's own falls hurt. Anything under `fallFrom` blocks is free, and each block from there on hurts more.
+ * Jumping off an edge is no worse than stepping off it, and landing in water never hurts.
+ */
+export function createFalls(t: Tuning) {
+  let from: number | null = null;
+  return {
+    /** Call every step after moving. Returns how much the landing hurts, which is almost always 0. */
+    step({ y, onGround }: Player, inWater: boolean): number {
+      const fell = from === null ? 0 : from - y;
+      // Someone thrown up by a blast falls from as high as they went, not from where they stood.
+      from = onGround || inWater || from === null ? y : Math.max(from, y - t.jumpHeight);
+      // Landing leaves a hair's width, which shouldn't turn five blocks into slightly less.
+      return onGround && !inWater && fell > t.fallFrom - 0.01 ? (fell - t.fallFrom + 1) * t.fallHurt : 0;
+    },
+    /** Call when the player is moved somewhere else. */
+    forget(): void { from = null; },
+  };
+}
+
 /** A player's health, and the wait before they're back on their feet after losing it all. */
 export function createLife(t: Tuning) {
   let health = healthy(t.health);

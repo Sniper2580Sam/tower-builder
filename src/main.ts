@@ -5,7 +5,7 @@ import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight } from './players/fight';
-import { comeBack, createDangers, createLife } from './players/health';
+import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { createPlayer, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
@@ -30,6 +30,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
   const dummies = createDummies(world, start, tuning);
   const fight = createFight(world.isSolid, dummies.foes, tuning);
   const dangers = createDangers(tuning);
+  const falls = createFalls(tuning);
   const view = createView(canvas, world, collapses, tnt, fight, dummies.foes, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
@@ -53,7 +54,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
     (dt) => {
       before = player;
       if (input.playing()) {
-        if (life.step(dt)) before = player = comeBack(start, world.isSolid);
+        if (life.step(dt)) {
+          before = player = comeBack(start, world.isSolid);
+          falls.forget();
+        }
         const up = life.down === 0;
         player = movePlayer(player, up ? input.moves() : still, world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
@@ -69,7 +73,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
         const happened = collapses.step(dt);
         const blasts = tnt.step(dt, happened);
         const { x, y, z } = player;
-        const lost = dangers({ x, y, z, wide: tuning.playerWidth, tall: tuning.playerHeight, health: life.health }, collapses.pieces, blasts, dt);
+        const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
+        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tuning.playerHeight, health: life.health }, collapses.pieces, blasts, dt);
         for (const foe of dummies.foes) dangers(foe, collapses.pieces, blasts, dt);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
