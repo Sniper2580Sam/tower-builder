@@ -248,13 +248,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const still = effects.reduced || clock < calmUntil;
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
-      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + Math.sin(clock * 37) * sway);
       const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      blades.draw(clock + ahead, ahead, up);
+      blades.draw(clock + ahead, ahead, up, settings.view.sees);
       crowd.draw(ahead / STEP);
       falls.draw(collapses, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
