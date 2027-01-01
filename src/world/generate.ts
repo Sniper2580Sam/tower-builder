@@ -1,8 +1,8 @@
 /** The world is made in pieces this wide and deep, and HEIGHT tall. */
 export const CHUNK = 16;
 export const HEIGHT = 128;
-/** The world runs from -HALF up to HALF in x and z: 2560 by 2560 blocks. */
-export const HALF = 1280;
+/** The world runs from -HALF up to HALF in x and z: 5120 by 5120 blocks. */
+export const HALF = 2560;
 
 /** Where a block sits inside its chunk. x and z are 0 to 15 within the chunk. */
 export const blockIndex = (x: number, y: number, z: number) => (y << 8) | (z << 4) | x;

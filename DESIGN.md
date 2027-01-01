@@ -42,15 +42,30 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
+- **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
+- **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions. (Ben's decision, 1 January 2027)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
+
+### Light
+
+Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
+
+- The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
+- Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
+- Lamps, torches, forges and fires light what's around them with a warm glow.
+- Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
+- Low, medium and high settings. No ray tracing: it's too heavy for a browser.
+- It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
 
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
 - 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
+- The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. The world grew mostly by adding regions instead of stretching them. Beaches, sea cliffs and islands stay the same size. *(proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
 - Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
@@ -95,6 +110,30 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### Small landmarks
+
+Ben's request, 1 January 2027. The details are *(proposed)*.
+
+- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
+- Like enemy bases, their places are random but come from the world's seed, and they stay put.
+- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
+- They're quiet places. Trading itself comes with villages.
+- They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
+
+Ideas to choose from. Ben asked for more than his first four, which are in bold. *(the rest proposed)*
+
+| Where | Landmarks |
+|---|---|
+| Anywhere | **Campsite**, **graveyard**, **little church**, **trading post**, ruined watchtower, ring of standing stones, wayside shrine, overturned cart, old battlefield with torn banners |
+| Heartlands | Windmill, abandoned farm with a scarecrow, broken stone bridge, one giant old oak |
+| Highlands | Mountain shelter, closed mine with a cart and rails, signal beacon on a ridge, rope bridge over a ravine |
+| Southern Coast | Lighthouse, shipwreck, fishing huts on stilts, ruined columns on a headland |
+| Frostlands | Hunting lodge, ice-fishing hut, snowed-in caravan, hot spring with rising steam |
+| Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
+| Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
+
 ### Villages
 
 Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
@@ -106,6 +145,19 @@ Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places t
 - Players can attack a village, and everything in it can be broken. The village then shuts its gates, stops trading for a while and repairs itself. It never turns hostile for good, so a stray blast isn't a disaster.
 - Each biome's villages use its own materials, and the same prefab kit as enemy bases. *(proposed)*
 - There are fewer villages than enemy bases, each at least 300 blocks from a stronghold. One is always within about 600 blocks of the start. *(proposed)*
+
+### Worlds and saving
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- A **seed** only decides what the land looks like. It isn't secret, and two groups can use the same one.
+- Each saved world has its own long random **ID**, separate from its seed. *(proposed)*
+- Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
+- New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
+- A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
+- Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
+- Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 
 ### Transport
 
@@ -223,6 +275,18 @@ Weight is the limit, not slots. Players can carry any number of different items 
 - Building inside the Heartstone area uses blocks straight from storage, so weight doesn't slow construction.
 - All base storage is one searchable pool, which crafting also uses.
 - One button deposits everything except equipped gear and favourites.
+
+### Drops and picking up
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- Breaking a block by hand gives you that block.
+- Blocks that fall and shatter give back everything they were made of, so a collapse is worth cleaning up.
+- Felling a tree gives all its wood. Leaves give nothing. *(leaves are proposed)*
+- Walk over something to pick it up. Weight still counts, so clearing a fallen castle takes several trips or a cart.
+- A collapse doesn't leave hundreds of loose items. Everything from it gathers into a few rubble piles, each holding a stack of materials. *(proposed)*
+- Blocks a blast destroys outright give back only a quarter, so TNT isn't the best way to mine. What falls afterwards still gives everything. *(proposed)*
+- When an enemy fort repairs itself, its rubble goes, so nobody can farm it by knocking down the same wall again and again. *(proposed)*
 
 ### Explosives and siege
 
