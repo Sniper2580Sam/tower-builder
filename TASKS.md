@@ -230,9 +230,10 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
 
 Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `movePlayer` in `src/players/player.ts` only allows a jump on the exact step the player is on the ground. Allow it for about 0.1 seconds after stepping off a ledge, and remember a tap for about 0.12 seconds before landing. Put both numbers in `src/data/tuning.json`. Never allow two jumps in the air, and keep holding Space working as it does now.
 
