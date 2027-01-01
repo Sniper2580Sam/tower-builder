@@ -132,7 +132,7 @@ describe('the bow', () => {
 });
 
 describe('practice dummies', () => {
-  const land = wildLand(tuning.worldSeed);
+  const land = wildLand(1);
   const world = new World(land);
   const start = land.start();
   it('stand on open ground near the start, and get up again after being beaten', () => {

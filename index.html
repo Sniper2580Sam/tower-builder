@@ -9,7 +9,7 @@
       html, body { margin: 0; height: 100%; background: #a9cfe8; overflow: hidden; }
       body { font: 16px/1.5 system-ui, sans-serif; color: #fff; user-select: none; }
       canvas { display: block; width: 100vw; height: 100vh; }
-      #menu { position: fixed; inset: 0; display: grid; grid-template-columns: min(440px, 100%); align-content: center; padding-left: max(24px, 7vw); cursor: pointer;
+      #menu { position: fixed; inset: 0; display: grid; grid-template-columns: min(440px, 100%); align-content: safe center; overflow: auto; padding-left: max(24px, 7vw); cursor: pointer;
         background: linear-gradient(90deg, rgb(28 20 16 / 82%), rgb(28 20 16 / 66%) 34%, rgb(28 20 16 / 0%) 72%); }
       #menu header { display: flex; align-items: center; gap: 16px; }
       #menu svg { width: 60px; flex: none; }
@@ -20,7 +20,7 @@
       #menu:hover .start { background: #f8c274; }
       #menu button { padding: 8px 16px; font: inherit; color: #fff; background: rgb(28 20 16 / 55%); border: 1px solid rgb(255 224 176 / 35%); border-radius: 6px; cursor: pointer; }
       #menu button:hover, #menu button:focus-visible { background: rgb(74 50 34 / 85%); border-color: #ffe0b0; outline: none; }
-      #settings, .in-settings dl, .in-settings label, .in-settings .start, .in-settings #open-settings, .unsupported #open-settings { display: none; }
+      #settings, .in-settings dl, .in-settings #world, .in-settings label, .in-settings .start, .in-settings #open-settings, .unsupported #open-settings { display: none; }
       .in-settings { cursor: default !important; }
       .in-settings header + .buttons { margin: 0; }
       .in-settings #settings { display: block; margin-top: 16px; }
@@ -57,6 +57,24 @@
       #menu label { justify-self: start; margin-top: 20px; padding: 6px 14px; background: rgb(28 20 16 / 55%); border-radius: 6px; cursor: pointer; }
       #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: #f0b45f; }
       #menu small { display: block; }
+      #world { margin-top: 18px; padding: 10px 14px 12px; background: rgb(28 20 16 / 55%); border-radius: 6px; cursor: default; }
+      #world .name { font-weight: 600; color: #ffe0b0; }
+      #world .seed { margin-left: 8px; opacity: .75; user-select: text; }
+      #world .status { font-size: 14px; opacity: .85; }
+      #world .trouble { opacity: 1; color: #ffd28a; }
+      #world form { display: flex; gap: 8px; margin-top: 8px; }
+      #world button, #world select, #world form input { min-height: 34px; padding: 0 12px; border: 1px solid rgb(255 224 176 / 40%); border-radius: 6px; background: rgb(0 0 0 / 25%); color: inherit; font: inherit; }
+      #world form input { flex: 1; min-width: 0; height: auto; margin: 0; }
+      #world button { cursor: pointer; }
+      #world button:hover { background: rgb(0 0 0 / 50%); }
+      #world option { color: #111; background: #fff; }
+      #world .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      #world .others { display: flex; gap: 8px; flex: 1 1 100%; }
+      #world select { flex: 1; min-width: 0; }
+      #world [hidden] { display: none; }
+      #warning { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
+      .playing #warning:not(:empty) { display: block; }
+      .unsupported #world { display: none; }
       #menu a, .unsupported dl, .unsupported label { display: none; }
       .unsupported #menu { cursor: default; padding: 24px; background: rgb(28 20 16 / 80%); }
       .unsupported #menu .start { padding: 0; font-weight: 400; color: inherit; background: none; box-shadow: none; }
@@ -79,6 +97,7 @@
     <div id="down"></div>
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
+    <div id="warning" role="status"></div>
     <div id="menu">
       <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
       <div class="buttons"><p class="start">Click to play</p><button type="button" id="open-settings">Settings</button></div>
@@ -96,6 +115,18 @@
         <dt data-keys="heart"></dt><dd>Heartstone</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
+      <div id="world">
+        <p><span class="name"></span><span class="seed"></span></p>
+        <p class="status" role="status"></p>
+        <div class="actions">
+          <button type="button" class="new">New world</button>
+          <button type="button" class="download">Download world</button>
+          <button type="button" class="open">Open world</button>
+          <span class="others" hidden><select aria-label="Your other worlds"></select> <button type="button" class="switch">Switch</button></span>
+          <input type="file" accept=".json,application/json" hidden>
+        </div>
+        <form hidden><input type="text" maxlength="60" autocomplete="off" aria-label="Seed" placeholder="Seed (leave empty for a surprise)"><button>Create</button></form>
+      </div>
       <label><input type="checkbox" id="reduce" />Reduce effects<small>Less shaking, flashing and dust</small></label>
       <section id="settings">
         <h2>Mouse and view</h2>

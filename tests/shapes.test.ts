@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { fromFile, newWorld, packChunk, toFile } from '../src/core/save';
+import { restoreInto } from '../src/core/saver';
 import tuning from '../src/data/tuning.json';
 import { aim, createBuilder, type Hands, planFor, PLACEABLE } from '../src/players/build';
 import { createPlayer, hitsBlock, movePlayer, type Player, STILL } from '../src/players/player';
@@ -7,7 +9,7 @@ import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
 import { CHUNK, HEIGHT } from '../src/world/generate';
 import { createLight } from '../src/world/light';
-import { type Box, boxesAt, DOWN, formOf, joins, SHAPE, type ShapeName, shapeOf, SIDE, UP } from '../src/world/shapes';
+import { type Box, boxesAt, DOWN, formOf, isForm, joins, SHAPE, type ShapeName, shapeOf, SIDE, UP } from '../src/world/shapes';
 import { World } from '../src/world/world';
 
 const { air, rock, stone, wood, iron, glass } = BLOCK;
@@ -225,6 +227,18 @@ describe('shapes everywhere else', () => {
     };
     expect([formOf(SHAPE.slab), formOf(SHAPE.slab, 0, true), formOf(SHAPE.stairs)].map((form) => under(stone, form))).toEqual([0, 0, 0]);
     expect([under(wood, formOf(SHAPE.fence)), under(glass, formOf(SHAPE.pane)), under(wood, formOf(SHAPE.beam))]).toEqual([15, 15, 15]);
+  });
+  it('comes back from a saved file with every shape as it was', () => {
+    const world = flat();
+    forms.forEach((form, i) => world.set(i - 40, TOP, 3, i % 2 ? wood : stone, form));
+    world.set(0, TOP, 3, air);
+    const save = { ...newWorld(1), chunks: new Map(world.takeEdits().map(({ cx, cz, changes }) => [`${cx},${cz}`, packChunk(changes)])) };
+    const copy = flat();
+    restoreInto(copy, fromFile(toFile(save)));
+    for (let x = -41; x < 45; x++) expect([copy.get(x, TOP, 3), copy.form(x, TOP, 3)]).toEqual([world.get(x, TOP, 3), world.form(x, TOP, 3)]);
+    expect(copy.form(0, TOP, 3)).toBe(0);
+    expect(() => fromFile(toFile({ ...save, chunks: new Map([['0,0', packChunk([[5, stone | (31 << 8)]])]]) }))).toThrow(/newer/);
+    expect([isForm(0), isForm(31), isForm(300), isForm(NaN)]).toEqual([true, false, false, false]);
   });
   it('forgets a shape when the block goes, and when its chunk is made again', () => {
     const world = flat();
