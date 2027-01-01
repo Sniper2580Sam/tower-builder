@@ -237,7 +237,7 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.1
 - Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
