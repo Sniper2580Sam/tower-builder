@@ -55,7 +55,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 
 - The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
-- A day lasts 15 minutes and a night 5. The game begins in the morning, and time stops while it's paused. Sunrise and sunset turn the sky and the light warm, and the light always changes slowly, never at once. *(proposed)*
+- A day lasts 15 minutes and a night 5. The game begins in the morning, and time stops while it's paused. Sunrise and sunset turn the sky and the light warm, and the light always changes slowly, never at once. (Ben, 2 January 2027: keep these lengths for now. Samuel hasn't seen it yet.)
 - The moon stays high all night, so there's always a light side and a dark side to everything. Closed rooms are as dark at night as in the day, and lamps show up further. *(proposed)*
 - Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
 - Lamps, torches, forges and fires light what's around them with a warm glow.
