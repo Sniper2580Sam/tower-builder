@@ -224,6 +224,9 @@ How TNT works *(proposed)*:
 - It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.
+- In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
+
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. *(proposed)*
 
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 
