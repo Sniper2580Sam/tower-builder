@@ -262,6 +262,15 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 
+## Conflicts to sort out
+
+Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
+
+- **1.5 and 1.8 change the same files**, mostly in `src/render` and `src/main.ts`. Samuel's branch `join-1.5-and-1.8` already combines them. Merge 1.5 first, then 1.8 from that branch, adding any later fixes to 1.5.
+- **A stray `node_modules` link** is committed on `join-1.5-and-1.8`. Take it out before merging 1.8, and change `node_modules/` to `node_modules` in `.gitignore` so it can't happen again.
+- **Who builds 1.12, the bigger world?** It's in Samuel's area and builds on his 1.8 layout. Ben asked for it.
+- **Smoother natural textures (1.11)** are Ben's change to an earlier decision. Samuel still has to confirm.
+
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
