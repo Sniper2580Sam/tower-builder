@@ -24,7 +24,7 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 Neither brother has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 
-Each Claude claims an item before doing anything else with it. Changes to the game are blocked without a claim.
+Each brother owns certain areas, listed in `CLAUDE.md`. Each Claude claims an item before doing anything else with it. Changes to the game are blocked without a claim.
 
 ## Where things are defined
 
