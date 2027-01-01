@@ -105,7 +105,7 @@ While sprinting, hills appear suddenly at the left and right of the screen, and 
 
 ### 1.10 Fix: small building annoyances
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.4
 
