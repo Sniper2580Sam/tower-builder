@@ -424,7 +424,7 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 ### 2.8 Better hands, sword and bow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
 
