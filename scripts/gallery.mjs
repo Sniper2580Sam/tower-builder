@@ -10,16 +10,19 @@ const source = join(root, 'public/built');
 const safe = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const filesFor = (id) => (existsSync(join(source, id)) ? readdirSync(join(source, id)).sort() : []);
 
+const date = (item) => /\d{4}-\d{2}-\d{2}/.exec(item.status)?.[0] ?? '';
+
 const cards = parse(readFileSync(join(root, 'TASKS.md'), 'utf8'))
   .filter((item) => /^(Ready|Done)/.test(item.status) || filesFor(item.id).length)
   .reverse()
+  .sort((a, b) => date(b).localeCompare(date(a)))
   .map((item) => {
     const files = filesFor(item.id);
-    const pictures = files.filter((f) => f.endsWith('.jpg'));
+    const pictures = files.filter((f) => f.endsWith('.jpg')).map(encodeURIComponent);
     const clip = files.includes('clip.mp4')
       ? `<video src="${item.id}/clip.mp4" poster="${pictures[0] ? `${item.id}/${pictures[0]}` : ''}" controls muted loop playsinline preload="metadata"></video>`
       : '';
-    const name = (f) => safe(f.replace(/^\d+-|\.jpg$/g, '').replaceAll('-', ' '));
+    const name = (f) => safe(decodeURIComponent(f).replace(/^\d+-|\.jpg$/g, '').replaceAll('-', ' '));
     return `<section>
 <h2>${safe(`${item.id} ${item.title}`)}</h2>
 <p class="status">${safe(item.status)}</p>

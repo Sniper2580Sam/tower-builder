@@ -16,6 +16,9 @@
       dt { font-weight: 600; text-align: right; }
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
+      #menu a, .unsupported dl { display: none; }
+      .unsupported #menu { cursor: default; padding: 24px; }
+      .unsupported #menu a { display: inline; color: inherit; }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
     </style>
@@ -33,6 +36,7 @@
         <dt>Shift</dt><dd>Sprint</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
+      <a href="built/">See pictures and clips instead</a>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

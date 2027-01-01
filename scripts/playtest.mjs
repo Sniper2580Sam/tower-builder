@@ -96,7 +96,9 @@ export async function openGame({ item, width = item ? 960 : 1280, height = item 
     /** When recording, the turn is spread over ms. */
     async look(x, y, ms = 600) {
       if (item) {
-        return pass(ms, async (count) => {
+        // The game ignores mouse jumps of over 400 pixels, so big turns take longer.
+        const slowest = Math.ceil(Math.max(Math.abs(x), Math.abs(y)) / 300) * (1000 / FPS);
+        return pass(Math.max(ms, slowest), async (count) => {
           mouse = { x: mouse.x + x / count, y: mouse.y + y / count };
           await page.mouse.move(mouse.x, mouse.y);
         });
