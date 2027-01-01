@@ -2,6 +2,7 @@ import { BLOCK } from './blocks';
 import type { Cell } from './collapse';
 import { blockIndex, CHUNK, HEIGHT } from './generate';
 import { MATERIAL } from './materials';
+import { isForm, stopsLight as formStopsLight } from './shapes';
 
 // The rule, from "Light" in DESIGN.md:
 // - Light runs from 0, dark, to 15, full daylight. Every block has two amounts: one from the sky and one from lamps.
@@ -9,7 +10,8 @@ import { MATERIAL } from './materials';
 // - In every other direction, light loses 1 for each block it passes into. So daylight reaches up to 14 blocks into
 //   a dark room from a window.
 // - Glass, air and plants let it all through. Leaves and ice take a little, and water takes a bit more.
-// - Everything else stops it.
+// - Everything else stops it. So do slabs, stairs and half walls, because they fill one whole side of their space.
+//   Thinner shapes, like posts and fences, let it all past.
 
 export const FULL = 15;
 /** What light loses going into a block, by block number. FULL stops it completely. */
@@ -28,9 +30,11 @@ LOSES[BLOCK.ice] = 1;
 const SHINING = [...SHINES.keys()].filter((block) => SHINES[block]);
 /** True if light can't get through this block at all. */
 export const stopsLight = (block: number) => LOSES[block] === FULL;
+/** 1 for each form that lets light past, whatever it's made of. */
+const LETS_PAST = Uint8Array.from({ length: 256 }, (_, form) => Number(isForm(form) && !formStopsLight(form)));
 
 /** What light needs to know about the world. src/world/world.ts has the real one. */
-export interface Lit { chunk(cx: number, cz: number): Uint8Array }
+export interface Lit { chunk(cx: number, cz: number): Uint8Array; forms?(cx: number, cz: number): Uint8Array | undefined }
 
 export interface Light {
   /** How bright each block in a chunk is, in the same order as the blocks: daylight * 16 + lamplight. Read only. */
@@ -78,13 +82,14 @@ export function lightChunk(world: Lit, cx: number, cz: number): Uint8Array {
   const shining: number[] = [];
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
     const cells = world.chunk(cx + dx, cz + dz);
+    const forms = world.forms?.(cx + dx, cz + dz);
     const from = (d: number) => (d < 0 ? CHUNK - REACH : 0);
     const upTo = (d: number) => (d > 0 ? REACH : CHUNK);
     for (let y = 0; y < levels; y++) for (let z = from(dz); z < upTo(dz); z++) {
       const row = (y << 8) | (z << 4);
       const to = y * FLOOR + (z + dz * CHUNK + REACH) * WIDE + dx * CHUNK + REACH;
       for (let x = from(dx); x < upTo(dx); x++) {
-        const block = (area[to + x] = cells[row | x]!);
+        const block = (area[to + x] = forms && LETS_PAST[forms[row | x]!] ? BLOCK.air : cells[row | x]!);
         if (anyShine && SHINES[block]) shining.push(to + x);
       }
     }
@@ -155,7 +160,9 @@ export function createLight(world: Lit): Light {
   }
 
   /** A chunk the change touches, and what its light was before. */
-  interface Touched { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array; before: Uint8Array | null }
+  interface Touched { cx: number; cz: number; levels: Uint8Array; blocks: Uint8Array; forms: Uint8Array | undefined; before: Uint8Array | null }
+  /** The block here as far as light is concerned. */
+  const blockAt = ({ blocks, forms }: Touched, index: number) => (forms && LETS_PAST[forms[index]!] ? BLOCK.air : blocks[index]!);
 
   /** Brings one kind of light up to date. `shift` is 4 for daylight and 0 for lamps. */
   function update(cells: readonly Cell[], shift: 0 | 4, known: Map<number, Touched>): void {
@@ -168,7 +175,7 @@ export function createLight(world: Lit): Light {
       const key = keyOf(x >> 4, z >> 4);
       if (key === lastKey) return last!;
       let found = known.get(key);
-      if (!found) known.set(key, (found = { cx: x >> 4, cz: z >> 4, levels: chunk(x >> 4, z >> 4), blocks: world.chunk(x >> 4, z >> 4), before: null }));
+      if (!found) known.set(key, (found = { cx: x >> 4, cz: z >> 4, levels: chunk(x >> 4, z >> 4), blocks: world.chunk(x >> 4, z >> 4), forms: world.forms?.(x >> 4, z >> 4), before: null }));
       lastKey = key;
       last = found;
       return found;
@@ -193,7 +200,7 @@ export function createLight(world: Lit): Light {
       const x = gone[i]!, y = gone[i + 1]!, z = gone[i + 2]!, was = gone[i + 3]!;
       const at = find(x, z);
       const index = blockIndex(x & 15, y, z & 15);
-      const block = at.blocks[index]!;
+      const block = blockAt(at, index);
       // Lamps shine by themselves, and above the top of the world it's always full daylight.
       const own = !bySky ? SHINES[block]! : y === HEIGHT - 1 ? FULL - LOSES[block]! : 0;
       if (own > 0) { write(at, index, own); bright.push(x, y, z); }
@@ -220,7 +227,7 @@ export function createLight(world: Lit): Light {
         if (ny < 0 || ny >= HEIGHT) continue;
         const next = find(nx, nz);
         const there = blockIndex(nx & 15, ny, nz & 15);
-        const loses = LOSES[next.blocks[there]!]!;
+        const loses = LOSES[blockAt(next, there)]!;
         const left = bySky && way === DOWN && level === FULL && !loses ? FULL : level - Math.max(1, loses);
         if (left > ((next.levels[there]! >> shift) & 15)) { write(next, there, left); bright.push(nx, ny, nz); }
       }

@@ -1,36 +1,43 @@
-import { PLACEABLE, WEAPONS } from '../players/build';
+import { PLACEABLE, shapesFor, WEAPONS } from '../players/build';
 import { BLOCK } from '../world/blocks';
+import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/shapes';
 import { blockPictures } from './blocks';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
-  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp',
+  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron',
 };
+const SHAPE_NAMES: Record<ShapeName, string> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
 /** Twice the size it's shown at, so it stays sharp on fine screens. */
 const SIZE = 96;
 
 /** A little block seen from above one corner, drawn from the same pictures as the world. */
-function blockIcon(block: number): HTMLCanvasElement {
+function drawIcon(icon: HTMLCanvasElement, block: number, boxes: readonly Box[]): void {
   const { side, top } = blockPictures(block);
-  const icon = document.createElement('canvas');
-  icon.width = icon.height = SIZE;
   const ctx = icon.getContext('2d');
   if (!ctx) throw new Error('This browser cannot draw textures');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, SIZE, SIZE);
   const [half, slope, tall] = [40, 20, 44];
-  const [middle, edge] = [SIZE / 2, 6 + slope];
-  // Each side starts at its top left corner, with the way its picture runs across and down, and how shaded it is.
-  const sides = [
-    { picture: top, from: [middle - half, edge], across: [half, -slope], down: [half, slope], shade: 0 },
-    { picture: side, from: [middle - half, edge], across: [half, slope], down: [0, tall], shade: 0.16 },
-    { picture: side, from: [middle, edge + slope], across: [half, -slope], down: [0, tall], shade: 0.36 },
-  ] as const;
-  for (const { picture, from, across, down, shade } of sides) {
-    ctx.setTransform(across[0], across[1], down[0], down[1], from[0], from[1]);
-    // A hair bigger than it should be, so no gaps show between the sides.
-    ctx.drawImage(picture, 0, 0, 1.01, 1.01);
-    ctx.fillStyle = `rgb(20 16 30 / ${shade})`;
-    ctx.fillRect(0, 0, 1.01, 1.01);
+  /** Where a point in the block goes on the picture. Its near corner is x 1, z 1. */
+  const spot = (x: number, y: number, z: number) => [SIZE / 2 + (x - z) * half, 6 + (x + z) * slope + (1 - y) * tall] as const;
+  // Furthest first, so nearer parts cover them.
+  for (const box of [...boxes].sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])) {
+    const [x0, y0, z0, x1, y1, z1] = box.map((v) => Math.min(16, Math.max(0, v)) / 16) as [number, number, number, number, number, number];
+    // Each side: its picture, its top left corner, the ones to the right of it and below it, which part of the picture it shows, and how shaded it is.
+    const sides = [
+      { picture: top, at: [spot(x0, y1, z0), spot(x1, y1, z0), spot(x0, y1, z1)], part: [x0, z0, x1 - x0, z1 - z0], shade: 0 },
+      { picture: side, at: [spot(x0, y1, z1), spot(x1, y1, z1), spot(x0, y0, z1)], part: [x0, 1 - y1, x1 - x0, y1 - y0], shade: 0.16 },
+      { picture: side, at: [spot(x1, y1, z1), spot(x1, y1, z0), spot(x1, y0, z1)], part: [1 - z1, 1 - y1, z1 - z0, y1 - y0], shade: 0.36 },
+    ] as const;
+    for (const { picture, at: [from, right, below], part, shade } of sides) {
+      ctx.setTransform(right[0] - from[0], right[1] - from[1], below[0] - from[0], below[1] - from[1], from[0], from[1]);
+      const [u, v, wide, high] = part.map((p) => p * picture.width) as [number, number, number, number];
+      // A hair bigger than it should be, so no gaps show between the sides.
+      ctx.drawImage(picture, u, v, wide, high, 0, 0, 1.01, 1.01);
+      ctx.fillStyle = `rgb(20 16 30 / ${shade})`;
+      ctx.fillRect(0, 0, 1.01, 1.01);
+    }
   }
-  return icon;
 }
 
 /** A sword or a bow, drawn corner to corner. */
@@ -84,22 +91,31 @@ export function createHotbar(box: HTMLElement) {
     const name = document.createElement('span');
     name.textContent = title;
     slot.append(key, icon, name);
-    return slot;
+    return { slot, icon, name };
   };
-  const slots = [
-    // The tenth is on the 0 key.
-    ...PLACEABLE.map((kind, i) => make(corner(`${(i + 1) % 10}`), blockIcon(BLOCK[kind]), NAMES[kind])),
-    ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow')),
-  ];
+  const blocks = PLACEABLE.map((kind, i) => {
+    const icon = document.createElement('canvas');
+    icon.width = icon.height = SIZE;
+    // The tenth is on the 0 key, and any more than that can only be scrolled to.
+    const made = make(corner(i < 10 ? `${(i + 1) % 10}` : ''), icon, NAMES[kind]);
+    return { ...made, draw(shape: ShapeName, key: string) {
+      // Beams are turned so that their length shows.
+      drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
+      made.name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
+    } };
+  });
+  for (const { draw } of blocks) draw('full', '');
+  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))].map(({ slot }) => slot);
   box.replaceChildren(...slots);
-  let shown = -1;
+  let [shown, shownShape, shownKey] = [-1, 'full', ''];
   return {
-    /** Marks the chosen one and shows its name. */
-    choose(slot: number): void {
-      if (slot === shown) return;
+    /** Marks the chosen one, and shows its name and shape. `key` is the name of the key that changes the shape. */
+    choose(slot: number, shape: ShapeName, key: string): void {
+      if (slot === shown && shape === shownShape && key === shownKey) return;
       slots[shown]?.classList.remove('chosen');
       slots[slot]?.classList.add('chosen');
-      shown = slot;
+      blocks[slot]?.draw(shape, key);
+      [shown, shownShape, shownKey] = [slot, shape, key];
     },
   };
 }

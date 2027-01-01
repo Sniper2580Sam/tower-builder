@@ -22,6 +22,7 @@ export const BLOCK = {
   glass: 50, lamp: 51,
   // The Heartstone fills three of these, one above the other.
   heartstone: 52,
+  iron: 53,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;
