@@ -327,7 +327,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 3.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.
@@ -515,6 +515,19 @@ For casual building and exploring. Details *(proposed)*:
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
 - **Guards:** archers, plus a mason who patches walls mid-raid
+
+### How raiders behave *(proposed)*
+
+These are the plain raiders from 2.3. The special roles below come later.
+
+- **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
+- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about two seconds for wood, four for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
+- **The land:** they never dig it or cut down trees. They drop into ditches and climb out, slowly, with their hands full. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
+- **Built walls:** they can't climb them. Ladders are for climbers.
+- **Fighting:** they go for anyone within eight blocks that they can see and walk to, but only two at a time for any one person. The rest carry on to the Heartstone. They always pull back and grunt for half a second first, so stepping back makes them miss.
+- **The Heartstone:** it cracks and goes dull as it's hit, the screen says how much is left, and it mends by itself once it's left alone. Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
+- **Looks:** Ben's raider from `concepts/people/`.
+- **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*
 

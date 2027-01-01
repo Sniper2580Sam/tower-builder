@@ -60,7 +60,7 @@ export interface RaidWorld {
   hitHeart(by: number): void;
 }
 
-interface Mind { raider: Raider; player: Player; falls: ReturnType<typeof createFalls>; mark: Mark | null; landed: boolean; before: number; up: { x: number; y: number; z: number } | null; from: Place; stuck: number; sidestep: number; side: 1 | -1; gone: number; moves: Moves; to: Place }
+interface Mind { raider: Raider; player: Player; falls: ReturnType<typeof createFalls>; mark: Mark | null; landed: boolean; before: number; up: { x: number; y: number; z: number } | null; from: Place; stuck: number; sidestep: number; side: 1 | -1; gone: number; moves: Moves; to: Place; shuffled: number; after: Body | null }
 
 export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld, t: Tuning, random: () => number = Math.random) {
   const raiders: Raider[] = [];
@@ -131,7 +131,7 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
   function add(at: Place): Raider {
     const raider: Raider = { ...at, wide: t.playerWidth, tall: t.playerHeight, health: healthy(t.raiderHealth), yaw: goal ? yawTo(at, middle(goal)) : 0, speed: 0, climbing: false, swing: null, beaten: null, leaving: false };
     raiders.push(raider);
-    minds.push({ raider, player: createPlayer(at), falls: createFalls(t), mark: null, landed: false, before: raider.health.now, up: null, from: at, stuck: 0, sidestep: 0, side: 1, gone: 0, moves: STILL, to: at });
+    minds.push({ raider, player: createPlayer(at), falls: createFalls(t), mark: null, landed: false, before: raider.health.now, up: null, from: at, stuck: 0, sidestep: 0, side: 1, gone: 0, moves: STILL, to: at, shuffled: 0, after: null });
     return raider;
   }
 
@@ -175,6 +175,19 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
     return !dx || !dz || !solid({ x: goal!.x + dx, y: y + 1, z: goal!.z }) || !solid({ x: goal!.x, y: y + 1, z: goal!.z + dz });
   }
 
+  /** The nearest clear place to swing at the Heartstone from that nobody else has, or null if there isn't one it can walk to. */
+  function gapRound(heart: Place, p: Player, raider: Raider): Place | null {
+    let best: Place | null = null;
+    let least = Infinity;
+    for (let i = 0; i < 8; i++) {
+      const spot = { x: heart.x + Math.cos((i * Math.PI) / 4) * 1.15, y: p.y, z: heart.z + Math.sin((i * Math.PI) / 4) * 1.15 };
+      const far = Math.hypot(spot.x - p.x, spot.z - p.z);
+      if (far >= least || raiders.some((other) => other !== raider && other.beaten === null && Math.hypot(other.x - spot.x, other.z - spot.z) < 0.8) || !level(p, spot)) continue;
+      [best, least] = [spot, far];
+    }
+    return best;
+  }
+
   /** Works out what to do next: swing at something, or where to walk. */
   function decide(mind: Mind, players: readonly Body[], out: RaidStep): Moves {
     const { raider, player: p } = mind;
@@ -194,20 +207,36 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
       return { ...STILL, forward: 1, right: side, yaw: raider.yaw, jump: jump || mind.sidestep > 0 || world.isWater(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z)) };
     };
     if (raider.leaving || !goal) {
+      mind.after = null;
       const from = goal ? middle(goal) : mind.from;
       const away = Math.atan2(p.z - from.z, p.x - from.x);
       return walk({ x: p.x + Math.cos(away), y: p.y, z: p.z + Math.sin(away) }, mind.stuck > 0.3);
     }
-    const body = quarry(p, players);
+    // Only a couple go for any one person. The rest carry on, so nobody can hold up a whole raid, or be cut down by all of it at once.
+    mind.after = null;
+    const free = players.filter((one) => minds.reduce((sum, other) => sum + Number(other.raider.beaten === null && other.after === one), 0) < t.raiderGang);
+    const body = quarry(p, free);
     if (body) {
+      mind.after = body;
       const far = Math.hypot(body.x - p.x, body.z - p.z);
       if (far < t.raiderReach && Math.abs(body.y - p.y) < 2) return begin({ what: 'player', body }, body);
       // Only on foot. Anyone it can't walk to doesn't hold it up.
       if (level(p, { ...body, y: p.y })) return walk(body);
+      mind.after = null;
     }
     const heart = middle(goal);
     const here = cellOf(p);
-    if (canHitHeart(here)) return begin({ what: 'heart' }, heart);
+    if (canHitHeart(here)) {
+      // Room for the others: shuffles round to a gap, if someone's already swinging from here.
+      const crowded = raiders.some((other) => other !== raider && other.beaten === null && Math.hypot(other.x - p.x, other.z - p.z) < 0.9);
+      const gap = crowded && mind.shuffled < 2.5 ? gapRound(heart, p, raider) : null;
+      if (!gap) return begin({ what: 'heart' }, heart);
+      if (Math.hypot(gap.x - p.x, gap.z - p.z) > 0.25) {
+        mind.shuffled += 1 / 60;
+        return walk(gap);
+      }
+      return begin({ what: 'heart' }, heart);
+    }
 
     let next = ways?.next(here.x, here.y, here.z) ?? null;
     // Right on an edge, its middle can be out over a drop.
@@ -334,7 +363,8 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
           else if (raider.swing !== null) {
             raider.swing += dt;
             if (!mind.landed && raider.swing >= t.raiderSwing) { mind.landed = true; land(mind, out); }
-            if (raider.swing >= t.raiderSwing + t.raiderRest) raider.swing = mind.mark = null;
+            // It takes more care over someone who can hit back.
+            if (raider.swing >= t.raiderSwing + t.raiderRest + (mind.mark?.what === 'player' ? t.raiderWary : 0)) raider.swing = mind.mark = null;
             moves = { ...STILL, yaw: raider.yaw };
           } else if (mind.player.onGround || world.isWater(Math.floor(raider.x), Math.floor(raider.y + 0.5), Math.floor(raider.z))) mind.moves = moves = decide(mind, players, out);
           // In the air, it steers for where it was going.
