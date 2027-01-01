@@ -114,9 +114,10 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 ### 1.11 Smoother natural textures
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2, 1.8
+- Try: Walk through the Heartlands and up to a tree, then build a little stone and wood wall and stand close to it. Visit another biome with `?start=coast` or `?start=frostlands` on the end of the address. Can you tell every material apart at a glance, and does anything look busy, blurry or too repeated?
 
 Waits for 1.8 because both change the same drawing files. Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
