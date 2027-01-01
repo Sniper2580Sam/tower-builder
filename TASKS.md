@@ -68,7 +68,7 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement, wit
 
 ### 1.6 TNT
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.3, 1.4
 - Try: Put TNT at the foot of a tower, press F to light it, and run. Then try a row of it along a castle wall. Is three seconds long enough to get away, is the blast the right size, and does it throw you about the right amount? Big collapses look calmer now, so they don't strobe: do they still look good?
