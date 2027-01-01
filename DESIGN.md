@@ -36,7 +36,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 
 ### Art direction
 
-From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
+From Ben's visual design, 1 January 2027. A first pass: adjust it after playing. His full document and a concept picture of each biome are in [docs/art](docs/art/README.md). The Heartlands picture is the main one to aim for.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
