@@ -47,6 +47,17 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
 
+### Light
+
+Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
+
+- The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
+- Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
+- Lamps, torches, forges and fires light what's around them with a warm glow.
+- Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
+- Low, medium and high settings. No ray tracing: it's too heavy for a browser.
+- It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
@@ -94,6 +105,31 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
+
+### Villages
+
+Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+
+- Players can **trade** there, take on **jobs**, and **hire people**.
+- Trade swaps spare loot for materials and gear from other biomes.
+- Jobs point players at enemy bases: clearing a bandit camp nearby, for example.
+- Guards and a mason can be hired to work at the players' base.
+- Players can attack a village, and everything in it can be broken. The village then shuts its gates, stops trading for a while and repairs itself. It never turns hostile for good, so a stray blast isn't a disaster.
+- Each biome's villages use its own materials, and the same prefab kit as enemy bases. *(proposed)*
+- There are fewer villages than enemy bases, each at least 300 blocks from a stronghold. One is always within about 600 blocks of the start. *(proposed)*
+
+### Worlds and saving
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- A **seed** only decides what the land looks like. It isn't secret, and two groups can use the same one.
+- Each saved world has its own long random **ID**, separate from its seed. *(proposed)*
+- Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
+- New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
+- A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
+- Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
+- Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 
 ### Transport
 
@@ -211,6 +247,18 @@ Weight is the limit, not slots. Players can carry any number of different items 
 - Building inside the Heartstone area uses blocks straight from storage, so weight doesn't slow construction.
 - All base storage is one searchable pool, which crafting also uses.
 - One button deposits everything except equipped gear and favourites.
+
+### Drops and picking up
+
+Samuel's answers, 1 January 2027, except where marked.
+
+- Breaking a block by hand gives you that block.
+- Blocks that fall and shatter give back everything they were made of, so a collapse is worth cleaning up.
+- Felling a tree gives all its wood. Leaves give nothing. *(leaves are proposed)*
+- Walk over something to pick it up. Weight still counts, so clearing a fallen castle takes several trips or a cart.
+- A collapse doesn't leave hundreds of loose items. Everything from it gathers into a few rubble piles, each holding a stack of materials. *(proposed)*
+- Blocks a blast destroys outright give back only a quarter, so TNT isn't the best way to mine. What falls afterwards still gives everything. *(proposed)*
+- When an enemy fort repairs itself, its rubble goes, so nobody can farm it by knocking down the same wall again and again. *(proposed)*
 
 ### Explosives and siege
 
@@ -378,6 +426,13 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 - One enemy fort to raid, with a raid camp and three respawns
 
 *Passes if:* you want to play it a second time.
+
+**Step 4: villages**
+
+- One village in the world, with people in it
+- Trading, jobs, and hiring guards and a mason
+
+*Passes if:* you go back to the village without being told to.
 
 ### Stage 2: full raids
 
