@@ -578,15 +578,15 @@ The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one sm
 - Area: World
 - Needs: 3.1, 3.13
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant in soil turned with a hoe, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof coverings. This is where their materials come from: wheat that players plant in soil turned with a hoe *(the hoe is proposed: see "Tools" in DESIGN.md)*, wait for and cut, which makes hay blocks and thatch, and clay dug from river beds, which makes roof tiles. Hay and thatch burn, and tiles don't: see 2.11. This is only for building. Food comes in stage 4, and can use the same wheat.
 
 ### 3.15 Shovel, pickaxe and axe
 
 - Status: To do
 - Area: Players
-- Needs: 1.35, 3.1
+- Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md: Ben has agreed to it, and Samuel needs to before this is built.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben has agreed to the table, and to shovels and axes only making things quicker. The points marked *(proposed)* still need his answer, and Samuel needs to agree to all of it before this is built.
 
 ## Stage 1, step 4: villages
 
@@ -667,13 +667,14 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 - **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Ben confirmed it on 2 January 2027. Samuel, does that work for you?
 - **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Ben added on 2 January 2027 that they can be turned off in Settings. Samuel, do you agree?
 - **Two meanings of "stronghold".** In section 6 of DESIGN.md it's a large enemy base that can't be captured. In Ben's art document it's the second of four building tiers, and the base designs in 1.14 use those four names. Suggestion: keep the tier names, and call the large bases "fortresses". Ben agrees, 2 January 2027. Samuel, do you? If so, change the name throughout DESIGN.md.
+- **Breaking stone by hand.** Samuel's answer of 1 January 2027 is that breaking a block by hand gives you that block. Ben agreed on 2 January 2027 that stone, iron and diamond need the right pickaxe: see "Tools" in DESIGN.md. Samuel, are you happy to change yours?
 
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. What is the crafting order, and which tools are needed for which materials?
-   - Ben, 2 January 2027: agrees to "Tools" in section 3 of DESIGN.md. See 3.15. Samuel, do you? What order everything else is crafted in is still open.
+   - Ben, 2 January 2027: agrees to the table under "Tools" in section 3 of DESIGN.md, and to shovels and axes only making things quicker. The points marked *(proposed)* there are still open. See 3.15. Samuel, do you agree? What order everything else is crafted in is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
    - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 8 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
