@@ -520,9 +520,10 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 
 ### 2.13 A death that feels like something
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Jump off something tall, then stand by some TNT, then let a raider win. Does going down feel like something, and is ten seconds too long now?
 
 Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
 
