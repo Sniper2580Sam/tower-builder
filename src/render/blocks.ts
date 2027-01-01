@@ -244,12 +244,14 @@ const FADE = 1.3;
 const daylight = (level: number) => DARKEST + (1 - DARKEST) * (level / FULL) * Math.exp(-FADE * (1 - level / FULL));
 /** The colour of lamplight at full strength, and how it falls away. */
 const LAMPLIGHT = [4, 2.55, 1.2] as const;
+/** How much of a lamp's light is lost in full daylight, where you'd hardly notice it. */
+const WASHED_OUT = 0.8;
 /** How bright something looks here, from 0 to 1, for anything that moves through the world instead of being part of it. */
 export const brightness = (level: number) => Math.min(1, daylight(level >> 4) + 0.9 * ((level & 15) / FULL) ** 1.9);
 const LIT = `
   float sky = clamp(vLit.x, 0.0, 1.0);
   reflectedLight.indirectDiffuse *= ${DARKEST} + ${1 - DARKEST} * sky * exp(-${FADE.toFixed(1)} * (1.0 - sky));
-  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(${LAMPLIGHT.map((v) => v.toFixed(2)).join(', ')}) * pow(clamp(vLit.y, 0.0, 1.0), 1.9);
+  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(${LAMPLIGHT.map((v) => v.toFixed(2)).join(', ')}) * pow(clamp(vLit.y, 0.0, 1.0), 1.9) * (1.0 - ${WASHED_OUT} * sky);
   totalEmissiveRadiance += diffuseColor.rgb * step(1.5, vLit.y) * 0.9;`;
 
 /** The materials for the three shapes in a chunk. They all draw from one stack of pictures, which can be swapped for another. */
