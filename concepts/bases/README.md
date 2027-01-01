@@ -7,7 +7,7 @@ Detailed buildings, and whole enemy bases made from them. Look round them at htt
 | `grow.ts` | `grow(seed, tier, region)` makes a whole base. `mostlyIn` picks the biome for a base on a border |
 | `examples.ts` | Four bases and a village, laid out by hand |
 | `catalogue.ts` | Every building and prop on its own |
-| `stands.ts` | Checks a build against the collapse rule, and adds iron straps where something reaches too far |
+| `stands.ts` | Checks a build against the collapse rule (`falling`), adds iron straps where something reaches too far (`steady`), and finds anything that touches nothing (`floating`) |
 | `kit/` | The parts: materials for each biome, block shapes, walls, roofs, towers, buildings, furniture and the land |
 | `main.ts` | The page. Its address holds everything on show, so a link to one base can be shared |
 

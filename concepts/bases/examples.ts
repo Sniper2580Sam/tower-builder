@@ -57,6 +57,8 @@ const outpost: Base = {
     site.set(gatehouse(s), 0, 21, 0, 0);
     for (const [x, z, a] of [[-24, 22, 3], [26, 22, 3], [-24, -9, 2], [26, -10, 2], [-9, -22, 2], [14, -22, 2]] as const) site.set(round((t) => squareTower(t, 0, 0, a, a === 3 ? 13 : 11, s)), x, z, 0, 0);
     site.set(towerHouse(s), 2, -10, 0, 6);
+    // Its stair carries on down the side of the mound to the yard.
+    for (let i = 0; i < 6; i++) for (let x = -1; x <= 1; x++) { for (let y = -2; y < 5 - i; y++) b.put(x, y, 5 + i, s.wall(x, y, 5 + i, y + 2, 8)); b.put(x, 5 - i, 5 + i, s.rough, 'stairs', 0); }
     site.set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[-6, -2]] }), -14, 6, 1, 0).set(yard.forge(s), 18, 2, 3, 0).set(yard.stable(s, 4), 17, 14, 2, 0).set(yard.well(s), 4, 8);
     site.set(yard.ballista(s), 20, -8, 1, 0).set(yard.ballista(s), -18, -7, 3, 0);
     site.set(yard.crates(5, 11), 7, 12).set(yard.logPile(s), 10, 3, 1).set(yard.cart(s), -6, 13, 1).set(yard.hayPile(), 9, 17).set(yard.rack(s), -7, 3).set(yard.target(s), -6, -3, 1).set(yard.target(s), -6, 0, 1).set(yard.dummy(s), -4, 5);
@@ -175,7 +177,9 @@ const dominion: Base = {
       if (moat(x, z)) return -10;
       const side = Math.max(ease(34, -6, z), ease(58, 84, Math.abs(x - 1)) * 0.75);
       const crag = -ease(3, 27, d) * (30 * side + 2) + hills(x, z, 22, 81) * (3 + 6 * side) * ease(5, 20, d);
-      return ledges(crag, 5, 0.55) + hills(x, z, 8, 83) * 0.8;
+      // The road comes up to the height of the bridge on a low bank.
+      const bank = (1 - ease(5, 15, Math.abs(x - 1))) * (1 - ease(70, 87, z)) * ease(40, 60, z);
+      return (ledges(crag, 5, 0.55) + hills(x, z, 8, 83) * 0.8) * (1 - bank);
     }, -4, (x, z) => moat(x, z));
     site.lane([[4, 88], [0, 76], [0, 54], [0, 30]], 2.4).lane([[0, 32], [-38, 32], [-46, 8]], 1.8).lane([[0, 32], [40, 32], [48, 8]], 1.8).lane([[0, 32], [0, 18]], 2.3).lane([[-28, -2], [30, -2]], 1.8).lane([[0, 8], [0, -4]], 2.1).lay(14);
     const { b } = site;
@@ -188,9 +192,12 @@ const dominion: Base = {
     wall([middle.x0, middle.z1], [-9, middle.z1], 0, 9, 9); wall([10, middle.z1], [middle.x1, middle.z1], 0, 9, 9); wall([middle.x0, middle.z1 - 2], [middle.x0, middle.z0], 3, 9, 9); wall([middle.x1, middle.z1 - 2], [middle.x1, middle.z0], 1, 9, 9);
     // The terrace under the great keep.
     for (const [ax, az, bx, bz, out] of [[top.x0, top.z1, top.x1, top.z1, 0], [top.x0, top.z1, top.x0, top.z0, 3], [top.x1, top.z1, top.x1, top.z0, 1]] as const) { const n = Math.max(Math.abs(bx - ax), Math.abs(bz - az)); for (let i = 0; i <= n; i++) { const [x, z] = [ax + Math.sign(bx - ax) * i, az + Math.sign(bz - az) * i]; if (out === 0 && Math.abs(x - 1) <= 4) continue; for (let y = 7; y < 16; y++) b.put(x, y, z, s.wall(x, y, z, y - 7, 10)); b.put(x, 16, z, s.smooth, i % 6 === 0 ? 'cube' : 'wall'); if (i % 12 === 0) b.put(x, 17, z, 'iron', 'lamp'); } }
-    for (let i = 0; i < 7; i++) for (let x = -3; x <= 5; x++) { for (let y = 7; y < 9 + i; y++) b.put(x, y, top.z1 + 7 - i, s.smooth); b.put(x, 9 + i, top.z1 + 7 - i, s.smooth, 'stairs', 0); }
+    // The stair up to it meets the keep's own steps, with a landing either side of them.
+    for (let i = 0; i < 7; i++) for (let x = -3; x <= 5; x++) { for (let y = 7; y < 9 + i; y++) b.put(x, y, top.z1 + 9 - i, s.smooth); b.put(x, 9 + i, top.z1 + 9 - i, s.smooth, 'stairs', 0); }
+    for (let x = -3; x <= 5; x++) for (const z of [top.z1, top.z1 + 1, top.z1 + 2]) for (let y = 7; y < 16; y++) b.put(x, y, z, s.smooth);
     // The ramp from the outer court up to the middle gate.
     for (let i = 0; i < 9; i++) for (let x = -4; x <= 4; x++) { for (let y = -2; y < i; y++) b.put(x, y, 28 - i, s.wall(x, y, 28 - i, y + 2, 9)); b.put(x, i, 28 - i, s.smooth, 'stairs', 0); if (Math.abs(x) === 4) b.put(x, i, 28 - i, s.smooth).put(x, i + 1, 28 - i, s.smooth, 'wall'); }
+    for (const z of [18, 19]) for (let x = -4; x <= 4; x++) { for (let y = -2; y < 8; y++) b.put(x, y, z, s.wall(x, y, z, y + 2, 9)); b.put(x, 8, z, Math.abs(x) === 4 ? s.smooth : s.lane); if (Math.abs(x) === 4) b.put(x, 9, z, s.smooth, 'wall'); }
     site.set(gatehouse(s), 0, 45, 0, 0).set(gatehouse(styleFor(region, 3)), 0, 11, 0, 9);
     const tower = (x: number, z: number, y: number, r: number, h: number, cone = true, banner = -1) => site.set(round((t) => roundTower(t, [0, 0, 0], r, h, s, { top: cone ? 'cone' : 'open', deep: 18, banner })), x, z, 0, y);
     for (const [x, z] of [[-58, 46], [60, 46]] as const) tower(x, z, 0, 5.3, 25, true, 0);
@@ -202,7 +209,7 @@ const dominion: Base = {
     for (const [x, z] of [[middle.x0, middle.z1], [middle.x1, middle.z1]] as const) tower(x, z, 9, 3.9, 20, true, 0);
     for (const [x, z] of [[middle.x0, -9], [middle.x1, -9]] as const) tower(x, z, 9, 3.4, 17);
     site.set(keep(s), 1, -22, 0, 16);
-    site.set(greatHall(s, { a: 5, c: 8 }), -27, -25, 0, 9).set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[-1, -2]] }), 30, -25, 1, 9).set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[5, -2]] }), 24, 4, 2, 9).set(house(s, { a: 4, c: 6, pitch: 1.5, dormers: [0], chimneys: [[2, -3]] }), -27, 2, 1, 9);
+    site.set(greatHall(s, { a: 5, c: 8 }), -27, -25, 0, 9).set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[-1, -2]] }), 30, -25, 3, 9).set(house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[5, -2]] }), 24, 4, 2, 9).set(house(s, { a: 4, c: 6, pitch: 1.5, dormers: [0], chimneys: [[2, -3]] }), -27, 2, 1, 9);
     const low = (piece: Build, x: number, z: number, way: Way) => site.set(piece, x, z, way, 0);
     low(house(s, { a: 10, c: 4, ridge: 'x', dormers: [-6, 0, 6], pitch: 1.5, chimneys: [[-8, -2], [7, -2]] }), -48, 24, 1); low(house(s, { a: 10, c: 4, ridge: 'x', dormers: [-6, 0, 6], pitch: 1.5, chimneys: [[-8, -2]] }), 50, 5, 3);
     low(yard.forge(s), 50, 26, 3); low(yard.stable(s, 8), 25, 37, 2); low(yard.stable(s, 8), -25, 37, 2); low(house(s, { a: 4, c: 6, pitch: 1.5, dormers: [0], chimneys: [[2, -3]] }), -20, 24, 3); low(house(s, { a: 4, c: 6, pitch: 1.5, chimneys: [[2, -3]] }), 21, 24, 1); low(house(s, { a: 4, c: 4, pitch: 1.5, chimneys: [[-3, -3]] }), -47, 1, 1); low(yard.bellTower(s), -34, 23, 0); low(yard.well(s), 12, 33, 0); low(yard.stall(s, ['cabbage', 'hay', 'gold']), -11, 34, 1); low(yard.cart(s), 9, 27, 0); low(yard.ballista(s), 40, 20, 1); low(yard.ballista(s), 36, 24, 1);

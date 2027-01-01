@@ -15,7 +15,7 @@ const sample = tiers.flatMap((tier) => Array.from({ length: [0, 4, 4, 3, 1][tier
 /** Things you can walk through or past. Everything else blocks the way. */
 const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'torch', 'candle', 'ladder', 'sill']);
 /** Walks in from the road, stepping up one block at a time, and returns the buildings that can't be got into. */
-function shutOut({ build, road, inside }: Grown): string[] {
+function shutOut({ build, road, inside }: Pick<Grown, 'build' | 'road' | 'inside'>): string[] {
   // Doors made of dark planks open.
   const solid = (x: number, y: number, z: number) => { const kind = build.get(x, y, z); return kind ? !SOFT.has(kind.shape) && kind.block !== 'water' && !(kind.block.endsWith('PlankDark') && kind.shape === 'cube') : y < build.land!(x, z); };
   const fits = (x: number, y: number, z: number) => solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
@@ -88,8 +88,18 @@ describe('the buildings', () => {
       expect(floating(ground), `${name}, tier ${tier}, ${region}`).toEqual([]);
     }
   });
-  it.each(Object.entries(BASES))('%s, made by hand, stands up with nothing floating', (_, base) => {
+  /** Where the road to each hand-made base starts, and somewhere on the main floor of every building. */
+  const ways: Record<string, { road: [number, number]; rooms: Record<string, [number, number, number]> }> = {
+    camp: { road: [0, 34], rooms: { "chief's tent": [0, 0, -8], watchtower: [10, 0, 6] } },
+    outpost: { road: [2, 48], rooms: { 'tower house': [2, 6, -10], 'upstairs in the tower house': [2, 13, -10], house: [-14, 0, 6] } },
+    citadel: { road: [3, 70], rooms: { keep: [0, 8, -19], 'great hall': [-20, 7, -12], 'north house': [20, 6, -14], 'long house': [-27, 0, 15], 'small house': [-13, 0, 19], 'east house': [27, 0, 3] } },
+    dominion: { road: [4, 86], rooms: { keep: [1, 18, -22], 'great hall': [-27, 10, -25], 'east house': [30, 9, -25], 'south house': [24, 9, 4], 'west house': [-27, 9, 2], 'west long house': [-48, 0, 24], 'east long house': [50, 0, 5], 'house by the gate': [-20, 0, 24], 'house by the well': [21, 0, 24], 'corner house': [-47, 0, 1] } },
+    village: { road: [4, 44], rooms: { tavern: [-15, 0, -10], 'east house': [18, 0, 7], 'south house': [10, 0, 20], 'low house': [-9, 0, 20], 'west house': [-22, 0, 11], 'north house': [17, 0, -14], mill: [32, 2, -24] } },
+  };
+  it.each(Object.entries(BASES))('%s, made by hand, stands up with nothing floating, and can be walked right into', (name, base) => {
     const build = base.build(base.region);
+    const { road: [x, z], rooms } = ways[name]!;
+    expect(shutOut({ build, road: [x, build.land!(x, z), z], inside: Object.entries(rooms).map(([room, at]) => ({ name: room, at })) })).toEqual([]);
     expect(steady(build).falls).toBe(0);
     expect(floating(build)).toEqual([]);
   });
