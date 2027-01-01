@@ -1,7 +1,7 @@
 import { Color, DoubleSide, Group, Mesh, MeshLambertMaterial, type Scene } from 'three';
 import tuning from '../data/tuning.json';
 import type { Raider } from '../world/raiders';
-import { bake, type Limb, type Part } from './people/bake';
+import { bake, type Limb } from './people/bake';
 import { PEOPLE, person } from './people/figures';
 import { STYLES } from './people/parts';
 import { fadeIntoSky } from './sky';
@@ -14,12 +14,11 @@ interface Figure { all: Group; limbs: Record<Limb, Group>; light(bright: number)
 
 /** Draws raiders as Ben designed them. It only shows what the rules in src/world/raiders.ts decide. */
 export function createRaidersView(scene: Scene, raiders: readonly Raider[], brightAt: (x: number, y: number, z: number) => number) {
-  /** Made the first time it's needed, because it takes a moment. */
-  let parts: Part[] | null = null;
+  // Made while the game loads, because it takes a moment, and nobody wants a hitch as a raid arrives.
+  const parts = bake(person({ ...STYLES.stout, detail: DETAIL }, PEOPLE.raider));
   const figures = new Map<Raider, Figure>();
 
   function create(raider: Raider): Figure {
-    parts ??= bake(person({ ...STYLES.stout, detail: DETAIL }, PEOPLE.raider));
     const all = new Group();
     const materials: MeshLambertMaterial[] = [];
     const limbs = {} as Record<Limb, Group>;

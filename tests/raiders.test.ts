@@ -46,7 +46,8 @@ function raid(world: World, { heart = HEART, many = 5, seconds = 120, until = 20
   const steps: RaidStep[] = [];
   let time = 0;
   const step = () => {
-    const happened = raiders.step(DT, heart, players);
+    // New every step, apart from their health, as in the game.
+    const happened = raiders.step(DT, heart, players.map((one) => ({ ...one })));
     steps.push(happened);
     const { fell, broken: smashed } = collapses.step(DT);
     broken.push(...smashed.map(({ block }) => block));
@@ -54,7 +55,7 @@ function raid(world: World, { heart = HEART, many = 5, seconds = 120, until = 20
     time += DT;
     return happened;
   };
-  return { raiders, collapses, steps, broken, step, hits: () => hits, time: () => time, run() { while (time < seconds && hits < until && raiders.about) step(); return hits; } };
+  return { world, raiders, collapses, steps, broken, step, hits: () => hits, time: () => time, run() { while (time < seconds && hits < until && raiders.about) step(); return hits; } };
 }
 
 // These play out whole raids, so they take a few seconds on a slow machine.
@@ -74,6 +75,9 @@ describe('getting to the Heartstone', () => {
     'a wooden house with a door': (put) => { ring(5, 5, (x, z) => high(put, x, z, 5, wood)); put(0, 0, 5, air); put(0, 1, 5, air); ring(2, 5, (x, z) => put(x, 5, z, wood)); },
     'a low ceiling they have to break through': (put) => ring(2, 14, (x, z) => { put(x, 1, z, wood); if (x % 3 === 0 && z % 3 === 0) put(x, 0, z, wood); }),
     'a fence, slabs and glass': (put) => { ring(9, 9, (x, z) => put(x, 0, z, wood, formOf(SHAPE.fence))); ring(6, 7, (x, z) => put(x, 0, z, stone, formOf(SHAPE.slab))); ring(4, 4, (x, z) => high(put, x, z, 3, glass)); },
+    'a path of slabs round a wall': (put) => { ring(5, 5, (x, z) => high(put, x, z, 3, stone)); ring(6, 6, (x, z) => put(x, 0, z, stone, formOf(SHAPE.slab))); },
+    'a house on a stone floor with a slab path': (put) => { ring(1, 6, (x, z) => put(x, 0, z, stone)); ring(7, 8, (x, z) => put(x, 0, z, stone, formOf(SHAPE.slab))); ring(6, 6, (x, z) => high((a, y, b, block) => put(a, y + 1, b, block), x, z, 2, stone)); },
+    "a wall right at the water's edge": (put) => { ring(8, 12, (x, z) => deep(put, x, z, 5, water)); ring(6, 7, (x, z) => high(put, x, z, 4, stone)); },
     'holes everywhere': (put) => ring(4, 16, (x, z) => { if ((x + z) % 2 === 0) deep(put, x, z, 6); }),
   };
   it.each(Object.keys(bases))('gets past %s', (name) => {
@@ -132,6 +136,14 @@ describe('getting to the Heartstone', () => {
     }
     expect(sides.size).toBeGreaterThan(2);
   });
+  it("doesn't turn up right in front of anyone", () => {
+    for (const seed of [11111111, 222222222, 333333333]) {
+      const someone: Body = { x: 30, y: TOP, z: 0, wide: tuning.playerWidth, tall: tuning.playerHeight, health: healthy(20) };
+      const one = raid(field(), { seed, players: [someone] });
+      while (!one.raiders.raiders.length) one.step();
+      for (const { x, z } of one.raiders.raiders) expect(Math.hypot(x - someone.x, z - someone.z)).toBeGreaterThan(18);
+    }
+  });
   it('finds a new way when its own is blocked', () => {
     const world = field();
     const one = raid(world, { many: 1 });
@@ -169,6 +181,25 @@ describe('fighting', () => {
     player.x -= 2.5;
     for (let i = 0; i < 40; i++) one.step();
     expect(player.health.now).toBe(tuning.health);
+  });
+  it('misses if something is put in the way in time', () => {
+    const player = someone(18.4, 0.5);
+    const { one } = alone([player]);
+    while (!one.step().grunts.length);
+    for (let y = 0; y < 2; y++) one.world.set(19, TOP + y, 0, stone);
+    for (let i = 0; i < 40; i++) one.step();
+    expect(player.health.now).toBe(tuning.health);
+  });
+  it('goes for people standing a little higher or lower too', () => {
+    for (const [height, block, form] of [[1, grass, 0], [0.5, stone, formOf(SHAPE.slab)], [-1, air, 0]] as const) {
+      const world = field();
+      for (let x = 15; x < 19; x++) for (let z = 3; z < 8; z++) world.set(x, TOP + Math.min(0, height), z, block, form);
+      const player = { ...someone(17, 5), y: TOP + height };
+      const one = raid(world, { many: 0, players: [player] });
+      one.raiders.add({ x: 20, y: TOP, z: 0.5 });
+      for (let i = 0; i < 400 && player.health.now === tuning.health; i++) one.step();
+      expect(player.health.now, `at ${height}`).toBeLessThan(tuning.health);
+    }
   });
   it('leaves most of them to get on with it: only two go for any one person', () => {
     const player = someone(12, 0.5);
@@ -219,6 +250,17 @@ describe('fighting', () => {
     raider.health.now -= 1;
     for (let i = 0; i < 90; i++) one.step();
     expect(raider.y).toBeLessThan(TOP - 7);
+  });
+  it('gives up and leaves if there is no way at all', () => {
+    const world = field();
+    // A pit too deep to climb out of.
+    for (let y = TOP - 28; y < TOP; y++) world.set(20, y, 0, air);
+    const one = raid(world, { many: 0 });
+    one.raiders.add({ x: 20.5, y: TOP - 28, z: 0.5 });
+    for (let i = 0; i < 20 / DT; i++) one.step();
+    expect(one.raiders.about).toBe(true);
+    for (let i = 0; i < 30 / DT; i++) one.step();
+    expect([one.raiders.about, one.raiders.raiders.length]).toEqual([false, 0]);
   });
   it('leaves once the Heartstone has broken', () => {
     const { one, raider } = alone([], 2);
