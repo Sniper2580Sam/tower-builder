@@ -181,7 +181,7 @@ Ben's request, 1 January 2027. The sky is plain blue now and fills about half th
 
 ### 1.19 Block pictures on the hotbar
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
 
