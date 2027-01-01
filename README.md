@@ -24,11 +24,13 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 Neither brother has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 
+Each Claude claims an item before doing anything else with it. Changes to the game are blocked without a claim.
+
 ## Where things are defined
 
 | What | File |
 |---|---|
-| What's left to build, and who has it | `TASKS.md`, `scripts/tasks.mjs` |
+| What's left to build, and who has it | `TASKS.md`, `scripts/tasks.mjs`, `scripts/claim-guard.mjs` |
 | Repo, people, labels, merge rules | `infra/github.json`, `infra/apply.mjs`, `.github/workflows/infra.yml` |
 | Tests, hosting, play links | `.github/workflows/game.yml`, `scripts/publish.sh` |
 | How both Claudes behave | `CLAUDE.md`, `.claude/` |

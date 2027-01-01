@@ -1,13 +1,18 @@
 ---
 name: start-task
-description: Claim an item in TASKS.md and start work on it. Use when a brother asks to start, pick up, claim or build something, or asks what to do next.
+description: Claim an item in TASKS.md and start work on it. Use as soon as a brother asks to start, pick up, claim or build something, or asks what to do next, before asking him anything else.
 ---
 
-1. Run `npm run task list`. It reads the latest `main`.
-2. Find the item they mean. If they didn't name one, offer the FREE ones and recommend one in an area nobody is working in.
-3. If what they want isn't in TASKS.md, add it there with the same layout in a small pull request first, then claim it.
-4. Run `npm run task claim <item>`. It takes about a minute. If it says "Not yours", stop, say who has it and offer another. Never build without a claim.
-5. Start your work branch from the latest `origin/main`, named `<item>-<short-name>` unless the session gave you a branch.
-6. Read the parts of DESIGN.md that the item covers, then say in two or three sentences what you'll change.
+**Claim first. Everything else comes after.** The other brother's Claude could be claiming the same item right now.
 
-If you stop before finishing, push what you have and say so. If nobody will carry on, run `npm run task release <item>`.
+1. **Claim it straight away.**
+   - If he named an item, run `npm run task claim <item>` as your first action. "Can we do 1.2?" counts as naming it.
+   - If he said something like "build the next bit", run `npm run task list`, and claim the first FREE item in an area nobody is working in.
+   - Only if he asked to choose, show him the FREE items and recommend one. Claim it the moment he answers.
+   - If what he wants isn't in TASKS.md, add it there with the same layout in a small pull request, then claim it.
+2. If it says "Not yours", stop. Say who has it and offer another. Don't draft anything for it.
+3. Tell him it's claimed. Now read the parts of DESIGN.md that the item covers, and ask him any questions you have.
+4. Start your work branch from the latest `origin/main`, named `<item>-<short-name>` unless the session gave you a branch.
+5. Say in two or three sentences what you'll change, then build it.
+
+If his answers mean you won't build it after all, run `npm run task release <item>` straight away. If you stop partway, push what you have and say so, and release it if nobody will carry on.

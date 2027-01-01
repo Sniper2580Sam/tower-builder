@@ -34,7 +34,7 @@ Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. 
 - Area: World
 - Needs: nothing
 
-Store the world as blocks in plain data, separate from the graphics. Generate one small world from a seed: same seed, same world. Movement only needs the `isSolid` function described in `src/world/solid.ts`. Replace `src/world/testArea.ts`, and draw the new world in `src/render/view.ts`.
+Store the world as blocks in plain data, separate from the graphics. Generate the land from a seed: same seed, same world. The world is 2560 by 2560 blocks, which is too big to make or draw at once, so create and draw the pieces around the player as they move. One plain landscape is enough here: biomes and trees are item 1.8. Movement only needs the `isSolid` function described in `src/world/solid.ts`. Replace `src/world/testArea.ts`, and draw the new world in `src/render/view.ts`.
 
 ### 1.3 Collapse rule
 
@@ -75,6 +75,14 @@ Place it, light it, run. It breaks blocks in a radius and triggers the collapse 
 - Needs: 1.5, 1.6
 
 Both brothers play. Passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly. If it doesn't, change the rule or the feel before building step 2.
+
+### 1.8 Biomes and varied trees
+
+- Status: To do
+- Area: World
+- Needs: 1.2
+
+Follow "Biomes" in DESIGN.md: a different landscape, style and tree for each, and a different colour of wood from each tree. Trees are natural, so cutting one through brings down whatever is no longer attached. Untested draft code is on the branch `draft-biomes-and-trees`.
 
 ## Stage 1, step 2: raiders
 
