@@ -114,7 +114,7 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 ### 1.11 Smoother natural textures
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2, 1.8
 
@@ -135,6 +135,40 @@ Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Mu
 - Needs: 1.5, 1.6
 
 A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
+
+### 1.14 Concepts: enemy bases and the prefab kit
+
+- Status: In progress, Samuel, 2027-01-01
+- Area: World
+- Needs: 1.8
+
+Samuel's request, 1 January 2027. Design detailed prefab buildings, then bring them together into full enemy bases that flow and have defences, from a small camp to a great stronghold. They vary in size and tier, partly by mixing materials. Take inspiration from the best Minecraft builds, but every design is our own. New blocks can be added for detail, such as stairs, slabs and fences. Use the four stages in [docs/art](docs/art/README.md): Frontier, Stronghold, Citadel and Dominion. Every building must stand up under the collapse rule.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. Building the chosen ones into the game comes later, as part of 3.6.
+
+### 1.15 Save the world on your own computer
+
+- Status: To do
+- Area: Core
+- Needs: 1.4, 1.12
+
+Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
+
+### 1.16 Light that spreads through the world
+
+- Status: To do
+- Area: World
+- Needs: 1.7
+
+Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and from lamps, the way Minecraft does: it starts full and fades with each block it passes. Daylight comes in through windows, doors and holes, and changes at once when blocks are broken, placed or fall. Keep it as plain functions in `src/world`, work out each chunk as it's made, and only redo what a change touches. Add a lamp and a glass block to test with. A big collapse must still run smoothly.
+
+### 1.17 Day, night and lighting effects
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11, 1.16
+
+Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
 
 ## Stage 1, step 2: raiders
 
@@ -256,9 +290,77 @@ Three respawns each. Includes when an attack starts and ends, and the fort repai
 
 - Status: To do
 - Area: Playtest
-- Needs: 3.2, 3.5, 3.7
+- Needs: 3.2, 3.5, 3.7, 3.9
 
 Passes if you want to play it a second time.
+
+### 3.9 Drops and rubble piles
+
+- Status: To do
+- Area: World
+- Needs: 3.1
+
+Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
+
+## Stage 1, step 4: villages
+
+Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
+
+### 4.1 Place a village
+
+- Status: To do
+- Area: World
+- Needs: 1.14, 3.8
+
+Build one village from the prefab kit, at a place worked out from the world's seed, the same way as the forts in 3.6. It needs level ground, a road in and water nearby.
+
+### 4.2 Villagers
+
+- Status: To do
+- Area: World
+- Needs: 4.1
+
+People who live there: they walk about, go home at night and run from danger. Reuse the way raiders find their way in 2.3.
+
+### 4.3 Trading
+
+- Status: To do
+- Area: Players
+- Needs: 3.1, 4.2
+
+A trader who swaps spare loot for things from other biomes. Bought and sold goods use the same inventory and weights as everything else.
+
+### 4.4 Jobs
+
+- Status: To do
+- Area: World
+- Needs: 4.2
+
+A notice board with one or two jobs, such as clearing the nearest enemy base, and a reward for finishing.
+
+### 4.5 Hire guards and a mason
+
+- Status: To do
+- Area: Players
+- Needs: 2.3, 4.3
+
+Hired archers defend the base. A hired mason patches walls during a raid.
+
+### 4.6 What happens when a village is attacked
+
+- Status: To do
+- Area: World
+- Needs: 4.3
+
+The gates shut and trading stops for a while. Then the village repairs itself and opens again.
+
+### 4.7 Playtest: would you go back to the village?
+
+- Status: To do
+- Area: Playtest
+- Needs: 4.4, 4.5, 4.6
+
+Passes if you go back to the village without being told to.
 
 ## Later
 
@@ -266,7 +368,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, and a larger world.
 
@@ -276,7 +378,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-None at the moment.
+- **Villages in stage 1.** Samuel wants neutral villages to trade with, take jobs from and hire people at, built as a fourth step of stage 1. Ben, do you agree with the idea, and with doing it in stage 1 instead of later? Nothing in step 4 starts until you do.
 
 ## To decide
 
