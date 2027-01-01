@@ -290,9 +290,10 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.31 Fix: a few things may still flash too much
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.27
+- Try: Set off a row of TNT on snow with `?start=frostlands` on the end of the address, and knock down a wall with long gaps across it. Does it still feel exciting, with the view held steady, and is anything uncomfortable to look at? Anyone sensitive to flashing should tick "Reduce effects" first, and stay well back from tall wooden buildings with open floors until 1.39 is done.
 
 Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
 
@@ -348,6 +349,14 @@ Work out the differences from the place and the world's seed, not `Math.random`,
 - Needs: 1.11
 
 Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
+
+### 1.39 Fix: tall open buildings flash as they fall
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.31
+
+Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
 
 ## Stage 1, step 2: raiders
 
