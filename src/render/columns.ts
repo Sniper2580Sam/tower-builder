@@ -46,6 +46,10 @@ export function joinColumns(pieces: readonly Piece[], isSolid: IsSolid, ahead: n
 
 /** The widest opening, in blocks, that counts as a window. Anything wider is a room or a gap between buildings. */
 const WIDEST = 4;
+/** A wall is at most this many blocks thick. Anything thicker is a floor or a roof. */
+const THIN = 2;
+/** Along a wall, either way it can run. */
+const WAYS = [[1, 0], [0, 1]] as const;
 /** How fast a wall has to be falling for its windows to be filled right up. */
 export const FILLED_AT = 7;
 
@@ -68,12 +72,26 @@ export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows:
   const still = new Map<number, number>();
   const falling = new Set(pieces.map(({ x, y, z }) => spot(x, y, z)));
   const open = new Set(thin.map(({ x, y, z }) => spot(x, y, z)));
-  const walled = (x: number, y: number, z: number) => [[1, 0], [0, 1]].some(([dx, dz]) => {
+  const at = (x: number, y: number, z: number) => falling.has(spot(x, y, z));
+  const walled = (x: number, y: number, z: number) => WAYS.some(([dx, dz]) => {
     const wall = (way: number) => {
-      for (let i = 1; i <= WIDEST; i++) if (falling.has(spot(x + dx! * way * i, y, z + dz! * way * i))) return i;
+      for (let i = 1; i <= WIDEST; i++) if (at(x + dx * way * i, y, z + dz * way * i)) return i;
       return Infinity;
     };
     return wall(1) + wall(-1) - 1 <= WIDEST;
+  });
+  /** Under a wall whose whole row is open: there's more wall along it, it's thin, and there's only air in front and behind. */
+  const row = (x: number, y: number, z: number) => WAYS.some(([dx, dz]) => {
+    if (!at(x + dx, y + 1, z + dz) && !at(x - dx, y + 1, z - dz)) return false;
+    let thick = 1;
+    for (const way of [1, -1]) {
+      for (let i = 1; i <= THIN; i++) {
+        if (at(x + dz * way * i, y, z + dx * way * i)) return false;
+        if (!at(x + dz * way * i, y + 1, z + dx * way * i)) break;
+        thick++;
+      }
+    }
+    return thick <= THIN;
   });
   for (const piece of pieces) {
     const { x, y, z, speed, from } = piece;
@@ -85,7 +103,7 @@ export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows:
     let gap = 0;
     while (gap <= (tall ?? FILLS) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
     // Once it's being filled, it stays filled when the wall under it has landed.
-    if (tall === undefined && !(gap && gap <= FILLS && falling.has(spot(x, under - gap, z)) && (open.has(spot(x, under, z)) || walled(x, under, z)))) continue;
+    if (tall === undefined && !(gap && gap <= FILLS && falling.has(spot(x, under - gap, z)) && (open.has(spot(x, under, z)) || walled(x, under, z) || row(x, under, z)))) continue;
     still.set(window, tall ?? gap);
     for (let i = 1; i <= Math.min(gap, tall ?? gap); i++) filling.push({ ...piece, form: 0, y: y - i * Math.min(1, speed / FILLED_AT) });
   }
