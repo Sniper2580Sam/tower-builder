@@ -53,6 +53,11 @@
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
       #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      #air { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); display: none; gap: 4px; }
+      #air i { width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #d5efff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgb(120 190 235 / 75%) 24%); box-shadow: 0 0 3px rgb(0 0 0 / 60%); transition: transform .18s, opacity .18s; }
+      #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }
+      .playing.no-breath #air { display: flex; }
+      .no-breath #heart { bottom: 172px; }
       #hurt { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgb(58 12 8 / 0%) 45%, rgb(58 12 8 / 85%) 100%); }
       #black { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #0d0908; }
       #down { position: fixed; left: 0; right: 0; top: 32%; text-align: center; pointer-events: none; text-shadow: 0 2px 12px rgb(0 0 0 / 80%); display: none; }
@@ -99,6 +104,7 @@
     <div id="hurt"></div>
     <div id="blocks"></div>
     <div id="health"><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#d9694f" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><div><i></i></div></div>
+    <div id="air" aria-hidden="true"></div>
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
     <div id="warning" role="status"></div>

@@ -43,7 +43,7 @@ export function keepFading(now: DownLook, last: DownLook, since: number): DownLo
   return { ...now, drain: Math.max(now.drain, last.drain * fade), black: Math.max(now.black, last.black * fade) };
 }
 
-const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks', raider: 'A raider got you' };
+const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks', raider: 'A raider got you', drown: 'You ran out of air' };
 export const downWords = (from: Cause | null): string => (from ? WORDS[from] : 'You went down');
 
 /** Fades the picture and shows what got the player, with the wait until they're back. */

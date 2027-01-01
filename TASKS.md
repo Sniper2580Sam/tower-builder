@@ -522,9 +522,10 @@ Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "bur
 
 ### 2.12 Holding your breath
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 2.2
+- Try: Swim down to the sea bed and stay there. Is 15 seconds long enough to look around, and do you notice the bubbles before it's too late?
 
 Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bubbles shows above the health bar while the player's head is under water. They pop one by one, then health drains until the player comes up. Air comes back quickly at the surface. Starting point: 15 seconds of air. Put the numbers in `src/data/tuning.json`, and make the most air a player can have something that gear can raise later.
 
