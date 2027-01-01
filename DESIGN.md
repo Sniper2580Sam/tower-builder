@@ -215,6 +215,10 @@ Samuel's answers, 1 January 2027, except where marked.
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
+- A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
+- Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
+- When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
 
