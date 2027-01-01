@@ -426,7 +426,7 @@ Put a little loot in some of the landmarks from 1.22, better further from the st
 
 ### 3.11 More block shapes and materials
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.14
 
