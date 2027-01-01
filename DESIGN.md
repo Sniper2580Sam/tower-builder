@@ -541,6 +541,7 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 - Players keep armour, one melee weapon, one ranged weapon, arrows and bolts, tools, and the Heartstone if they're carrying it.
 - Everything else is dropped, including blocks, food, TNT and siege kits.
 - There's no other penalty for dying while exploring, and dropped items don't expire.
+- Going down is a moment. The view topples over, the colour drains away, sounds go dull under a slow heartbeat, and large words say what got the player. Then it fades to black, and they wake up back at their Heartstone. Everything fades gently, with no red flash, and "Reduce effects" keeps the view still. (Ben's request, 2 January 2027)
 - Dropped items are marked so they can be recovered. *(proposed)*
 
 ### When attacking
