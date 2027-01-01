@@ -270,6 +270,66 @@ Three respawns each. Includes when an attack starts and ends, and the fort repai
 
 Passes if you want to play it a second time.
 
+## Stage 1, step 4: villages
+
+Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
+
+### 4.1 Place a village
+
+- Status: To do
+- Area: World
+- Needs: 1.14, 3.8
+
+Build one village from the prefab kit, at a place worked out from the world's seed, the same way as the forts in 3.6. It needs level ground, a road in and water nearby.
+
+### 4.2 Villagers
+
+- Status: To do
+- Area: World
+- Needs: 4.1
+
+People who live there: they walk about, go home at night and run from danger. Reuse the way raiders find their way in 2.3.
+
+### 4.3 Trading
+
+- Status: To do
+- Area: Players
+- Needs: 3.1, 4.2
+
+A trader who swaps spare loot for things from other biomes. Bought and sold goods use the same inventory and weights as everything else.
+
+### 4.4 Jobs
+
+- Status: To do
+- Area: World
+- Needs: 4.2
+
+A notice board with one or two jobs, such as clearing the nearest enemy base, and a reward for finishing.
+
+### 4.5 Hire guards and a mason
+
+- Status: To do
+- Area: Players
+- Needs: 2.3, 4.3
+
+Hired archers defend the base. A hired mason patches walls during a raid.
+
+### 4.6 What happens when a village is attacked
+
+- Status: To do
+- Area: World
+- Needs: 4.3
+
+The gates shut and trading stops for a while. Then the village repairs itself and opens again.
+
+### 4.7 Playtest: would you go back to the village?
+
+- Status: To do
+- Area: Playtest
+- Needs: 4.4, 4.5, 4.6
+
+Passes if you go back to the village without being told to.
+
 ## Later
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
@@ -286,7 +346,7 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-None at the moment.
+- **Villages in stage 1.** Samuel wants neutral villages to trade with, take jobs from and hire people at, built as a fourth step of stage 1. Ben, do you agree with the idea, and with doing it in stage 1 instead of later? Nothing in step 4 starts until you do.
 
 ## To decide
 

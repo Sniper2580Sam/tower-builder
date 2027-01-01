@@ -95,6 +95,18 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### Villages
+
+Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+
+- Players can **trade** there, take on **jobs**, and **hire people**.
+- Trade swaps spare loot for materials and gear from other biomes.
+- Jobs point players at enemy bases: clearing a bandit camp nearby, for example.
+- Guards and a mason can be hired to work at the players' base.
+- Players can attack a village, and everything in it can be broken. The village then shuts its gates, stops trading for a while and repairs itself. It never turns hostile for good, so a stray blast isn't a disaster.
+- Each biome's villages use its own materials, and the same prefab kit as enemy bases. *(proposed)*
+- There are fewer villages than enemy bases, each at least 300 blocks from a stronghold. One is always within about 600 blocks of the start. *(proposed)*
+
 ### Transport
 
 Faster options unlock as players progress, making distant areas practical to reach. Vehicles are for transport only, never combat.
@@ -376,6 +388,13 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 - One enemy fort to raid, with a raid camp and three respawns
 
 *Passes if:* you want to play it a second time.
+
+**Step 4: villages**
+
+- One village in the world, with people in it
+- Trading, jobs, and hiring guards and a mason
+
+*Passes if:* you go back to the village without being told to.
 
 ### Stage 2: full raids
 
