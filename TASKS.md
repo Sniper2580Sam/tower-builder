@@ -205,9 +205,10 @@ Ben's request, 1 January 2027. A proper title screen with the working name "Keep
 
 ### 1.21 Concepts: people
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.8
+- Try: Look at the people at https://sniper2580sam.github.io/tower-builder/concepts/people/. Do you both like the look, and which raider worries you most?
 
 Ben's request, 1 January 2027. Design players, raiders and guards, following "People" under "Art direction" in DESIGN.md. Show a few styles side by side, and make sure friends and enemies can be told apart at a glance from a distance. Every design is our own.
 
