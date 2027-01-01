@@ -1,0 +1,279 @@
+import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, Group, Matrix4, type Mesh, type MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Weapon } from '../players/fight';
+import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
+import { createSwings, type Pose, REST, SWORD } from './swings';
+
+const ease = (v: number) => v * v * (3 - 2 * v);
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const UP = new Vector3(0, 1, 0);
+
+/** A rounded rod between two points. */
+function rod(from: Vector3, to: Vector3, thick: number, material: MeshLambertMaterial): Mesh {
+  const way = new Vector3().subVectors(to, from);
+  const mesh = part(new CapsuleGeometry(thick, way.length(), 3, 7), material);
+  mesh.position.addVectors(from, to).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(UP, way.normalize());
+  return mesh;
+}
+
+/** The middle of the wrist, seen from the middle of the fist. */
+const WRIST = new Vector3(0.056, 0, 0.126);
+const WRIST_TURN = Math.atan2(WRIST.x, WRIST.z);
+
+/** A gloved right hand closed around something upright: a palm, four fingers that bend at each joint, and a thumb over them. */
+function makeFist(): Group {
+  const fist = new Group();
+  // Each finger starts at the knuckle, goes around the far side and comes back to the near side.
+  [[0.066, 0.0215, 0.97], [0.022, 0.0225, 1], [-0.022, 0.0215, 0.98], [-0.063, 0.019, 0.9]].forEach(([y, thick, long]) => {
+    const joints = [[0.058, -0.042], [-0.022 * long!, -0.058], [-0.055 * long!, -0.006], [-0.026, 0.041 * long!]].map(([x, z]) => new Vector3(x, y, z));
+    joints.slice(1).forEach((joint, i) => fist.add(rod(joints[i]!, joint, thick! * (1 - i * 0.05), GLOVE)));
+    fist.add(part(new SphereGeometry(thick! * 1.2, 7, 5), GLOVE, 0.06, y, -0.042));
+  });
+  const thumb = [[0.052, 0.03, 0.066], [0.022, 0.078, 0.068], [-0.034, 0.074, 0.064]].map(([x, y, z]) => new Vector3(x, y, z));
+  fist.add(rod(thumb[0]!, thumb[1]!, 0.028, GLOVE), rod(thumb[1]!, thumb[2]!, 0.023, GLOVE));
+  fist.add(part(new RoundedBoxGeometry(0.05, 0.168, 0.13, 2, 0.02), GLOVE, 0.06, 0, 0.018));
+  fist.add(rod(new Vector3(0.058, 0, 0.06), WRIST, 0.046, GLOVE));
+  return fist;
+}
+
+const [FORE, UPPER] = [0.62, 0.68];
+/** The forearm, from the wrist along z: the glove's cuff, a leather guard with two straps, and the end of the sleeve. */
+function makeForearm(): Group {
+  const tube = (near: number, far: number, from: number, to: number, material: MeshLambertMaterial) => part(new CylinderGeometry(near, far, to - from, 9).rotateX(-Math.PI / 2), material, 0, 0, (from + to) / 2);
+  return new Group().add(
+    tube(0.05, 0.064, -0.01, 0.09, GLOVE), tube(0.058, 0.074, 0.07, 0.36, CUFF), tube(0.066, 0.068, 0.13, 0.155, ROPE), tube(0.073, 0.075, 0.28, 0.305, ROPE),
+    tube(0.094, 0.11, 0.33, FORE, SLEEVE),
+  );
+}
+const makeUpper = () => new Group().add(part(new CylinderGeometry(0.11, 0.13, UPPER, 9).rotateX(-Math.PI / 2), SLEEVE, 0, 0, UPPER / 2), part(new SphereGeometry(0.11, 9, 7), SLEEVE));
+
+/** A blade that's flat with a sharp edge down both sides, and narrows to a point. It points up, and its edges face along z. */
+function bladeShape(low: number, high: number, wide: number, thick: number): BufferGeometry {
+  const rings = [[low, 1], [low + (high - low) * 0.5, 0.9], [high - 0.17, 0.74], [high - 0.05, 0.4], [high, 0.02]] as const;
+  // Around the blade: an edge, two corners of a flat side, the other edge, and the other flat side.
+  const around = [[0, -1], [1, -0.42], [1, 0.42], [0, 1], [-1, 0.42], [-1, -0.42]] as const;
+  const spots: number[] = [];
+  const spot = (ring: number, i: number) => {
+    const [y, size] = rings[ring]!;
+    const [x, z] = around[i % 6]!;
+    spots.push((x * thick * Math.min(1, size * 1.6)) / 2, y, (z * wide * size) / 2);
+  };
+  for (let ring = 0; ring + 1 < rings.length; ring++) {
+    for (let i = 0; i < 6; i++) for (const [r, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) spot(ring + r, i + j);
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
+  shape.computeVertexNormals();
+  return shape;
+}
+
+/** How far the tip is from the hand. */
+export const BLADE = 1.3;
+/** Points up, with the hand around the middle of the grip and the edge facing -z. */
+function makeSword(): Group {
+  const sword = new Group();
+  const arms = [1, -1].map((side) => {
+    const arm = part(new CylinderGeometry(0.018, 0.026, 0.13, 6), IRON, 0, 0.128, side * 0.085);
+    arm.rotation.x = side * (Math.PI / 2 - 0.16);
+    return arm;
+  });
+  const tips = [1, -1].map((side) => part(new SphereGeometry(0.026, 7, 5), IRON, 0, 0.139, side * 0.15));
+  // Leather wound around the grip.
+  const winds = [-0.1, 0.1].map((y) => part(new CylinderGeometry(0.029, 0.029, 0.014, 8), ROPE, 0, y));
+  sword.add(
+    part(bladeShape(0.13, BLADE, 0.105, 0.034), STEEL), part(new BoxGeometry(0.0355, 0.66, 0.02), GROOVE, 0, 0.5),
+    part(new RoundedBoxGeometry(0.056, 0.05, 0.085, 1, 0.012), IRON, 0, 0.125), ...arms, ...tips,
+    part(new CylinderGeometry(0.024, 0.026, 0.25, 8), LEATHER), ...winds,
+    part(new CylinderGeometry(0.046, 0.046, 0.04, 10).rotateZ(Math.PI / 2), IRON, 0, -0.16), part(new CylinderGeometry(0.022, 0.022, 0.046, 8).rotateZ(Math.PI / 2), ROPE, 0, -0.16),
+  );
+  return sword;
+}
+
+/** Half the length of the bow, how far the string is from the grip at rest, and how much further it's pulled. */
+const [LIMB, BRACE, PULL] = [0.72, 0.24, 0.36];
+/** The hand holds the bow this far below its middle, so the arrow goes past just above the fist. */
+const HOLD = -0.165;
+/** The arrow rests against the right of the bow, so the right hand can slide it straight in. */
+const ARROW_REST = new Vector3(0.056, 0, 0);
+
+/** Upright, with the string on the near side. pull() takes the string back this far. */
+function makeBow() {
+  const bow = new Group();
+  const limb = (side: number) => {
+    const spots = [[0.1, 0], [0.26, 0.02], [0.46, 0.085], [0.62, 0.175], [LIMB, BRACE]].map(([y, z]) => new Vector3(0, y! * side, z));
+    const shape = new TubeGeometry(new CatmullRomCurve3(spots), 14, 0.026, 6);
+    // Flat and wide near the grip, and thin at the tips.
+    const where = shape.getAttribute('position');
+    for (let i = 0; i < where.count; i++) where.setX(i, where.getX(i) * (1.25 - 0.8 * Math.abs(where.getY(i)) / LIMB));
+    shape.computeVertexNormals();
+    return [part(shape, WOOD), part(new SphereGeometry(0.026, 7, 5), LEATHER, 0, LIMB * side, BRACE)];
+  };
+  bow.add(...limb(1), ...limb(-1), part(new CylinderGeometry(0.03, 0.03, 0.4, 8), LEATHER, 0, -0.08), part(new CylinderGeometry(0.034, 0.034, 0.016, 8), ROPE, 0, 0.1), part(new CylinderGeometry(0.034, 0.034, 0.016, 8), ROPE, 0, -0.27));
+  const strings = [1, -1].map(() => part(new CylinderGeometry(0.005, 0.005, 1, 4), FEATHER));
+  const { shaft, head, feathers } = arrowShape();
+  const arrow = new Group().add(part(shaft, WOOD), part(head, IRON), part(feathers, FEATHER));
+  bow.add(...strings, arrow);
+  return {
+    bow, arrow, strings,
+    pull(back: number, shown: boolean): void {
+      const nock = BRACE + back;
+      strings.forEach((string, i) => {
+        const end = i ? -LIMB : LIMB;
+        string.position.set(0, end / 2, (BRACE + nock) / 2);
+        string.scale.y = Math.hypot(end, back);
+        string.rotation.x = Math.atan2(back, -end);
+      });
+      arrow.visible = shown;
+      // From the string to where it rests on the bow.
+      const way = new Vector3(0, 0, nock).sub(ARROW_REST).normalize();
+      arrow.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), way);
+      arrow.position.set(0, 0, nock).addScaledVector(way, -ARROW);
+    },
+  };
+}
+
+/** A hand, forearm and upper arm. The left is a mirror image of the right. */
+function makeArm(side: 1 | -1) {
+  const [all, fist, fore, upper] = [new Group(), makeFist(), makeForearm(), makeUpper()];
+  fist.scale.x = side;
+  all.add(fist, fore, upper);
+  const [axis, out, wrist, elbow, shoulder, way, pole, turn, basis] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Quaternion(), new Matrix4()];
+  const AHEAD = new Vector3(0, 0, 1);
+
+  /** Finds the elbow. If the hand is too far away, the shoulder moves towards it. */
+  const bend = () => {
+    shoulder.set(side * 0.5, -0.92, 0.12);
+    way.subVectors(wrist, shoulder);
+    const most = (FORE + UPPER) * 0.985;
+    if (way.length() > most) shoulder.copy(wrist).addScaledVector(way.normalize(), -most);
+    way.subVectors(wrist, shoulder);
+    const far = way.length();
+    way.divideScalar(far);
+    const along = (UPPER * UPPER - FORE * FORE + far * far) / (2 * far);
+    // The elbow hangs down and out.
+    pole.set(side * 0.55, -1, 0.15);
+    pole.addScaledVector(way, -pole.dot(way)).normalize();
+    elbow.copy(shoulder).addScaledVector(way, along).addScaledVector(pole, Math.sqrt(Math.max(0, UPPER * UPPER - along * along)));
+  };
+  return {
+    all, fist, fore, upper,
+    /** Closes the hand around something at `grip` that runs along `up`. `usual` is the way the wrist leans if it has the choice. */
+    hold(grip: Vector3, up: Vector3, usual: Vector3, sway = 0.35): void {
+      axis.copy(up).normalize();
+      wrist.copy(grip);
+      bend();
+      // The hand turns around the grip until the wrist faces the elbow.
+      for (let i = 0; i < 3; i++) {
+        out.subVectors(elbow, i ? wrist : grip).divideScalar(FORE).addScaledVector(usual, sway);
+        out.addScaledVector(axis, -out.dot(axis)).normalize().applyAxisAngle(axis, -side * WRIST_TURN);
+        basis.makeBasis(way.crossVectors(axis, out), axis, out);
+        fist.quaternion.setFromRotationMatrix(basis);
+        fist.position.copy(grip);
+        wrist.copy(WRIST).multiply(fist.scale).applyQuaternion(fist.quaternion).add(grip);
+        bend();
+      }
+      fore.position.copy(wrist);
+      fore.quaternion.copy(turn.setFromUnitVectors(AHEAD, way.subVectors(elbow, wrist).normalize()));
+      upper.position.copy(elbow);
+      upper.quaternion.copy(turn.setFromUnitVectors(AHEAD, way.subVectors(shoulder, elbow).normalize()));
+    },
+  };
+}
+
+/** Where the hand goes for an arrow: down to the right, out of view. */
+const QUIVER = new Vector3(0.75, -1.25, -0.25);
+/** The right hand holds the string with its top finger just below the arrow. */
+const BELOW_ARROW = 0.158;
+
+/** The player's arms and whatever is in their hands, seen from the eyes. Put `all` in front of the camera. */
+export function createHands() {
+  const all = new Group();
+  const sword = makeSword();
+  const { bow, arrow, strings, pull } = makeBow();
+  const [right, left] = [makeArm(1), makeArm(-1)];
+  all.add(sword, bow, right.all, left.all);
+  const swings = createSwings(SWORD, REST);
+  let held: Weapon | null = null;
+  /** How far the weapon has come out, how far the bow is raised to aim, and how far the right hand is on its way to the string, from 0 to 1. */
+  let [out, aim, grab] = [0, 0, 0];
+  /** How far back the right hand last had the string, how far it's let go since, and seconds since the last shot. */
+  let [pulled, recoil, shot] = [0, 0, Infinity];
+  const [basis, back, side, string, nock, spot, turn] = [new Matrix4(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Quaternion()];
+  const lower = new Vector3();
+
+  const placeSword = ({ grip, blade, edge }: Pose, low: number) => {
+    back.copy(edge).addScaledVector(blade, -edge.dot(blade)).normalize().negate();
+    basis.makeBasis(side.crossVectors(blade, back), blade, back);
+    sword.quaternion.setFromRotationMatrix(basis);
+    sword.position.copy(grip);
+    sword.position.y -= low;
+    right.hold(sword.position, blade, back);
+  };
+  const placeBow = (drawn: number, clock: number, low: number) => {
+    const up = ease(aim);
+    // Trembles a little at full draw.
+    const shiver = drawn >= 1 ? Math.sin(clock * 31) * 0.003 : 0;
+    // The hand brings the arrow up to the string first, and then draws.
+    const taken = PULL * ease(clamp((drawn - 0.2) / 0.8));
+    if (drawn > 0) pulled = taken;
+    // The string shakes for a moment after a shot.
+    const hum = shot < 0.25 ? Math.sin(shot * 150) * 0.02 * (1 - shot / 0.25) : 0;
+    pull(drawn > 0 ? taken : hum, drawn > 0 && grab > 0.02);
+    bow.position.set(0.24 - up * 0.12 + shiver, -0.3 - low + up * 0.12, -1.1);
+    bow.rotation.set(0.1 - up * 0.02, 0.12, -0.5 + up * 0.14);
+    bow.updateMatrix();
+    turn.copy(bow.quaternion);
+    left.hold(spot.set(0, HOLD, 0).applyMatrix4(bow.matrix), string.set(0, 1, 0).applyQuaternion(turn), back.set(-1, 0, 0.5).applyQuaternion(turn), 0.5);
+    // The fingers wrap around the string just below the arrow.
+    nock.set(0, 0, BRACE + pulled);
+    lower.set(0, LIMB, pulled).normalize();
+    spot.copy(nock).addScaledVector(lower, -BELOW_ARROW);
+    spot.z += recoil * 0.12;
+    spot.applyMatrix4(bow.matrix);
+    lower.applyQuaternion(turn);
+    // In from the right, clear of the bow and the other hand.
+    const away = 1 - ease(grab);
+    spot.lerp(side.copy(QUIVER).setY(QUIVER.y - low), away);
+    spot.x += Math.sin(Math.PI * away) * 0.22;
+    right.hold(spot, lower, back.set(0.6, 0, 1), 0.35);
+    // On its way up, the arrow comes with the hand.
+    if (grab < 1 && arrow.visible) arrow.position.add(side.copy(spot).sub(nock.addScaledVector(string.set(0, LIMB, pulled).normalize(), -BELOW_ARROW).applyMatrix4(bow.matrix)).applyQuaternion(turn.invert()));
+    right.all.visible = grab > 0;
+  };
+
+  return {
+    all,
+    /** For checking that nothing goes through anything else. */
+    parts: { sword, bow, arrow, strings, right, left },
+    /** Call every step, with the weapon that's out. `landed` is how long the blade sticks in what it just hit. */
+    step(dt: number, weapon: Weapon | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
+      if (weapon !== held) {
+        held = weapon;
+        out = aim = grab = pulled = recoil = 0;
+        shot = Infinity;
+        swings.reset();
+      }
+      out = Math.min(1, out + dt * 3.2);
+      swings.step(dt, did.swung, did.landed);
+      if (did.shot) shot = 0;
+      shot += dt;
+      const drawing = did.drawn > 0;
+      // Lowers slowly, so that it stays up through a few quick shots instead of bobbing.
+      aim = clamp(aim + (drawing ? 5 : -1.2) * dt);
+      recoil = drawing ? 0 : Math.min(1, recoil + dt * 9);
+      grab = clamp(grab + (drawing ? 7 : shot < 0.12 ? 0 : -3.5) * dt);
+    },
+    /** `clock` is in seconds, `drawn` is how far the bow is drawn, and `later` is how many seconds after the last step this is. */
+    draw(clock: number, drawn: number, later: number): void {
+      sword.visible = held === 'sword';
+      bow.visible = left.all.visible = held === 'bow';
+      right.all.visible = held !== null;
+      const low = (1 - ease(out)) * 0.95;
+      if (held === 'sword') placeSword(swings.now(later), low);
+      if (held === 'bow') placeBow(drawn, clock, low);
+    },
+    /** How far the view leans into a cut, in radians. */
+    get lean(): number { return held === 'sword' ? swings.lean : 0; },
+  };
+}
