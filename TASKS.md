@@ -223,7 +223,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
-Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 designs them first.
+Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: use `landmark` from `concepts/bases/landmarks.ts`. They come with level ground round their buildings, so blend that into the land. Add smoke to the campfires and chimneys, turn the windmill's sails, and light the lighthouse and the beacon at night.
 
 ### 1.23 Storms: how they look and sound
 
@@ -252,9 +252,10 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 ### 1.26 Concepts: small landmarks
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/bases/?view=landmark and press "Build another" a few times on each. Which ones would make you change direction to go and look? Say what to change, or swap any of them for another idea from "Small landmarks" in DESIGN.md.
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
 

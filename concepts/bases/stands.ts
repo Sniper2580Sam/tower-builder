@@ -38,6 +38,18 @@ function weigh(build: Build) {
   }
   // Solid ground that isn't drawn, because nobody can see it.
   const buried = (x: number, y: number, z: number) => ground.has(Build.key(x, y, z)) || (!!build.land && !build.has(x, y, z) && y < build.land(x, z));
+  // Logs hold together whatever their shape, as the game's trees do, so any that lead down to the ground count as ground.
+  const rooted = [...step.keys()].filter((key) => { const kind = build.cells.get(key)!; const [x, y, z] = Build.place(key); return /Log$/.test(kind.block) && kind.shape === 'cube' && (buried(x, y - 1, z) || (y < 0 && low.get(Build.key(x, 0, z)) === y)); });
+  for (const key of rooted) ground.add(key);
+  for (const key of rooted) {
+    step.delete(key);
+    const [x, y, z] = Build.place(key);
+    for (const [i, j, k] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+      const next = Build.key(x + i, y + j, z + k);
+      const kind = build.cells.get(next);
+      if (kind && !ground.has(next) && /Log$/.test(kind.block) && kind.shape === 'cube') { ground.add(next); rooted.push(next); }
+    }
+  }
   const rests: number[] = [];
   const leans: number[] = [];
   for (const key of step.keys()) {
