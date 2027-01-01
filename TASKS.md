@@ -131,9 +131,10 @@ Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Mu
 
 ### 1.13 A setting to reduce effects
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.5, 1.6
+- Try: Tick "Reduce effects" on the start screen, then blow up a tower with TNT from about ten blocks away. Press Esc, untick it and do the same again. Is it calmer with the tick, can you still follow what's happening, and does the view feel all right when a blast throws you? If you're sensitive to flashing, keep it ticked and stay well back from rows of TNT.
 
 A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
 

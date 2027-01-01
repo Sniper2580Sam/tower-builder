@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters } from 'three';
+import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
@@ -196,9 +196,8 @@ function addPlant(shape: Shape, x: number, y: number, z: number, layer: number):
   }
 }
 
-/** The materials for the three shapes in a chunk. They all draw from one stack of pictures. */
-export function blockMaterials(): Record<keyof ChunkShapes, Material> {
-  const pictures = pictureStack();
+/** The materials for the three shapes in a chunk. They all draw from one stack of pictures, which can be swapped for another. */
+export function blockMaterials(pictures: { value: DataArrayTexture }): Record<keyof ChunkShapes, Material> {
   const create = (options: MeshLambertMaterialParameters) => {
     const material = new MeshLambertMaterial(options);
     material.onBeforeCompile = (shader) => {
@@ -206,7 +205,7 @@ export function blockMaterials(): Record<keyof ChunkShapes, Material> {
         if (!code.includes(from)) throw new Error(`Three.js no longer has ${from}: check blockMaterials`);
         return code.replace(from, `${from}\n${to}`);
       };
-      shader.uniforms.pictures = { value: pictures };
+      shader.uniforms.pictures = pictures;
       shader.vertexShader = `attribute vec4 look;\nvarying vec4 vLook;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;')}`;
       shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\n${swap(shader.fragmentShader, '#include <map_fragment>',
         'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;')}`;
@@ -250,12 +249,16 @@ export interface LandView {
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
+  /** Draws TNT in duller colours, for when effects are reduced. */
+  calm(on: boolean): void;
 }
 
 /** Draws the chunks around the player. */
 export function createLandView(world: World, distance: number): LandView {
   const group = new Group();
-  const materials = blockMaterials();
+  const pictures = { value: pictureStack() };
+  const stacks = { usual: pictures.value, calm: pictureStack({ tntSide: 'tntCalm', tntTop: 'tntCalm' }) };
+  const materials = blockMaterials(pictures);
   /** For blocks drawn on their own, made when they're first needed. */
   const singles = new Map<Picture, MeshLambertMaterial>();
   const wanted = nearbyChunks(distance);
@@ -299,6 +302,9 @@ export function createLandView(world: World, distance: number): LandView {
       for (let nx = x - 1; nx <= x + 1; nx++) {
         for (let nz = z - 1; nz <= z + 1; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
       }
+    },
+    calm(on) {
+      pictures.value = on ? stacks.calm : stacks.usual;
     },
     follow(x, z, most) {
       // Straight away, so a broken block never lingers.
