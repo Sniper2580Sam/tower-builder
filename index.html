@@ -8,7 +8,7 @@
       html, body { margin: 0; height: 100%; background: #a9cfe8; overflow: hidden; }
       body { font: 16px/1.5 system-ui, sans-serif; color: #fff; user-select: none; }
       canvas { display: block; width: 100vw; height: 100vh; }
-      #menu { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: rgb(18 24 32 / 62%); cursor: pointer; }
+      #menu { position: fixed; inset: 0; display: grid; place-content: safe center; overflow: auto; text-align: center; background: rgb(18 24 32 / 62%); cursor: pointer; }
       #menu h1 { margin: 0 0 4px; font-size: 40px; line-height: 1.1; }
       #menu p { margin: 0; }
       #menu .start { margin-bottom: 20px; font-size: 20px; }
@@ -75,7 +75,7 @@
           <button type="button" class="new">New world</button>
           <button type="button" class="download">Download world</button>
           <button type="button" class="open">Open world</button>
-          <select aria-label="Switch to another world" hidden><option value="">Switch world</option></select>
+          <span class="others" hidden><select aria-label="Your other worlds"></select> <button type="button" class="switch">Switch</button></span>
           <input type="file" accept=".json,application/json" hidden>
         </div>
         <form hidden><input type="text" maxlength="60" autocomplete="off" aria-label="Seed" placeholder="Seed (leave empty for a surprise)"><button>Create</button></form>

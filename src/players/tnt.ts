@@ -23,8 +23,10 @@ export interface Tnt {
   /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
   step(dt: number, happened: Happenings): Blast[];
   readonly fuses: readonly Fuse[];
-  /** Lights TNT that was already burning when the world was saved. */
-  resume(lit: readonly (Cell & { left: number })[]): void;
+  /** What's burning, for saving: lit TNT, and where any that's falling fell from. */
+  unsettled(): { lit: (Cell & { left: number })[]; dropped: Cell[] };
+  /** Carries on with what was burning when the world was saved. */
+  resume(from: ReturnType<Tnt['unsettled']>): void;
 }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
@@ -37,7 +39,7 @@ const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
 export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning): Tnt {
   const fuses = new Map<string, Fuse>();
   /** Lit TNT in the air, by where it fell from. */
-  const dropped = new Set<string>();
+  const dropped = new Map<string, Cell>();
 
   function light(cell: Cell, left = t.tntFuse): boolean {
     if (world.get(cell.x, cell.y, cell.z) !== BLOCK.tnt) return false;
@@ -79,7 +81,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
     canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt && !fuses.has(keyOf(cell)),
     step(dt, { fell, landed, broken }) {
       const blasts: Blast[] = [];
-      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.add(keyOf(cell));
+      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.set(keyOf(cell), { x: cell.x, y: cell.y, z: cell.z });
       for (const { x, y, z, block, from } of landed) {
         if (block === BLOCK.tnt && dropped.delete(keyOf({ x, y: from, z }))) blasts.push(goOff({ x, y, z }));
       }
@@ -93,7 +95,11 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       return blasts;
     },
     get fuses() { return [...fuses.values()]; },
-    resume(lit) { for (const { left, ...cell } of lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse)); },
+    unsettled: () => ({ lit: [...fuses.values()].map(({ x, y, z, left }) => ({ x, y, z, left })), dropped: [...dropped.values()] }),
+    resume(from) {
+      for (const { left, ...cell } of from.lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse));
+      for (const cell of from.dropped) dropped.set(keyOf(cell), cell);
+    },
   };
 }
 

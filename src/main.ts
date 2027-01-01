@@ -1,6 +1,6 @@
 import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
-import { seedFrom } from './core/save';
+import { BadSave, type Place, seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld } from './core/worlds';
@@ -13,23 +13,35 @@ import { createSound } from './render/sound';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
+import { HEIGHT } from './world/generate';
 import { wildLand } from './world/land';
 import { World } from './world/world';
 
 const asked = new URLSearchParams(location.search);
 
-function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened): void {
+/** For a world that won't open. Everything on the menu still works, so nobody is locked out of their other worlds. */
+function refuse(opened: Opened, why: string, line: Element): void {
+  line.textContent = "This world won't open";
+  createWorldMenu(opened, { now: async () => true, leave() {}, step() {}, snapshot: () => opened.save, trouble: why });
+}
+
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line: Element): void {
   const { save } = opened;
   const land = wildLand(save.seed);
   const world = new World(land);
-  const left = restoreInto(world, save);
+  let left: Place | null;
+  try { left = restoreInto(world, save); } catch (error) {
+    if (!(error instanceof BadSave)) throw error;
+    refuse(opened, error.message, line);
+    return;
+  }
   // For playtesting: add ?start=badlands to the address to begin in another biome.
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   const start = left && !biome ? left : { ...land.start(biome), yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
   collapses.resume(save.unsettled);
-  tnt.resume(save.unsettled.lit);
+  tnt.resume(save.unsettled);
   const view = createView(canvas, world, collapses, tnt, effects, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
@@ -40,7 +52,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened): void
 
   let player = createPlayer(start);
   // The land can change in an update. Never leave anyone stuck inside it.
-  while (hitsBlock(player, world.isSolid, tuning)) player.y++;
+  for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning); up++) player.y++;
   let before = player;
   const builder = createBuilder(world, tuning);
   let hands: Hands = input.hands();
@@ -51,12 +63,12 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened): void
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
     player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
-    unsettled: () => ({ ...collapses.unsettled(), lit: tnt.fuses.map(({ x, y, z, left }) => ({ x, y, z, left })) }),
+    unsettled: () => ({ ...collapses.unsettled(), ...tnt.unsettled() }),
     edits: () => world.takeEdits(),
   }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
   warning.textContent = opened.trouble;
   const menu = createWorldMenu(opened, saver);
-  for (const type of ['pagehide', 'visibilitychange'] as const) addEventListener(type, () => { if (type === 'pagehide' || document.hidden) void saver.now(); });
+  for (const type of ['pagehide', 'visibilitychange'] as const) addEventListener(type, () => { if (type === 'pagehide' || document.hidden) saver.leave(); });
 
   startLoop(
     (dt) => {
@@ -108,12 +120,13 @@ if (problem) {
   document.body.classList.add('unsupported');
 } else {
   const effects = createEffects(reduce);
-  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved.
-  const seed = asked.get('seed');
+  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= does the same, or it
+  // would move you far from home in your own world.
+  const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
   const ready = start.textContent;
   start.textContent = 'Opening your world…';
   void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
     start.textContent = ready;
-    play(canvas, effects, opened);
+    play(canvas, effects, opened, start);
   });
 }

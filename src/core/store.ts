@@ -20,16 +20,24 @@ const SETTINGS = 'settings';
 const answer = <T>(request: IDBRequest<T>) => new Promise<T>((done, fail) => { request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
 const finished = (work: IDBTransaction) => new Promise<void>((done, fail) => { work.oncomplete = () => done(); work.onerror = work.onabort = () => fail(work.error ?? new Error('The browser stopped the save.')); });
 
-/** Fails if this browser won't keep anything, as some private windows won't. */
+/**
+ * Previews of a pull request share the live game's address, so they'd share its worlds too, and could put blocks in them
+ * that the live game doesn't know yet. Each one keeps its own instead.
+ */
+export const storeName = (path: string) => { const pr = /\/pr\/(\d+)\//.exec(path); return pr ? `tower-builder-pr-${pr[1]}` : 'tower-builder'; };
+
+/** Fails if this browser won't keep anything, as some private windows won't, or doesn't answer. */
 export async function openStore(): Promise<Store> {
-  const request = indexedDB.open('tower-builder', 1);
+  const request = indexedDB.open(storeName(location.pathname), 1);
   request.onupgradeneeded = () => {
     request.result.createObjectStore(WORLDS, { keyPath: 'id' });
     // The key is [world, chunk], so one world's chunks sit together.
     request.result.createObjectStore(CHUNKS);
     request.result.createObjectStore(SETTINGS);
   };
-  const db = await answer(request);
+  const db = await Promise.race([answer(request), new Promise<never>((_, fail) => { setTimeout(() => fail(new Error('The browser never answered.')), 8000); })]);
+  // Lets a newer version of the game in another tab change how worlds are kept, instead of leaving it waiting.
+  db.onversionchange = () => db.close();
   const chunksOf = (id: string) => IDBKeyRange.bound([id], [id, []]);
   return {
     async list() {

@@ -12,8 +12,13 @@ export const SAVE_VERSION = 1;
 
 export interface Spot { x: number; y: number; z: number }
 export interface Place extends Spot { yaw: number; pitch: number; slot: number }
-/** Things that were still going on: blocks about to fall, TNT that was lit, and damage to blocks that haven't broken. */
-export interface Unsettled { loose: Spot[]; lit: (Spot & { left: number })[]; hurt: (Spot & { force: number })[] }
+/** A block on its way down: see Piece in falling.ts. */
+export interface InAir extends Spot { block: number; speed: number; from: number }
+/**
+ * Things that were still going on: blocks about to fall and already falling, TNT that was lit, where falling lit TNT
+ * fell from, and damage to blocks that haven't broken.
+ */
+export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: number })[]; dropped: Spot[]; hurt: (Spot & { force: number })[] }
 
 /** Everything about a world except its blocks. */
 export interface About {
@@ -41,7 +46,7 @@ export class BadSave extends Error {}
 const CELLS = CHUNK * CHUNK * HEIGHT;
 const SIDE = HALF / CHUNK;
 const known = new Set<number>(Object.values(BLOCK));
-const nothing = (): Unsettled => ({ loose: [], lit: [], hurt: [] });
+const nothing = (): Unsettled => ({ loose: [], air: [], lit: [], dropped: [], hurt: [] });
 
 /** Packs changes into a short string: the gap to the next block, then the block, for each in order. */
 export function packChunk(changes: Changes): string {
@@ -62,7 +67,7 @@ export function packChunk(changes: Changes): string {
 
 export function unpackChunk(text: string): [index: number, block: number][] {
   let bytes: string;
-  try { bytes = atob(text); } catch { throw new BadSave('This file is damaged, so it can\'t be opened.'); }
+  try { bytes = atob(text); } catch { throw new BadSave('This world is damaged, so it can\'t be opened.'); }
   const changes: [number, number][] = [];
   let i = 0;
   const next = (): number => {
@@ -73,12 +78,12 @@ export function unpackChunk(text: string): [index: number, block: number][] {
       value |= (byte & 127) << shift;
       if (byte < 128) return value;
     }
-    throw new BadSave('This file is damaged, so it can\'t be opened.');
+    throw new BadSave('This world is damaged, so it can\'t be opened.');
   };
   for (let index = -1; i < bytes.length;) {
     index += next() + 1;
     const block = next();
-    if (index >= CELLS) throw new BadSave('This file is damaged, so it can\'t be opened.');
+    if (index >= CELLS) throw new BadSave('This world is damaged, so it can\'t be opened.');
     // A block this game doesn't know must be from a newer one.
     if (!known.has(block)) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
     changes.push([index, block]);
@@ -98,12 +103,13 @@ export function fromFile(text: string): Save {
   if (file.version > SAVE_VERSION) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
 
   const { seed, chunks } = file;
-  if (!Number.isSafeInteger(seed) || !chunks || typeof chunks !== 'object') throw new BadSave('This file is damaged, so it can\'t be opened.');
+  if (!Number.isSafeInteger(seed) || !chunks || typeof chunks !== 'object') throw new BadSave('This world is damaged, so it can\'t be opened.');
   const good = new Map<string, string>();
   for (const [key, packed] of Object.entries(chunks)) {
-    const [, cx, cz] = /^(-?\d+),(-?\d+)$/.exec(key) ?? [];
+    // Only written one way, so no chunk can be in there twice.
+    const [, cx, cz] = /^(0|-?[1-9]\d*),(0|-?[1-9]\d*)$/.exec(key) ?? [];
     const inside = (c: string | undefined) => c !== undefined && Number(c) >= -SIDE && Number(c) < SIDE;
-    if (!inside(cx) || !inside(cz) || typeof packed !== 'string') throw new BadSave('This file is damaged, so it can\'t be opened.');
+    if (!inside(cx) || !inside(cz) || typeof packed !== 'string') throw new BadSave('This world is damaged, so it can\'t be opened.');
     unpackChunk(packed);
     good.set(key, packed);
   }
@@ -121,7 +127,13 @@ export function fromFile(text: string): Save {
     made: day(file.made),
     saved: day(file.saved),
     player: readPlace(file.player),
-    unsettled: { loose: spots(messy.loose, []), lit: spots(messy.lit, ['left']), hurt: spots(messy.hurt, ['force']) },
+    unsettled: {
+      loose: spots(messy.loose, []),
+      air: (Array.isArray(messy.air) ? messy.air : []).filter(isInAir).map(({ x, y, z, block, speed, from }) => ({ x, y, z, block, speed, from })),
+      lit: spots(messy.lit, ['left']),
+      dropped: spots(messy.dropped, []),
+      hurt: spots(messy.hurt, ['force']).filter(({ force }) => force > 0),
+    },
     chunks: good,
   };
 }
@@ -130,11 +142,15 @@ const hasNumbers = (value: unknown, keys: string[]): value is Record<string, num
   !!value && typeof value === 'object' && keys.every((key) => Number.isFinite((value as Record<string, unknown>)[key]));
 const isBlock = ({ x, y, z }: Spot) => [x, y, z].every(Number.isInteger) && y >= 0 && y < HEIGHT && Math.abs(x) <= HALF && Math.abs(z) <= HALF;
 
+const isInAir = (value: unknown): value is InAir => hasNumbers(value, ['x', 'y', 'z', 'block', 'speed', 'from'])
+  && isBlock({ x: value.x!, y: Math.floor(value.y!), z: value.z! }) && known.has(value.block!) && value.block !== BLOCK.air && value.speed! >= 0 && value.from! >= value.y!;
+
 /** Where the player was, or null to begin at the start if that makes no sense. */
 function readPlace(value: unknown): Place | null {
   if (!hasNumbers(value, ['x', 'y', 'z', 'yaw', 'pitch', 'slot'])) return null;
   const { x, y, z, yaw, pitch, slot } = value as unknown as Place;
-  if (Math.abs(x) >= HALF || Math.abs(z) >= HALF || y < 0 || y > HEIGHT * 2 || Math.abs(pitch) > Math.PI / 2) return null;
+  // Nobody can get closer to the edge than this, because it's solid.
+  if (Math.abs(x) > HALF - 0.3 || Math.abs(z) > HALF - 0.3 || y < 0 || y > HEIGHT * 2 || Math.abs(pitch) > Math.PI / 2) return null;
   return { x, y, z, yaw, pitch, slot: Math.max(0, Math.floor(slot)) };
 }
 
