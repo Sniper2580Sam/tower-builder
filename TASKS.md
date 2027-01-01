@@ -193,7 +193,7 @@ Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of
 - Area: Art and sound
 - Needs: 1.4
 
-Ben's request, 1 January 2027. A proper title screen with the working name "Heartstone", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
+Ben's request, 1 January 2027. A proper title screen with the working name "Keepfall", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
 
 ### 1.21 Concepts: people
 
@@ -443,4 +443,4 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
-   - Ben's working name for now, 1 January 2027: Heartstone. The real name is still open, and Samuel hasn't had his say.
+   - Ben's working name for now, 1 January 2027: Keepfall. (Heartstone was too close to Blizzard's Hearthstone.) The real name is still open, and Samuel hasn't had his say.
