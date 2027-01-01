@@ -162,7 +162,7 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-01
 - Area: World
 - Needs: 1.5
 - Try: Build a small room with a roof and no windows, and go inside. Break a hole in a wall, then put glass in it (key 9). Watch the light come in and fade across the floor. Then place a lamp (key 0) in a dark corner. Is indoors bright enough to build in, and dark enough to want lamps?
