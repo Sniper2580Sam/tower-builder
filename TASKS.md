@@ -275,7 +275,7 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 ### 2.1 Place the Heartstone
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.6
 
