@@ -1,7 +1,11 @@
-import { type Hands, PLACEABLE } from '../players/build';
+import { type Hands, PLACEABLE, WEAPONS } from '../players/build';
 import type { Moves } from '../players/player';
 import { createScroll } from './scroll';
 
+/** Every place on the hotbar. */
+const SLOTS = PLACEABLE.length + WEAPONS.length;
+/** One key each for WEAPONS, close to W, A, S and D. */
+const WEAPON_KEYS = ['KeyQ', 'KeyE'];
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
 export interface Input {
@@ -53,7 +57,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + PLACEABLE.length) % PLACEABLE.length;
+    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + SLOTS) % SLOTS;
   });
 
   addEventListener('keydown', (e) => {
@@ -64,6 +68,8 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     if (e.code === 'KeyF' && !e.repeat) lighting = true;
     const number = Number(/^Digit([1-9])$/.exec(e.code)?.[1]);
     if (number <= PLACEABLE.length) slot = number - 1;
+    const weapon = WEAPON_KEYS.indexOf(e.code);
+    if (weapon >= 0) slot = PLACEABLE.length + weapon;
   });
   addEventListener('keyup', (e) => held.delete(e.code));
 
