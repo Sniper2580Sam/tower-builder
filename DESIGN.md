@@ -250,11 +250,13 @@ Diamond and the best enchanting materials only come from distant forts and ruins
 
 - Players build where they choose. There are no forced base sites.
 - Each new world starts with a Heartstone in the player's pack. Placing it founds the base. *(proposed)*
-- It must be placed on open ground with clear sky above. It can't go underground, on a pillar or anywhere cut off by water. Players can then build a keep around it.
+- It must be placed on open ground with clear sky above, solid all the way down. It can't go underground, on a pillar or anywhere cut off by water. Players can then build a keep around it.
 - The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
-- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. *(proposed)*
+- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. Trying to dig the ground it keeps says why not, too. *(proposed)*
+- Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
+- Players who go down come back beside it, at its own height if there's room. *(proposed)*
 - It can't be placed right beside an enemy base. *(proposed)*
 - It can be packed up and moved for a material cost, but not during a raid. Old buildings stay behind. Until there are materials to pay with, holding H while looking at it packs it up for free. *(proposed)*
 

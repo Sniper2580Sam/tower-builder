@@ -89,7 +89,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
     // It isn't there yet, so it has no shadow.
     if (ghost) for (const part of [all, ...markers]) part.traverse((mesh) => { mesh.castShadow = false; });
     const model = { all, turning, markers, material, rock };
-    all.visible = false;
+    for (const part of [all, ...markers]) part.visible = false;
     scene.add(all, ...markers);
     return model;
   };
@@ -97,7 +97,9 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
   const glow = new Sprite(new SpriteMaterial({ map: glowPicture(), color: '#ff8a5c', blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   glow.scale.setScalar(4.2);
   scene.add(glow);
-  const [good, bad] = [new Color('#ffffff'), new Color('#8b8a92')];
+  // Where it can't go, the copy is a plain pale grey that shows up in the shade too.
+  const [good, bad] = [new Color('#ffffff'), new Color('#4a4b50')];
+  const [warm, grey] = [new Color('#c4492f'), new Color('#a3a7ad')];
   let look = 0;
 
   function put({ all, markers }: Model, at: { x: number; y: number; z: number } | null, again: boolean): void {
@@ -120,7 +122,9 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
     /** `time` is in seconds. */
     draw(heart: Heartstone, eye: Vector3, time: number): void {
       // Something may have been built or dug where the little crystals are, so check now and then.
-      const again = time > look || time < look - 1 || !real.all.visible;
+      // Not from far off, where nobody can see them and the land may not be in memory.
+      const near = heart.at !== null && Math.hypot(heart.at.x - eye.x, heart.at.z - eye.z) < haze.far;
+      const again = near && (time > look || time < look - 1 || !real.all.visible);
       if (again) look = time + 0.4;
       put(real, heart.at, again);
       put(ghost, heart.held ? heart.spot : null, true);
@@ -136,9 +140,10 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       real.all.scale.setScalar(1 - 0.55 * Math.min(1, heart.packing));
       real.material.emissiveIntensity = 0.55 + swell * 0.12;
       const allowed = heart.refusal === null;
-      for (const material of [ghost.material, ghost.rock]) { material.color.copy(allowed ? good : bad); material.opacity = allowed ? 0.62 : 0.34; }
+      for (const material of [ghost.material, ghost.rock]) { material.color.copy(allowed ? good : bad); material.opacity = allowed ? 0.62 : 0.5; }
       ghost.rock.color.multiplyScalar(0.45);
-      ghost.material.emissiveIntensity = allowed ? 0.5 : 0;
+      ghost.material.emissive.copy(allowed ? warm : grey);
+      ghost.material.emissiveIntensity = allowed ? 0.5 : 0.6;
       glow.visible = heart.at !== null;
       if (heart.at) {
         glow.position.set(heart.at.x + 0.5, heart.at.y + 1.5, heart.at.z + 0.5);

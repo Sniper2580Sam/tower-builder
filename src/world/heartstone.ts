@@ -2,10 +2,11 @@ import type { Button } from '../players/build';
 import { BLOCK } from './blocks';
 import type { Blocks, Cell, EditableBlocks } from './collapse';
 import { HALF, HEIGHT } from './generate';
-import { isPlant, MATERIAL } from './materials';
+import { isPlant, MATERIAL, SOLID } from './materials';
 
 // The rules, from "Choosing a location" in DESIGN.md:
-// - The Heartstone goes on natural ground with nothing above it but sky, so never underground.
+// - The Heartstone goes on natural ground, solid all the way down, with nothing above it but sky. So it's never
+//   underground, and nothing can be dug out from under it.
 // - Raiders must be able to walk to it, so never on a pillar or cut off by water. Only the land counts here. Anything
 //   players have built can be broken through, and a moat dug afterwards can be bridged.
 // - The ground right around it can't be dug, so nobody can turn it into a pillar later.
@@ -13,12 +14,15 @@ import { isPlant, MATERIAL } from './materials';
 /** How many blocks high it stands. */
 export const TALL = 3;
 /** What this needs from src/data/tuning.json. */
-export interface HeartTuning { heartGround: number; heartRoom: number; packUpTime: number }
+export interface HeartTuning { heartGround: number; heartRoom: number; packUpTime: number; heartAgain: number }
 
 /** Why the Heartstone can't go somewhere. */
-export type Refusal = 'blocked' | 'ground' | 'sky' | 'cut off';
+export type Refusal = 'blocked' | 'water' | 'ground' | 'hollow' | 'sky' | 'cut off' | 'you';
 const REFUSALS: Record<Refusal, string> = {
   blocked: "Something's in the way",
+  water: "It can't stand in water",
+  you: "You're standing in the way",
+  hollow: 'The ground under it is hollow',
   ground: 'It needs natural ground under it',
   sky: 'It needs open sky above it',
   'cut off': 'Too cut off. It must be a place raiders can walk to',
@@ -74,15 +78,39 @@ export function canBeReached(world: Blocks, at: Cell, room: number): boolean {
   return false;
 }
 
-/** Why the Heartstone can't stand with its foot in this space, or null if it can. */
-export function whyNot(world: Blocks, { x, y, z }: Cell, room: number): Refusal | null {
+/** Where to come back to beside it: the clear space nearest to its own height, or over whatever's there if it's been closed in. */
+export function beside(world: Blocks, { x, y, z }: Cell): { x: number; y: number; z: number } {
+  const open = (cx: number, cy: number, cz: number) => !SOLID[world.get(cx, cy, cz)];
+  let best = { x: x + (x + 2 < HALF ? 1 : -1), y, z };
+  let least = Infinity;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let up = -DROP; up <= DROP; up++) {
+    const [cx, cy, cz] = [x + dx, y + up, z + dz];
+    if ((!dx && !dz) || cy < 1 || Math.max(Math.abs(cx), Math.abs(cz)) >= HALF - 1) continue;
+    if (open(cx, cy - 1, cz) || !open(cx, cy, cz) || !open(cx, cy + 1, cz) || world.get(cx, cy + 1, cz) === BLOCK.water) continue;
+    const far = Math.abs(up) * 2 + Math.hypot(dx, dz);
+    if (far < least) [best, least] = [{ x: cx, y: cy, z: cz }, far];
+  }
+  return { x: best.x + 0.5, y: best.y, z: best.z + 0.5 };
+}
+
+/** Why the Heartstone can't stand with its foot in this space, or null if it can. `ground` is how far round it the ground is kept. */
+export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: number): Refusal | null {
   if (y < 1 || y + TALL > HEIGHT) return 'sky';
-  for (let up = 0; up < TALL; up++) if (!isEmpty(world.get(x, y + up, z))) return 'blocked';
+  for (let up = 0; up < TALL; up++) {
+    const block = world.get(x, y + up, z);
+    if (!isEmpty(block)) return block === BLOCK.water ? 'water' : 'blocked';
+  }
   // Right round it too, so it isn't down a well.
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let above = y + TALL; above < HEIGHT; above++) {
     if (!isEmpty(world.get(x + dx, above, z + dz))) return 'sky';
   }
   if (kindOf(world.get(x, y - 1, z)) !== 'terrain') return 'ground';
+  // All the ground it will keep has to be solid right down, or a cellar and a moat could bring it down later.
+  for (let dx = -ground; dx <= ground; dx++) for (let dz = -ground; dz <= ground; dz++) {
+    let under = y - 1;
+    while (under >= 0 && kindOf(world.get(x + dx, under, z + dz)) !== 'terrain') under--;
+    for (; under >= 0; under--) if (kindOf(world.get(x + dx, under, z + dz)) !== 'terrain') return 'hollow';
+  }
   return canBeReached(world, { x, y, z }, room) ? null : 'cut off';
 }
 
@@ -96,6 +124,8 @@ export interface Asked {
   target: { block: Cell; front: Cell } | null;
   /** True if a block here would be inside the player. */
   touches(cell: Cell): boolean;
+  /** True while they're trying to break the block being pointed at. */
+  digging: boolean;
 }
 
 /** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. */
@@ -108,10 +138,24 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   let packing = 0;
   let spot: Cell | null = null;
   let refusal: Refusal | null = null;
+  /** What's wrong with the place last checked, apart from someone standing in it. */
+  let problem: Refusal | null = null;
+  /** Seconds since it was last taken out. Taking it out and putting it away over and over would make the copy of it flash. */
+  let out = Infinity;
+  /** Something to tell the player for a moment, and how many more seconds to show it. */
+  let news = { words: '', left: 0 };
   /** The place last checked. Checking takes a moment, and nearly every step is the same place as the last. */
   let checked = '';
 
-  const fill = (cell: Cell, block: number): Cell[] => Array.from({ length: TALL }, (_, up) => ({ x: cell.x, y: cell.y + up, z: cell.z })).filter((c) => world.set(c.x, c.y, c.z, block));
+  const column = (cell: Cell): Cell[] => Array.from({ length: TALL }, (_, up) => ({ x: cell.x, y: cell.y + up, z: cell.z }));
+  const fill = (cell: Cell, block: number): Cell[] => column(cell).filter((c) => world.set(c.x, c.y, c.z, block));
+
+  /** True if this is the Heartstone, or ground it stops people digging. */
+  function keeps({ x, y, z }: Cell): boolean {
+    if (!at) return false;
+    const block = world.get(x, y, z);
+    return block === BLOCK.heartstone || (y < at.y && Math.abs(x - at.x) <= t.heartGround && Math.abs(z - at.z) <= t.heartGround && kindOf(block) === 'terrain');
+  }
 
   /** The space on the ground nearest to what's being pointed at. */
   function spotAt(target: Asked['target']): Cell | null {
@@ -137,21 +181,28 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get packing() { return packing / t.packUpTime; },
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
     words(aimed: Cell | null, key: string): string {
+      if (news.left > 0) return news.words;
       if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
       if (!held) return `${key}: take out the Heartstone`;
-      if (!spot) return 'Point at the ground to place the Heartstone';
+      if (!spot) return 'Point at the ground nearby to place the Heartstone';
       return refusal ? REFUSALS[refusal] : 'Right click to place the Heartstone';
     },
-    /** True if this is the Heartstone, or ground it stops people digging. */
-    keeps: ({ x, y, z }: Cell): boolean => {
-      if (!at) return false;
-      const block = world.get(x, y, z);
-      return block === BLOCK.heartstone || (y < at.y && Math.abs(x - at.x) <= t.heartGround && Math.abs(z - at.z) <= t.heartGround && kindOf(block) === 'terrain');
-    },
+    keeps,
     /** Call every step. Returns the blocks that changed. */
-    step({ key, placing, slot, target, touches }: Asked, dt: number): Cell[] {
+    step({ key, placing, slot, target, touches, digging }: Asked, dt: number): Cell[] {
       if (!placing.held) busy = false;
+      news.left -= dt;
+      out += dt;
+      if (at && !stands(at)) {
+        // Nothing should be able to bring it down. If something does, it's never lost.
+        const rest = column(at).filter((c) => world.get(c.x, c.y, c.z) === BLOCK.heartstone && world.set(c.x, c.y, c.z, BLOCK.air));
+        at = null;
+        packing = 0;
+        news = { words: 'The Heartstone fell, so it is back in your pack', left: 5 };
+        return rest;
+      }
       if (at) {
+        if (digging && target && keeps(target.block)) news = { words: 'The Heartstone protects this ground', left: 1.5 };
         const aimed = target && world.get(target.block.x, target.block.y, target.block.z) === BLOCK.heartstone;
         packing = key.held && aimed ? packing + dt : 0;
         if (packing < t.packUpTime) return [];
@@ -160,16 +211,21 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
         packing = 0;
         return gone;
       }
-      if (key.clicked) { held = !held; heldSlot = slot; }
+      if (key.clicked && (held || out >= t.heartAgain)) {
+        held = !held;
+        heldSlot = slot;
+        if (held) out = 0;
+      }
       // Choosing a block puts it away again.
       if (slot !== heldSlot) held = false;
       spot = held ? spotAt(target) : null;
-      if (!spot) { checked = ''; refusal = null; return []; }
+      if (!spot) { checked = ''; refusal = problem = null; return []; }
       // Plants and blocks nearby can change while it's held, so look again whenever something's placed too.
       const here = `${spot.x},${spot.y},${spot.z}`;
-      if (here !== checked || placing.clicked) { refusal = whyNot(world, spot, t.heartRoom); checked = here; }
-      const inTheWay = Array.from({ length: TALL }, (_, up) => ({ ...spot!, y: spot!.y + up })).some(touches);
-      if (!placing.clicked || refusal || inTheWay) return [];
+      if (here !== checked || placing.clicked) { problem = whyNot(world, spot, t.heartRoom, t.heartGround); checked = here; }
+      const inTheWay = column(spot).some(touches);
+      refusal = problem ?? (inTheWay ? 'you' : null);
+      if (!placing.clicked || refusal) return [];
       at = spot;
       held = false;
       busy = true;
