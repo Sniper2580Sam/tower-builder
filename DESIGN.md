@@ -42,7 +42,10 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
+- **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
+- **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions. (Ben's decision, 1 January 2027)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
