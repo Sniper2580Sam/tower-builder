@@ -229,7 +229,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Known gap: a very tall wall still flickers if it falls within about three blocks of you, or right on top of you. A setting to reduce effects could cover that later. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Known gap: a very tall wall still flickers if it falls within about three blocks of you, or right on top of you. An acacia coming down about three blocks away is right at the limit. A setting to reduce effects could cover that later. *(proposed)*
 
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 
