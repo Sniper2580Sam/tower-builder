@@ -67,7 +67,7 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement, wit
 
 ### 1.6 TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.3, 1.4
 
