@@ -133,5 +133,13 @@ describe('swimming', () => {
     expect(p.x).toBeLessThan(0);
     expect(p.y).toBeGreaterThanOrEqual(5);
   });
+  it("doesn't leap up a cliff that's too high to climb", () => {
+    const cliff: IsSolid = (x, y) => y < 0 || (x < 0 && y < 12);
+    let p = inPool;
+    for (let i = 0; i < 600; i++) {
+      p = movePlayer(p, { ...still, jump: true, forward: 1, yaw: Math.PI / 2 }, cliff, tuning, DT, isWater);
+      if (i > 60) expect(p.y).toBeLessThan(4.3);
+    }
+  });
   it('is slower than walking', () => expect(speed(swim(inPool, { forward: 1, sprint: true, jump: true }, 2))).toBeLessThan(tuning.walkSpeed));
 });
