@@ -1,67 +1,133 @@
 import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
+import { seedFrom } from './core/save';
+import { createSaver, restoreInto } from './core/saver';
+import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
+import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
-import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
-import { createPlayer, movePlayer } from './players/player';
+import { aim, createBuilder, type Hands, PLACEABLE, weaponIn } from './players/build';
+import { createDummies } from './players/dummies';
+import { createFight } from './players/fight';
+import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
+import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
-import { createHotbar } from './render/hotbar';
+import { createHealthView } from './render/health';
+import { createHotbar, type Hotbar } from './render/hotbar';
+import { createSettings, type Settings } from './render/settings';
 import { createSound } from './render/sound';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
+import { HEIGHT } from './world/generate';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { World } from './world/world';
 
-function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
-  const land = wildLand(tuning.worldSeed);
+const asked = new URLSearchParams(location.search);
+
+/** For a world that won't open. Everything on the menu still works, so nobody is locked out of their other worlds. */
+function refuse(opened: Opened, why: string, title: Title): void {
+  title.say("This world won't open");
+  createWorldMenu(opened, { now: async () => true, leave() {}, step() {}, snapshot: () => opened.save, trouble: why });
+}
+
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
+  const { save } = opened;
+  const land = wildLand(save.seed);
   const world = new World(land);
+  const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
-  const start = land.start(BIOME_NAMES.find((name) => name === new URLSearchParams(location.search).get('start')));
+  const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
+  /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
+  const home = land.start(biome);
+  const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
   const collapses = createCollapses(world, tuning);
   const tnt = createTnt(world, collapses, tuning);
+  collapses.resume(save.unsettled);
+  tnt.resume(save.unsettled);
+  const life = createLife(tuning);
+  const dummies = createDummies(world, home, tuning);
+  const fight = createFight(world.isSolid, dummies.foes, tuning);
+  const dangers = createDangers(tuning);
+  const falls = createFalls(tuning);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, effects, start);
+  const view = createView(canvas, world, light, collapses, tnt, fight, dummies.foes, effects, start);
   const sound = createSound();
-  const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
+  const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
-    if (playing) sound.wake();
-    else title.say('Click to carry on');
-  });
+    fight.ease();
+    if (playing) {
+      sound.wake();
+      menu.forget();
+    } else {
+      title.say('Click to carry on');
+      void saver.now();
+      if (opened.store) askToKeep();
+    }
+  }, start);
 
   let player = createPlayer(start);
+  // The land can change in an update. Never leave anyone stuck inside it.
+  for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning); up++) player.y++;
   let before = player;
   const builder = createBuilder(world, tuning);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
-  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
+  const healthView = createHealthView(document, effects);
+
+  const warning = document.querySelector('#warning')!;
+  const saver = createSaver(save, {
+    player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
+    unsettled: () => ({ ...collapses.unsettled(), ...tnt.unsettled() }),
+    edits: () => world.takeEdits(),
+  }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
+  warning.textContent = opened.trouble;
+  const menu = createWorldMenu(opened, saver);
+  for (const type of ['pagehide', 'visibilitychange'] as const) addEventListener(type, () => { if (type === 'pagehide' || document.hidden) saver.leave(); });
 
   startLoop(
     (dt) => {
       before = player;
       if (input.playing()) {
-        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt, world.isWater);
+        if (life.step(dt)) {
+          before = player = comeBack(home, world.isSolid);
+          falls.forget();
+        }
+        const up = life.down === 0;
+        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater);
         hands = input.hands();
-        const aimed = target();
+        const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const changed = builder.step(player, aimed, hands, dt);
+        const weapon = up ? weaponIn(hands.slot) : null;
+        const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
         if (changed) {
           view.changed(changed);
           collapses.changed([changed]);
         }
         const happened = collapses.step(dt);
         const blasts = tnt.step(dt, happened);
+        const { x, y, z } = player;
+        const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
+        const lost = hurt(life.health, landed) + dangers({ x, y, z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health }, collapses.pieces, blasts, dt);
+        for (const foe of dummies.foes) dangers(foe, collapses.pieces, blasts, dt);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
+        dummies.step(dt);
         view.step(dt, happened, blasts);
         const different = [...(changed ? [changed] : []), ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) view.relit(light.changed(different));
-        sound.hear({ x: player.x, y: player.y + tuning.eyeHeight, z: player.z, yaw: input.look().yaw });
+        view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
+        view.fought(dt, weapon, blows, lost);
+        healthView.step(dt, lost, life.health);
+        sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
         sound.play(happened);
+        sound.fight(blows, fight.drawn, lost);
         sound.blast(dt, tnt.fuses, blasts);
+        saver.step(dt);
       }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
       light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
@@ -69,16 +135,17 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y, player.y) + tuning.eyeHeight;
-      const aimed = target()?.block ?? null;
+      const y = between(before.y, player.y) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
+      const aimed = life.down || weaponIn(hands.slot) ? null : target()?.block ?? null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0, life.down === 0);
+      healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot);
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot], warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -92,5 +159,20 @@ if (problem) {
   title.say(problem);
   document.body.classList.add('unsupported');
 } else {
-  play(canvas, createEffects(reduce), title);
+  const effects = createEffects(reduce);
+  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= does the same, or it
+  // would move you far from home in your own world.
+  const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
+  // The settings fill in the keys shown on the hotbar, so the hotbar comes first.
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
+  const settings = createSettings(menu);
+  title.say('Opening your world…');
+  void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
+    if (opened.broken) { refuse(opened, opened.broken, title); return; }
+    title.say('Click to play');
+    try { play(canvas, effects, opened, title, hotbar, settings); } catch (error) {
+      console.error(error);
+      refuse(opened, WRONG, title);
+    }
+  });
 }

@@ -3,7 +3,7 @@ import type { Cell, EditableBlocks } from '../world/collapse';
 import type { Collapses, Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
 import { canBreak } from './build';
-import type { Player, Tuning } from './player';
+import { type Player, tallOf, type Tuning } from './player';
 
 /** Lit TNT, the seconds it has left, and how long it has been lit. */
 export interface Fuse extends Cell { left: number; lit: number }
@@ -23,6 +23,10 @@ export interface Tnt {
   /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
   step(dt: number, happened: Happenings): Blast[];
   readonly fuses: readonly Fuse[];
+  /** What's burning, for saving: lit TNT, and where any that's falling fell from. */
+  unsettled(): { lit: (Cell & { left: number })[]; dropped: Cell[] };
+  /** Carries on with what was burning when the world was saved. */
+  resume(from: ReturnType<Tnt['unsettled']>): void;
 }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
@@ -35,7 +39,7 @@ const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
 export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning): Tnt {
   const fuses = new Map<string, Fuse>();
   /** Lit TNT in the air, by where it fell from. */
-  const dropped = new Set<string>();
+  const dropped = new Map<string, Cell>();
 
   function light(cell: Cell, left = t.tntFuse): boolean {
     if (world.get(cell.x, cell.y, cell.z) !== BLOCK.tnt) return false;
@@ -77,7 +81,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
     canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt && !fuses.has(keyOf(cell)),
     step(dt, { fell, landed, broken }) {
       const blasts: Blast[] = [];
-      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.add(keyOf(cell));
+      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.set(keyOf(cell), { x: cell.x, y: cell.y, z: cell.z });
       for (const { x, y, z, block, from } of landed) {
         if (block === BLOCK.tnt && dropped.delete(keyOf({ x, y: from, z }))) blasts.push(goOff({ x, y, z }));
       }
@@ -91,12 +95,17 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       return blasts;
     },
     get fuses() { return [...fuses.values()]; },
+    unsettled: () => ({ lit: [...fuses.values()].map(({ x, y, z, left }) => ({ x, y, z, left })), dropped: [...dropped.values()] }),
+    resume(from) {
+      for (const { left, ...cell } of from.lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse));
+      for (const cell of from.dropped) dropped.set(keyOf(cell), cell);
+    },
   };
 }
 
 /** Throws a player away from a blast. Returns a new player, or the same one if they were too far off to feel it. */
 export function throwPlayer(player: Player, { at }: Blast, t: Tuning): Player {
-  const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + t.playerHeight / 2 - at.y - 0.5, player.z - at.z - 0.5];
+  const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + tallOf(player, t) / 2 - at.y - 0.5, player.z - at.z - 0.5];
   const far = Math.hypot(dx, dy, dz);
   const push = t.blastPush * (1 - far / (t.blastRadius * 2));
   if (push <= 0) return player;

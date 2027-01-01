@@ -214,6 +214,10 @@ Samuel's answers, 1 January 2027, except where marked.
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
+- A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
+- Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
+- When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
 
@@ -314,6 +318,9 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.

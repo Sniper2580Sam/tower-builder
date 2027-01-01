@@ -1,0 +1,134 @@
+import { type IsSolid } from '../world/solid';
+import { facing, findTarget } from './aim';
+import { type Body, hurt } from './health';
+import type { Tuning } from './player';
+
+interface Place { x: number; y: number; z: number }
+
+/** Anyone who can be fought. The sword and arrows pass through teammates, so they're never in this list. */
+export type Foe = Body;
+
+export type Weapon = 'sword' | 'bow';
+
+/** `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. */
+export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null }
+
+/** Someone was hit here, by this much. */
+export interface Hit extends Place { foe: Foe; by: number; with: Weapon }
+
+/** What happened in one step, for the graphics and sound. */
+export interface Blows {
+  swung: boolean;
+  /** How hard the bow was drawn when it was let go, from 0 to 1, or null if it wasn't. */
+  shot: number | null;
+  hits: Hit[];
+  /** Arrows that have just hit a block. */
+  struck: Arrow[];
+}
+
+export interface Fight {
+  /** Call every step. `held` is the attack button, and `clicked` is true if it was pressed since the last step. */
+  step(from: Place & { yaw: number; pitch: number }, weapon: Weapon | null, button: { clicked: boolean; held: boolean }, dt: number): Blows;
+  /** Eases the bow without shooting. Call when the game is paused or the player goes down. */
+  ease(): void;
+  /** How far the bow is drawn, from 0 to 1. */
+  readonly drawn: number;
+  readonly arrows: readonly Arrow[];
+}
+
+const ARROWS = 80;
+
+/** How far along the line it is to this box, or Infinity if the line misses it. `way` doesn't need to be one long. */
+export function reachBox(from: Place, way: Place, low: Place, high: Place): number {
+  let [near, far] = [0, Infinity];
+  for (const axis of ['x', 'y', 'z'] as const) {
+    if (Math.abs(way[axis]) < 1e-12) {
+      if (from[axis] < low[axis] || from[axis] > high[axis]) return Infinity;
+      continue;
+    }
+    const [a, b] = [(low[axis] - from[axis]) / way[axis], (high[axis] - from[axis]) / way[axis]];
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  return near <= far ? near : Infinity;
+}
+
+/** The first thing along a line: someone, a block or nothing. `far` is how many lengths of `way` away it is. */
+function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[], isSolid: IsSolid): { far: number; foe: Foe | null; block: Place | null } {
+  const block = findTarget(from, way, reach, isSolid)?.block ?? null;
+  let far = block ? reachBox(from, way, block, { x: block.x + 1, y: block.y + 1, z: block.z + 1 }) : reach;
+  let foe: Foe | null = null;
+  for (const one of foes) {
+    if (one.health.now <= 0) continue;
+    const half = one.wide / 2;
+    const to = reachBox(from, way, { x: one.x - half, y: one.y, z: one.z - half }, { x: one.x + half, y: one.y + one.tall, z: one.z + half });
+    if (to <= far && to < Infinity) [far, foe] = [to, one];
+  }
+  return { far, foe, block: foe ? null : block };
+}
+
+/**
+ * One player's sword and bow. Holding the button keeps swinging the sword. With the bow, holding draws it and letting
+ * go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
+ */
+export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning): Fight {
+  let arrows: Arrow[] = [];
+  let wait = 0;
+  let drawing = 0;
+  const along = (from: Place, way: Place, far: number): Place => ({ x: from.x + way.x * far, y: from.y + way.y * far, z: from.z + way.z * far });
+
+  function fly(arrow: Arrow, dt: number, blows: Blows): boolean {
+    if (arrow.stuck !== null) {
+      arrow.stuck += dt;
+      // It goes if what it's stuck in goes.
+      return arrow.stuck < t.arrowStays && (!arrow.block || isSolid(arrow.block.x, arrow.block.y, arrow.block.z));
+    }
+    arrow.vy -= (t.arrowDrop * dt) / 2;
+    const way = { x: arrow.vx * dt, y: arrow.vy * dt, z: arrow.vz * dt };
+    const { far, foe, block } = firstAlong(arrow, way, 1, foes, isSolid);
+    Object.assign(arrow, along(arrow, way, far));
+    arrow.vy -= (t.arrowDrop * dt) / 2;
+    if (foe) {
+      blows.hits.push({ x: arrow.x, y: arrow.y, z: arrow.z, foe, by: hurt(foe.health, arrow.hurt), with: 'bow' });
+      return false;
+    }
+    if (block) {
+      arrow.stuck = 0;
+      arrow.block = block;
+      blows.struck.push(arrow);
+    }
+    return arrow.y > -20;
+  }
+
+  return {
+    step(from, weapon, button, dt) {
+      const blows: Blows = { swung: false, shot: null, hits: [], struck: [] };
+      const way = facing(from.yaw, from.pitch);
+      wait = Math.max(0, wait - dt);
+      if (weapon === 'sword' && wait === 0 && (button.clicked || button.held)) {
+        wait = t.swordRepeat;
+        blows.swung = true;
+        const { far, foe } = firstAlong(from, way, t.swordReach, foes, isSolid);
+        if (foe) blows.hits.push({ ...along(from, way, far), foe, by: hurt(foe.health, t.swordHurt), with: 'sword' });
+      }
+      if (weapon !== 'bow') drawing = 0;
+      else if (button.held) drawing = Math.min(t.bowDraw, drawing + dt);
+      else if (drawing > 0) {
+        const power = drawing / t.bowDraw;
+        drawing = 0;
+        // A quick tap only twangs the string.
+        if (power >= 0.2) {
+          blows.shot = power;
+          const speed = t.arrowSpeed * power;
+          arrows.push({ x: from.x, y: from.y, z: from.z, vx: way.x * speed, vy: way.y * speed, vz: way.z * speed, hurt: t.arrowHurt * power, stuck: null, block: null });
+          if (arrows.length > ARROWS) arrows.shift();
+        }
+      }
+      arrows = arrows.filter((arrow) => fly(arrow, dt, blows));
+      return blows;
+    },
+    ease() { drawing = 0; },
+    get drawn() { return drawing / t.bowDraw; },
+    get arrows() { return arrows; },
+  };
+}
