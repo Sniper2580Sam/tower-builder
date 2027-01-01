@@ -121,14 +121,14 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
   function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number): Bit[] {
     const made: Bit[] = [];
+    // Rubble raining past you inside a tower flickers too. The dust and the plain columns still show the collapse.
+    if (effects.reduced) return made;
     for (let i = 0; i < pieces; i++) {
-      // Rubble flying about close by flickers too.
-      if (effects.reduced && Math.random() > 0.2) continue;
       if (bits.length >= MOST.rubble) bits.shift();
       const bit = {
         x: x + random(0.15, 0.85), y: y + random(0.15, 0.8), z: z + random(0.15, 0.85),
         vx: random(-1, 1) * speed, vy: random(0.3, 1) * speed, vz: random(-1, 1) * speed,
-        size: random(0.14, effects.reduced ? 0.2 : 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
+        size: random(0.14, 0.36), spin: random(-9, 9), turn: random(0, 6), age: 0, colour: colourOf(block).clone().multiplyScalar(random(0.8, 1.1)),
       };
       bits.push(bit);
       made.push(bit);
@@ -183,6 +183,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         puff(x + Math.random(), y, z + Math.random(), block, random(0.3, 0.7), 0.15);
         puffs.at(-1)!.vy = -random(0.8, 2);
       }
+      // Ticked in the middle of a collapse.
+      if (effects.reduced) bits.length = 0;
       for (const bit of bits) {
         bit.age += dt;
         if (bit.vy === 0 && bit.vx === 0) {
