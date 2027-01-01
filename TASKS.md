@@ -53,7 +53,7 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 
-Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make it refuse block numbers that don't exist. `src/render/blocks.ts` draws each chunk once, so it needs to redraw a chunk after a change, and the one next door if the block is on the border.
+Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make it refuse block numbers that don't exist. `src/render/blocks.ts` draws each chunk once, so it needs to redraw a chunk after a change, and the one next door if the block is on the border. Nobody should be able to dig out the bottom layer, because there's nothing under it.
 
 ### 1.5 Make collapses look and feel good
 
@@ -86,6 +86,14 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 - Needs: 1.2
 
 Follow "Biomes" in DESIGN.md: a different landscape, style and tree for each, and a different colour of wood from each tree. Trees are natural, so cutting one through brings down whatever is no longer attached. Untested draft code is on the branch `draft-biomes-and-trees`.
+
+### 1.9 Fix: distant hills pop into view
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.2
+
+While sprinting, hills appear suddenly at the left and right of the screen, and they fade in and out as the player turns. Three.js measures fog straight ahead instead of by distance. In `src/render/view.ts`, a playtester tried replacing `- mvPosition.z` with `length( mvPosition.xyz )` in `ShaderChunk.fog_vertex`, and visible pops went from 25 in 42 to none.
 
 ## Stage 1, step 2: raiders
 
