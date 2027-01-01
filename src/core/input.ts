@@ -1,5 +1,6 @@
 import { type Hands, PLACEABLE } from '../players/build';
 import type { Moves } from '../players/player';
+import { createScroll } from './scroll';
 
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
@@ -21,6 +22,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   const clicked = new Set<number>();
   let slot = 0;
   let lighting = false;
+  const scroll = createScroll();
   let yaw = 0;
   let pitch = 0;
   const playing = () => document.pointerLockElement === target;
@@ -51,7 +53,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing() && e.deltaY) slot = (slot + Math.sign(e.deltaY) + PLACEABLE.length) % PLACEABLE.length;
+    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + PLACEABLE.length) % PLACEABLE.length;
   });
 
   addEventListener('keydown', (e) => {
