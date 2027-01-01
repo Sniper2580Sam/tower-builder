@@ -85,6 +85,11 @@ const SHADERS = SIDES.map(({ to, corners }) => corners.map((corner) => {
   const ways = ([STEP.x, STEP.y, STEP.z] as const).flatMap((step, axis) => (to[axis] ? [] : [(corner[axis]! * 2 - 1) * step]));
   return [front + ways[0]!, front + ways[1]!, front + ways[0]! + ways[1]!] as const;
 }));
+/** The four spaces beside the one in front of each side. As steps in `nearby`. */
+const AROUND = SIDES.map(({ to }) => {
+  const front = to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z;
+  return ([STEP.x, STEP.y, STEP.z] as const).flatMap((step, axis) => (to[axis] ? [] : [front + step, front - step]));
+});
 /** How light a corner is, by how many blocks crowd it. Gives steps and walls a soft edge. */
 const CROWDED = [1, 0.86, 0.72, 0.58] as const;
 
@@ -201,19 +206,24 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
     if (HIDES[nearby[front]!] || (nearby[front] === block && !HIDES[block])) continue;
     const layer = LAYERS[block * 3 + (to[1] > 0 ? 1 : to[1] < 0 ? 2 : 0)]!;
     let first = 0;
+    // A slab or a stair in front has no light of its own, so it takes the light from beside that.
+    const blocked = DIM[nearby[front]!]!;
+    let near = bright[front]!;
+    if (blocked) for (const step of AROUND[side]!) if (!DIM[nearby[here + step]!] && bright[here + step]! > near) near = bright[here + step]!;
     for (let i = 0; i < 4; i++) {
       const [one, two, diagonal] = SHADERS[side]![i]!;
       const a = HIDES[nearby[here + one]!]!;
       const b = HIDES[nearby[here + two]!]!;
       light[i] = CROWDED[a && b ? 3 : a + b + HIDES[nearby[here + diagonal]!]!]!;
       // The average of the open blocks around this corner, so light fades smoothly across a wall.
-      let [sky, lamp, open] = [bright[front]! >> 4, bright[front]! & 15, 1];
+      let [sky, lamp, open] = blocked ? [0, 0, 0] : [near >> 4, near & 15, 1];
       for (const step of [one, two, diagonal]) {
         if (DIM[nearby[here + step]!] || (step === diagonal && a && b)) continue;
         sky += bright[here + step]! >> 4;
         lamp += bright[here + step]! & 15;
         open++;
       }
+      if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
       const [x1, y1, z1] = corners[i]!;
       const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL);
       if (i === 0) first = number;

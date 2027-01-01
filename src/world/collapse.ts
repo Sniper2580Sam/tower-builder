@@ -38,8 +38,7 @@ const SIDE_NUMBER = [0, 1, 4, 5] as const;
 const UNSUPPORTED = 65535;
 
 const spans = MATERIAL.flatMap((m) => (m?.span ? [m.span] : []));
-const MAX_SPAN = Math.max(...spans);
-/** Most things reach no further than this. Only look further if something nearby does, such as iron, because it's four times the work. */
+/** Most things reach no further than this. Only look further if something nearby does, such as leaves or iron, because it's up to four times the work. */
 const USUAL_SPAN = 4;
 const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
 /** A full reach in whole-number parts, so that a quarter and a half are both exact. */
@@ -76,7 +75,7 @@ interface Spot { column: Column; y: number }
  * Make the changes first. Nothing is changed here.
  *
  * It only looks near the changes, so the size of the whole castle doesn't matter. That's safe because a block's
- * support is never more than MAX_SPAN steps away sideways, or USUAL_SPAN if there's no iron about. It also means every changed block has to be passed in:
+ * support is never further away sideways than the longest span of anything about. It also means every changed block has to be passed in:
  * a change that's missed can leave blocks floating. Only loose terrain is searched whole, which is slow if it's huge.
  */
 export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingBlock[] {
@@ -180,8 +179,8 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
     for (let y = column.groundTop; y < HEIGHT; y++) {
       const step = STEP[column.blocks[y]!]!;
       if (!step) continue;
-      if (step * USUAL_SPAN < REACH && span < MAX_SPAN) {
-        span = MAX_SPAN;
+      if (step * span < REACH) {
+        span = Math.ceil(REACH / step);
         queue.push(...edge);
         edge = [];
       }
