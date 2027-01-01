@@ -114,9 +114,9 @@ Found by the playtester in 1.4. Pressed right up against a spot, placing there i
 
 - Status: To do
 - Area: Art and sound
-- Needs: 1.2
+- Needs: 1.2, 1.8
 
-Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
+Waits for 1.8 because both change the same drawing files. Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
 ## Stage 1, step 2: raiders
 
