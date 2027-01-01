@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BadSave, fromFile, fromStore, nameFor, newWorld, packChunk, type Save, SAVE_VERSION, seedFrom, toFile, unpackChunk } from '../src/core/save';
 import { createSaver, restoreInto, type Running } from '../src/core/saver';
 import { type Store, storeName } from '../src/core/store';
-import { freeName } from '../src/core/worlds';
+import { freeName, statusOf } from '../src/core/worlds';
 import tuning from '../src/data/tuning.json';
 import { createTnt } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
@@ -242,4 +242,16 @@ it('notices if the land changes without LAND_VERSION going up', () => {
   // If this fails, the same seed now gives different land, which matters to worlds people have saved. Add one to
   // LAND_VERSION in src/world/land.ts, then put the new pair here.
   expect([LAND_VERSION, sum >>> 0]).toEqual([1, 1725696817]);
+});
+
+describe('what the menu says about saving', () => {
+  it('never says a world is saved when it is not', () => {
+    for (const trouble of [null, 'No room left.']) for (const message of [null, 'That file is broken.']) {
+      const words = statusOf(trouble, message, false);
+      expect(words).not.toContain('Saved in this browser');
+      if (!trouble && !message) expect(words).toContain('Nothing here is saved');
+    }
+    expect(statusOf(null, null, true)).toBe('Saved in this browser as you play.');
+    expect(statusOf('No room left.', null, true)).toBe('No room left.');
+  });
 });

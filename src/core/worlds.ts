@@ -38,7 +38,7 @@ async function claim(id: string): Promise<boolean> {
  * saving it: it's for playtesting.
  */
 export async function openWorld(seed: number | null): Promise<Opened> {
-  if (seed !== null) return { save: newWorld(seed), store: null, trouble: null, note: "You're just looking round this world. Nothing here is saved.", broken: null };
+  if (seed !== null) return { save: newWorld(seed), store: null, trouble: null, note: null, broken: null };
   let store: Store;
   let save: Save | null = null;
   let mine = true;
@@ -72,6 +72,10 @@ async function add(store: Store, { chunks, ...about }: Save): Promise<void> {
   await store.setCurrent(about.id);
 }
 
+/** What the menu says about saving. `kept` is false for a world that isn't being saved, and then it never says that it is. */
+export const statusOf = (trouble: string | null, message: string | null, kept: boolean): string =>
+  [trouble, message].filter(Boolean).join(' ') || (kept ? 'Saved in this browser as you play.' : "You're just looking round this world. Nothing here is saved.");
+
 /** Two worlds can't have the same name, or nobody could tell them apart. */
 export function freeName(name: string, taken: readonly string[]): string {
   if (!taken.includes(name)) return name;
@@ -97,8 +101,8 @@ export function createWorldMenu({ save, store, note }: Opened, saver: Saver): Wo
   let message = note;
 
   const show = (trouble: string | null) => {
-    status.textContent = [trouble, message].filter(Boolean).join(' ') || 'Saved in this browser as you play.';
-    status.classList.toggle('trouble', !!trouble || !!message);
+    status.textContent = statusOf(trouble, message, !!store);
+    status.classList.toggle('trouble', !!trouble || !!message || !store);
     box.dataset.trouble = trouble ?? '';
   };
   const say = (text: string) => { message = text; show(saver.trouble); };
