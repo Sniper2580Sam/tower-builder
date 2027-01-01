@@ -325,7 +325,7 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 
 ### 1.35 Tougher blocks take longer to break
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.4
 
