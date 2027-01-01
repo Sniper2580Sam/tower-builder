@@ -122,7 +122,7 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 
 ### 1.12 Bigger world: 5120 by 5120
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.8
 
