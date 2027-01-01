@@ -114,13 +114,25 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 
 Ben's request, 1 January 2027. The details are *(proposed)*.
 
-- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and others that suit each biome.
+- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
 - To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
 - Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
 - They're quiet places. Trading itself comes with villages.
 - They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
+
+Ideas to choose from. Ben asked for more than his first four, which are in bold. *(the rest proposed)*
+
+| Where | Landmarks |
+|---|---|
+| Anywhere | **Campsite**, **graveyard**, **little church**, **trading post**, ruined watchtower, ring of standing stones, wayside shrine, overturned cart, old battlefield with torn banners |
+| Heartlands | Windmill, abandoned farm with a scarecrow, broken stone bridge, one giant old oak |
+| Highlands | Mountain shelter, closed mine with a cart and rails, signal beacon on a ridge, rope bridge over a ravine |
+| Southern Coast | Lighthouse, shipwreck, fishing huts on stilts, ruined columns on a headland |
+| Frostlands | Hunting lodge, ice-fishing hut, snowed-in caravan, hot spring with rising steam |
+| Badlands | Natural stone arch, bones of a giant beast, dried-up well, cliff houses |
+| Ancient Forest | Treehouse, hollow giant tree, overgrown temple, hermit's hut with a mushroom garden |
 
 ### Villages
 
