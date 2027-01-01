@@ -38,9 +38,9 @@ export function createDummies(world: World, start: { x: number; y: number; z: nu
     foes: bodies.map(({ foe }) => foe) as readonly Foe[],
     step(dt: number): void {
       for (const body of bodies) {
-        // They drop if the ground is dug away, but never walk.
+        // They drop if the ground is dug away, and make room for a block put where they stand, but never walk.
         body.fall = movePlayer(body.fall, STILL, world.isSolid, t, dt);
-        body.foe.y = body.fall.y;
+        [body.foe.x, body.foe.y, body.foe.z] = [body.fall.x, body.fall.y, body.fall.z];
         if (body.foe.health.now > 0) continue;
         body.away += dt;
         if (body.away < AWAY) continue;

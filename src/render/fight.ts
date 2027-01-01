@@ -95,13 +95,26 @@ function makeDummy(): Group {
   return dummy;
 }
 
+/** Always in front of the world, so that held things never poke through a wall you're standing against. */
+function onTop(material: MeshLambertMaterial): MeshLambertMaterial {
+  const copy = material.clone();
+  copy.onBeforeCompile = (shader) => {
+    const spot = '#include <project_vertex>';
+    if (!shader.vertexShader.includes(spot)) throw new Error(`Three.js no longer has ${spot}: check onTop`);
+    // Squeezes its depth into the nearest hundredth, which nothing else gets close enough to reach.
+    shader.vertexShader = shader.vertexShader.replace(spot, `${spot}\ngl_Position.z = (gl_Position.z + gl_Position.w) * 0.01 - gl_Position.w;`);
+  };
+  return copy;
+}
+
 const AHEAD = new Vector3(0, 0, 1);
+/** Arrows in flight closer to the eyes than this aren't drawn. One shot softly starts right in your face, and a few in a row would flash like a strobe light. */
+const CLEAR = 2;
 const SWING = tuning.swordRepeat * 0.8;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
 /** Weapons in the player's hands, arrows, and the practice dummies. */
 export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: Fight, dummies: readonly Foe[]) {
-  // Held things are small and close, so that they don't poke through walls.
   const hand = new Group();
   hand.scale.setScalar(0.42);
   camera.add(hand);
@@ -110,6 +123,13 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   const { bow, bend } = makeBow();
   const arm = makeArm();
   hand.add(sword, bow, arm);
+  const copies = new Map<MeshLambertMaterial, MeshLambertMaterial>();
+  hand.traverse((one) => {
+    if (!(one instanceof Mesh)) return;
+    const was = one.material as MeshLambertMaterial;
+    if (!copies.has(was)) copies.set(was, onTop(was));
+    one.material = copies.get(was);
+  });
 
   const { shaft, head, feathers } = arrowShape();
   const flying = ([[shaft, WOOD], [head, IRON], [feathers, FEATHER]] as const).map(([shape, material]) => {
@@ -131,6 +151,8 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   let swing = SWING;
   let pause = 0;
   let out = 0;
+  /** How far the bow is raised to aim, from 0 to 1. */
+  let aim = 0;
   let held: Weapon | null = null;
   const [matrix, turn, ahead, size, place] = [new Matrix4(), new Quaternion(), new Vector3(0, 0, -1), new Vector3(1, 1, 1), new Vector3()];
   const way = new Vector3();
@@ -146,10 +168,12 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     step(dt: number, weapon: Weapon | null, { swung, hits }: Blows): void {
       if (weapon !== held) {
         held = weapon;
-        out = 0;
+        out = aim = 0;
         swing = SWING;
       }
-      out = Math.min(1, out + dt * 6);
+      out = Math.min(1, out + dt * 3.2);
+      // Lowers slowly, so that it stays up through a few quick shots instead of bobbing.
+      aim = Math.max(0, Math.min(1, aim + (fight.drawn > 0 ? 5 : -1.2) * dt));
       if (swung) swing = 0;
       // The blade sticks for a moment when it lands, which is what makes a hit feel heavy. Nothing else stops.
       if (hits.some((hit) => hit.with === 'sword')) pause = tuning.hitPause;
@@ -172,12 +196,15 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
       hand.visible = up;
       sword.visible = held === 'sword';
       bow.visible = held === 'bow';
-      const low = (1 - ease(out)) * 0.5;
+      const low = (1 - ease(out)) * 0.85;
       if (held === 'sword') {
         const through = swing / SWING;
-        // A quick cut down and across, then a slower return.
-        const cut = through < 0.45 ? ease(through / 0.45) : 1 - ease((through - 0.45) / 0.55);
-        sword.position.set(0.5 - cut * 0.5, -0.5 - low + Math.sin(through * Math.PI) * 0.06, -0.85 - cut * 0.3);
+        // A quick cut down and across, and on out of sight. Then it comes back up from below, because crossing the view
+        // both ways at every swing would flicker like a strobe light.
+        const back = Math.max(0, (through - 0.6) / 0.4);
+        const cut = back ? 0 : ease(Math.min(1, through / 0.4));
+        const sunk = back ? 1 - ease(back) : ease(Math.max(0, (through - 0.4) / 0.2));
+        sword.position.set(0.5 - cut * 0.5, -0.5 - low - sunk * 1.1, -0.85 - cut * 0.3);
         sword.rotation.set(-0.35 - cut * 1.15, 0.25 + cut * 0.35, 0.12 + cut * 0.75);
       }
       if (held === 'bow') {
@@ -185,7 +212,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
         bend(drawn);
         // Trembles a little at full draw.
         const shiver = drawn >= 1 ? Math.sin(clock * 31) * 0.003 : 0;
-        const aimed = ease(Math.min(1, drawn * 3));
+        const aimed = ease(aim);
         bow.position.set(0.42 - aimed * 0.2 + shiver, -0.34 - low + aimed * 0.1, -0.95);
         bow.rotation.set(0, 0.16 - aimed * 0.06, -0.3);
       }
@@ -195,14 +222,14 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
         arm.position.copy((held === 'sword' ? sword : bow).position);
         arm.quaternion.setFromUnitVectors(AHEAD, way.subVectors(SHOULDER, arm.position).normalize());
       }
-      const { arrows } = fight;
+      const arrows = fight.arrows.filter(({ x, y, z, stuck }) => stuck !== null || camera.position.distanceTo(way.set(x, y, z)) > CLEAR);
       arrows.forEach((arrow, i) => fly(arrow, i, arrow.stuck === null ? later : 0));
       for (const mesh of flying) {
         mesh.count = arrows.length;
         mesh.instanceMatrix.needsUpdate = true;
       }
       for (const { foe, model, rock, turn: from, down } of figures) {
-        const lean = rock * 0.5 * Math.cos(clock * 13) + ease(down) * 1.45;
+        const lean = rock * 0.35 * Math.cos(clock * 9) + ease(down) * 1.45;
         model.position.set(foe.x, foe.y, foe.z);
         model.rotation.set(-lean, 0, 0);
         model.rotation.order = 'YXZ';
