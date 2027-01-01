@@ -64,6 +64,71 @@ describe('jumping', () => {
   });
 });
 
+describe('forgiving jumps', () => {
+  // Ground that ends at z = 0, with nothing below.
+  const cliff: IsSolid = (_x, y, z) => y < 0 && z >= 0;
+  const ahead: Partial<Moves> = { forward: 1 };
+  /** Walks off the cliff, then goes on for this many seconds after the last step on the ground. */
+  const offCliff = (after: number): Player => {
+    let p = standing;
+    while (p.onGround) p = play(p, ahead, DT, cliff);
+    return play(p, ahead, after - DT, cliff);
+  };
+  const tap = (p: Player, world: IsSolid) => play(p, { jump: true }, DT, world);
+
+  it('count just after stepping off a ledge, at full height', () => {
+    let top = 0;
+    play(tap(offCliff(tuning.lateJump - 2 * DT), cliff), {}, 0.6, cliff, (p) => { top = Math.max(top, p.y); });
+    expect(top).toBeGreaterThan(1);
+  });
+  it('do not count any later', () => {
+    expect(tap(offCliff(tuning.lateJump + 2 * DT), cliff).vy).toBeLessThan(0);
+  });
+  it('count when tapped just before landing, and only once', () => {
+    const falling = (seconds: number) => {
+      // Let go of jump, then tap it this long before landing.
+      let p = play(standing, { jump: true }, DT);
+      while (play(p, {}, seconds).onGround === false) p = play(p, {}, DT);
+      return tap(p, flat);
+    };
+    let [jumps, before] = [0, -1];
+    play(falling(tuning.earlyJump - 2 * DT), {}, 3, flat, ({ vy }) => {
+      if (vy > 0 && before <= 0) jumps++;
+      before = vy;
+    });
+    expect(jumps).toBe(1);
+    expect(play(falling(tuning.earlyJump + 3 * DT), {}, 1, flat, (p) => expect(p.vy).toBeLessThanOrEqual(0)).onGround).toBe(true);
+  });
+  it('never give a second jump in the air, however fast jump is tapped', () => {
+    for (const every of [2, 3, 5, 8]) for (const roof of [2, 99]) {
+      const world: IsSolid = (x, y, z) => cliff(x, y, z) || y === roof;
+      let p = play(standing, { jump: true }, DT, world);
+      let down = false;
+      for (let i = 0; i < 90; i++) {
+        const { y } = p;
+        p = play(p, { forward: 1, jump: i % every === 0 }, DT, world);
+        if (p.onGround) break;
+        if (down) expect(p.y).toBeLessThanOrEqual(y);
+        down ||= p.y < y;
+      }
+    }
+  });
+  it('do not add to being thrown upwards', () => {
+    const thrown = { ...offCliff(DT), vy: 3 };
+    expect(tap(thrown, cliff).vy).toBeLessThan(3);
+  });
+  it('do not happen when jump was held and let go before landing', () => {
+    let p = play(standing, { jump: true }, DT);
+    while (!play(p, {}, 3 * DT).onGround) p = play(p, { jump: true }, DT);
+    play(p, {}, 1, flat, ({ vy }) => expect(vy).toBeLessThanOrEqual(0));
+  });
+  it('still hop over and over with jump held', () => {
+    let landings = 0;
+    play(standing, { jump: true }, 3, flat, (p) => { if (p.onGround) landings++; });
+    expect(landings).toBeGreaterThan(3);
+  });
+});
+
 describe('blocks', () => {
   const wall: IsSolid = (_x, y, z) => y < 0 || (z === -3 && y < 3);
   it('stop the player, who can still slide along them', () => {
