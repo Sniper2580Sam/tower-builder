@@ -1,7 +1,7 @@
 // Shows the people concepts. Add ?sheet=styles, heads, friends, raiders, faces, far or turn to the address.
 import { Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
-import { PEOPLE, person } from './figures';
-import { STYLES } from './parts';
+import { PEOPLE, person } from '../../src/render/people/figures';
+import { STYLES } from '../../src/render/people/parts';
 
 const sheet = new URLSearchParams(location.search).get('sheet') ?? 'styles';
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

@@ -69,6 +69,8 @@ export interface Style {
   bulk: number;
   /** Cut in flat facets instead of smooth curves. */
   faceted: boolean;
+  /** How finely the curves are made, from 1 down. People in the game are made of fewer pieces than the pictures of them. */
+  detail?: number;
 }
 export const STYLES = {
   stout: { head: 0.4375, neck: 0.04, torso: 0.57, leg: 0.74, arm: 0.54, shoulders: 0.6, bulk: 1.2, faceted: false },
@@ -106,7 +108,10 @@ export class Body {
 export interface Cut { from?: number; to?: number; low?: number; high?: number; out?: number; round?: number; lean?: number }
 
 export class Maker {
-  constructor(readonly style: Style) {}
+  private readonly fine: (pieces: number, least: number) => number;
+  constructor(readonly style: Style) {
+    this.fine = (pieces, least) => Math.max(least, Math.round(pieces * (style.detail ?? 1)));
+  }
   add(to: Group, shape: BufferGeometry, paint: Paint, [x, y, z]: At = [0, 0, 0]): Mesh {
     const mesh = new Mesh(shape, material(paint, this.style.faceted));
     mesh.position.set(x, y, z);
@@ -118,8 +123,8 @@ export class Maker {
   body(to: Group, body: Body, paint: Paint, at: At = [0, 0, 0], cut: Cut = {}): Mesh {
     const { from = -Math.PI, to: end = Math.PI, low = 0, high = 1, out = 0, round = 0, lean = 0 } = cut;
     const whole = end - from > 6.28;
-    const around = Math.max(3, Math.round(((end - from) / (Math.PI * 2)) * (this.style.faceted ? 11 : Math.max(36, body.folds * 7))));
-    const up = Math.max(2, Math.round((high - low) * (body.slices.length - 1) * (this.style.faceted ? 1 : 5)));
+    const around = Math.max(3, Math.round(((end - from) / (Math.PI * 2)) * (this.style.faceted ? 11 : this.fine(Math.max(36, body.folds * 7), 8))));
+    const up = Math.max(2, Math.round((high - low) * (body.slices.length - 1) * (this.style.faceted ? 1 : this.fine(5, 1))));
     const points: number[] = [], uvs: number[] = [], faces: number[] = [];
     for (let j = 0; j <= up; j++) for (let i = 0; i <= around; i++) {
       const v = low + ((high - low) * j) / up;
@@ -151,21 +156,21 @@ export class Maker {
     return this.add(to, shape, paint, at);
   }
   ball(to: Group, r: number, paint: Paint, at: At, squash: At = [1, 1, 1]): Mesh {
-    const mesh = this.add(to, new SphereGeometry(r, this.style.faceted ? 8 : 20, this.style.faceted ? 6 : 14), paint, at);
+    const mesh = this.add(to, new SphereGeometry(r, this.style.faceted ? 8 : this.fine(20, 6), this.style.faceted ? 6 : this.fine(14, 4)), paint, at);
     mesh.scale.set(...squash);
     return mesh;
   }
   pill(to: Group, r: number, long: number, paint: Paint, at: At): Mesh {
-    return this.add(to, new CapsuleGeometry(r, long, this.style.faceted ? 1 : 5, this.style.faceted ? 6 : 12), paint, at);
+    return this.add(to, new CapsuleGeometry(r, long, this.style.faceted ? 1 : this.fine(5, 1), this.style.faceted ? 6 : this.fine(12, 5)), paint, at);
   }
   rod(to: Group, r: number, long: number, paint: Paint, at: At, end = r): Mesh {
-    return this.add(to, new CylinderGeometry(end, r, long, this.style.faceted ? 7 : 18), paint, at);
+    return this.add(to, new CylinderGeometry(end, r, long, this.style.faceted ? 7 : this.fine(18, 6)), paint, at);
   }
   cone(to: Group, r: number, tall: number, paint: Paint, at: At, sides = this.style.faceted ? 6 : 16): Mesh {
     return this.add(to, new ConeGeometry(r, tall, sides), paint, at);
   }
   ring(to: Group, r: number, thick: number, paint: Paint, at: At, turn = Math.PI * 2): Mesh {
-    return this.add(to, new TorusGeometry(r, thick, 8, 36, turn), paint, at);
+    return this.add(to, new TorusGeometry(r, thick, this.fine(8, 4), this.fine(36, 8), turn), paint, at);
   }
   /** A flat shape with soft edges, for blades, shields and badges. Each point is x and y. */
   cut(to: Group, points: readonly (readonly [number, number])[], thick: number, paint: Paint, at: At, curved = false, edge = 0.006): Mesh {
@@ -175,7 +180,7 @@ export class Maker {
       else if (!curved) shape.lineTo(x, y);
     });
     if (curved) shape.splineThru(points.slice(1).map(([x, y]) => ({ x, y })) as never);
-    const solid = new ExtrudeGeometry(shape, { depth: thick, bevelSize: edge, bevelThickness: edge, bevelSegments: this.style.faceted ? 1 : 3, curveSegments: 10 });
+    const solid = new ExtrudeGeometry(shape, { depth: thick, bevelSize: edge, bevelThickness: edge, bevelSegments: this.style.faceted ? 1 : this.fine(3, 1), curveSegments: this.fine(10, 4) });
     solid.translate(0, 0, -thick / 2);
     const uv = solid.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 3);

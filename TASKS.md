@@ -394,7 +394,7 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 - Area: Core
 - Needs: 1.15
 
-Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
 ## Stage 1, step 2: raiders
 
@@ -422,11 +422,16 @@ Minecraft-simple combat, kept separate so blocking and dodging can be added late
 
 ### 2.3 Raiders that reach the base
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H and place the Heartstone, build something round it, then press G to send five raiders. First watch how they get in, then build again and fight them with the sword (Q) and bow (E). Can you see and hear each swing coming in time to step back? Did they get in where you expected, and did your walls buy you enough time?
 
 Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases. They wind up for about half a second before each swing, shown by movement and sound.
+
+"How raiders behave" in DESIGN.md has the details. `src/world/ways.ts` finds the way, and `src/world/raiders.ts` does the rest. Ben's figures moved from `concepts/people/` to `src/render/people/` so the game and the designs share them.
+
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
 ### 2.4 Sappers
 

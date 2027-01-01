@@ -1,6 +1,6 @@
 # People concepts (1.21)
 
-Designs for players, guards and raiders. Nothing here is in the game.
+Designs for players, guards and raiders. The raider is in the game since 2.3. The figures themselves are in `src/render/people/`, so a change to them shows both here and in the game.
 
 **Ben's choice, 1 January 2027: style A, Stout, with heads at 125%.** Samuel hasn't seen them yet.
 

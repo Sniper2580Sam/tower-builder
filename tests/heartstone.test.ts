@@ -144,7 +144,7 @@ describe('where the Heartstone can go', () => {
 
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
-const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, ...change });
+const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, raid: false, ...change });
 
 describe('carrying and placing it', () => {
   const placed = (world: World) => {
@@ -194,6 +194,33 @@ describe('carrying and placing it', () => {
     heart.step(asked({ key: click }), 1);
     expect(heart.held).toBe(true);
   });
+  it('takes damage, heals when left alone, and breaks back into the pack', () => {
+    const world = field();
+    const { heart } = placed(world);
+    heart.hit(tuning.heartHealth / 4);
+    heart.step(asked(), 0.02);
+    expect([heart.strength, heart.lost]).toEqual([0.75, false]);
+    expect(heart.words(null, 'H')).toContain('75% left');
+    for (let i = 0; i < 60 * (tuning.healAfter + 20); i++) heart.step(asked(), 1 / 60);
+    expect([heart.strength, heart.words(null, 'H')]).toEqual([1, '']);
+    heart.hit(tuning.heartHealth);
+    expect(heart.step(asked(), 0.02)).toHaveLength(TALL);
+    expect([heart.at, heart.lost, world.get(0, TOP, 0)]).toEqual([null, true, air]);
+    expect(heart.words(null, 'H')).toContain('broke');
+    heart.step(asked({ key: click }), 1);
+    heart.step(asked({ placing: click }), 1);
+    expect([heart.at, heart.strength, heart.lost]).toEqual([here, 1, false]);
+  });
+  it("can't be packed up while there are raiders about", () => {
+    const { heart } = placed(field());
+    const looking = { target: { block: here, front: here } };
+    for (let i = 0; i < 200; i++) heart.step(asked({ key: { clicked: i === 0, held: true }, raid: true, ...looking }), 0.02);
+    expect([heart.at, heart.packing]).toEqual([here, 0]);
+    heart.step(asked({ key: click, raid: true, ...looking }), 0.02);
+    expect(heart.words(here, 'H')).toContain('raiders');
+    for (let i = 0; i < 200; i++) heart.step(asked({ key: { clicked: false, held: true }, ...looking }), 0.02);
+    expect(heart.at).toBeNull();
+  });
   it('says so when someone tries to dig the ground it keeps', () => {
     const { heart } = placed(field());
     const dig = (x: number) => { heart.step(asked({ digging: true, target: { block: { x, y: TOP - 1, z: 0 }, front: here } }), 0.02); return heart.words(null, 'H'); };
@@ -239,7 +266,7 @@ describe('carrying and placing it', () => {
     const { heart } = placed(world);
     const builder = createBuilder(world, tuning, heart.keeps);
     const player = createPlayer({ x: 2.5, y: TOP, z: 2.5 });
-    const dig = (x: number, y: number, z: number) => builder.step(player, { block: { x, y, z }, front: { x, y: y + 1, z }, side: 2, at: { x, y: y + 1, z } }, { breaking: click, placing: up, slot: 0, shape: 'full', lighting: false, heart: up }, 1);
+    const dig = (x: number, y: number, z: number) => builder.step(player, { block: { x, y, z }, front: { x, y: y + 1, z }, side: 2, at: { x, y: y + 1, z } }, { breaking: click, placing: up, slot: 0, shape: 'full', lighting: false, heart: up, raid: false }, 1);
     const g = tuning.heartGround;
     for (const [x, y, z] of [[0, TOP, 0], [0, TOP + 2, 0], [0, TOP - 1, 0], [g, TOP - 1, -g], [g, 3, 0]] as const) expect(dig(x, y, z)).toBeNull();
     expect(dig(g + 1, TOP - 1, 0)).not.toBeNull();

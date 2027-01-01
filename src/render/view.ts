@@ -2,6 +2,7 @@ import {
   BoxGeometry, Color, DirectionalLight, EdgesGeometry, Fog, HemisphereLight, LineBasicMaterial, LineSegments, PCFShadowMap,
   PerspectiveCamera, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
 import type { Plan } from '../players/build';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
@@ -10,6 +11,7 @@ import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
 import { type Heartstone, TALL } from '../world/heartstone';
+import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
@@ -20,6 +22,7 @@ import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
+import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
@@ -66,7 +69,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -157,6 +160,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
+  const crowd = createRaidersView(scene, raiders, brightAt);
   /** How hard the view is shaking. */
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
@@ -208,6 +212,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     },
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
+      crowd.step(dt);
       if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
@@ -250,6 +255,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
         camera.updateProjectionMatrix();
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees);
+      crowd.draw(ahead / STEP);
       falls.draw(collapses, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
