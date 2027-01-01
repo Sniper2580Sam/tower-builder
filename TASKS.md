@@ -24,7 +24,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 - Status: Ready to play, 2027-01-01
 - Area: Core
 - Needs: nothing
-- Try: Click to start, then walk through the stone doorway, sprint to the wooden steps and jump up to the platform. Press Esc, then click to carry on. Does the mouse speed, walking speed and jump feel right?
+- Try: Click to start, then walk and sprint around the grass, and jump up the side of a hill. Press Esc, then click to carry on. Does the mouse speed, walking speed and jump feel right?
 
 Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. Uses Three.js.
 

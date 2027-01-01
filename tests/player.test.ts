@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { createPlayer, movePlayer, type Moves, type Player } from '../src/players/player';
 import type { IsSolid } from '../src/world/solid';
-import { isSolid as testArea, spawn } from '../src/world/testArea';
+import { generate, startPoint } from '../src/world/generate';
+import { setBlock, solidIn } from '../src/world/world';
 
 const DT = 1 / 60;
 const still: Moves = { forward: 0, right: 0, jump: false, sprint: false, yaw: 0 };
@@ -75,6 +76,17 @@ describe('blocks', () => {
     expect(p.y).toBe(1);
   });
   it('never trap the player or let them through, whatever they press', () => {
+    const spawn = startPoint(tuning.terrain);
+    const world = generate(1, tuning.terrain);
+    // A doorway one block wide and a tunnel two high, close to the start.
+    const box = (x0: number, x1: number, y1: number, z0: number, z1: number, kind: 'stone' | 'air') => {
+      for (let x = x0; x <= x1; x++) for (let y = 0; y <= y1; y++) for (let z = z0; z <= z1; z++) setBlock(world, Math.floor(spawn.x) + x, spawn.y + y, Math.floor(spawn.z) + z, kind);
+    };
+    box(-3, 3, 3, -3, -3, 'stone');
+    box(0, 0, 1, -3, -3, 'air');
+    box(-3, 3, 2, 3, 5, 'stone');
+    box(-3, 3, 1, 4, 4, 'air');
+    const testArea = solidIn(world);
     let seed = 1;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let p = createPlayer(spawn);

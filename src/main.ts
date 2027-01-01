@@ -4,15 +4,18 @@ import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
 import { createPlayer, movePlayer } from './players/player';
 import { createView } from './render/view';
-import { isSolid, spawn } from './world/testArea';
+import { generate, startPoint } from './world/generate';
+import { solidIn } from './world/world';
 
 function play(canvas: HTMLCanvasElement): void {
-  const view = createView(canvas);
+  const world = generate(tuning.worldSeed, tuning.terrain);
+  const isSolid = solidIn(world);
+  const view = createView(canvas, world);
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
   });
 
-  let player = createPlayer(spawn);
+  let player = createPlayer(startPoint(tuning.terrain));
   let before = player;
 
   startLoop(

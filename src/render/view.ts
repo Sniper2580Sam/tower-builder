@@ -1,15 +1,14 @@
 import {
-  BoxGeometry, Color, DirectionalLight, Fog, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer,
+  Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer,
 } from 'three';
-import { blocks, SIZE } from '../world/testArea';
-import { grassTexture, stoneTexture, woodTexture } from './textures';
+import type { World } from '../world/world';
+import { drawWorld } from './blocks';
 
 export interface View {
   draw(eye: { x: number; y: number; z: number }, yaw: number, pitch: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement): View {
+export function createView(canvas: HTMLCanvasElement, world: World): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -24,29 +23,18 @@ export function createView(canvas: HTMLCanvasElement): View {
 
   scene.add(new HemisphereLight('#dcecff', '#8d8a6a', 2.1));
   const sun = new DirectionalLight('#fff1d6', 2.6);
-  sun.position.set(30, 45, 20);
+  const middle = world.size / 2;
+  sun.target.position.set(middle, 12, middle);
+  sun.position.set(middle + 40, 72, middle + 27);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 120 });
-  scene.add(sun);
+  // Far enough to shade the corners.
+  const reach = world.size * 0.75;
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 160 });
+  scene.add(sun, sun.target);
 
-  const grass = grassTexture();
-  grass.repeat.set(SIZE * 2, SIZE * 2);
-  const ground = new Mesh(new PlaneGeometry(SIZE * 2, SIZE * 2), new MeshLambertMaterial({ map: grass }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  const cube = new BoxGeometry(1, 1, 1);
-  const looks = { stone: stoneTexture(), wood: woodTexture() };
-  for (const material of ['stone', 'wood'] as const) {
-    const mine = blocks.filter((b) => b.material === material);
-    const mesh = new InstancedMesh(cube, new MeshLambertMaterial({ map: looks[material] }), mine.length);
-    mine.forEach((b, i) => mesh.setMatrixAt(i, new Matrix4().makeTranslation(b.x + 0.5, b.y + 0.5, b.z + 0.5)));
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  scene.add(drawWorld(world));
 
   const fit = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

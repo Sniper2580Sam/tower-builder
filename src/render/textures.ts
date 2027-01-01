@@ -30,7 +30,19 @@ function texture(seed: number, paint: (x: number, y: number, random: () => numbe
 
 const shade = (r: number, g: number, b: number, by: number): Colour => [r * by, g * by, b * by];
 
-export const grassTexture = () => texture(7001, (_x, _y, random) => shade(104, 146, 74, 0.86 + random() * 0.24));
+const grass = (random: () => number) => shade(104, 146, 74, 0.86 + random() * 0.24);
+const dirt = (random: () => number) => shade(128, 94, 62, 0.82 + random() * 0.28);
+
+export const grassTexture = () => texture(7001, (_x, _y, random) => grass(random));
+export const dirtTexture = () => texture(11001, (_x, _y, random) => dirt(random));
+/** Dirt with a ragged fringe of grass along the top. */
+export const grassSideTexture = () => texture(15001, (_x, y, random) => (y < 3 + random() * 3 ? grass(random) : dirt(random)));
+
+/** Natural rock: uneven layers, so it doesn't look like built stone. */
+export const rockTexture = () => texture(31001, (x, y, random) => {
+  const layer = Math.floor((y + Math.round(Math.sin((x / 16) * Math.PI * 2))) / 3);
+  return shade(118, 120, 124, 0.84 + (layer % 2) * 0.1 + random() * 0.14);
+});
 
 /** Rough stones in two offset rows, with darker gaps. */
 export const stoneTexture = () => texture(21001, (x, y, random) => {
