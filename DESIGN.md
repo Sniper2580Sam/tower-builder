@@ -72,6 +72,9 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 
 - Every built block needs support. If lower blocks break, unsupported blocks above fall and can damage what they land on.
 - Each material reaches a set number of blocks sideways from its nearest support. Beyond that, it falls.
+- Each step sideways uses up part of that reach: a quarter for wood, half for stone, an eighth for iron. Going straight up is free. So an iron beam can carry a stone floor, and stepping upwards gains no extra reach. *(proposed)*
+- Nothing hangs from the block above it. *(proposed)*
+- A piece of terrain that has come loose stays up if something built is holding it. *(proposed)*
 - The load on a support never matters. Weight only affects falling damage and carrying. *(second sentence proposed)*
 - Cracks and creaking warn players before a collapse. *(proposed)*
 

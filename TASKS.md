@@ -61,7 +61,7 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 - Area: Art and sound
 - Needs: 1.1, 1.3
 
-Falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
+Call `collapse` from `src/world/collapse.ts` after every break or placement. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
 
 ### 1.6 TNT
 
@@ -69,7 +69,7 @@ Falling pieces, dust, sound, and cracks and creaking before the fall. Falling bl
 - Area: Players
 - Needs: 1.3, 1.4
 
-Place it, light it, run. It breaks blocks in a radius and triggers the collapse rule. Strong against structures, weak against people.
+Place it, light it, run. It breaks blocks in a radius, then calls `collapse` from `src/world/collapse.ts` once for the whole blast. Strong against structures, weak against people.
 
 ### 1.7 Playtest: is collapsing fun?
 
