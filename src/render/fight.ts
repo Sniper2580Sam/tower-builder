@@ -16,16 +16,20 @@ const part = (shape: BufferGeometry, material: MeshLambertMaterial | undefined, 
   return mesh;
 };
 
-/** A gloved fist around something upright, with a sleeve running back towards the player. */
+/** A gloved fist around something upright. */
 function makeFist(): Group {
   const fist = new Group();
   const fingers = [0.042, 0.014, -0.014, -0.042].map((y) => part(new SphereGeometry(0.03, 7, 5).scale(1.35, 0.62, 1.5), GLOVE, -0.012, y, -0.012));
-  const arm = new Group().add(part(new CylinderGeometry(0.048, 0.056, 0.09, 8), GLOVE, 0, -0.07), part(new CylinderGeometry(0.062, 0.15, 1.5, 8), SLEEVE, 0, -0.84));
-  arm.position.set(0.035, -0.01, 0.03);
-  arm.rotation.set(-1.05, 0, 0.35);
-  fist.add(...fingers, part(new SphereGeometry(0.055, 8, 6).scale(0.8, 1.05, 1), GLOVE, 0.03, 0, 0.01), arm);
+  fist.add(...fingers, part(new SphereGeometry(0.055, 8, 6).scale(0.8, 1.05, 1), GLOVE, 0.03, 0, 0.01));
   return fist;
 }
+
+/** A sleeve that starts at the wrist and points along z. */
+const makeArm = () => new Group().add(
+  part(new CylinderGeometry(0.048, 0.056, 0.09, 8).rotateX(-Math.PI / 2), GLOVE, 0, 0, 0.06), part(new CylinderGeometry(0.062, 0.15, 1.5, 8).rotateX(-Math.PI / 2), SLEEVE, 0, 0, 0.84),
+);
+/** Where the arm comes from, seen from the eyes: low, and a little to the right. */
+const SHOULDER = new Vector3(0.62, -1.15, 0.1);
 
 /** Points up, with the hand at the middle of the grip. */
 function makeSword(): Group {
@@ -91,6 +95,7 @@ function makeDummy(): Group {
   return dummy;
 }
 
+const AHEAD = new Vector3(0, 0, 1);
 const SWING = tuning.swordRepeat * 0.8;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
@@ -103,7 +108,8 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   scene.add(camera);
   const sword = makeSword();
   const { bow, bend } = makeBow();
-  hand.add(sword, bow);
+  const arm = makeArm();
+  hand.add(sword, bow, arm);
 
   const { shaft, head, feathers } = arrowShape();
   const flying = ([[shaft, WOOD], [head, IRON], [feathers, FEATHER]] as const).map(([shape, material]) => {
@@ -182,6 +188,12 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
         const aimed = ease(Math.min(1, drawn * 3));
         bow.position.set(0.42 - aimed * 0.2 + shiver, -0.34 - low + aimed * 0.1, -0.95);
         bow.rotation.set(0, 0.16 - aimed * 0.06, -0.3);
+      }
+      arm.visible = held !== null;
+      if (held) {
+        // Always from the shoulder to the grip, whichever way the weapon is turned.
+        arm.position.copy((held === 'sword' ? sword : bow).position);
+        arm.quaternion.setFromUnitVectors(AHEAD, way.subVectors(SHOULDER, arm.position).normalize());
       }
       const { arrows } = fight;
       arrows.forEach((arrow, i) => fly(arrow, i, arrow.stuck === null ? later : 0));
