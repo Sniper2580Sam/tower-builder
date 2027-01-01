@@ -122,9 +122,10 @@ Waits for 1.8 because both change the same drawing files. Replace the pixel text
 
 ### 1.12 Bigger world: 5120 by 5120
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.8
+- Try: Pick a direction and sprint for five minutes. Does the land keep changing, and does it still run smoothly at the end? Then start with `?start=highlands` and look up at the mountains, and with `?start=forest` and find a giant tree on a slope.
 
 Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Much of 1.8 is sized as a share of the map, so check what stretches with it. Beaches, sea cliffs and islands should keep the size they have now. Biomes can grow, but consider more of them instead of only bigger ones, so the landscape keeps changing as players travel. Every biome should still appear in every world. Check that starting the game, and memory after a long walk, are no worse than before. Small things from the 1.8 review to tidy up here: a giant tree's wide base can overhang lower ground and leave a gap underneath, and a few lone grass or snow blocks still sit in Highlands rock.
 

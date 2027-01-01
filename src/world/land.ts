@@ -1,26 +1,38 @@
 import { BIOMES, type Biome, type BiomeName, gentleness, SEA, stripe } from './biomes';
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
-import { MATERIAL } from './materials';
+import { MATERIAL, SOLID } from './materials';
 import { hash, noise, ramp, randomFrom, rough } from './noise';
 import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH } from './trees';
 
-/** The map is 6 by 6 regions. Each row lists its biomes, which are then shuffled along it. North (-z) is cold. */
+const [FROST, HIGH, HEART, WOOD, BAD, COAST] = ['frostlands', 'highlands', 'heartlands', 'forest', 'badlands', 'coast'] as const;
+/**
+ * The map is 10 by 10 regions, each about 500 blocks across. Each row lists its biomes, which are then shuffled along
+ * it. North (-z) is cold. A bigger world should get more regions, not larger ones, so the land keeps changing.
+ */
 const ROWS: BiomeName[][] = [
-  ['frostlands', 'frostlands', 'frostlands', 'frostlands', 'frostlands', 'highlands'],
-  ['frostlands', 'highlands', 'highlands', 'highlands', 'forest', 'heartlands'],
-  ['heartlands', 'heartlands', 'heartlands', 'forest', 'forest', 'highlands'],
-  ['heartlands', 'heartlands', 'heartlands', 'forest', 'badlands', 'badlands'],
-  ['heartlands', 'badlands', 'badlands', 'badlands', 'coast', 'coast'],
-  ['coast', 'coast', 'coast', 'coast', 'coast', 'badlands'],
+  [FROST, FROST, FROST, FROST, FROST, FROST, FROST, FROST, HIGH, HIGH],
+  [FROST, FROST, FROST, FROST, FROST, FROST, HIGH, HIGH, HIGH, WOOD],
+  [FROST, FROST, HIGH, HIGH, HIGH, HIGH, WOOD, WOOD, HEART, HEART],
+  [HIGH, HIGH, WOOD, WOOD, WOOD, HEART, HEART, HEART, HEART, HEART],
+  [HIGH, WOOD, WOOD, WOOD, HEART, HEART, HEART, HEART, HEART, BAD],
+  [HIGH, WOOD, WOOD, HEART, HEART, HEART, HEART, HEART, BAD, BAD],
+  [WOOD, HEART, HEART, HEART, HEART, BAD, BAD, BAD, BAD, COAST],
+  [HEART, HEART, BAD, BAD, BAD, BAD, BAD, COAST, COAST, COAST],
+  [HEART, BAD, BAD, BAD, COAST, COAST, COAST, COAST, COAST, COAST],
+  [BAD, COAST, COAST, COAST, COAST, COAST, COAST, COAST, COAST, COAST],
 ];
+/** More of these mixes the biomes up more, and makes each world less of a surprise. */
+const SHUFFLES = 12;
 const REGIONS = ROWS.length;
 const REGION = (HALF * 2) / REGIONS;
 /** Players start here, just south of the middle of the map. Two Heartlands regions side by side. */
-const START = { row: 3, columns: [2, 3] };
+const START = { row: 5, columns: [4, 5] };
 /** How far either side of a border the heights of two biomes blend. */
 const BLEND = 90;
 const PATCH = 5;
+/** How many columns past its edges a chunk needs to know about. */
+const EXTRA = 3;
 /** Trees need room above them. Bare peaks can go higher. */
 const TREE_LINE = HEIGHT - TREE_HEIGHT - 2;
 const HIGHEST = HEIGHT - 6;
@@ -30,7 +42,7 @@ export interface Column { height: number; biome: Biome }
 export interface Place { x: number; y: number; z: number }
 
 export interface WildLand extends Land {
-  /** The middle of each of the 36 biome regions. */
+  /** The middle of each of the 100 biome regions. */
   regions: Region[];
   column(x: number, z: number): Column;
   /** A level, open spot to start from, in this biome or near this place. */
@@ -86,12 +98,13 @@ export function wildLand(seed: number): WildLand {
     height += (Math.min(height, 44) - height) * ramp(0.024 + 0.008 * gentle, 0.014, river);
 
     // The coast: cliffs in some places, and long beaches in others. Islands lie off the south.
-    const edge = Math.max(Math.abs(x), Math.abs(z)) / HALF + rough(seed + 137, x, z, 260) * 0.13;
-    const shore = ramp(0.895, 0.905 + 0.085 * gentle, edge);
-    const island = ramp(HALF * 0.66, HALF * 0.74, z) * ramp(0.12, 0.14 + 0.14 * gentle, rough(seed + 139, x, z, 130, 2)) * 20;
+    // These are in blocks from the edge of the world, so they stay the same size however big it is.
+    const toEdge = HALF - Math.max(Math.abs(x), Math.abs(z));
+    const inland = toEdge - rough(seed + 137, x, z, 260) * 166;
+    const shore = ramp(134, 122 - 109 * gentle, inland);
+    const island = ramp(435, 333, HALF - z) * ramp(0.12, 0.14 + 0.14 * gentle, rough(seed + 139, x, z, 130, 2)) * 20;
     height += (34 + island - height) * shore;
-    const brink = Math.max(Math.abs(x), Math.abs(z)) / HALF;
-    height += (32 - height) * ramp(0.965, 0.985, brink);
+    height += (32 - height) * ramp(45, 19, toEdge);
 
     return { height: Math.round(Math.min(HIGHEST, Math.max(8, height))), biome };
   }
@@ -200,25 +213,31 @@ export function wildLand(seed: number): WildLand {
     const cells = new Uint8Array(CHUNK * CHUNK * HEIGHT);
     const left = cx * CHUNK;
     const back = cz * CHUNK;
-    // Two extra columns on each side, to know how steep the ground is.
-    const wide = CHUNK + 4;
+    // Extra columns on each side, to know how steep the ground is, and what's on top next door.
+    const wide = CHUNK + EXTRA * 2;
     const columns: Column[] = [];
-    for (let z = -2; z < CHUNK + 2; z++) for (let x = -2; x < CHUNK + 2; x++) columns.push(column(left + x, back + z));
+    for (let z = -EXTRA; z < CHUNK + EXTRA; z++) for (let x = -EXTRA; x < CHUNK + EXTRA; x++) columns.push(column(left + x, back + z));
+    const beside = (i: number, away: number) => [i - away, i + away, i - away * wide, i + away * wide];
+    const steepest = (i: number, away: number) => Math.max(...beside(i, away).map((at) => Math.abs(columns[at]!.height - columns[i]!.height)));
+    const topAt = (i: number) => {
+      const { height, biome } = columns[i]!;
+      const [x, z] = [(i % wide) - EXTRA, Math.floor(i / wide) - EXTRA];
+      return topOf(biome, left + x, back + z, height, steepest(i, 1), steepest(i, 2));
+    };
 
     for (let z = 0; z < CHUNK; z++) {
       for (let x = 0; x < CHUNK; x++) {
-        const i = (z + 2) * wide + x + 2;
+        const i = (z + EXTRA) * wide + x + EXTRA;
         const { height, biome } = columns[i]!;
-        const heights = (away: number) => [i - away, i + away, i - away * wide, i + away * wide].map((at) => columns[at]!.height);
-        const around = heights(1);
-        const steepest = (list: number[]) => Math.max(...list.map((h) => Math.abs(h - height)));
-        const top = topOf(biome, left + x, back + z, height, steepest(around), steepest(heights(2)));
+        let top = topAt(i);
+        // A speck of grass or snow with rock nearly all round it is rock too, so mountainsides aren't spotty.
+        if (biome === BIOMES.highlands && top !== BLOCK.rock && beside(i, 1).filter((at) => topAt(at) === BLOCK.rock).length >= 3) top = BLOCK.rock;
         fill(cells, x, z, left + x, back + z, height, biome, top);
         if (height < SEA) {
           for (let y = height; y < SEA; y++) cells[blockIndex(x, y, z)] = BLOCK.water;
           if (biome === BIOMES.frostlands) cells[blockIndex(x, SEA - 1, z)] = BLOCK.ice;
         } else {
-          const plant = plantOn(top, biome, left + x, back + z, height, around);
+          const plant = plantOn(top, biome, left + x, back + z, height, beside(i, 1).map((at) => columns[at]!.height));
           if (plant) cells[blockIndex(x, height, z)] = plant;
         }
       }
@@ -240,7 +259,10 @@ export function wildLand(seed: number): WildLand {
           const there = MATERIAL[cells[at]!]?.kind;
           // Wood pushes leaves aside. Leaves only fill gaps.
           const room = there === undefined || there === 'plant' || there === 'water';
-          if (room || (there === 'leaves' && MATERIAL[b.block]!.kind === 'log')) cells[at] = b.block;
+          const isLog = MATERIAL[b.block]!.kind === 'log';
+          if (room || (there === 'leaves' && isLog)) cells[at] = b.block;
+          // A wide trunk on a slope reaches down to the ground all the way round.
+          for (let y = tree.y - 1; isLog && b.y === 0 && y >= 0 && !SOLID[cells[blockIndex(x, y, z)]!]; y--) cells[blockIndex(x, y, z)] = b.block;
         }
       }
     }
@@ -321,14 +343,21 @@ export function wildLand(seed: number): WildLand {
 
 function layOut(seed: number): Region[] {
   const random = randomFrom(seed + 229);
-  const names = ROWS.flatMap((row) => {
+  const shuffled = (row: BiomeName[]) => {
     const out = [...row];
     for (let i = out.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [out[i], out[j]] = [out[j]!, out[i]!];
     }
     return out;
-  });
+  };
+  const names: BiomeName[] = [];
+  for (const row of ROWS) {
+    // The best of a few shuffles: the one that puts the fewest regions next to their own kind.
+    const above = names.slice(-REGIONS);
+    const clumps = (out: BiomeName[]) => out.filter((name, i) => name === out[i - 1]).length + out.filter((name, i) => name === above[i]).length;
+    names.push(...Array.from({ length: SHUFFLES }, () => shuffled(row)).reduce((best, next) => (clumps(next) < clumps(best) ? next : best)));
+  }
   // Move two Heartlands into the starting regions.
   const first = START.row * REGIONS;
   for (const column of START.columns) {
