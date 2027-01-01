@@ -10,6 +10,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
+import { createFollow } from './follow';
 import { createTntView } from './tnt';
 
 const VIEW = tuning.viewDistance;
@@ -102,6 +103,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   let shake = 0;
   let shaken = 0;
   const seen = new Vector3();
+  const follow = createFollow(world.isSolid);
 
   const fit = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -123,6 +125,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
+      // As far as a blast throws the player: see throwPlayer.
+      if (effects.reduced && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) follow.thrown(shaken);
       for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
@@ -135,10 +139,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       land.calm(effects.reduced);
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
-      const cell = [Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)] as const;
-      const deep = eye.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
+      const from = effects.reduced ? follow.from(eye, shaken + ahead) : eye;
+      const cell = [Math.floor(from.x), Math.floor(from.y), Math.floor(from.z)] as const;
+      const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);
-      camera.position.set(eye.x, eye.y, eye.z);
+      camera.position.set(from.x, from.y, from.z);
       const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
       camera.rotation.set(pitch + Math.sin(shaken * 53) * sway, yaw + Math.sin(shaken * 41) * sway, Math.sin(shaken * 37) * sway);
       falls.draw(collapses, ahead, canvas.height);
