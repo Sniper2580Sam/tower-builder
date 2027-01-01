@@ -186,17 +186,19 @@ Ben's request, 1 January 2027. The sky is plain blue now and fills about half th
 
 ### 1.19 Block pictures on the hotbar
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Scroll through the blocks and use keys 1 to 8. Can you tell every block apart at a glance?
 
 Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of its block, drawn from the same textures as the world, as well as its number. The chosen block's name still shows, and it must be clear which one is chosen. Carrying and build mode come later, in 3.2.
 
 ### 1.20 Title screen
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Open the game, start it, pause and carry on. Is everything easy to read, and does it set the right mood? The name is only a working name.
 
 Ben's request, 1 January 2027. A proper title screen with the working name "Keepfall", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
 
@@ -230,9 +232,10 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
 
 Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `movePlayer` in `src/players/player.ts` only allows a jump on the exact step the player is on the ground. Allow it for about 0.1 seconds after stepping off a ledge, and remember a tap for about 0.12 seconds before landing. Put both numbers in `src/data/tuning.json`. Never allow two jumps in the air, and keep holding Space working as it does now.
 
@@ -251,6 +254,22 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 - Needs: 1.14
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
+
+### 1.27 Fix: too much flashing up close
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.18
+
+Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
+
+### 1.28 Crouch, and a clearer sprint
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Players
+- Needs: 1.1
+
+Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
 ## Stage 1, step 2: raiders
 
