@@ -59,7 +59,7 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 
 ### 1.5 Make collapses look and feel good
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.1, 1.3
 
