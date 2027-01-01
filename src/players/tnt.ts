@@ -3,7 +3,7 @@ import type { Cell, EditableBlocks } from '../world/collapse';
 import type { Collapses, Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
 import { canBreak } from './build';
-import type { Player, Tuning } from './player';
+import { type Player, tallOf, type Tuning } from './player';
 
 /** Lit TNT, the seconds it has left, and how long it has been lit. */
 export interface Fuse extends Cell { left: number; lit: number }
@@ -105,7 +105,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
 
 /** Throws a player away from a blast. Returns a new player, or the same one if they were too far off to feel it. */
 export function throwPlayer(player: Player, { at }: Blast, t: Tuning): Player {
-  const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + t.playerHeight / 2 - at.y - 0.5, player.z - at.z - 0.5];
+  const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + tallOf(player, t) / 2 - at.y - 0.5, player.z - at.z - 0.5];
   const far = Math.hypot(dx, dy, dz);
   const push = t.blastPush * (1 - far / (t.blastRadius * 2));
   if (push <= 0) return player;

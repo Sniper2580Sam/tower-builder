@@ -1,3 +1,4 @@
+import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
@@ -16,6 +17,7 @@ export function createSound() {
   /** How many sounds are playing, so that a big collapse doesn't turn into mush. */
   let playing = 0;
   let fizz = 0;
+  let drawing = false;
 
   /** Somewhere to send a sound, quieter with distance and to the correct side. Null if it's too far or too busy. */
   function place(x: number, y: number, z: number, loudness: number, most = 24): { to: AudioNode; now: number; audio: AudioContext } | null {
@@ -81,6 +83,24 @@ export function createSound() {
     track(voice);
   }
 
+  /** A plucked string: a note that dies away quickly. */
+  function pluck(loudness: number, pitch: number): void {
+    const spot = place(ear.x, ear.y, ear.z, loudness);
+    if (!spot) return;
+    const { now } = spot;
+    const string = spot.audio.createOscillator();
+    string.type = 'triangle';
+    string.frequency.setValueAtTime(pitch, now);
+    string.frequency.exponentialRampToValueAtTime(pitch * 0.6, now + 0.16);
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.9, now);
+    shape.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    string.connect(shape).connect(spot.to);
+    string.start(now);
+    string.stop(now + 0.2);
+    track(string);
+  }
+
   const middle = (cells: readonly { x: number; y: number; z: number }[]) => {
     const sum = cells.reduce((a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z }), { x: 0, y: 0, z: 0 });
     return [sum.x / cells.length + 0.5, sum.y / cells.length + 0.5, sum.z / cells.length + 0.5] as const;
@@ -126,6 +146,23 @@ export function createSound() {
       fizz = 0.07;
       const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
       burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
+    },
+    /** Call every step, with how far the bow is drawn and how much the player was hurt. */
+    fight({ swung, shot, hits, struck }: Blows, drawn: number, hurt: number): void {
+      if (swung) burst(ear.x, ear.y, ear.z, 0.3, 2400, 0.16, 0.02, 1.5);
+      if (drawn > 0 && !drawing) groan(ear.x, ear.y, ear.z, 0.35, 0.5);
+      drawing = drawn > 0;
+      if (shot) {
+        pluck(0.35 * shot, 190);
+        burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
+      }
+      // A dull thud with a crack on top.
+      for (const { x, y, z, by } of hits.slice(0, 4)) {
+        burst(x, y, z, 0.5 + by * 0.06, 260, 0.2);
+        burst(x, y, z, 0.4, 1700, 0.06, 0, 2);
+      }
+      for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
+      if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
     },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {

@@ -1,4 +1,4 @@
-import { PLACEABLE } from '../players/build';
+import { PLACEABLE, WEAPONS } from '../players/build';
 import { BLOCK } from '../world/blocks';
 import { blockPictures } from './blocks';
 
@@ -33,21 +33,64 @@ function blockIcon(block: number): HTMLCanvasElement {
   return icon;
 }
 
-/** The row of blocks to choose from, at the bottom of the screen. */
+const KEYS: Record<(typeof WEAPONS)[number], string> = { sword: 'Q', bow: 'E' };
+
+/** A sword or a bow, drawn corner to corner. */
+function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
+  const icon = document.createElement('canvas');
+  icon.width = icon.height = SIZE;
+  const ctx = icon.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  const shape = (fill: string, ...points: [number, number][]) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.fill();
+  };
+  const line = (colour: string, wide: number, draw: () => void) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  };
+  // Drawn upright around the middle, then leaned over.
+  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.rotate(Math.PI / 4);
+  ctx.lineCap = 'round';
+  if (weapon === 'sword') {
+    shape('#dfe5ea', [-6, 18], [-5, -40], [0, -50], [0, 18]);
+    shape('#a9b2ba', [0, 18], [0, -50], [5, -40], [6, 18]);
+    line('#5b3a22', 8, () => { ctx.moveTo(0, 22); ctx.lineTo(0, 38); });
+    line('#6d6a6b', 8, () => { ctx.moveTo(-15, 19); ctx.lineTo(15, 19); });
+    shape('#6d6a6b', [-6, 42], [0, 36], [6, 42], [0, 48]);
+  } else {
+    line('#e9e2d2', 2, () => { ctx.moveTo(14, -42); ctx.lineTo(14, 42); });
+    line('#8a5a33', 7, () => { ctx.moveTo(14, -42); ctx.bezierCurveTo(-26, -26, -26, 26, 14, 42); });
+    line('#5b3a22', 10, () => { ctx.moveTo(-15, -7); ctx.lineTo(-15, 7); });
+  }
+  return icon;
+}
+
+/** The row of things to hold, at the bottom of the screen: blocks, then weapons. */
 export function createHotbar(box: HTMLElement) {
-  const slots = PLACEABLE.map((kind, i) => {
+  const make = (key: string, icon: HTMLCanvasElement, title: string) => {
     const slot = document.createElement('div');
-    const number = document.createElement('b');
-    number.textContent = `${i + 1}`;
+    const corner = document.createElement('b');
+    corner.textContent = key;
     const name = document.createElement('span');
-    name.textContent = NAMES[kind];
-    slot.append(number, blockIcon(BLOCK[kind]), name);
+    name.textContent = title;
+    slot.append(corner, icon, name);
     return slot;
-  });
+  };
+  const slots = [
+    ...PLACEABLE.map((kind, i) => make(`${i + 1}`, blockIcon(BLOCK[kind]), NAMES[kind])),
+    ...WEAPONS.map((weapon) => make(KEYS[weapon], weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow')),
+  ];
   box.replaceChildren(...slots);
   let shown = -1;
   return {
-    /** Marks the chosen block and shows its name. */
+    /** Marks the chosen one and shows its name. */
     choose(slot: number): void {
       if (slot === shown) return;
       slots[shown]?.classList.remove('chosen');
