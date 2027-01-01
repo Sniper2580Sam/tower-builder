@@ -26,6 +26,8 @@ Stay in the area of the task. If it needs a change in an area the other brother 
 ## Working rules
 
 - One issue, one branch, one pull request. Keep pull requests small. Never push to `main`.
+- Either Claude can merge its own pull request once `check` passes. Nobody has to approve it.
+- If a merge breaks the game, revert it first, then fix it in a new pull request. Don't undo the other brother's work for any other reason without asking.
 - `src/main.ts` only wires things together. Put logic in an area folder, so two branches rarely touch the same file.
 - Numbers that change how the game feels go in `src/data/tuning.json`. Levels are JSON, one file each.
 - Keep game rules in plain functions that don't touch the page, and test them in `tests/`.

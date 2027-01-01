@@ -17,11 +17,12 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 1. Ask Claude to add his GitHub username to `collaborators` in `infra/github.json`, then merge the pull request.
 2. He accepts the emailed invite, then connects GitHub at [claude.ai/code](https://claude.ai/code) and picks this repo.
-3. Within a day, each pull request starts needing the other brother's approval. Run the Infrastructure workflow to switch that on sooner.
 
 ## Working on it
 
-Tell Claude `/start-task` to claim an issue and `/ship-task` when it's ready. Each pull request gets its own play link. Merging to `main` updates the live game.
+Tell Claude `/start-task` to claim an issue and `/ship-task` when it's ready. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
+
+Nobody has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 
 ## Where things are defined
 
