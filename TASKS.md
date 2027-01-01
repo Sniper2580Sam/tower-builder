@@ -281,7 +281,7 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 ### 1.29 Choose your own keys
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.13
 - Try: Open Settings and change a few keys, then play with them. Is it clear what to do, and do your keys still work after closing and opening the game again?
