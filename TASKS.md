@@ -272,7 +272,7 @@ Found by the playtester in 1.18, and there before it. With "Reduce effects" off,
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: Ready to play, 2027-01-01
+- Status: Done, 2027-01-01
 - Area: Players
 - Needs: 1.1
 - Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
