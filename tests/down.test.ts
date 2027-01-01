@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { createDangers, createLife, healthy, hurt } from '../src/players/health';
-import { type DownLook, downLook, downWords } from '../src/render/down';
+import { type DownLook, downLook, downWords, keepFading } from '../src/render/down';
 import { BLOCK } from '../src/world/blocks';
 import type { Piece } from '../src/world/falling';
 
@@ -48,6 +48,18 @@ describe('how going down looks', () => {
     const looks = goDown();
     for (let i = 1; i < looks.length; i++) if (looks[i]!.tip < looks[i - 1]!.tip) expect(looks[i]!.black).toBeGreaterThan(0.99);
   });
+  it('never jumps, even going down again while still waking up', () => {
+    for (const back of [0.1, 0.5, 1]) {
+      const last = downLook(0, 0, back, false);
+      let before = last;
+      for (let since = 0; since < 4; since += DT) {
+        const now = keepFading(downLook(since, tuning.downFor - since, 0, false), last, since);
+        for (const part of ['drain', 'black'] as const) expect(Math.abs(now[part] - before[part])).toBeLessThan(0.03);
+        before = now;
+      }
+      expect(before.black).toBe(0);
+    }
+  });
   it('keeps the view still with effects reduced', () => {
     for (const { tip, sink } of goDown(true)) expect([tip, sink]).toEqual([0, 0]);
   });
@@ -75,6 +87,6 @@ describe('what got the player', () => {
     expect(life.health.from).toBeNull();
   });
   it('always has words', () => {
-    for (const from of ['fall', 'blast', 'crush', null] as const) expect(downWords(from).length).toBeGreaterThan(5);
+    for (const from of ['fall', 'blast', 'crush', 'raider', null] as const) expect(downWords(from).length).toBeGreaterThan(5);
   });
 });

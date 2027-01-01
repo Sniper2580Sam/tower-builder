@@ -4,7 +4,7 @@ import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/sh
 import { blockPictures } from './blocks';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
-  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron',
+  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone',
 };
 const SHAPE_NAMES: Record<ShapeName, string> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
 /** Twice the size it's shown at, so it stays sharp on fine screens. */
@@ -88,33 +88,35 @@ export function createHotbar(box: HTMLElement) {
   };
   const make = (key: HTMLElement, icon: HTMLCanvasElement, title: string) => {
     const slot = document.createElement('div');
-    const name = document.createElement('span');
-    name.textContent = title;
-    slot.append(key, icon, name);
-    return { slot, icon, name };
+    slot.append(key, icon);
+    return { slot, name: title };
   };
   const blocks = PLACEABLE.map((kind, i) => {
     const icon = document.createElement('canvas');
     icon.width = icon.height = SIZE;
     // The tenth is on the 0 key, and any more than that can only be scrolled to.
     const made = make(corner(i < 10 ? `${(i + 1) % 10}` : ''), icon, NAMES[kind]);
-    return { ...made, draw(shape: ShapeName, key: string) {
+    return Object.assign(made, { draw(shape: ShapeName, key: string) {
       // Beams are turned so that their length shows.
       drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
-      made.name.textContent = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
-    } };
+      made.name = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
+    } });
   });
   for (const { draw } of blocks) draw('full', '');
-  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))].map(({ slot }) => slot);
-  box.replaceChildren(...slots);
+  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))];
+  // In the middle, so a long name is never cut off at the edge of the window.
+  const label = document.createElement('span');
+  box.style.setProperty('--slots', String(slots.length));
+  box.replaceChildren(...slots.map(({ slot }) => slot), label);
   let [shown, shownShape, shownKey] = [-1, 'full', ''];
   return {
     /** Marks the chosen one, and shows its name and shape. `key` is the name of the key that changes the shape. */
     choose(slot: number, shape: ShapeName, key: string): void {
       if (slot === shown && shape === shownShape && key === shownKey) return;
-      slots[shown]?.classList.remove('chosen');
-      slots[slot]?.classList.add('chosen');
+      slots[shown]?.slot.classList.remove('chosen');
+      slots[slot]?.slot.classList.add('chosen');
       blocks[slot]?.draw(shape, key);
+      label.textContent = slots[slot]?.name ?? '';
       [shown, shownShape, shownKey] = [slot, shape, key];
     },
   };

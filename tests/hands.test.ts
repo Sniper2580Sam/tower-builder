@@ -1,0 +1,193 @@
+import { type Group, Line3, Mesh, type Object3D, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import type { Weapon } from '../src/players/fight';
+import { BLADE, createHands, handDepth } from '../src/render/hands';
+import { CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
+import tuning from '../src/data/tuning.json';
+
+const STEP = 1 / 60;
+const at = (of: Object3D, x: number, y: number, z: number) => of.localToWorld(new Vector3(x, y, z));
+const line = (of: Object3D, a: readonly number[], b: readonly number[]) => new Line3(at(of, a[0]!, a[1]!, a[2]!), at(of, b[0]!, b[1]!, b[2]!));
+
+/** Points along a line, close enough together that nothing fits between them. */
+const dots = (one: Line3, count = 60) => Array.from({ length: count + 1 }, (_, i) => one.at(i / count, new Vector3()));
+const gap = (spots: readonly Vector3[], to: Line3) => Math.min(...spots.map((spot) => spot.distanceTo(to.closestPointToPoint(spot, true, new Vector3()))));
+/** The least room between a line and a forearm, which gets thicker towards the elbow. Below zero, it's inside. */
+function room(one: Line3, fore: Group): number {
+  const arm = line(fore, [0, 0, 0], [0, 0, 0.6]);
+  return Math.min(...dots(one).map((spot) => {
+    const along = arm.closestPointToPointParameter(spot, true);
+    return spot.distanceTo(arm.at(along, new Vector3())) - (along < 0.5 ? 0.056 + along * 0.05 : 0.112);
+  }));
+}
+function spotsOf(group: Object3D): Vector3[] {
+  const spots: Vector3[] = [];
+  group.traverse((one) => {
+    if (!(one instanceof Mesh)) return;
+    const where = one.geometry.getAttribute('position');
+    for (let i = 0; i < where.count; i++) spots.push(one.localToWorld(new Vector3().fromBufferAttribute(where, i)));
+  });
+  return spots;
+}
+
+/** Plays something and looks at the hands after every step. */
+function play(weapon: Weapon, seconds: number, did: (time: number, step: number) => { swung?: boolean; landed?: number; drawn?: number; shot?: boolean }, look: (hands: ReturnType<typeof createHands>, time: number) => void) {
+  const hands = createHands();
+  for (let step = 0; step < seconds / STEP; step++) {
+    const time = step * STEP;
+    const now = { swung: false, landed: 0, drawn: 0, shot: false, ...did(time, step) };
+    hands.step(STEP, weapon, now);
+    hands.draw(time, now.drawn, 0);
+    hands.all.updateMatrixWorld(true);
+    look(hands, time);
+  }
+}
+
+describe('the bow and the hands', () => {
+  // Waits, draws fully, holds it, lets go, and then does a quick one.
+  const draw = (time: number) => {
+    const from = time < 2.6 ? 0.6 : 3;
+    const until = from === 3 ? 3.4 : 2.2;
+    return { drawn: time >= from && time < until ? Math.min(1, (time - from + STEP) / tuning.bowDraw) : 0, shot: Math.abs(time - until) < STEP / 2 };
+  };
+  const least: Record<string, number> = {};
+  const note = (what: string, much: number) => { least[what] = Math.min(least[what] ?? Infinity, much); };
+  play('bow', 4.5, draw, ({ parts: { bow, arrow, strings, left, right } }) => {
+    const limbs = ([[0.1, 0, 0.46, 0.085], [0.46, 0.085, 0.72, 0.24], [-0.27, 0.02, -0.46, 0.085], [-0.46, 0.085, -0.72, 0.24]] as const).map(([y1, z1, y2, z2]) => line(bow, [0, y1, z1], [0, y2, z2]));
+    const string = strings.map((one) => line(one, [0, -0.5, 0], [0, 0.5, 0]));
+    const handle = line(bow, [0, -0.28, 0], [0, 0.12, 0]);
+    const shaft = line(arrow, [0, 0, 0], [0, 0, 0.69]);
+    const feathers = line(arrow, [0, 0, 0.495], [0, 0, 0.625]);
+    const hands = [left, ...(right.all.visible ? [right] : [])];
+    for (const hand of hands) {
+      const who = hand === left ? 'left' : 'right';
+      const fist = spotsOf(hand.fist);
+      for (const one of string) {
+        note(`string and ${who} arm`, room(one, hand.fore));
+        note(`string and ${who} hand`, gap(fist, one) - 0.005);
+      }
+      for (const one of limbs) note(`bow and ${who} arm`, room(one, hand.fore) - 0.02);
+      if (arrow.visible) {
+        note(`arrow and ${who} arm`, room(shaft, hand.fore) - 0.011);
+        note(`arrow and ${who} hand`, Math.min(gap(fist, shaft) - 0.011, gap(fist, feathers) - 0.035));
+      }
+    }
+    if (right.all.visible) {
+      const [one, other] = [spotsOf(right.fist), spotsOf(left.fist)];
+      const wrist = line(left.fore, [0, 0, 0], [0, 0, 0.6]);
+      note('right hand and left arm', Math.min(...one.map((spot) => {
+        const along = wrist.closestPointToPointParameter(spot, true);
+        return spot.distanceTo(wrist.at(along, new Vector3())) - (0.056 + Math.min(along, 0.5) * 0.05 + (along < 0.5 ? 0 : 0.03));
+      })));
+      note('one hand and the other', Math.min(...one.map((spot) => Math.min(...other.map((to) => spot.distanceTo(to))))));
+    }
+    for (const one of string) note('string and bow', gap(dots(one), handle) - 0.035);
+    if (arrow.visible) {
+      for (const one of limbs) note('arrow and bow', gap(dots(shaft), one) - 0.04);
+      note('arrow and handle', Math.min(gap(dots(shaft), handle) - 0.045, gap(dots(feathers), handle) - 0.065));
+    }
+  });
+  it('never lets anything go through anything else', () => {
+    expect(Object.keys(least).length).toBe(15);
+    for (const [what, much] of Object.entries(least)) expect(much, what).toBeGreaterThan(0);
+  });
+});
+
+describe('in a narrower or wider view', () => {
+  it('looks the same size as usual when narrower, and never bigger', () => {
+    const size = (sees: number) => 1 / (handDepth(sees) * Math.tan((sees * Math.PI) / 360));
+    for (let sees = 60; sees <= 75; sees++) expect(size(sees)).toBeCloseTo(size(75));
+    for (let sees = 76; sees <= 95; sees++) expect(size(sees)).toBeLessThan(size(75));
+  });
+});
+
+describe('the sword', () => {
+  /** Where the tip and the hand are on the screen, from -1 to 1 up and down, or null if they're behind the eyes. */
+  const seen = ({ x, y, z }: Vector3, sees = 75) => (z > -0.05 ? null : { x: x / -z / Math.tan((sees * Math.PI) / 360), y: y / -z / Math.tan((sees * Math.PI) / 360) });
+  const rate = Math.round(tuning.swordRepeat / STEP);
+  const swinging = (_: number, step: number) => ({ swung: step >= 30 && (step - 30) % rate === 0, landed: step === 30 + rate ? tuning.hitPause : 0 });
+
+  it('never goes through the arm', () => {
+    let least = Infinity;
+    play('sword', 5, swinging, ({ parts: { sword, right } }) => {
+      for (const one of [line(sword, [0, 0.16, 0], [0, BLADE, 0]), line(sword, [0, -0.1, 0], [0, -0.17, 0])]) least = Math.min(least, room(one, right.fore) - 0.03);
+    });
+    expect(least).toBeGreaterThan(0);
+  });
+
+  it('crosses the middle of the view at most twice a second, so it never flickers', () => {
+    const crossed: number[] = [];
+    let was: number | null = null;
+    play('sword', 7, swinging, ({ parts: { sword } }, time) => {
+      const [tip, hilt] = [seen(at(sword, 0, BLADE, 0)), seen(at(sword, 0, 0.13, 0))];
+      // Only if some of it is on screen.
+      if (!tip || !hilt || Math.max(tip.y, hilt.y) < -1) return;
+      // A chop straight down the middle doesn't cross it.
+      const across = tip.x + hilt.x;
+      if (Math.abs(across) < 0.6) return;
+      const side = Math.sign(across);
+      if (was !== null && side !== was) crossed.push(time);
+      was = side;
+    });
+    expect(crossed.length).toBeGreaterThan(5);
+    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1).length).toBeLessThanOrEqual(2);
+  });
+
+  it("doesn't hide what you're pointing at while it's held still", () => {
+    for (const sees of [60, 75, 95]) {
+      play('sword', 1, () => ({}), ({ parts: { sword, right } }, time) => {
+        if (time < 0.5) return;
+        for (const spot of [...spotsOf(sword), ...spotsOf(right.fist)]) {
+          const place = seen(spot, sees);
+          if (place) expect(Math.hypot(place.x, place.y)).toBeGreaterThan(0.1);
+        }
+      });
+    }
+  });
+});
+
+describe('a chain of swings', () => {
+  const run = (swings: ReturnType<typeof createSwings>, seconds: number, landed = 0) => { for (let t = 0; t < seconds; t += STEP) swings.step(STEP, false, t === 0 ? landed : 0); };
+  it('goes one way, back the other way, and then overhead', () => {
+    const swings = createSwings(SWORD, REST);
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      swings.step(STEP, true, 0);
+      order.push(swings.which);
+      run(swings, tuning.swordRepeat);
+    }
+    expect(order).toEqual([0, 1, 2, 0]);
+  });
+  it('starts again after a pause', () => {
+    const swings = createSwings(SWORD, REST);
+    swings.step(STEP, true, 0);
+    run(swings, CHAIN + 0.1);
+    swings.step(STEP, true, 0);
+    expect(swings.which).toBe(0);
+  });
+  it('carries on from where the blade already is, without a jump', () => {
+    const swings = createSwings(SWORD, REST);
+    for (let i = 0; i < 4; i++) {
+      const before = swings.now().grip.clone();
+      swings.step(0, true, 0);
+      expect(swings.now().grip.distanceTo(before)).toBeLessThan(1e-6);
+      run(swings, tuning.swordRepeat);
+    }
+  });
+  it('moves at once when clicked', () => {
+    const swings = createSwings(SWORD, REST);
+    swings.step(STEP * 2, true, 0);
+    expect(swings.now().grip.distanceTo(REST.grip)).toBeGreaterThan(0.1);
+  });
+  it('sticks for a moment in what it hits, and always comes back to rest', () => {
+    const [free, hit] = [createSwings(SWORD, REST), createSwings(SWORD, REST)];
+    free.step(STEP, true, 0);
+    hit.step(STEP, true, tuning.hitPause);
+    run(free, 0.13);
+    run(hit, 0.13);
+    expect(free.now().grip.x).toBeLessThan(hit.now().grip.x - 0.1);
+    run(hit, 2);
+    expect(hit.now().grip.distanceTo(REST.grip)).toBeLessThan(1e-6);
+    expect(hit.lean).toBe(0);
+  });
+});

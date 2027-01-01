@@ -2,14 +2,16 @@ import {
   BoxGeometry, Color, DirectionalLight, EdgesGeometry, Fog, HemisphereLight, LineBasicMaterial, LineSegments, PCFShadowMap,
   PerspectiveCamera, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
-import type { Plan } from '../players/build';
+import type { Plan, Struck } from '../players/build';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
 import { type Heartstone, TALL } from '../world/heartstone';
+import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
@@ -21,11 +23,12 @@ import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
+import { createRaidersView } from './raiders';
+import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
-/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
-const SEES = 75;
+/** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
@@ -61,13 +64,15 @@ export interface View {
   relit(chunks: readonly [number, number][]): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with the block the player has just hit, if any, and every block that's cracked from being hit. */
+  dug(struck: Struck | null, dug: readonly Struck[]): void;
   /** Call every step, with whether the player is sprinting. */
   running(dt: number, fast: boolean): void;
   /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -89,7 +94,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(settings.view.sees, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   const ambient = new HemisphereLight();
@@ -158,6 +163,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
+  const crowd = createRaidersView(scene, raiders, brightAt);
+  let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
@@ -183,6 +190,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   return {
     changed: ({ x, z }) => land.changed(x, z),
     relit: (chunks) => land.relit(chunks),
+    dug(struck, all) {
+      if (struck) falls.chip(struck);
+      cracked = all;
+    },
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
@@ -209,6 +220,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     },
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
+      crowd.step(dt);
       if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
@@ -244,14 +256,15 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const still = effects.reduced || clock < calmUntil;
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
-      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + tip * TIPPED + Math.sin(clock * 37) * sway);
-      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + tip * TIPPED + Math.sin(clock * 37) * sway);
+      const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      blades.draw(clock + ahead, ahead, up);
-      falls.draw(collapses, ahead, canvas.height, moment.bright);
+      blades.draw(clock + ahead, ahead, up, settings.view.sees);
+      crowd.draw(ahead / STEP);
+      falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);

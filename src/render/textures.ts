@@ -285,6 +285,21 @@ const ironPlate: SolidPaint = (x, y) => {
   return shade(mix(hex('#6d6f76'), hex('#9a9ca3'), ease(1.1, 0.5, rivet)), beaten * rim(x, y));
 };
 
+/** Darker cut stone than usual, with an iron clamp across each upright joint, so it's easy to tell from stone and iron. */
+const clampedStone: SolidPaint = (() => {
+  const stones = masonry('#7c7e88');
+  return (x, y) => {
+    const row = Math.floor(y / 8);
+    // How far along from the nearest upright joint, and how far down from the middle of the row.
+    const along = wrap(x + (row ? 4 : 0) + 4, 8) - 4;
+    const down = y - row * 8 - 4;
+    const clamp = Math.min(ease(2.75, 2.45, Math.abs(along)), ease(1.15, 0.85, Math.abs(down)));
+    const shadow = Math.min(ease(3, 2.5, Math.abs(along)), ease(1.9, 1, Math.abs(down - 0.35)));
+    const pin = ease(0.72, 0.42, Math.hypot(Math.abs(along) - 1.75, down));
+    return mix(shade(stones(x, y), 1 - 0.25 * shadow), mix(shade(hex('#43444b'), 1.12 - down * 0.12), hex('#a5a7ae'), pin), clamp);
+  };
+})();
+
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
@@ -317,7 +332,7 @@ const PICTURES = {
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
   tntSide, tntTop, tntCalm, tntDull,
-  glass: pane, lampSide, lampTop, iron: ironPlate,
+  glass: pane, lampSide, lampTop, iron: ironPlate, fortified: clampedStone,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

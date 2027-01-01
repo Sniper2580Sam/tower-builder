@@ -96,8 +96,8 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **A map that fills in.** Players have a map from the start, but it only shows where they've been, so finding places still matters. (Ben and Samuel, 2 January 2027)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
-- **Your own view.** Sliders in the settings change how fast the mouse turns and how wide the view is. (Ben's request, 2 January 2027. Coming in 1.34.)
-- **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
+- **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, and how wide the view is, from 60 to 95 degrees top to bottom. The game remembers them on that computer. (Ben's request, 2 January 2027)
+- **Tougher blocks take more hits.** By hand: one for soft ground and leaves, three for wood and logs, five for stone, seven for fortified stone and eight for iron. Thin shapes take fewer. Each hit makes a sound, throws off chips and grows the cracks, and holding the button keeps hitting. A block left alone for a few seconds heals. Tools will speed this up later. (Ben's request, 2 January 2027, and Samuel agreed the same day. Ben chose the numbers.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -268,12 +268,13 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 |---|---|---|---|
 | Wood | 4 blocks | Light, cheap, quick to build | Burns |
 | Stone | 2 blocks | Strong walls and foundations | Heavy, short spans |
+| Fortified stone | 2 blocks | The strongest walls, apart from iron | Needs iron and a forge |
 | Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
 | Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
 
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
 
-Fortified stone will sit between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It's made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 3.17.)
+Fortified stone is between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It will be made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Until there's a forge, players can place it freely, like everything else.)
 
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
@@ -286,6 +287,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Soft ground, wood and leaves | Bare hands |
 | Stone | A wooden pickaxe |
 | Iron | A stone pickaxe |
+| Fortified stone | An iron pickaxe (Ben's decision, 2 January 2027. Samuel hasn't seen it yet.) |
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.
@@ -302,7 +304,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 - The ground right around it can't be dug, so it can't be left on a pillar. Moats are fine further out. Raiders can bridge them, so a moat slows a raid without stopping it. (Ben and Samuel, 1 January 2027)
 - "Cut off" is checked when it's placed: someone 32 blocks away must be able to walk there over the land, stepping up one block or dropping three at a time, and wading but not swimming. Only the land counts, because raiders break through walls. *(details proposed)*
 - The ground it keeps is 7 by 7 blocks, all the way down, marked by small crystals at the edge. TNT can't dig it either. Hills and walls above that ground can still be dug and built on. *(details proposed)*
-- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy will be blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027. Coming in 2.9.) Trying to dig the ground it keeps says why not, too. *(proposed)*
+- H takes it out of the pack, and a see-through copy shows where it would go. If it can't go there, the copy turns grey and says why in a few words. The copy is blue where it can go, because red looks like a mistake. (Ben asked for green or blue, 2 January 2027.) Trying to dig the ground it keeps says why not, too. *(proposed)*
 - It will need flat ground. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.10.)
 - Nothing can bring the Heartstone down. If anything ever does, it goes back in the player's pack, so it's never lost. *(proposed)*
 - Players who go down come back beside it, at its own height if there's room. *(proposed)*
@@ -377,7 +379,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 3.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -387,7 +389,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 ### Weapons
 
-Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben hasn't seen it yet. The details are *(proposed)*.
+Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben agreed the same day, as long as the war hammer cracks stone much more slowly than a pickaxe, so that pickaxes are still worth making. The details are *(proposed)*.
 
 | Weapon | Speed | Attack | Damage | Best for |
 |---|---|---|---|---|
@@ -407,7 +409,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **You can tell by looking.** What someone wears decides it, and Ben's people already wear cloth, padding, leather and mail. No labels or numbers on screen.
 - **A nudge, not a wall:** about half as much again for the right type, and a quarter less for the wrong one. Any weapon still works on anyone.
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
-- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over.
+- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's right to left, back from left to right, and then an overhead chop. Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
+- **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
+- New weapons add their swings in `src/render/swings.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -596,6 +600,21 @@ For casual building and exploring. Details *(proposed)*:
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
 - **Guards:** archers, plus a mason who patches walls mid-raid
+
+### How raiders behave *(proposed)*
+
+These are the plain raiders from 2.3. The special roles below come later.
+
+- **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
+- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about one second for wood, three for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
+- **The land:** they never dig it or cut down trees. They drop into ditches and climb out slowly, and they can't swing while they climb. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
+- **Built walls:** they can't climb them, apart from hauling themselves up a block or so from something low beside them, such as a slab. Ladders are for climbers.
+- **Fighting:** they go for anyone within eight blocks that they can see and walk to, but only two at a time for any one person. The rest carry on to the Heartstone. They follow people up and down steps, slabs and small drops. They always pull back and grunt for half a second first, so stepping back, or putting a block in between, makes them miss.
+- **The Heartstone:** it cracks and goes dull as it's hit, the screen says how much is left, and it mends by itself once it's left alone. Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
+- **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
+- **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
+- **Looks:** Ben's raider from `concepts/people/`.
+- **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*
 

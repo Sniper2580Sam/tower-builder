@@ -1,8 +1,8 @@
 import { type Action, ACTIONS, changeKey, type Keys, nameOf, readKeys, USUAL, whyNotKey } from '../players/keys';
+import { RANGES, readView, USUAL_VIEW, type ViewChoice, viewWords, within } from '../players/view';
 
 const SAVED = 'keys';
-
-export interface Settings { readonly keys: Keys }
+const SAVED_VIEW = 'view';
 
 /** Remembers the chosen keys on this computer, and shows them wherever they're mentioned on the page. */
 function createKeys(page: Document) {
@@ -27,7 +27,39 @@ function createKeys(page: Document) {
   };
 }
 
-/** The settings page on the menu. Returns the keys in use: read them live, because they can change while paused. */
+/** Ties the sliders to the game, and remembers them on this computer. The view behind the menu changes as they move. */
+function createSliders(page: HTMLElement, usual: HTMLElement): ViewChoice {
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(SAVED_VIEW); } catch { /* not remembered */ }
+  const view = readView(saved);
+  const sliders = [...page.querySelectorAll<HTMLInputElement>('input[type=range]')].map((slider) => ({ slider, part: slider.name as keyof ViewChoice }));
+  const show = () => {
+    for (const { slider, part } of sliders) {
+      const words = viewWords(part, view[part]);
+      slider.value = String(view[part]);
+      slider.setAttribute('aria-valuetext', words);
+      slider.nextElementSibling!.textContent = words;
+    }
+  };
+  const use = (next: Partial<ViewChoice>) => {
+    Object.assign(view, next);
+    try { localStorage.setItem(SAVED_VIEW, JSON.stringify(view)); } catch { /* not remembered */ }
+    show();
+  };
+  for (const { slider, part } of sliders) {
+    const { least, most, step } = RANGES[part];
+    Object.assign(slider, { min: String(least), max: String(most), step: String(step) });
+    slider.addEventListener('input', () => use({ [part]: within(part, Number(slider.value)) }));
+  }
+  usual.addEventListener('click', () => use(USUAL_VIEW));
+  show();
+  return view;
+}
+
+/** What the player has chosen. Read it live: it can change whenever the game is paused. */
+export interface Settings { readonly keys: Keys; readonly view: Readonly<ViewChoice> }
+
+/** The settings page on the menu. */
 export function createSettings(menu: HTMLElement): Settings {
   const find = <T extends HTMLElement>(id: string) => {
     const found = menu.querySelector<T>(id);
@@ -36,6 +68,7 @@ export function createSettings(menu: HTMLElement): Settings {
   };
   const [open, page, list, note, usual, done] = [find('#open-settings'), find('#settings'), find('#keys'), find('#key-note'), find('#usual-keys'), find('#close-settings')];
   const keys = createKeys(document);
+  const view = createSliders(page, find('#usual-view'));
   let changing: Action | null = null;
   /** Whether settings have opened or closed since the last click. */
   let turned = false;
@@ -70,9 +103,12 @@ export function createSettings(menu: HTMLElement): Settings {
     turned = true;
     menu.classList.toggle('in-settings', on);
     draw();
-    (on ? done : open).blur();
+    // Otherwise the arrow keys could still move a slider during the game.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
+  // Clicking anything else, such as a slider, means they've changed their mind. Otherwise the next arrow key would become that key.
+  page.addEventListener('pointerdown', (e) => { if (changing && !list.contains(e.target as Node)) ask(null); });
   open.addEventListener('click', () => show(true));
   done.addEventListener('click', () => show(false));
   usual.addEventListener('click', () => {
@@ -116,5 +152,5 @@ export function createSettings(menu: HTMLElement): Settings {
 
   keys.show();
   draw();
-  return { get keys() { return keys.now; } };
+  return { get keys() { return keys.now; }, view };
 }
