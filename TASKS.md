@@ -59,9 +59,10 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 
 ### 1.5 Make collapses look and feel good
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.1, 1.3
+- Try: With sound on, build a wall a few blocks high on one or two posts, then knock a post out. Listen for the creak and watch the cracks. Do it again, and prop the wall up before it falls. Then drop a heavy stone piece onto a wooden floor. Is the warning long enough, is the crash satisfying, and is the sound about right?
 
 Call `collapse` from `src/world/collapse.ts` after every break or placement, with every block that changed, including where falling blocks land or break something. Miss one and blocks can be left floating. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
 
