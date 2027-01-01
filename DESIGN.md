@@ -47,6 +47,17 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
 
+### Light
+
+Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
+
+- The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
+- Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
+- Lamps, torches, forges and fires light what's around them with a warm glow.
+- Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
+- Low, medium and high settings. No ray tracing: it's too heavy for a browser.
+- It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.

@@ -154,6 +154,22 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
 
+### 1.16 Light that spreads through the world
+
+- Status: To do
+- Area: World
+- Needs: 1.7
+
+Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and from lamps, the way Minecraft does: it starts full and fades with each block it passes. Daylight comes in through windows, doors and holes, and changes at once when blocks are broken, placed or fall. Keep it as plain functions in `src/world`, work out each chunk as it's made, and only redo what a change touches. Add a lamp and a glass block to test with. A big collapse must still run smoothly.
+
+### 1.17 Day, night and lighting effects
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11, 1.16
+
+Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
