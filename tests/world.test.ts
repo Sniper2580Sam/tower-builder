@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
-import { nearbyChunks, visibleSides } from '../src/render/blocks';
+import { certainDistance, nearbyChunks, visibleSides } from '../src/render/blocks';
 import { BLOCK } from '../src/world/blocks';
 import { CHUNK, HALF, HEIGHT, type Land, plainLand } from '../src/world/generate';
 import { World } from '../src/world/world';
@@ -123,6 +123,20 @@ describe('drawing', () => {
       expect(corner(1).sub(a).cross(corner(2).sub(a)).distanceTo(normal)).toBeCloseTo(0);
       // Half a block out from the middle of the block, which is at 1.5.
       expect(a.sub(new Vector3(1.5, 1.5, 1.5)).dot(normal)).toBeCloseTo(0.5);
+    }
+  });
+  it('knows how far the land is certain to be drawn', () => {
+    for (const distance of [2, 5, 8, 10]) {
+      const drawn = new Set(nearbyChunks(distance).map((c) => `${c.dx},${c.dz}`));
+      const certain = certainDistance(distance);
+      expect(certain).toBeGreaterThan((distance - 1) * CHUNK);
+      for (const [x, z] of [[0, 0], [15.99, 0], [0, 15.99], [15.99, 15.99], [8, 3]] as const) {
+        for (let turn = 0; turn < Math.PI * 2; turn += 0.01) {
+          const far = certain - 0.1;
+          const at = `${Math.floor((x + Math.cos(turn) * far) / CHUNK)},${Math.floor((z + Math.sin(turn) * far) / CHUNK)}`;
+          if (!drawn.has(at)) throw new Error(`${at} isn't drawn from ${x}, ${z}`);
+        }
+      }
     }
   });
   it('draws every chunk in view, nearest first', () => {

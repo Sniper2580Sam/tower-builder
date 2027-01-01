@@ -1,11 +1,11 @@
 import {
   BoxGeometry, Color, DirectionalLight, EdgesGeometry, Fog, HemisphereLight, LineBasicMaterial, LineSegments, PCFShadowMap,
-  PerspectiveCamera, Scene, Vector3, WebGLRenderer,
+  PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer,
 } from 'three';
 import tuning from '../data/tuning.json';
 import { CHUNK } from '../world/generate';
 import type { World } from '../world/world';
-import { createLandView } from './blocks';
+import { certainDistance, createLandView } from './blocks';
 
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
@@ -13,6 +13,12 @@ const SHADOWS = 64;
 const SHADOW_PIXELS = 2048;
 /** Each takes a few milliseconds. One a frame avoids a hitch, and is far more than walking needs. */
 const CHUNKS_PER_FRAME = 1;
+
+// Three.js measures haze straight ahead, so land at the sides of the screen looks nearer than it is, and hills pop
+// into view there. This measures the real distance.
+const AHEAD = '- mvPosition.z';
+if (!ShaderChunk.fog_vertex.includes(AHEAD)) throw new Error('Three.js changed how it draws haze: check the fix in view.ts');
+ShaderChunk.fog_vertex = ShaderChunk.fog_vertex.replace(AHEAD, 'length( mvPosition.xyz )');
 
 interface Place { x: number; y: number; z: number }
 
@@ -31,7 +37,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, start: { x: 
   const sky = new Color('#a9cfe8');
   const scene = new Scene();
   scene.background = sky;
-  scene.fog = new Fog(sky, VIEW * CHUNK * 0.45, VIEW * CHUNK * 0.95);
+  // Solid haze before the land runs out, so new land is never seen arriving.
+  const haze = certainDistance(VIEW) - 1;
+  scene.fog = new Fog(sky, haze * 0.5, haze);
 
   const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';

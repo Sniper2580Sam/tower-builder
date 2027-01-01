@@ -78,6 +78,19 @@ export function nearbyChunks(distance: number): { dx: number; dz: number }[] {
   return found.sort((a, b) => a.dx ** 2 + a.dz ** 2 - b.dx ** 2 - b.dz ** 2);
 }
 
+/** How far the land is always drawn, in blocks, wherever in the middle chunk the player stands. */
+export function certainDistance(distance: number): number {
+  const drawn = new Set(nearbyChunks(distance).map(({ dx, dz }) => `${dx},${dz}`));
+  let nearest = Infinity;
+  // The worst case is standing in the corner nearest the first missing chunk. All four corners are alike.
+  for (let dx = 0; dx <= distance + 1; dx++) {
+    for (let dz = 0; dz <= distance + 1; dz++) {
+      if (!drawn.has(`${dx},${dz}`)) nearest = Math.min(nearest, Math.hypot(Math.max(0, dx - 1), Math.max(0, dz - 1)) * CHUNK);
+    }
+  }
+  return nearest;
+}
+
 export interface LandView {
   readonly group: Group;
   /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
