@@ -6,7 +6,7 @@ description: Show a brother what's ready to play and record what he thought. Use
 **If he's asking what to play:**
 
 1. Run `npm run task list` and find the items marked "Ready to play".
-2. For each one, give him its `Try` line from TASKS.md on `origin/main`, and the live link from README.md. He needs a PC with a keyboard and mouse, and should refresh the page first.
+2. For each one, give him its `Try` line from TASKS.md on `origin/main`, and the live link from README.md. If he's on his phone, give him https://sniper2580sam.github.io/tower-builder/built/ for pictures and clips. To play, he needs a PC with a keyboard and mouse, and should refresh the page first.
 3. Ask two things: did it work, and did it feel good?
 
 **If he's telling you how it went:**

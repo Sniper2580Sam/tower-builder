@@ -12,7 +12,7 @@ Everything still to build, and who is building what. This is the only list: don'
 
 1. `To do`
 2. `In progress, <name>, <date>`: claimed and being built
-3. `Ready to play, <date>`: built, then reviewed and playtested by a second agent. A `- Try:` line under Needs says what to do in the game. Other items can build on it from here.
+3. `Ready to play, <date>`: built, then reviewed, playtested and recorded by a second agent. A `- Try:` line under Needs says what to do in the game. Other items can build on it from here.
 4. `Done, <date>`: a brother has played it and is happy
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
@@ -33,7 +33,7 @@ Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. 
 - Area: World
 - Needs: nothing
 
-Store the world as blocks in plain data, separate from the graphics. Generate one small world from a seed: same seed, same world.
+Store the world as blocks in plain data, separate from the graphics. Generate one small world from a seed: same seed, same world. Movement only needs the `isSolid` function described in `src/world/solid.ts`. Replace `src/world/testArea.ts`, and draw the new world in `src/render/view.ts`.
 
 ### 1.3 Collapse rule
 

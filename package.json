@@ -8,15 +8,20 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build",
+    "build": "vite build && node scripts/gallery.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "task": "node scripts/tasks.mjs",
+    "playtest": "npm run build && node scripts/playtest.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
+    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
   }
 }

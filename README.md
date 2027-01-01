@@ -1,8 +1,8 @@
 # Tower Builder
 
-Play the latest version: https://sniper2580sam.github.io/tower-builder/
+Play the latest version on a PC: https://sniper2580sam.github.io/tower-builder/
 
-The starter is two squares in a room. Player 1 uses WASD or drags on the left half of the screen. Player 2 uses the arrow keys or drags on the right half.
+See what's been built, on any device: https://sniper2580sam.github.io/tower-builder/built/
 
 ## Setup (repo owner, once, works on a phone)
 
@@ -20,7 +20,7 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 ## Working on it
 
-[TASKS.md](TASKS.md) lists what's left to build and who is building what. Tell Claude `/start-task` to claim an item and `/ship-task` when it's ready. A second agent reviews and playtests the work before it merges. `/playtest` shows what's ready for you to play. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
+[TASKS.md](TASKS.md) lists what's left to build and who is building what. Tell Claude `/start-task` to claim an item and `/ship-task` when it's ready. A second agent reviews and playtests the work before it merges, and records pictures and a clip of it. `/playtest` shows what's ready for you to play. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
 
 Neither brother has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 

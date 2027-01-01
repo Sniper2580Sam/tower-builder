@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse, problems, setStatus, waitingOn } from '../scripts/tasks.mjs';
 
@@ -10,6 +10,15 @@ describe('TASKS.md', () => {
   it('has no problems', () => {
     expect(problems(parse(file))).toEqual([]);
     expect(parse(file).length).toBeGreaterThan(0);
+  });
+  it('has pictures for everything that is ready to play', () => {
+    for (const item of parse(file).filter((i) => i.status.startsWith('Ready') && !i.tryIt.startsWith('Nothing to see yet'))) {
+      const folder = new URL(`../public/built/${item.id}/`, import.meta.url);
+      const files = existsSync(folder) ? readdirSync(folder) : [];
+      expect(files.some((f) => f.endsWith('.jpg')), `${item.id} has no pictures in public/built/${item.id}`).toBe(true);
+      const size = files.reduce((total, f) => total + statSync(new URL(f, folder)).size, 0);
+      expect(size, `public/built/${item.id} is over 5 MB`).toBeLessThan(5_000_000);
+    }
   });
 });
 

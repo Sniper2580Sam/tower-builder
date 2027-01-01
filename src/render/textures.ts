@@ -1,0 +1,47 @@
+import { CanvasTexture, NearestFilter, RepeatWrapping, SRGBColorSpace } from 'three';
+
+const SIZE = 16;
+type Colour = [number, number, number];
+
+/** Draws a 16 by 16 pixel texture. The same seed always gives the same picture. */
+function texture(seed: number, paint: (x: number, y: number, random: () => number) => Colour): CanvasTexture {
+  let state = seed;
+  const random = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      ctx.fillStyle = `rgb(${paint(x, y, random).map(Math.round).join(',')})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  const result = new CanvasTexture(canvas);
+  result.magFilter = NearestFilter;
+  result.colorSpace = SRGBColorSpace;
+  result.wrapS = result.wrapT = RepeatWrapping;
+  result.anisotropy = 4;
+  return result;
+}
+
+const shade = (r: number, g: number, b: number, by: number): Colour => [r * by, g * by, b * by];
+
+export const grassTexture = () => texture(7001, (_x, _y, random) => shade(104, 146, 74, 0.86 + random() * 0.24));
+
+/** Rough stones in two offset rows, with darker gaps. */
+export const stoneTexture = () => texture(21001, (x, y, random) => {
+  const row = Math.floor(y / 8);
+  const gap = y % 8 === 7 || (x + row * 4) % 8 === 7;
+  return shade(142, 141, 138, (gap ? 0.66 : 0.9) + random() * 0.14);
+});
+
+/** Four planks with a grain. */
+export const woodTexture = () => texture(42001, (x, y, random) => {
+  const plank = Math.floor(y / 4);
+  const gap = y % 4 === 3 || x === (plank * 7 + 3) % 16;
+  return shade(166, 122, 74, (gap ? 0.68 : 0.9 + (plank % 2) * 0.06) + random() * 0.1);
+});

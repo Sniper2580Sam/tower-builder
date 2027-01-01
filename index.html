@@ -2,15 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tower Builder</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #14171f; overflow: hidden; }
-      canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+      html, body { margin: 0; height: 100%; background: #a9cfe8; overflow: hidden; }
+      body { font: 16px/1.5 system-ui, sans-serif; color: #fff; user-select: none; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #menu { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: rgb(18 24 32 / 62%); cursor: pointer; }
+      #menu h1 { margin: 0 0 4px; font-size: 40px; line-height: 1.1; }
+      #menu p { margin: 0; }
+      #menu .start { margin-bottom: 20px; font-size: 20px; }
+      dl { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; justify-content: center; text-align: left; }
+      dt { font-weight: 600; text-align: right; }
+      dd { margin: 0; }
+      #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
+      .playing #menu { display: none; }
+      .playing #aim { display: block; }
     </style>
   </head>
   <body>
     <canvas id="game" aria-label="Game"></canvas>
+    <div id="aim"></div>
+    <div id="menu">
+      <h1>Tower Builder</h1>
+      <p class="start">Click to play</p>
+      <dl>
+        <dt>W A S D</dt><dd>Move</dd>
+        <dt>Mouse</dt><dd>Look</dd>
+        <dt>Space</dt><dd>Jump</dd>
+        <dt>Shift</dt><dd>Sprint</dd>
+        <dt>Esc</dt><dd>Pause</dd>
+      </dl>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
