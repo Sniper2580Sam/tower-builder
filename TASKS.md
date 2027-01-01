@@ -154,9 +154,10 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.4, 1.12
+- Try: Build something, then reload the page. It should all still be there, with you standing where you left off. Press Esc and try the world buttons: make a new world from a word you choose, switch back to your first one, and download it as a file. Is anything ever missing?
 
 Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
 
@@ -288,6 +289,14 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
 
+### 1.30 Fix: the game stops for a moment when something huge falls
+
+- Status: To do
+- Area: World
+- Needs: 1.5
+
+Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
 ### 1.31 Fix: a few things may still flash too much
 
 - Status: Ready to play, 2027-01-01
@@ -299,9 +308,10 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 
 ### 1.33 TNT does less to tougher blocks
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6, 3.11
+- Try: Build the same wall from wood, stone and iron, each one block thick, and set off one TNT against each. Then try stone three thick, which needs two. Is blowing your way in still fun, and does a strong wall now feel worth building?
 
 Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel agreed on 2 January 2027.
 
@@ -357,6 +367,14 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 - Needs: 1.31
 
 Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
+
+### 1.40 Fix: reloading the page is a way out of trouble
+
+- Status: To do
+- Area: Core
+- Needs: 1.15
+
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
 ## Stage 1, step 2: raiders
 
@@ -637,7 +655,7 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker. Ask them both about the points marked *(proposed)* before building this.
+Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker and to slow breaking without the right pickaxe. Ask Samuel about those two, and both of them about the point marked *(proposed)*, before building this.
 
 ### 3.16 A map that fills in as you explore
 
@@ -646,6 +664,14 @@ Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each goo
 - Needs: 3.1
 
 Both brothers agreed on 2 January 2027. Players have a map from the start that only shows where they've been. It shows your base and friends *(proposed)*, and landmarks, enemy bases and villages once you've found them *(proposed)*. Work out how it looks with both of them first. It has to be saved with the world.
+
+### 3.17 Fortified stone
+
+- Status: To do
+- Area: World
+- Needs: 1.33, 3.11
+
+Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
 ## Stage 1, step 4: villages
 
@@ -729,5 +755,5 @@ Nothing at the moment.
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The points marked *(proposed)* there are still open.
+1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.

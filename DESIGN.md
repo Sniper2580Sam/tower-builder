@@ -238,6 +238,10 @@ Samuel's answers, 1 January 2027, except where marked.
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
+- A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
+- Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
+- When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
 
@@ -267,11 +271,13 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
 
+Fortified stone will sit between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It's made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 3.17.)
+
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
 ### Tools
 
-Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the first point below it.
+Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the first two points below it, which Samuel hasn't seen yet.
 
 | To gather | Players need |
 |---|---|
@@ -281,7 +287,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.
-- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. *(proposed)*
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck.
 - A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
 
 ## 4. Base building
@@ -457,8 +463,8 @@ Samuel's answers, 1 January 2027, except where marked.
 How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
-- It destroys everything built within four blocks and digs a smaller hole in the ground. Whatever that leaves without support comes down at once.
-- Tougher blocks will stand up to it better: wood as now, stone considerably better, and iron better again. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027. Coming in 1.33.)
+- It destroys wood and anything weaker within four blocks, stone within about two, and iron only where it touches the TNT. It also digs a small hole in the ground. Whatever that leaves without support comes down at once.
+- So tougher walls take more of it: one for wood, two for stone three blocks thick, and four for solid iron that thick. Iron posts or rows in a stone wall about halve how much falls, unless the TNT is right against a post. Thin shapes, such as fences and bars, are weaker than full blocks. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027.)
 - Holes will have ragged edges, each a little different, and lit TNT will become a loose object that other blasts can throw. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.37.) It will go off when its fuse runs out instead of where it lands. *(proposed)*
 - It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
 - It throws nearby players back. How much it hurts comes with health.

@@ -22,6 +22,7 @@
   "collapseShake": 1,
   "tntFuse": 3,
   "blastRadius": 4,
+  "blastBreaks": 6,
   "blastDigs": 2.3,
   "blastPush": 11,
   "blastHurt": 16,
@@ -52,6 +53,5 @@
   "heartAgain": 0.35,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
-  "cloudSpeed": 1.5,
-  "worldSeed": 1
+  "cloudSpeed": 1.5
 }

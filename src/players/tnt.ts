@@ -2,6 +2,7 @@ import { BLOCK } from '../world/blocks';
 import type { Cell, EditableBlocks } from '../world/collapse';
 import type { Collapses, Happenings } from '../world/falling';
 import { MATERIAL } from '../world/materials';
+import { shareOf } from '../world/shapes';
 import { canBreak } from './build';
 import { type Player, tallOf, type Tuning } from './player';
 
@@ -23,20 +24,35 @@ export interface Tnt {
   /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
   step(dt: number, happened: Happenings): Blast[];
   readonly fuses: readonly Fuse[];
+  /** What's burning, for saving: lit TNT, and where any that's falling fell from. */
+  unsettled(): { lit: (Cell & { left: number })[]; dropped: Cell[] };
+  /** Carries on with what was burning when the world was saved. */
+  resume(from: ReturnType<Tnt['unsettled']>): void;
+}
+
+/**
+ * How far away a blast destroys a block. Anything up to `blastBreaks` tough, such as wood, goes at the full
+ * `blastRadius`. Something four times as tough has to be twice as close. Thin shapes are weaker than full blocks.
+ */
+export function blastReach(block: number, form: number, t: Tuning): number {
+  const material = MATERIAL[block];
+  if (material?.kind === 'terrain') return t.blastDigs;
+  const tough = (material?.toughness ?? 0) * shareOf(form);
+  return tough > t.blastBreaks ? t.blastRadius * Math.sqrt(t.blastBreaks / tough) : t.blastRadius;
 }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
 
 /**
  * Lit TNT goes off when its fuse runs out. Breaking it first puts it out. If it loses its support while lit, it goes
- * off where it lands. A blast destroys everything built within `blastRadius`, digs a smaller hole in the ground, and
- * sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls. `keeps` says which
+ * off where it lands. A blast destroys what was built within `blastRadius`, or closer for tougher blocks, digs a smaller hole in the
+ * ground, and sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls. `keeps` says which
  * blocks nothing can destroy: see heartstone.ts.
  */
 export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning, keeps: (cell: Cell) => boolean = () => false): Tnt {
   const fuses = new Map<string, Fuse>();
   /** Lit TNT in the air, by where it fell from. */
-  const dropped = new Set<string>();
+  const dropped = new Map<string, Cell>();
 
   function light(cell: Cell, left = t.tntFuse): boolean {
     if (world.get(cell.x, cell.y, cell.z) !== BLOCK.tnt) return false;
@@ -61,7 +77,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
         for (let x = at.x - wide; x <= at.x + wide; x++) {
           const block = world.get(x, y, z);
           const far = Math.hypot(x - at.x, y - at.y, z - at.z);
-          if (block === BLOCK.air || block === BLOCK.water || far > (MATERIAL[block]?.kind === 'terrain' ? t.blastDigs : t.blastRadius)) continue;
+          if (block === BLOCK.air || block === BLOCK.water || far > blastReach(block, world.form?.(x, y, z) ?? 0, t)) continue;
           // The further away, the later, so that a row of TNT goes off in a wave.
           if (block === BLOCK.tnt) light({ x, y, z }, 0.06 + far * 0.05);
           else if (canBreak({ x, y, z }) && !keeps({ x, y, z })) remove(x, y, z);
@@ -78,7 +94,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
     canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt && !fuses.has(keyOf(cell)),
     step(dt, { fell, landed, broken }) {
       const blasts: Blast[] = [];
-      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.add(keyOf(cell));
+      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.set(keyOf(cell), { x: cell.x, y: cell.y, z: cell.z });
       for (const { x, y, z, block, from } of landed) {
         if (block === BLOCK.tnt && dropped.delete(keyOf({ x, y: from, z }))) blasts.push(goOff({ x, y, z }));
       }
@@ -92,6 +108,11 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       return blasts;
     },
     get fuses() { return [...fuses.values()]; },
+    unsettled: () => ({ lit: [...fuses.values()].map(({ x, y, z, left }) => ({ x, y, z, left })), dropped: [...dropped.values()] }),
+    resume(from) {
+      for (const { left, ...cell } of from.lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse));
+      for (const cell of from.dropped) dropped.set(keyOf(cell), cell);
+    },
   };
 }
 

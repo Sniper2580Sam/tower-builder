@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { createPlayer } from '../src/players/player';
-import { type Blast, createTnt, throwPlayer } from '../src/players/tnt';
+import { type Blast, blastReach, createTnt, throwPlayer } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
 import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
+import { MATERIAL } from '../src/world/materials';
+import { formOf, SHAPE } from '../src/world/shapes';
 
 const { air, rock, wood, stone, tnt } = BLOCK;
 const DT = 1 / 60;
@@ -76,17 +78,61 @@ describe('a blast', () => {
     bombs.light({ x: 0, y: 10, z: 0 });
     run(4);
     const wall = Array.from({ length: 17 }, (_, i) => site.get(i - 8, 10, 1) === stone);
-    expect(wall).toEqual(Array.from({ length: 17 }, (_, i) => Math.hypot(i - 8, 1) > tuning.blastRadius));
+    expect(wall).toEqual(Array.from({ length: 17 }, (_, i) => Math.hypot(i - 8, 1) > blastReach(stone, 0, tuning)));
     expect([site.get(0, 8, 0), site.get(0, 7, 0)]).toEqual([air, rock]);
   });
-  it('brings down what it leaves without support', () => {
-    const { site, collapses, bombs, run } = setUp();
-    const tower = site.box(stone, [-1, 10, -1], [1, 40, 1]);
-    site.box(tnt, [2, 10, 0]);
-    bombs.light({ x: 2, y: 10, z: 0 });
-    expect(run(8).fell).toBeGreaterThan(200);
-    expect(tower.every((c) => site.get(c.x, c.y, c.z) === air)).toBe(true);
-    expect([collapses.pieces.length, collapses.warnings.length]).toEqual([0, 0]);
+  it('reaches less far into tougher blocks, and never further than into wood', () => {
+    const reach = (block: number, form = 0) => blastReach(block, form, tuning);
+    expect([reach(wood), reach(tnt), reach(BLOCK.glass), reach(BLOCK.oakLog), reach(BLOCK.oakLeaves)]).toEqual(Array(5).fill(tuning.blastRadius));
+    expect(reach(rock)).toBe(tuning.blastDigs);
+    expect(reach(stone)).toBeGreaterThan(2);
+    expect(reach(stone)).toBeLessThan(2.5);
+    // Only what touches the TNT.
+    expect(reach(BLOCK.iron)).toBeGreaterThan(1);
+    expect(reach(BLOCK.iron)).toBeLessThan(Math.SQRT2);
+    expect(reach(stone, formOf(SHAPE.slab))).toBeGreaterThan(reach(stone));
+    for (let block = 1; block < MATERIAL.length; block++) if (MATERIAL[block]) expect(reach(block)).toBeLessThanOrEqual(tuning.blastRadius);
+  });
+  it('takes more TNT to get through iron than stone, and through stone than wood', () => {
+    const needed = (block: number) => {
+      const { site, bombs, run } = setUp();
+      site.box(block, [-9, 10, 1], [9, 16, 3]);
+      const open = () => [1, 2, 3].every((z) => site.get(0, 10, z) === air && site.get(0, 11, z) === air);
+      let used = 0;
+      for (; !open() && used < 9; used++) {
+        let z = 0;
+        while (z < 2 && site.get(0, 10, z + 1) === air) z++;
+        site.box(rock, [-9, 0, -9], [9, 9, 9]);
+        site.box(tnt, [0, 10, z]);
+        bombs.light({ x: 0, y: 10, z });
+        run(6);
+      }
+      return used;
+    };
+    const [throughWood, throughStone, throughIron] = [needed(wood), needed(stone), needed(BLOCK.iron)];
+    expect(throughWood).toBe(1);
+    expect(throughStone).toBeGreaterThan(throughWood!);
+    expect(throughIron).toBeGreaterThan(throughStone!);
+  });
+  it('brings down what it leaves without support, with more TNT for a stone tower than a wooden one', () => {
+    const topple = (block: number, at: number[][]) => {
+      const { site, collapses, bombs, run } = setUp();
+      const tower = site.box(block, [-1, 10, -1], [1, 40, 1]);
+      for (const spot of at) {
+        site.box(tnt, spot);
+        bombs.light({ x: spot[0]!, y: spot[1]!, z: spot[2]! });
+      }
+      const { fell } = run(8);
+      expect([collapses.pieces.length, collapses.warnings.length]).toEqual([0, 0]);
+      return { fell, left: tower.filter((c) => site.get(c.x, c.y, c.z) !== air).length };
+    };
+    const one = topple(wood, [[2, 10, 0]]);
+    expect(one.fell).toBeGreaterThan(200);
+    expect(one.left).toBe(0);
+    expect(topple(stone, [[2, 10, 0]]).left).toBeGreaterThan(200);
+    const two = topple(stone, [[2, 10, 0], [-2, 10, 0]]);
+    expect(two.fell).toBeGreaterThan(200);
+    expect(two.left).toBe(0);
   });
   it('sets off TNT nearby in a wave', () => {
     const { site, bombs, run } = setUp();

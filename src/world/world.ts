@@ -5,6 +5,7 @@ import { boxesAt, isForm } from './shapes';
 import type { BoxesAt, IsSolid } from './solid';
 
 const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
+const placeOf = (key: number) => ({ cx: Math.floor(key / 65536) - 32768, cz: (key % 65536) - 32768 });
 const known = new Set<number>(Object.values(BLOCK));
 const inside = (x: number, z: number) => x >= -HALF && x < HALF && z >= -HALF && z < HALF;
 
@@ -20,6 +21,8 @@ export class World {
   private shaped = new Map<number, Uint8Array>();
   /** What's been changed: the block, and its form times 256. */
   private changes = new Map<number, Map<number, number>>();
+  /** Chunks changed since takeEdits() was last called. */
+  private edited = new Set<number>();
   private tidiedAt = NaN;
 
   constructor(readonly land: Land) {}
@@ -70,6 +73,7 @@ export class World {
     let changed = this.changes.get(key);
     if (!changed) this.changes.set(key, (changed = new Map()));
     changed.set(index, block | (form << 8));
+    this.edited.add(key);
     // Nothing grows on a slab either.
     if ((!SOLID[block] || form) && isPlant(this.get(x, y + 1, z))) this.set(x, y + 1, z, BLOCK.air);
     return true;
@@ -91,10 +95,24 @@ export class World {
     if (keyOf(cx, cz) === this.tidiedAt) return;
     this.tidiedAt = keyOf(cx, cz);
     for (const key of this.chunks.keys()) {
-      const kx = Math.floor(key / 65536) - 32768;
-      const kz = (key % 65536) - 32768;
-      if (Math.max(Math.abs(kx - cx), Math.abs(kz - cz)) > distance) { this.chunks.delete(key); this.shaped.delete(key); }
+      const at = placeOf(key);
+      if (Math.max(Math.abs(at.cx - cx), Math.abs(at.cz - cz)) > distance) { this.chunks.delete(key); this.shaped.delete(key); }
     }
+  }
+
+  /** Every change so far in each chunk that has changed since this was last called, ready to be saved. */
+  takeEdits(): { cx: number; cz: number; changes: ReadonlyMap<number, number> }[] {
+    const edits = [...this.edited].map((key) => ({ ...placeOf(key), changes: this.changes.get(key)! }));
+    this.edited.clear();
+    return edits;
+  }
+
+  /** Puts back the changes to one chunk from a saved world. Do this before anything reads the chunk. */
+  restore(cx: number, cz: number, changes: Iterable<readonly [index: number, block: number]>): void {
+    const key = keyOf(cx, cz);
+    this.changes.set(key, new Map(changes));
+    this.chunks.delete(key);
+    this.shaped.delete(key);
   }
 
   get chunksInMemory(): number {
