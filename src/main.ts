@@ -2,6 +2,7 @@ import { createInput } from './core/input';
 import { startLoop } from './core/loop';
 import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
+import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
 import { createView } from './render/view';
 import { plainLand } from './world/generate';
@@ -17,23 +18,33 @@ function play(canvas: HTMLCanvasElement): void {
 
   let player = createPlayer(start);
   let before = player;
+  const builder = createBuilder(world, tuning);
+  let hands: Hands = input.hands();
+  const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
+  const labels = [...document.querySelectorAll('#blocks span')];
 
   startLoop(
     (dt) => {
       before = player;
-      if (input.playing()) player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
+      if (input.playing()) {
+        player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
+        hands = input.hands();
+        const changed = builder.step(player, target(), hands, dt);
+        if (changed) view.changed(changed);
+      }
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
       const y = between(before.y, player.y) + tuning.eyeHeight;
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, target()?.block ?? null);
+      labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing() }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

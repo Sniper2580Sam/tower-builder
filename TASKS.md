@@ -48,9 +48,10 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 
 ### 1.4 Place and break blocks
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1, 1.2
+- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right? Blocks left hanging stay up for now.
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 
@@ -86,15 +87,35 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 - Area: World
 - Needs: 1.2
 
-Follow "Biomes" in DESIGN.md: a different landscape, style and tree for each, and a different colour of wood from each tree. Trees are natural, so cutting one through brings down whatever is no longer attached. Untested draft code is on the branch `draft-biomes-and-trees`.
+Follow "Biomes" and "Art direction" in DESIGN.md: six biomes, each with its own landscape, colours and trees, and a different colour of wood from each tree. Players start in the Heartlands. Get that one looking right first, then the other five. Biomes blend into each other gradually.
+
+Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
+
+Untested draft code is on the branch `draft-biomes-and-trees`. It was written for an earlier list of eight biomes, but its region layout, blending, rivers and tree shapes can be reused. Roughly: meadow becomes Heartlands, mountains become Highlands, and desert and bushland become Badlands. The Southern Coast, Frostlands and Ancient Forest are new.
 
 ### 1.9 Fix: distant hills pop into view
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.2
+
+While sprinting, hills appear suddenly at the left and right of the screen, and they fade in and out as the player turns. Three.js measures fog straight ahead instead of by distance. In `src/render/view.ts`, a playtester tried replacing `- mvPosition.z` with `length( mvPosition.xyz )` in `ShaderChunk.fog_vertex`, and visible pops went from 25 in 42 to none.
+
+### 1.10 Fix: small building annoyances
+
+- Status: To do
+- Area: Players
+- Needs: 1.4
+
+Found by the playtester in 1.4. Pressed right up against a spot, placing there is very occasionally refused by a rounding error: give `touchesPlayer` in `src/players/build.ts` the same tiny gap as `hitsBlock` in `player.ts`. The outline is hard to see on dark rock. A trackpad or smooth wheel may flick between blocks, because every scroll event moves one slot.
+
+### 1.11 Smoother natural textures
 
 - Status: To do
 - Area: Art and sound
 - Needs: 1.2
 
-While sprinting, hills appear suddenly at the left and right of the screen, and they fade in and out as the player turns. Three.js measures fog straight ahead instead of by distance. In `src/render/view.ts`, a playtester tried replacing `- mvPosition.z` with `length( mvPosition.xyz )` in `ShaderChunk.fog_vertex`, and visible pops went from 25 in 42 to none.
+Replace the pixel textures on grass, dirt, rock, wood and stone with smoother, natural ones, following "Art direction" in DESIGN.md and the Heartlands colours. Drawn by our own code, so all the artwork stays original. Blocks must still be easy to tell apart and count.
 
 ## Stage 1, step 2: raiders
 
