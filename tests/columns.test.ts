@@ -62,13 +62,25 @@ describe('filling the windows of falling walls', () => {
     expect(rows(landed.filling)).toEqual([0, 1]);
     expect(rows(fillWindows(wall(14, 20, 6), ground(0), windows).filling)).toEqual([17, 18, 19]);
   });
-  it('leaves the bottom of a wall, balconies, wide rooms and tall storeys alone', () => {
-    const flat = (y: number, far: number) => Array.from({ length: far }, (_, x) => at(y, x));
+  it('fills the rows of a wall that are open from end to end, whether it is one block thick or two', () => {
+    for (const thick of [1, 2]) {
+      const rowAt = (y: number) => Array.from({ length: thick }, (_, z) => Array.from({ length: 9 }, (_, x) => ({ ...at(y, x), z }))).flat();
+      expect(fillWindows([...rowAt(24), ...rowAt(22), ...rowAt(20)], ground(0), none).filling).toHaveLength(9 * thick * 2);
+    }
+  });
+  it('fills a low gap however thick the wall is', () => {
+    const slab = (y: number) => Array.from({ length: 35 }, (_, i) => ({ ...at(y, i % 7), z: Math.floor(i / 7) }));
+    expect(fillWindows([...slab(23), ...slab(20)], ground(0), none).filling).toHaveLength(70);
+    expect(fillWindows([...slab(24), ...slab(20)], ground(0), none).filling).toEqual([]);
+  });
+  it('leaves floors, balconies, the bottom of a wall and tall storeys alone', () => {
+    const flat = (y: number, far: number, deep = 1, z0 = 0) => Array.from({ length: far * deep }, (_, i) => ({ ...at(y, i % far), z: z0 + Math.floor(i / far) }));
     expect(fillWindows(flat(4, 7), ground(0), none).filling).toEqual([]);
-    expect(fillWindows([...flat(24, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
-    const post = (x: number) => [1, 2, 3].map((up) => at(20 + up, x));
-    expect(fillWindows([...flat(24, 7), ...flat(20, 7), ...post(0), ...post(6)], ground(0), none).filling).toEqual([]);
-    expect(fillWindows([...flat(24, 6), ...flat(20, 6), ...post(0), ...post(5)], ground(0), none).filling).toHaveLength(12);
+    expect(fillWindows([...flat(30, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(25, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(24, 7, 7), ...flat(20, 7, 7)], ground(0), none).filling).toEqual([]);
+    const behind = [20, 21, 22, 23, 24].flatMap((y) => flat(y, 7, 1, 1));
+    expect(fillWindows([...flat(24, 7), ...flat(20, 7), ...behind], ground(0), none).filling).toEqual([]);
     expect(fillWindows([at(28), at(20), at(21, 1), at(21, -1)], ground(0), none).filling).toEqual([]);
   });
   it('leaves the windows of a wall that is standing alone', () => {

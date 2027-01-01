@@ -171,9 +171,14 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       const share = Math.min(1, 120 / (landed.length + broken.length + 1));
       for (const { x, y, z, block, form, force } of landed) {
         if (shatters(block, form)) continue;
-        const speed = Math.min(4.5, 1.5 + force * 0.12);
+        const speed = Math.min(3.2, 1 + force * 0.085);
         shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
         if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
+        // Hides the ground at the foot of a falling wall: rubble bouncing over white snow flickers.
+        if (Math.random() < share) {
+          puff(x + 0.5 + random(-0.6, 0.6), y + 0.3, z + 0.5 + random(-0.6, 0.6), block, 2.6, 1);
+          puffs.at(-1)!.vy = random(0, 0.2);
+        }
       }
       for (const { x, y, z, block } of broken) {
         shatter(x, y, z, block, 6, 2.5);

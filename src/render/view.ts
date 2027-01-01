@@ -239,8 +239,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);
       camera.position.set(from.x, from.y, from.z);
-      const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
-      const nudge = effects.reduced ? 0 : kick;
+      // Shaking or jolting the view over and over makes the edge between white snow and dark trees flicker.
+      const still = effects.reduced || clock < calmUntil;
+      const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
+      const nudge = still ? 0 : kick;
       camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
       const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {

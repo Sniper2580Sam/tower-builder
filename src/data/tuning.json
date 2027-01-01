@@ -22,6 +22,7 @@
   "collapseShake": 1,
   "tntFuse": 3,
   "blastRadius": 4,
+  "blastBreaks": 6,
   "blastDigs": 2.3,
   "blastPush": 11,
   "blastHurt": 16,
@@ -54,6 +55,5 @@
   "viewDistance": 8,
   "cloudSpeed": 1.5,
   "dayMinutes": 15,
-  "nightMinutes": 5,
-  "worldSeed": 1
+  "nightMinutes": 5
 }
