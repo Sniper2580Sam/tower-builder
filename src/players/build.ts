@@ -3,7 +3,7 @@ import { HALF } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
-import type { Player, Tuning } from './player';
+import { GAP, type Player, type Tuning } from './player';
 
 /** What players can place, in the order of the number keys. */
 export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt'] as const;
@@ -29,8 +29,8 @@ export function canBreak({ x, y, z }: Target['block']): boolean {
 
 /** True if a block here would be inside the player. */
 export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning): boolean {
-  const half = t.playerWidth / 2;
-  return p.x + half > x && p.x - half < x + 1 && p.z + half > z && p.z - half < z + 1 && p.y + t.playerHeight > y && p.y < y + 1;
+  const half = t.playerWidth / 2 - GAP;
+  return p.x + half > x && p.x - half < x + 1 && p.z + half > z && p.z - half < z + 1 && p.y + t.playerHeight - GAP > y && p.y + GAP < y + 1;
 }
 
 /**

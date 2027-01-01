@@ -15,7 +15,8 @@ export interface Moves { forward: number; right: number; jump: boolean; sprint: 
 
 type Axis = 'x' | 'y' | 'z';
 const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
-const GAP = 1e-6;
+/** Touching by less than this is only rounding, and doesn't count. */
+export const GAP = 1e-6;
 
 export function createPlayer(at: { x: number; y: number; z: number }): Player {
   return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false };
