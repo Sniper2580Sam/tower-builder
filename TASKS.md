@@ -214,6 +214,14 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
+### 1.23 Storms: how they look and sound
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.13, 1.17, 1.18
+
+Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -418,7 +426,7 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
