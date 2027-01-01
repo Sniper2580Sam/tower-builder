@@ -159,7 +159,7 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.5
 
