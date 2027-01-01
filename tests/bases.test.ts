@@ -84,14 +84,13 @@ describe('the buildings', () => {
 });
 
 it("works out what falls the same way as the game's own collapse rule", () => {
-  // The game has no iron yet, so swap it for wood.
   for (const name of ['house', 'tavern', 'keep', 'gatehouse', 'greatHall', 'squareTower', 'windmill']) {
     const build = new Build();
     const made = PIECES[name]!(styleFor('heartlands', 3));
     const { low, high } = made.bounds();
     for (let x = low[0] - 1; x <= high[0] + 1; x++) for (let z = low[2] - 1; z <= high[2] + 1; z++) build.put(x, -1, z, 'limeRock');
     build.join(made, 0, 0, 0);
-    for (const [key, kind] of build.cells) build.cells.set(key, { ...kind, block: kind.block === 'iron' ? 'oakTimber' : kind.block, braced: false });
+    steady(build);
     // Knock the front off, so there's plenty to fall.
     for (const key of [...build.cells.keys()]) { const [, y, z] = Build.place(key); if (y >= 0 && y < 3 && z > 0) build.cells.delete(key); }
     const places = (list: { x: number; y: number; z: number }[]) => list.map(({ x, y, z }) => `${x},${y},${z}`).sort();

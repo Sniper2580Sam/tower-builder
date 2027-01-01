@@ -1,7 +1,8 @@
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
-import { isPlant, SOLID } from './materials';
-import type { IsSolid } from './solid';
+import { isPlant, MATERIAL, SOLID } from './materials';
+import { boxesAt, isForm } from './shapes';
+import type { BoxesAt, IsSolid } from './solid';
 
 const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
 const known = new Set<number>(Object.values(BLOCK));
@@ -15,6 +16,9 @@ const inside = (x: number, z: number) => x >= -HALF && x < HALF && z >= -HALF &&
  */
 export class World {
   private chunks = new Map<number, Uint8Array>();
+  /** The shape of each block in a chunk, for the few chunks where anything isn't a full block: see shapes.ts. */
+  private shaped = new Map<number, Uint8Array>();
+  /** What's been changed: the block, and its form times 256. */
   private changes = new Map<number, Map<number, number>>();
   private tidiedAt = NaN;
 
@@ -26,11 +30,29 @@ export class World {
     let cells = this.chunks.get(key);
     if (!cells) {
       cells = this.land.chunk(cx, cz);
-      for (const [index, block] of this.changes.get(key) ?? []) cells[index] = block;
+      for (const [index, block] of this.changes.get(key) ?? []) {
+        cells[index] = block & 255;
+        if (block > 255) this.formsIn(key)[index] = block >> 8;
+      }
       this.chunks.set(key, cells);
     }
     return cells;
   }
+
+  /** The form of every block in one chunk, in the same order, or undefined if they're all full blocks. Read only. */
+  forms(cx: number, cz: number): Uint8Array | undefined {
+    this.chunk(cx, cz);
+    return this.shaped.get(keyOf(cx, cz));
+  }
+
+  private formsIn(key: number): Uint8Array {
+    let forms = this.shaped.get(key);
+    if (!forms) this.shaped.set(key, (forms = new Uint8Array(CHUNK * CHUNK * HEIGHT)));
+    return forms;
+  }
+
+  /** The form of the block here: see shapes.ts. 0 for a full block, and for no block at all. */
+  form = (x: number, y: number, z: number): number => (y < 0 || y >= HEIGHT || !inside(x, z) ? 0 : this.forms(x >> 4, z >> 4)?.[blockIndex(x & 15, y, z & 15)] ?? 0);
 
   /** The number of the block here, from BLOCK. Anything outside the world is air. */
   get(x: number, y: number, z: number): number {
@@ -38,21 +60,28 @@ export class World {
     return this.chunk(x >> 4, z >> 4)[blockIndex(x & 15, y, z & 15)]!;
   }
 
-  /** Changes one block. A plant goes too if the ground under it does. Returns false, and does nothing, outside the world, between blocks or for an unknown block. */
-  set(x: number, y: number, z: number, block: number): boolean {
-    if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger) || !known.has(block)) return false;
+  /** Changes one block, to a full one unless `form` says otherwise. A plant goes too if the ground under it does. Returns false, and does nothing, outside the world, between blocks or for an unknown block or form. */
+  set(x: number, y: number, z: number, block: number, form = 0): boolean {
+    if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger) || !known.has(block) || !isForm(form)) return false;
     const key = keyOf(x >> 4, z >> 4);
     const index = blockIndex(x & 15, y, z & 15);
     this.chunk(x >> 4, z >> 4)[index] = block;
+    if (form || this.shaped.has(key)) this.formsIn(key)[index] = form;
     let changed = this.changes.get(key);
     if (!changed) this.changes.set(key, (changed = new Map()));
-    changed.set(index, block);
-    if (!SOLID[block] && isPlant(this.get(x, y + 1, z))) this.set(x, y + 1, z, BLOCK.air);
+    changed.set(index, block | (form << 8));
+    // Nothing grows on a slab either.
+    if ((!SOLID[block] || form) && isPlant(this.get(x, y + 1, z))) this.set(x, y + 1, z, BLOCK.air);
     return true;
   }
 
+  /** The boxes that make up the block here, in sixteenths. None for anything that isn't solid. */
+  boxes: BoxesAt = (x, y, z) => (this.isSolid(x, y, z) ? boxesAt(this, x, y, z) : []);
+
   /** For movement. Past the edges and below the bottom counts as solid, so nobody can leave the world. */
   isSolid: IsSolid = (x, y, z) => y < 0 || !inside(x, z) || SOLID[this.get(x, y, z)] === 1;
+  /** True for anything fences and walls join up with. */
+  joinable = (x: number, y: number, z: number): boolean => this.isSolid(x, y, z) && MATERIAL[this.get(x, y, z)]?.kind !== 'leaves';
   isWater: IsSolid = (x, y, z) => this.get(x, y, z) === BLOCK.water;
 
   /** Forgets chunks more than `distance` chunks from this place. Changes are kept. Cheap to call often. */
@@ -64,7 +93,7 @@ export class World {
     for (const key of this.chunks.keys()) {
       const kx = Math.floor(key / 65536) - 32768;
       const kz = (key % 65536) - 32768;
-      if (Math.max(Math.abs(kx - cx), Math.abs(kz - cz)) > distance) this.chunks.delete(key);
+      if (Math.max(Math.abs(kx - cx), Math.abs(kz - cz)) > distance) { this.chunks.delete(key); this.shaped.delete(key); }
     }
   }
 

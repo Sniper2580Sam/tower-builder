@@ -292,7 +292,11 @@ Lumber mills need trees nearby and mines need ore. *(proposed)*
 
 Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
 
-- Stone and wood also come as stairs, slabs, half-depth walls, low walls, fences, posts and beams. Each costs its share of a full block.
+- Stone and wood also come as stairs, slabs, half-depth walls, low walls, fences, posts and beams. Glass comes as thin panes, and iron as bars. Each costs its share of a full block, and weighs and breaks by the same share.
+- R goes to the next shape for the chosen block, and holding it while turning the wheel goes either way. A faint copy shows which way round it will be. Stairs and half walls face the player, beams run away from the wall they start on, and slabs go high or low depending on where you point. Two slabs make a full block.
+- Players walk up slabs and stairs without jumping.
+- Blocks hold each other up only where they really touch. There's a gap above a low slab, so a full block left on top of one falls. Posts stretch up and down to meet what's there, beams stretch along their length, and fences, low walls, panes and bars reach out to what's beside them.
+- Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
 - Players can make and use every block that bases are made of.

@@ -1,15 +1,16 @@
 import { BLOCK } from './blocks';
 import { type Cell, type Changed, type EditableBlocks, type FallingBlock, findFalling } from './collapse';
 import { MATERIAL, SOLID } from './materials';
+import { shareOf } from './shapes';
 
 /** What this needs from src/data/tuning.json. */
 export interface FallTuning { gravity: number; maxFallSpeed: number; collapseWarning: number }
 
 /** A block on its way down. x and z are whole numbers, and y is the height of its underside. */
-export interface Piece { x: number; y: number; z: number; block: number; speed: number; from: number }
+export interface Piece { x: number; y: number; z: number; block: number; form?: number; speed: number; from: number }
 
 /** A block that hit something and shattered. `force` is its weight times how far it fell, and `from` is the height it fell from. */
-export interface Landing extends Cell { block: number; force: number; from: number }
+export interface Landing extends Cell { block: number; form?: number; force: number; from: number }
 
 /** A block that's about to come down. `left` runs from `warning` seconds to 0. */
 export interface Warning extends FallingBlock { left: number; warning: number }
@@ -34,7 +35,7 @@ export interface Collapses {
   readonly warnings: readonly Warning[];
   readonly pieces: readonly Piece[];
   /** Blocks that have been hit but not smashed, and how close they are to breaking, from 0 to 1. */
-  damaged(): (Cell & { hurt: number })[];
+  damaged(): (Cell & { form?: number; hurt: number })[];
 }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
@@ -51,7 +52,10 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   let warned: FallingBlock[] = [];
   /** Trees destroyed or brought down while something is still waiting to fall. Their leaves could be part of it. */
   let felled: FallingBlock[] = [];
-  const hurt = new Map<string, { cell: Cell; block: number; force: number }>();
+  const hurt = new Map<string, { cell: Cell; block: number; form: number; force: number }>();
+  const formAt = ({ x, y, z }: Cell) => world.form?.(x, y, z) ?? 0;
+  /** How hard something is to smash. Thin shapes break more easily. */
+  const toughnessOf = (block: number, form = 0) => (MATERIAL[block]?.toughness ?? 0) * shareOf(form);
 
   function changed(cells: readonly Changed[], warning = t.collapseWarning): void {
     if (!cells.length) return;
@@ -81,19 +85,20 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   /** Hits the block under a landing. Returns it if that smashed it. */
   function hit(cell: Cell, force: number): FallingBlock | null {
     const block = world.get(cell.x, cell.y, cell.z);
-    const toughness = MATERIAL[block]?.toughness;
+    const form = formAt(cell);
+    const toughness = toughnessOf(block, form);
     if (!toughness) return null;
     const key = keyOf(cell);
     const old = hurt.get(key);
     // Forget damage to a block that has since been replaced.
-    const total = (old?.block === block ? old.force : 0) + force;
+    const total = (old?.block === block && old.form === form ? old.force : 0) + force;
     if (total < toughness) {
-      hurt.set(key, { cell, block, force: total });
+      hurt.set(key, { cell, block, form, force: total });
       return null;
     }
     hurt.delete(key);
     world.set(cell.x, cell.y, cell.z, BLOCK.air);
-    return { ...cell, block };
+    return { ...cell, block, form: form || undefined };
   }
 
   function step(dt: number): Happenings {
@@ -101,15 +106,15 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     const fellNow = new Set<string>();
     for (const [key, warning] of waiting) {
       warning.left -= dt;
-      const { x, y, z, block } = warning;
+      const { x, y, z, block, form } = warning;
       // Lowest first, so a block also goes if the one it stood on just did, instead of hanging there.
       if (warning.left > 0 && !fellNow.has(keyOf({ x, y: y - 1, z }))) continue;
       waiting.delete(key);
       hurt.delete(key);
       fellNow.add(key);
       world.set(x, y, z, BLOCK.air);
-      fell.push({ x, y, z, block });
-      pieces.push({ x, y, z, block, speed: 0, from: y });
+      fell.push({ x, y, z, block, form });
+      pieces.push({ x, y, z, block, form, speed: 0, from: y });
     }
     if (waiting.size) noteFelled(fell);
     else felled = [];
@@ -128,8 +133,8 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
         still.push(piece);
         continue;
       }
-      const force = (MATERIAL[piece.block]?.weight ?? 1) * (piece.from - below - 1);
-      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, force, from: piece.from });
+      const force = (MATERIAL[piece.block]?.weight ?? 1) * shareOf(piece.form ?? 0) * (piece.from - below - 1);
+      landed.push({ x: piece.x, y: below + 1, z: piece.z, block: piece.block, form: piece.form, force, from: piece.from });
       const smashed = hit({ x: piece.x, y: below, z: piece.z }, force);
       if (smashed) broken.push(smashed);
     }
@@ -141,10 +146,10 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     return happened;
   }
 
-  function damaged(): (Cell & { hurt: number })[] {
+  function damaged(): (Cell & { form?: number; hurt: number })[] {
     const found = [];
-    for (const [key, { cell, block, force }] of hurt) {
-      if (world.get(cell.x, cell.y, cell.z) === block) found.push({ ...cell, hurt: force / MATERIAL[block]!.toughness! });
+    for (const [key, { cell, block, form, force }] of hurt) {
+      if (world.get(cell.x, cell.y, cell.z) === block && formAt(cell) === form) found.push({ ...cell, form: form || undefined, hurt: force / toughnessOf(block, form) });
       else hurt.delete(key);
     }
     return found;

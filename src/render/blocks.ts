@@ -3,6 +3,7 @@ import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
 import { isPlant, MATERIAL, SOLID } from '../world/materials';
+import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
 import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
@@ -27,7 +28,7 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
-  glass: same('glass'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
+  glass: same('glass'), iron: same('iron'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };
@@ -55,6 +56,9 @@ for (const [name, look] of Object.entries(LOOKS)) {
 /** 1 for blocks that hide whatever is behind them. Glass is solid, but doesn't. */
 const HIDES = new Uint8Array(256);
 MATERIAL.forEach((m, block) => { HIDES[block] = SOLID[block] && !m?.clear ? 1 : 0; });
+/** Stands in for any block that isn't a full one, in the copy below: one that lets light past, and one that doesn't. */
+const THIN = 255;
+const THICK = 254;
 
 /** Each side of a block: which way it faces, and its corners, anticlockwise from bottom left. */
 const SIDES = [
@@ -81,6 +85,11 @@ const SHADERS = SIDES.map(({ to, corners }) => corners.map((corner) => {
   const ways = ([STEP.x, STEP.y, STEP.z] as const).flatMap((step, axis) => (to[axis] ? [] : [(corner[axis]! * 2 - 1) * step]));
   return [front + ways[0]!, front + ways[1]!, front + ways[0]! + ways[1]!] as const;
 }));
+/** The four spaces beside the one in front of each side. As steps in `nearby`. */
+const AROUND = SIDES.map(({ to }) => {
+  const front = to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z;
+  return ([STEP.x, STEP.y, STEP.z] as const).flatMap((step, axis) => (to[axis] ? [] : [front + step, front - step]));
+});
 /** How light a corner is, by how many blocks crowd it. Gives steps and walls a soft edge. */
 const CROWDED = [1, 0.86, 0.72, 0.58] as const;
 
@@ -137,7 +146,7 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
         const here = at(x, y, z);
         const block = nearby[here]!;
         // The Heartstone is drawn by itself: see heartstone.ts.
-        if (block === BLOCK.air || block === BLOCK.heartstone) continue;
+        if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
         if (block === BLOCK.water) addWater(water, x, y, z, here);
         else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
         // Glass is cut out like plants, so the gaps can be seen through.
@@ -145,6 +154,14 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
       }
     }
   }
+  const forms = world.forms(cx, cz);
+  const cells = world.chunk(cx, cz);
+  forms?.forEach((form, index) => {
+    if (!form) return;
+    const [x, y, z] = [index & 15, index >> 8, (index >> 4) & 15];
+    const block = cells[index]!;
+    addBoxes(HIDES[block] ? solid : plants, x, y, z, at(x, y, z), block, form, boxesAt(world, cx * CHUNK + x, y, cz * CHUNK + z, form));
+  });
   return { solid: solid.finish(), plants: plants.finish(), water: water.finish() };
 }
 
@@ -158,6 +175,7 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const cells = world.chunk(cx + dx, cz + dz);
+      const forms = world.forms(cx + dx, cz + dz);
       const levels = light?.chunk(cx + dx, cz + dz);
       const [x0, x1] = dx < 0 ? [CHUNK - 1, CHUNK - 1] : dx > 0 ? [0, 0] : [0, CHUNK - 1];
       const [z0, z1] = dz < 0 ? [CHUNK - 1, CHUNK - 1] : dz > 0 ? [0, 0] : [0, CHUNK - 1];
@@ -166,6 +184,7 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
           const row = (y << 8) | (z << 4);
           const to = at(dx * CHUNK, y, dz * CHUNK + z);
           for (let x = x0; x <= x1; x++) nearby[to + x] = cells[row | x]!;
+          if (forms) for (let x = x0; x <= x1; x++) { const form = forms[row | x]!; if (form) nearby[to + x] = formStopsLight(form) ? THICK : THIN; }
           if (levels) for (let x = x0; x <= x1; x++) bright[to + x] = levels[row | x]!;
         }
       }
@@ -179,7 +198,7 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
 
 const light = [0, 0, 0, 0];
 const DIM = new Uint8Array(256);
-for (let block = 0; block < 256; block++) DIM[block] = stopsLight(block) ? 1 : 0;
+for (let block = 0; block < 256; block++) DIM[block] = stopsLight(block) && block !== THIN ? 1 : 0;
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number): void {
   for (let side = 0; side < 6; side++) {
     const { to, corners } = SIDES[side]!;
@@ -187,19 +206,24 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
     if (HIDES[nearby[front]!] || (nearby[front] === block && !HIDES[block])) continue;
     const layer = LAYERS[block * 3 + (to[1] > 0 ? 1 : to[1] < 0 ? 2 : 0)]!;
     let first = 0;
+    // A slab or a stair in front has no light of its own, so it takes the light from beside that.
+    const blocked = DIM[nearby[front]!]!;
+    let near = bright[front]!;
+    if (blocked) for (const step of AROUND[side]!) if (!DIM[nearby[here + step]!] && bright[here + step]! > near) near = bright[here + step]!;
     for (let i = 0; i < 4; i++) {
       const [one, two, diagonal] = SHADERS[side]![i]!;
       const a = HIDES[nearby[here + one]!]!;
       const b = HIDES[nearby[here + two]!]!;
       light[i] = CROWDED[a && b ? 3 : a + b + HIDES[nearby[here + diagonal]!]!]!;
       // The average of the open blocks around this corner, so light fades smoothly across a wall.
-      let [sky, lamp, open] = [bright[front]! >> 4, bright[front]! & 15, 1];
+      let [sky, lamp, open] = blocked ? [0, 0, 0] : [near >> 4, near & 15, 1];
       for (const step of [one, two, diagonal]) {
         if (DIM[nearby[here + step]!] || (step === diagonal && a && b)) continue;
         sky += bright[here + step]! >> 4;
         lamp += bright[here + step]! & 15;
         open++;
       }
+      if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
       const [x1, y1, z1] = corners[i]!;
       const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL);
       if (i === 0) first = number;
@@ -208,6 +232,56 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
     if (light[0]! + light[2]! >= light[1]! + light[3]!) shape.join(first, first + 1, first + 2, first + 3);
     else shape.join(first + 1, first + 2, first + 3, first);
   }
+}
+
+/** Where a point on one side of a block is on its picture. Goes with CORNER_UV. */
+const onPicture = (side: number, x: number, y: number, z: number): [number, number] =>
+  (side === 0 ? [1 - z, y] : side === 1 ? [z, y] : side === 2 ? [x, 1 - z] : side === 3 ? [x, z] : side === 4 ? [x, y] : [1 - x, y]);
+/** The corners of one side of a box, as places in the block and on its picture. Wood grain runs along posts and beams. */
+function corners(box: Box, side: number, form: number): { x: number; y: number; z: number; u: number; v: number }[] {
+  const shape = shapeOf(form);
+  const turned = (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
+  return SIDES[side]!.corners.map(([cx, cy, cz]) => {
+    const [x, y, z] = [box[cx ? 3 : 0]! / 16, box[cy ? 4 : 1]! / 16, box[cz ? 5 : 2]! / 16];
+    const [u, v] = onPicture(side, x, y, z);
+    return { x, y, z, u: turned ? v : u, v: turned ? u : v };
+  });
+}
+
+/** A block that isn't a full one. */
+function addBoxes(shape: Shape, x: number, y: number, z: number, here: number, block: number, form: number, boxes: readonly Box[]): void {
+  const fronts = SIDES.map(({ to }) => here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z);
+  // The brightest place around it, for a side with no lit space in front.
+  const nearest = Math.max(0, ...[here, ...fronts].filter((place) => !DIM[nearby[place]!]).map((place) => ((bright[place]! >> 4) << 8) | bright[place]!)) & 255;
+  for (const box of boxes) for (let side = 0; side < 6; side++) {
+    const [axis, front] = [side >> 1, fronts[side]!];
+    const atEdge = side & 1 ? box[axis]! <= 0 : box[axis + 3]! >= 16;
+    if (atEdge && HIDES[nearby[front]!]) continue;
+    const level = !atEdge && nearby[here] === THIN ? bright[here]! : DIM[nearby[front]!] ? nearest : bright[front]!;
+    const layer = LAYERS[block * 3 + (side === 2 ? 1 : side === 3 ? 2 : 0)]!;
+    const [a, b, c, d] = corners(box, side, form).map((at) => shape.corner(x + at.x, y + at.y, z + at.z, SIDES[side]!.to, at.u, at.v, layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+    shape.join(a, b, c, d);
+  }
+}
+
+/** A block of this form by itself, with its middle at 0, for drawing one that's falling or cracked. */
+export function formShape(form: number): BufferGeometry {
+  const [position, normal, uv, index]: number[][] = [[], [], [], []];
+  for (const box of boxesAlone(form)) for (let side = 0; side < 6; side++) {
+    const first = position!.length / 3;
+    for (const { x, y, z, u, v } of corners(box, side, form)) {
+      position!.push(x - 0.5, y - 0.5, z - 0.5);
+      normal!.push(...SIDES[side]!.to);
+      uv!.push(u, v);
+    }
+    index!.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new Float32BufferAttribute(position!, 3));
+  shape.setAttribute('normal', new Float32BufferAttribute(normal!, 3));
+  shape.setAttribute('uv', new Float32BufferAttribute(uv!, 2));
+  shape.setIndex(index!);
+  return shape;
 }
 
 function addWater(shape: Shape, x: number, y: number, z: number, here: number): void {

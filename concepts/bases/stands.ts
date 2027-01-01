@@ -15,6 +15,7 @@ function numberOf(kind: Kind): number {
   if (GROUND.test(block) && block !== 'snowTop') return BLOCK.rock;
   if (/Leaves$/.test(block)) return BLOCK.oakLeaves;
   if (/Log$/.test(block) && shape === 'cube') return BLOCK.oakLog;
+  if (block === 'iron' || kind.braced) return BLOCK.iron;
   return STONE.test(block) ? BLOCK.stone : BLOCK.wood;
 }
 
@@ -34,7 +35,7 @@ function weigh(build: Build) {
     low.set(column, Math.min(low.get(column) ?? Infinity, y));
     const number = numberOf(kind);
     if (number === BLOCK.rock) ground.add(key);
-    else step.set(key, kind.block === 'iron' || kind.braced ? 1 : number === BLOCK.stone ? 4 : 2);
+    else step.set(key, number === BLOCK.iron ? 1 : number === BLOCK.stone ? 4 : 2);
   }
   // Solid ground that isn't drawn, because nobody can see it.
   const buried = (x: number, y: number, z: number) => ground.has(Build.key(x, y, z)) || (!!build.land && !build.has(x, y, z) && y < build.land(x, z));
@@ -62,8 +63,8 @@ function weigh(build: Build) {
 }
 
 /**
- * The same rule worked out simply, so it can also cover iron, which the game doesn't have yet: section 3 of DESIGN.md
- * gives it a reach of 8, against 4 for wood and 2 for stone. Returns the blocks that would fall.
+ * The same rule worked out simply, as a check on the game's own. It ignores shapes, so it doesn't notice gaps. Returns
+ * the blocks that would fall.
  */
 export function falling(build: Build): { x: number; y: number; z: number; block: string }[] {
   const { step, rests, leans } = weigh(build);

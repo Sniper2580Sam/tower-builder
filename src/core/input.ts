@@ -1,4 +1,4 @@
-import { type Hands, PLACEABLE, WEAPONS } from '../players/build';
+import { type Hands, PLACEABLE, shapesFor, WEAPONS } from '../players/build';
 import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
 import { createScroll } from './scroll';
@@ -26,6 +26,11 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   let slot = 0;
   let lighting = false;
   let heart = false;
+  /** Which shape was last chosen for each block, as a place in its list. */
+  const shapes = PLACEABLE.map(() => 0);
+  /** True once the wheel has been turned while the shape key is down, so letting go doesn't also go to the next one. */
+  let turned = false;
+  const nextShape = (by: number) => { const most = shapesFor(slot).length; if (most > 1) shapes[slot] = (shapes[slot]! + by + most) % most; };
   const scroll = createScroll();
   let yaw = 0;
   let pitch = 0;
@@ -57,7 +62,9 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + SLOTS) % SLOTS;
+    if (!playing()) return;
+    const by = scroll(e.deltaY, e.deltaMode, e.timeStamp);
+    if (on('shape')) { if (by) { turned = true; nextShape(by); } } else slot = (slot + by + SLOTS) % SLOTS;
   });
 
   addEventListener('keydown', (e) => {
@@ -68,13 +75,18 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     held.add(key);
     if (key === settings.keys.light && !e.repeat) lighting = true;
     if (key === settings.keys.heart && !e.repeat) heart = true;
+    if (key === settings.keys.shape && !e.repeat) turned = false;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
-    if (number <= PLACEABLE.length) slot = (number + 9) % 10;
+    if (number >= 0) slot = (number + 9) % 10;
     const weapon = WEAPONS.findIndex((one) => settings.keys[one] === key);
     if (weapon >= 0) slot = PLACEABLE.length + weapon;
   });
-  addEventListener('keyup', (e) => held.delete(keyOf(e.code)));
+  addEventListener('keyup', (e) => {
+    const key = keyOf(e.code);
+    // A tap goes to the next shape. Holding it and turning the wheel goes either way.
+    if (held.delete(key) && key === settings.keys.shape && !turned && playing()) nextShape(1);
+  });
 
   addEventListener('mousemove', (e) => {
     if (!playing()) return;
@@ -96,7 +108,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, lighting, heart: { clicked: heart, held: on('heart') } };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot] ?? 0]!, lighting, heart: { clicked: heart, held: on('heart') } };
       clicked.clear();
       lighting = heart = false;
       return hands;
