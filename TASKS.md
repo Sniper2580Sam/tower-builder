@@ -47,7 +47,7 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 
 ### 1.4 Place and break blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.1, 1.2
 
