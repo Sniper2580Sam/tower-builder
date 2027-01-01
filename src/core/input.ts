@@ -1,7 +1,10 @@
-import { type Hands, PLACEABLE } from '../players/build';
+import { type Hands, PLACEABLE, WEAPONS } from '../players/build';
+import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
 import { createScroll } from './scroll';
 
+/** Every place on the hotbar. */
+const SLOTS = PLACEABLE.length + WEAPONS.length;
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
 export interface Input {
@@ -13,8 +16,8 @@ export interface Input {
   playing(): boolean;
 }
 
-/** WASD, Space, Shift, the number keys and the mouse. Clicking `target` captures the mouse, and Esc lets it go. */
-export function createInput(target: HTMLElement, sensitivity: number, onChange: (playing: boolean) => void): Input {
+/** The chosen keys, the number keys and the mouse. `settings.keys` is read live. Clicking `target` captures the mouse, and Esc lets it go. */
+export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys }, onChange: (playing: boolean) => void): Input {
   const held = new Set<string>();
   const LEFT = 0;
   const RIGHT = 2;
@@ -53,20 +56,23 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + PLACEABLE.length) % PLACEABLE.length;
+    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + SLOTS) % SLOTS;
   });
 
   addEventListener('keydown', (e) => {
     if (!playing()) return;
     // Stops Space scrolling, and Tab or Alt moving away from the game.
     if (!e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.code)) e.preventDefault();
-    held.add(e.code);
-    if (e.code === 'KeyF' && !e.repeat) lighting = true;
+    const key = keyOf(e.code);
+    held.add(key);
+    if (key === settings.keys.light && !e.repeat) lighting = true;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
     if (number <= PLACEABLE.length) slot = (number + 9) % 10;
+    const weapon = WEAPONS.findIndex((one) => settings.keys[one] === key);
+    if (weapon >= 0) slot = PLACEABLE.length + weapon;
   });
-  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('keyup', (e) => held.delete(keyOf(e.code)));
 
   addEventListener('mousemove', (e) => {
     if (!playing()) return;
@@ -76,13 +82,14 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     pitch = Math.max(-LOOK_LIMIT, Math.min(LOOK_LIMIT, pitch - e.movementY * sensitivity));
   });
 
-  const on = (code: string) => Number(held.has(code));
+  const on = (action: Action) => held.has(settings.keys[action]);
   return {
     moves: () => ({
-      forward: on('KeyW') - on('KeyS'),
-      right: on('KeyD') - on('KeyA'),
-      jump: held.has('Space'),
-      sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
+      forward: Number(on('forward')) - Number(on('back')),
+      right: Number(on('right')) - Number(on('left')),
+      jump: on('jump'),
+      sprint: on('sprint'),
+      crouch: on('crouch'),
       yaw,
     }),
     hands() {

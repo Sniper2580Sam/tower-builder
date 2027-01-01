@@ -1,4 +1,4 @@
-import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk } from 'three';
+import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk, type Texture } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
@@ -213,7 +213,7 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
   const top = nearby[here + STEP.y] === BLOCK.water ? 1 : WATER_TOP;
   for (const { to, corners } of SIDES) {
     const next = nearby[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
-    if (next === BLOCK.water || (SOLID[next] && to[1] <= 0)) continue;
+    if (next === BLOCK.water || (HIDES[next] && to[1] <= 0)) continue;
     const level = bright[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     const [a, b, c, d] = corners.map(([x1, y1, z1], i) =>
       shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
@@ -303,6 +303,10 @@ export function certainDistance(distance: number): number {
 
 /** Chunks that only changed brightness can wait a frame or two. This many are redrawn each time. */
 const RELIT_PER_FRAME = 2;
+/** Which TNT to show: see `calm` below. */
+export type Calm = 'usual' | 'chain' | 'reduced';
+/** What TNT's pictures are swapped for. */
+const DULL = { chain: 'tntDull', reduced: 'tntCalm' } as const;
 
 export interface LandView {
   readonly group: Group;
@@ -314,18 +318,21 @@ export interface LandView {
   changed(x: number, z: number): void;
   /** Call with the chunks whose light has changed. They're redrawn over the next few frames, nearest first. */
   relit(chunks: readonly (readonly [cx: number, cz: number])[]): void;
-  /** Draws TNT in duller colours, for when effects are reduced. */
-  calm(on: boolean): void;
+  /** Duller TNT: a little while a chain of it goes off, and more with effects reduced. */
+  calm(how: Calm): void;
 }
 
 /** Draws the chunks around the player. */
 export function createLandView(world: World, light: Light, distance: number): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
-  const stacks = { usual: pictures.value, calm: pictureStack({ tntSide: 'tntCalm', tntTop: 'tntCalm' }) };
+  const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
+  const stacks = { usual: pictures.value, chain: dull(DULL.chain), reduced: dull(DULL.reduced) };
   const materials = blockMaterials(pictures);
   /** For blocks drawn on their own, made when they're first needed. */
   const singles = new Map<Picture, MeshLambertMaterial>();
+  /** Falling TNT's pictures, for each way of showing it. */
+  const fallingTnt = new Map<MeshLambertMaterial, Record<Calm, Texture>>();
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
@@ -360,7 +367,10 @@ export function createLandView(world: World, light: Light, distance: number): La
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
-        if (!material) singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
+        if (!material) {
+          singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
+          if (name === 'tntSide' || name === 'tntTop') fallingTnt.set(material, { usual: material.map!, chain: singlePicture(DULL.chain), reduced: singlePicture(DULL.reduced) });
+        }
         return material;
       });
     },
@@ -373,8 +383,9 @@ export function createLandView(world: World, light: Light, distance: number): La
     relit(chunks) {
       for (const [cx, cz] of chunks) if (drawn.has(`${cx},${cz}`)) relit.add(`${cx},${cz}`);
     },
-    calm(on) {
-      pictures.value = on ? stacks.calm : stacks.usual;
+    calm(how) {
+      pictures.value = stacks[how];
+      for (const [material, looks] of fallingTnt) material.map = looks[how];
     },
     follow(x, z, most) {
       // Straight away, so a broken block never lingers.

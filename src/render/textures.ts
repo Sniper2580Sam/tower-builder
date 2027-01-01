@@ -271,6 +271,12 @@ const lampSide: SolidPaint = (x, y) => {
   return mix(hex('#ffbf5e'), hex('#fff0c4'), ease(7, 1, Math.hypot(x - 8, y - 8)));
 };
 const lampTop: SolidPaint = (x, y) => shade(mix(hex('#5b4330'), hex('#8a6a45'), ease(3, 6, Math.min(x, y, 16 - x, 16 - y))), 0.85 + cloud(x, y, 8, 8, 9) * 0.3);
+/** TNT while a chain of it goes off: still red, but dull and nearly all one shade. */
+const tntDull: Paint = (x, y) => {
+  const edge = ease(1.2, 0.8, Math.min(x, y, 16 - x, 16 - y));
+  const middle = ease(4.9, 4.6, Math.abs(x - 8) + Math.abs(y - 8));
+  return shade(mix(mix(hex('#99503f'), hex('#a8634f'), middle), hex('#864535'), edge), 1 + (cloud(x, y, 5, 5, 25) - 0.5) * 0.06);
+};
 
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
@@ -303,7 +309,7 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  tntSide, tntTop, tntCalm,
+  tntSide, tntTop, tntCalm, tntDull,
   glass: pane, lampSide, lampTop,
 } satisfies Record<string, Paint>;
 

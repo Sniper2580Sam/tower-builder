@@ -206,9 +206,10 @@ Ben's request, 1 January 2027. A proper title screen with the working name "Keep
 
 ### 1.21 Concepts: people
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.8
+- Try: Look at the people at https://sniper2580sam.github.io/tower-builder/concepts/people/. Do you both like the look, and which raider worries you most?
 
 Ben's request, 1 January 2027. Design players, raiders and guards, following "People" under "Art direction" in DESIGN.md. Show a few styles side by side, and make sure friends and enemies can be told apart at a glance from a distance. Every design is our own.
 
@@ -251,7 +252,7 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 ### 1.26 Concepts: small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.14
 
@@ -259,25 +260,28 @@ Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` 
 
 ### 1.27 Fix: too much flashing up close
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.18
+- Try: Knock down a tall wall full of windows from close by, then set off a long row of TNT. Does it still feel exciting, and is anything uncomfortable to look at? Anyone sensitive to flashing should tick "Reduce effects" first.
 
 Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
 
 ### 1.28 Crouch, and a clearer sprint
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Hold C and walk to the edge of something high, then build outwards from it. Then sprint across open ground. Does crouching feel safe, and does sprinting feel fast?
 
 Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
 ### 1.29 Choose your own keys
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.13
+- Try: Open Settings and change a few keys, then play with them. Is it clear what to do, and do your keys still work after closing and opening the game again?
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
 
@@ -295,9 +299,10 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6
+- Try: Fight the dummies with the sword (Q) and the bow (E). Do hits feel heavy, and is the bow easy to aim? Then jump off something five or more blocks high, and stand near TNT. Do you lose too much health, or too little?
 
 Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 

@@ -45,7 +45,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
 - **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
-- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions. (Ben's decision, 1 January 2027)
+- **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions: stout bodies with slightly oversized, rounded heads, for a laugh, and each kind of person a different height and build. See `concepts/people/`. (Ben's decision, 1 January 2027. Samuel hasn't seen the designs yet.)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
 - **Damage:** cracks, loose blocks, dust and rubble show what broke and why. Rubble never looks like it's holding up something it isn't.
@@ -59,7 +59,8 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - Lamps, torches, forges and fires light what's around them with a warm glow.
 - Daylight falls straight down at full strength, and fades by one of fifteen steps for each block it goes sideways or into shade. Lamps start almost as bright and fade the same way. Leaves and water dim it. *(numbers proposed)*
 - Nowhere is ever completely black. *(proposed)*
-- Players can place glass and lamps. Glass holds up like stone but breaks easily. *(proposed)*
+- Players can place glass and lamps. Glass holds up like stone but breaks easily, and shatters as soon as it falls. *(proposed)*
+- After a block is broken, it takes about a third of a second before another can go in the same space, or before a lamp can go anywhere. That stops a room being flicked between light and dark fast enough to break the rule under "No strobing". A click during that time isn't lost. *(proposed)*
 - Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further, and water that reflects the sky.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
@@ -314,6 +315,9 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Combat:** as simple as Minecraft for now: swing, shoot and shield. Keep it separate in the code so blocking, dodging and stamina can be added later.
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
+- **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel hasn't seen it yet.)
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on, until there are raiders.
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** swords, axes, bows and crossbows.
 - **Armour:** Minecraft-style material tiers.
@@ -381,7 +385,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Unless effects are reduced, some things up close still go over that: a tall wall falling within about four blocks of you, or about six if it's full of windows, and a long row of TNT going off within about three blocks, or about four on snow. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red and has the view follow gently. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Closest to the limit: two or more rows of TNT going off within about two blocks of you, long rows on sand, and a wall on snow with open storeys eight blocks high falling about four blocks away. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
