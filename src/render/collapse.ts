@@ -9,7 +9,7 @@ import { MATERIAL } from '../world/materials';
 import type { Collapses, Happenings } from '../world/falling';
 import { SHAPE, shapeOf } from '../world/shapes';
 import type { IsSolid } from '../world/solid';
-import { FILLED_AT, fillWindows, joinColumns, type Windows } from './columns';
+import { FILLED_AT, fallingShade, fillWindows, joinColumns, type Windows } from './columns';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
@@ -96,6 +96,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
   const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: PLAIN })), MOST.pieces, false);
   const colours = new Map<number, Color>();
+  const paleness = (block: number) => { const { r, g, b } = colourOf(block); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const colourOf = (block: number) => {
     let colour = colours.get(block);
     if (!colour) colours.set(block, (colour = MATERIAL[block]?.clear ? SHARDS : averageColour(faces(block)[0]!)));
@@ -177,7 +178,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       for (const { x, y, z, block, form, force } of landed) {
         if (shatters(block, form)) continue;
         const speed = Math.min(3.2, 1 + force * 0.085);
-        shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
+        // As dusty as the blocks it came from, when there's a lot coming down.
+        for (const bit of shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed)) bit.colour.multiplyScalar(fallingShade(paleness(block), Math.min(1, landed.length / 8) * FILLED_AT));
         if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
         // Hides the ground at the foot of a falling wall: rubble bouncing over white snow flickers.
         if (Math.random() < share) {
@@ -318,7 +320,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
         turned.setFromAxisAngle(axis, tilt);
         // As light as whatever it's falling past.
-        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
+        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z) * fallingShade(paleness(block), speed, filled.filling[i - solid.length]?.storey)));
         mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(i >= lumps ? Math.min(1, speed / FILLED_AT) : loose ? 0.98 : 1)));
       });
       const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {

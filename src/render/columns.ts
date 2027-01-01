@@ -52,13 +52,34 @@ export function joinColumns(pieces: readonly Piece[], isSolid: IsSolid, ahead: n
 const WIDEST = 4;
 /** A wall is at most this many blocks thick. Anything thicker is a floor or a roof. */
 const THIN = 2;
+/** A building with this many floors, one above another with open space between, goes past quickly enough to flicker. */
+const FLOORS = 4;
 /** Along a wall, either way it can run. */
 const WAYS = [[1, 0], [0, 1]] as const;
 /** How fast a wall has to be falling for its windows to be filled right up. */
 export const FILLED_AT = 7;
 
-/** Windows being filled, by the block above each one, and how many blocks tall they are. */
-export type Windows = ReadonlyMap<number, number>;
+/** The palest a block may look while it's falling fast, from 0 to 1. */
+const PALEST = 0.18;
+/** How much darker it may be between the floors than the floors themselves. */
+const BETWEEN = 0.06;
+
+/**
+ * How much to darken a falling block, from 0 to 1. Pale ones get dustier as they pick up speed. Otherwise the dark lines
+ * between pale planks would stream past like a strobe light when a big wall falls close by. `pale` is how light the block
+ * is. `inside` is for the broken blocks between the floors of a tall building, so its floors still show.
+ */
+export function fallingShade(pale: number, speed: number, inside = false): number {
+  const dusty = 1 - Math.max(0, 1 - PALEST / Math.max(pale, 0.01)) * Math.min(1, speed / FILLED_AT);
+  return inside ? dusty - Math.min(0.28 * dusty, BETWEEN / Math.max(pale, 0.01)) : dusty;
+}
+
+/** How tall a window is, in blocks, and whether it's really the open side of a tall building. */
+interface Window { tall: number; storey: boolean }
+/** Windows being filled, by the block above each one. */
+export type Windows = ReadonlyMap<number, Window>;
+/** A broken block that fills a gap. `storey` is true in the open side of a tall building. */
+export interface Filling extends Piece { storey: boolean }
 
 /** One number for each place in the world, because making words for thousands of blocks every frame is slow. */
 const spot = (x: number, y: number, z: number) => (Math.round(y) * 8192 + x) * 8192 + z;
@@ -71,9 +92,9 @@ const spot = (x: number, y: number, z: number) => (Math.round(y) * 8192 + x) * 8
  * `thin` is anything falling that isn't drawn any more, such as glass and fences. Wherever one was part of a wall, it's
  * filled in like a window, however wide the row of them was.
  */
-export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows: Windows, thin: readonly Piece[] = []): { filling: Piece[]; windows: Windows } {
-  const filling: Piece[] = [];
-  const still = new Map<number, number>();
+export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows: Windows, thin: readonly Piece[] = []): { filling: Filling[]; windows: Windows } {
+  const filling: Filling[] = [];
+  const still = new Map<number, Window>();
   const falling = new Set(pieces.map(({ x, y, z }) => spot(x, y, z)));
   const open = new Set(thin.map(({ x, y, z }) => spot(x, y, z)));
   const at = (x: number, y: number, z: number) => falling.has(spot(x, y, z));
@@ -103,19 +124,42 @@ export function fillWindows(pieces: readonly Piece[], isSolid: IsSolid, windows:
     }
     return thick <= THIN;
   });
+  /** At the open side of a tall building: nothing beside it at this height, and plenty of floors above and below. */
+  const side = (x: number, y: number, z: number, gap: number) => {
+    if (!WAYS.some(([dx, dz]) => !at(x + dx, y, z + dz) || !at(x - dx, y, z - dz))) return false;
+    let floors = 2;
+    for (const [way, start] of [[1, y], [-1, y - gap - 1]] as const) {
+      let level = start;
+      while (floors < FLOORS) {
+        while (at(x, level + way, z)) level += way;
+        let open = 1;
+        while (open <= TALLEST && !at(x, level + way * (open + 1), z)) open++;
+        if (open > TALLEST) break;
+        level += way * (open + 1);
+        floors++;
+      }
+    }
+    return floors >= FLOORS;
+  };
   for (const piece of pieces) {
     const { x, y, z, speed, from } = piece;
     const under = Math.round(y) - 1;
     if (falling.has(spot(x, under, z))) continue;
     const window = spot(x, from, z);
-    const tall = windows.get(window);
-    if (tall === undefined && speed >= FILLED_AT) continue;
+    const old = windows.get(window);
+    if (!old && speed >= FILLED_AT) continue;
     let gap = 0;
-    while (gap <= (tall ?? TALLEST) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
+    while (gap <= (old?.tall ?? TALLEST) && !falling.has(spot(x, under - gap, z)) && !isSolid(x, under - gap, z)) gap++;
     // Once it's being filled, it stays filled when the wall under it has landed.
-    if (tall === undefined && !(gap && gap <= TALLEST && falling.has(spot(x, under - gap, z)) && (open.has(spot(x, under, z)) || (gap <= LOW && !alone(x, under + 1, z)) || walled(x, under, z) || (row(x, under, z) && (near(x, under + 1, z, 1) || near(x, under - gap, z, -1)))))) continue;
-    still.set(window, tall ?? gap);
-    for (let i = 1; i <= Math.min(gap, tall ?? gap); i++) filling.push({ ...piece, form: 0, y: y - i * Math.min(1, speed / FILLED_AT) });
+    const walls = () => open.has(spot(x, under, z)) || (gap <= LOW && !alone(x, under + 1, z)) || walled(x, under, z) || (row(x, under, z) && (near(x, under + 1, z, 1) || near(x, under - gap, z, -1)));
+    const found = (): Window | null => {
+      if (!gap || gap > TALLEST || !falling.has(spot(x, under - gap, z))) return null;
+      return walls() ? { tall: gap, storey: false } : side(x, under + 1, z, gap) ? { tall: gap, storey: true } : null;
+    };
+    const fill = old ?? found();
+    if (!fill) continue;
+    still.set(window, fill);
+    for (let i = 1; i <= Math.min(gap, fill.tall); i++) filling.push({ ...piece, form: 0, y: y - i * Math.min(1, speed / FILLED_AT), storey: fill.storey });
   }
   return { filling, windows: still };
 }
