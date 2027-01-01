@@ -292,7 +292,7 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.30 Fix: the game stops for a moment when something huge falls
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.5
 
