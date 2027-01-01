@@ -36,7 +36,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 
 ### Art direction
 
-From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
+From Ben's visual design, 1 January 2027. A first pass: adjust it after playing. His full document and a concept picture of each biome are in [docs/art](docs/art/README.md). The Heartlands picture is the main one to aim for.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
@@ -79,6 +79,19 @@ Each biome's tree gives a different colour of wood, so players can style their b
 - Hills and cliffs come in big, readable shapes, not random single blocks. Raiders need a walkable way through, even in the mountains.
 - Water is still at first: it doesn't flow. *(proposed)*
 
+### Wild land and enemy bases
+
+From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
+
+- Most of the map is open, wild country to explore, gather in and build on. Enemy bases are landmarks in it, not a continuous city. The castles in the concept pictures show what one base looks like, not how crowded the map is.
+- Bases and the walls, roads and cleared ground around them take up no more than about 5% of the land.
+- Base locations are random but come from the world's seed, as in Minecraft. Every new world has them in different places. Within one world they stay put, so players can remember, map and return to them.
+- To place them, split the map into squares of 320 blocks. About half the squares get one base, at a random spot inside. That makes roughly 30 bases. The next one is typically 45 seconds' sprint away, with some bigger empty stretches.
+- No two bases are closer than 160 blocks, and none is within 300 blocks of where players start.
+- A base needs suitable ground: not in water, not on a cliff, and with a walkable way in. If a square has nowhere suitable, it stays wild.
+- Outposts are common and can be anywhere. Strongholds are rare and far from the start.
+- A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
+
 ### Transport
 
 Faster options unlock as players progress, making distant areas practical to reach. Vehicles are for transport only, never combat.
@@ -89,6 +102,9 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 
 - Every built block needs support. If lower blocks break, unsupported blocks above fall and can damage what they land on.
 - Each material reaches a set number of blocks sideways from its nearest support. Beyond that, it falls.
+- Each step sideways uses up part of that reach: a quarter for wood, half for stone, an eighth for iron. Going straight up is free. So an iron beam can carry a stone floor, and stepping upwards gains no extra reach. *(proposed)*
+- Nothing hangs from the block above it. *(proposed)*
+- A piece of terrain that has come loose stays up if something built is holding it. *(proposed)*
 - The load on a support never matters. Weight only affects falling damage and carrying. *(second sentence proposed)*
 - Cracks and creaking warn players before a collapse. *(proposed)*
 

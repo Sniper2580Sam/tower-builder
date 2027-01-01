@@ -39,9 +39,10 @@ Store the world as blocks in plain data, separate from the graphics. Generate th
 
 ### 1.3 Collapse rule
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.2
+- Try: Nothing to see yet. Blocks will start falling once 1.4 and 1.5 are in.
 
 A plain function: given the blocks, return the ones that should fall. Follow section 3 of DESIGN.md. Spans go in `src/data/materials.json`. Test pillars, overhangs, bridges, arches, a wall losing its base, and the speed of a large collapse.
 
@@ -62,7 +63,7 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 - Area: Art and sound
 - Needs: 1.1, 1.3
 
-Falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
+Call `collapse` from `src/world/collapse.ts` after every break or placement, with every block that changed, including where falling blocks land or break something. Miss one and blocks can be left floating. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
 
 ### 1.6 TNT
 
@@ -70,7 +71,7 @@ Falling pieces, dust, sound, and cracks and creaking before the fall. Falling bl
 - Area: Players
 - Needs: 1.3, 1.4
 
-Place it, light it, run. It breaks blocks in a radius and triggers the collapse rule. Strong against structures, weak against people.
+Place it, light it, run. It breaks blocks in a radius, then calls `collapse` from `src/world/collapse.ts` once for the whole blast, with every block it broke. Strong against structures, weak against people.
 
 ### 1.7 Playtest: is collapsing fun?
 
@@ -82,13 +83,13 @@ Both brothers play. Passes if collapsing a wall is satisfying and predictable, a
 
 ### 1.8 Biomes and varied trees
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.2
 
 Follow "Biomes" and "Art direction" in DESIGN.md: six biomes, each with its own landscape, colours and trees, and a different colour of wood from each tree. Players start in the Heartlands. Get that one looking right first, then the other five. Biomes blend into each other gradually.
 
-Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
+Trees are natural, so cutting one through brings down whatever is no longer attached. Water is still, and doesn't flow. The land should feel wild and open: see "Wild land and enemy bases" in DESIGN.md. Leave out buildings, ruins, animals, farming and new resources such as clay or coal: they aren't part of this item.
 
 Untested draft code is on the branch `draft-biomes-and-trees`. It was written for an earlier list of eight biomes, but its region layout, blending, rivers and tree shapes can be reused. Roughly: meadow becomes Heartlands, mountains become Highlands, and desert and bushland become Badlands. The Southern Coast, Frostlands and Ancient Forest are new.
 
@@ -222,7 +223,7 @@ Carried as a kit, built on site, used on gates and walls.
 - Area: World
 - Needs: 2.7
 
-One fort with a banner core and defenders. The ground around it can't be dug.
+One kind of fort with a banner core and defenders. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
 ### 3.7 Raid camp and respawns
 
@@ -244,9 +245,9 @@ Passes if you want to play it a second time.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, and a larger world.
 
@@ -262,3 +263,4 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 4. How does a new player learn to build something that stays up?
 5. What do the barracks and stables do?
 6. What should the game be called?
+7. Is 2560 by 2560 blocks big enough? Sprinting from the middle to an edge takes a little over three minutes, before any horses or boats. Ben wants the map to feel expansive.
