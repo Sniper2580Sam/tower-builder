@@ -172,7 +172,7 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 1.17 Day, night and lighting effects
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11, 1.16
 
