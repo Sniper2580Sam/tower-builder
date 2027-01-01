@@ -174,9 +174,10 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 1.17 Day and night
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11, 1.16
+- Try: Play from morning into the night. Does sunset look good, is night bright enough to build in, and do the day and the night last about long enough? Add `?time=night` or `?time=sunset` to the address to jump straight there in a world that isn't saved.
 
 Follow "Light" in DESIGN.md. Sunrise, day, sunset and a bright moonlit night, working with the light from 1.16 and the setting in 1.13 that reduces effects. The rest of this item is now 1.32.
 
