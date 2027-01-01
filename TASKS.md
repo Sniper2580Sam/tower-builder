@@ -586,7 +586,15 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben has agreed to the table, and to shovels and axes only making things quicker. The points marked *(proposed)* still need his answer, and Samuel needs to agree to all of it before this is built.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben has agreed to the table, to shovels and axes only making things quicker, and to slow breaking without the right pickaxe. The point marked *(proposed)* still needs his answer, and Samuel needs to agree to all of it before this is built.
+
+### 3.16 Fortified stone
+
+- Status: To do
+- Area: World
+- Needs: 1.33, 3.11
+
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Ask the brothers what it's made from before adding a recipe. Suggestion: stone and a little iron, at the forge (3.3), so iron still matters.
 
 ## Stage 1, step 4: villages
 
@@ -667,14 +675,14 @@ Places where the brothers' work or choices clash. Claude: when you find one that
 - **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Ben confirmed it on 2 January 2027. Samuel, does that work for you?
 - **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Ben added on 2 January 2027 that they can be turned off in Settings. Samuel, do you agree?
 - **Two meanings of "stronghold".** In section 6 of DESIGN.md it's a large enemy base that can't be captured. In Ben's art document it's the second of four building tiers, and the base designs in 1.14 use those four names. Suggestion: keep the tier names, and call the large bases "fortresses". Ben agrees, 2 January 2027. Samuel, do you? If so, change the name throughout DESIGN.md.
-- **Breaking stone by hand.** Samuel's answer of 1 January 2027 is that breaking a block by hand gives you that block. Ben agreed on 2 January 2027 that stone, iron and diamond need the right pickaxe: see "Tools" in DESIGN.md. Samuel, are you happy to change yours?
+- **Breaking stone by hand.** Samuel's answer of 1 January 2027 is that breaking a block by hand gives you that block. Ben agreed on 2 January 2027 that stone, iron and diamond need the right pickaxe, and that without it they break very slowly and give nothing: see "Tools" in DESIGN.md. Samuel, are you happy to change yours?
 
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
 1. What is the crafting order, and which tools are needed for which materials?
-   - Ben, 2 January 2027: agrees to the table under "Tools" in section 3 of DESIGN.md, and to shovels and axes only making things quicker. The points marked *(proposed)* there are still open. See 3.15. Samuel, do you agree? What order everything else is crafted in is still open.
+   - Ben, 2 January 2027: agrees to the table under "Tools" in section 3 of DESIGN.md, to shovels and axes only making things quicker, and to slow breaking without the right pickaxe. The point marked *(proposed)* there is still open. See 3.15. Samuel, do you agree? What order everything else is crafted in is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
    - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 8 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
