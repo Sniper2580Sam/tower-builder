@@ -462,9 +462,10 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 ### 2.8 Better hands, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Hold the left button with the sword against a dummy, then shoot the far one with the bow. Do the swings feel like one fight instead of the same cut over and over, and do the hands look right?
 
 Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make them bigger on screen and more realistic in shape. The hand looks awful: it's a row of round lumps, so give it a proper fist with fingers and a thumb that grips. The bowstring goes through the hand and arm: nothing may pass through anything else, at rest or drawn. The sword swing needs more movement, so it looks like a real cut. Keep what 2.2 worked out: the blade sticks for a moment when it lands, and the sword doesn't cross the view both ways, because that flickers. Measure it against "No strobing", don't let it hide what the player is aiming at, and check it at both ends of the field of view if 1.34 is in. Everything is in `src/render/fight.ts`.
 
