@@ -94,7 +94,7 @@ Untested draft code is on the branch `draft-biomes-and-trees`. It was written fo
 
 ### 1.9 Fix: distant hills pop into view
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.2
 
