@@ -3,10 +3,15 @@ import type { Blast, Fuse } from '../players/tnt';
 
 const MOST = { lit: 200, sparks: 400, fire: 400 };
 const FLASH_LASTS = 0.3;
+/**
+ * The least time between full flashes, in seconds. A row of TNT goes off many times a second, and flashing faster than
+ * about three times a second can trigger seizures in some people. Measure the flashing again before changing this.
+ */
+const CALM = 1;
 /** What a ball of fire fades through as it burns out. */
 const BURNS = ['#fff3c4', '#ffc14d', '#f0731f', '#7a3016', '#35302d'].map((code) => new Color(code));
 
-interface Flame { x: number; y: number; z: number; size: number; age: number; life: number }
+interface Flame { x: number; y: number; z: number; size: number; age: number; life: number; from: number }
 interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number }
 
 /** Lit fuses and explosions. The rubble and dust they throw up are in collapse.ts. */
@@ -31,10 +36,12 @@ export function createTntView(scene: Scene, radius: number) {
 
   const sparks: Spark[] = [];
   const flames: Flame[] = [];
-  let flashed = FLASH_LASTS;
+  let flashed = CALM;
 
   return {
-    show(blasts: readonly Blast[]): void {
+    /** Returns false for blasts that follow another too closely, which should be kept calm. */
+    show(blasts: readonly Blast[]): boolean {
+      const fresh = flashed >= CALM;
       for (const { at } of blasts) {
         // One big ball in the middle, with smaller ones billowing out of it.
         for (let i = 0; i < 16; i++) {
@@ -43,11 +50,17 @@ export function createTntView(scene: Scene, radius: number) {
           flames.push({
             x: at.x + 0.5 + random(-out, out), y: at.y + 0.5 + random(-out * 0.3, out), z: at.z + 0.5 + random(-out, out),
             size: radius * (i ? random(0.16, 0.34) : 0.5), age: i ? -random(0, 0.08) : 0, life: random(0.3, 0.6),
+            // Later blasts in a chain skip the bright start.
+            from: fresh ? 0 : 2,
           });
         }
-        flashed = 0;
-        flash.position.set(at.x + 0.5, at.y + 1.5, at.z + 0.5);
       }
+      if (blasts[0] && fresh) {
+        const { at } = blasts[0];
+        flash.position.set(at.x + 0.5, at.y + 1.5, at.z + 0.5);
+        flashed = 0;
+      }
+      return fresh;
     },
     step(dt: number, fuses: readonly Fuse[]): void {
       for (const { x, y, z } of fuses.slice(0, 40)) {
@@ -82,12 +95,12 @@ export function createTntView(scene: Scene, radius: number) {
       sparkles.count = sparks.length;
       sparks.forEach((s, i) => sparkles.setMatrixAt(i, matrix.makeTranslation(s.x, s.y, s.z)));
       fire.count = flames.length;
-      flames.forEach(({ x, y, z, size, age, life }, i) => {
+      flames.forEach(({ x, y, z, size, age, life, from }, i) => {
         const old = Math.max(0, age / life);
         // Out fast, then shrinking away.
         const now = Math.max(0.001, size * (old < 0.25 ? Math.sqrt(old * 4) : 1 - ((old - 0.25) / 0.75) ** 2));
         fire.setMatrixAt(i, matrix.makeScale(now, now, now).setPosition(x, y, z));
-        const at = Math.min(old, 0.999) * (BURNS.length - 1);
+        const at = from + Math.min(old, 0.999) * (BURNS.length - 1 - from);
         fire.setColorAt(i, colour.copy(BURNS[Math.floor(at)]!).lerp(BURNS[Math.floor(at) + 1]!, at % 1));
       });
       flash.intensity = 130 * Math.max(0, 1 - flashed / FLASH_LASTS) ** 2;

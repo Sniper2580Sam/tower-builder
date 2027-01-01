@@ -103,11 +103,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       falls.show(happened);
       for (const blast of blasts) falls.blast(blast);
       falls.step(dt, collapses);
-      bangs.show(blasts);
+      const fresh = bangs.show(blasts);
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
-      for (const { at } of blasts) jolt += 1500 / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
+      for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       shaken += dt;
