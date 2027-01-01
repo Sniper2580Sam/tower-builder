@@ -90,6 +90,8 @@ describe('a blast', () => {
     // Only what touches the TNT.
     expect(reach(BLOCK.iron)).toBeGreaterThan(1);
     expect(reach(BLOCK.iron)).toBeLessThan(Math.SQRT2);
+    expect(reach(BLOCK.fortified)).toBeLessThan(reach(stone));
+    expect(reach(BLOCK.fortified)).toBeGreaterThan(reach(BLOCK.iron));
     expect(reach(stone, formOf(SHAPE.slab))).toBeGreaterThan(reach(stone));
     for (let block = 1; block < MATERIAL.length; block++) if (MATERIAL[block]) expect(reach(block)).toBeLessThanOrEqual(tuning.blastRadius);
   });
@@ -113,6 +115,10 @@ describe('a blast', () => {
     expect(throughWood).toBe(1);
     expect(throughStone).toBeGreaterThan(throughWood!);
     expect(throughIron).toBeGreaterThan(throughStone!);
+    // Fortified stone is between the two.
+    const fortified = needed(BLOCK.fortified);
+    expect(fortified).toBeGreaterThan(throughStone!);
+    expect(fortified).toBeLessThan(throughIron!);
   });
   it('brings down what it leaves without support, with more TNT for a stone tower than a wooden one', () => {
     const topple = (block: number, at: number[][]) => {

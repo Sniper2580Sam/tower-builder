@@ -29,7 +29,7 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
-  glass: same('glass'), iron: same('iron'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
+  glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };

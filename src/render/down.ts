@@ -37,7 +37,13 @@ export function downLook(since: number, left: number, back: number, reduced: boo
   return { tip: 0, sink: reduced ? 0 : asleep * 0.6, drain: asleep, black: asleep };
 }
 
-const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks', drown: 'You ran out of air' };
+/** For going down again while still waking up. The darkness left from `last` time fades away too, instead of vanishing at once. */
+export function keepFading(now: DownLook, last: DownLook, since: number): DownLook {
+  const fade = 1 - ease(since / WAKES);
+  return { ...now, drain: Math.max(now.drain, last.drain * fade), black: Math.max(now.black, last.black * fade) };
+}
+
+const WORDS: Record<Cause, string> = { fall: 'You fell too far', blast: 'The TNT got you', crush: 'Flattened by falling blocks', raider: 'A raider got you', drown: 'You ran out of air' };
 export const downWords = (from: Cause | null): string => (from ? WORDS[from] : 'You went down');
 
 /** Fades the picture and shows what got the player, with the wait until they're back. */
@@ -49,8 +55,14 @@ export function createDownView(page: Document, canvas: HTMLCanvasElement, effect
   };
   const [box, what, count, black] = [find('#down'), find('#down b'), find('#down span'), find('#black')];
   let filter = '';
+  /** How it looked when the player was last up. */
+  let last: DownLook = { tip: 0, sink: 0, drain: 0, black: 0 };
   return {
-    look: (since: number, left: number, back: number) => downLook(since, left, back, effects.reduced),
+    look(since: number, left: number, back: number): DownLook {
+      const now = downLook(since, left, back, effects.reduced);
+      if (left <= 0) return last = now;
+      return keepFading(now, last, since);
+    },
     draw({ drain, black: dark }: DownLook, since: number, left: number, from: Cause | null): void {
       const now = drain > 0.005 ? `saturate(${(1 - drain * 0.85).toFixed(2)}) brightness(${(1 - drain * 0.35).toFixed(2)})` : '';
       if (now !== filter) canvas.style.filter = filter = now;

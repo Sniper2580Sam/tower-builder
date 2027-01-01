@@ -23,6 +23,8 @@ export const BLOCK = {
   // The Heartstone fills three of these, one above the other.
   heartstone: 52,
   iron: 53,
+  // Stone with iron clamps: a harder wall, but it reaches no further.
+  fortified: 54,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

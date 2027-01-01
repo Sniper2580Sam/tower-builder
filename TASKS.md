@@ -17,6 +17,16 @@ Everything still to build, and who is building what. This is the only list: don'
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
 
+## Questions for the brothers
+
+One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
+
+- **Samuel:** Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. Is that OK? Ben says yes.
+- **Samuel:** Shovels and axes only make soft ground and wood quicker, so nobody ever needs one. Is that OK? Ben says yes.
+- **Samuel:** Does gathering fortified stone need an iron pickaxe? Ben says yes.
+- **Samuel:** Storms come in two stages: first how they look and sound (1.23), then what they do. See "Storms" in DESIGN.md. Can Ben's Claude start the first? Ben says yes.
+- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are waiting for it.
+
 ## Stage 1, step 1: collapse
 
 ### 1.1 3D view and first-person movement
@@ -292,7 +302,7 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.30 Fix: the game stops for a moment when something huge falls
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.5
 
@@ -326,9 +336,10 @@ Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too 
 
 ### 1.34 Mouse speed and field of view sliders
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.29
+- Try: Open Settings and find the mouse speed and view that suit you. Is anything you'd want outside the ends of the sliders?
 
 Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns the view, and how wide the view is. Show the number, change the view straight away, remember both on that computer, and have a way back to the usual values. Today's values stay the usual ones. Sprinting still widens the view from wherever it's set, and "Reduce effects" still stops that. Check the sky, the haze and the held weapons at both ends of the slider.
 
@@ -379,11 +390,11 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.15
 
-Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
 ## Stage 1, step 2: raiders
 
@@ -411,11 +422,16 @@ Minecraft-simple combat, kept separate so blocking and dodging can be added late
 
 ### 2.3 Raiders that reach the base
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H and place the Heartstone, build something round it, then press G to send five raiders. First watch how they get in, then build again and fight them with the sword (Q) and bow (E). Can you see and hear each swing coming in time to step back? Did they get in where you expected, and did your walls buy you enough time?
 
 Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases. They wind up for about half a second before each swing, shown by movement and sound.
+
+"How raiders behave" in DESIGN.md has the details. `src/world/ways.ts` finds the way, and `src/world/raiders.ts` does the rest. Ben's figures moved from `concepts/people/` to `src/render/people/` so the game and the designs share them.
+
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
 ### 2.4 Sappers
 
@@ -451,9 +467,10 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 ### 2.8 Better hands, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Hold the left button with the sword against a dummy, then shoot the far one with the bow. Do the swings feel like one fight instead of the same cut over and over, and do the hands look right?
 
 Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make them bigger on screen and more realistic in shape. The hand looks awful: it's a row of round lumps, so give it a proper fist with fingers and a thumb that grips. The bowstring goes through the hand and arm: nothing may pass through anything else, at rest or drawn. The sword swing needs more movement, so it looks like a real cut. Keep what 2.2 worked out: the blade sticks for a moment when it lands, and the sword doesn't cross the view both ways, because that flickers. Measure it against "No strobing", don't let it hide what the player is aiming at, and check it at both ends of the field of view if 1.34 is in. Everything is in `src/render/fight.ts`.
 
@@ -469,9 +486,10 @@ Keep the swing separate from the sword's shape, because more weapons are coming:
 
 ### 2.9 A blue Heartstone while placing it
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.1
+- Try: Press H and look around. Can you tell at a glance where the Heartstone can go, on grass, sand and snow?
 
 Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good spot looks like a bad one. Ben asked for green or blue. Blue is Claude's pick from the two, because green gets lost on grass. It still turns grey and says why where it can't go. Once placed, the Heartstone keeps its warm red. Everything is in `src/render/heartstone.ts`.
 
@@ -513,7 +531,7 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 - Area: Players
 - Needs: 2.3, 2.8
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
+Samuel's request, 2 January 2027, and Ben agreed the same day. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
 
 ### 2.15 Battle axe
 
@@ -521,7 +539,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DE
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
+Samuel's request, 2 January 2027, and Ben agreed the same day. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
 
 ### 2.16 War hammer
 
@@ -529,7 +547,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword,
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, so agree with 1.35 and 3.15 on how that fits with pickaxes.
+Samuel's request, 2 January 2027, and Ben agreed the same day. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, but much more slowly than a pickaxe (Ben's decision, 2 January 2027). See 1.35 and 3.15.
 
 ### 2.17 Crossbow
 
@@ -537,7 +555,15 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhe
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
+Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot, then a slow reload that players can see and hear.
+
+### 2.18 Fix: the see-through Heartstone can flash
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 2.9
+
+Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
 ## Stage 1, step 3: the loop
 
@@ -565,7 +591,7 @@ Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
 - Area: World
 - Needs: 3.1
 
-Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store. The forge makes fortified stone (3.17) from stone and a little iron.
 
 ### 3.4 Death and dropped items
 
@@ -676,9 +702,10 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 
 ### 3.17 Fortified stone
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.33, 3.11
+- Try: Build a wall two thick from stone and one from fortified stone, and set off one TNT against each. Is it worth having, and can you tell the two apart at a glance?
 
 Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
