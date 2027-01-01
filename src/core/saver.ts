@@ -11,6 +11,7 @@ export interface Running {
   player(): Place;
   unsettled(): Unsettled;
   heartstone(): Spot | null;
+  time(): number;
   /** Chunks changed since this was last called. */
   edits(): { cx: number; cz: number; changes: ReadonlyMap<number, number> }[];
 }
@@ -46,7 +47,7 @@ export function createSaver(save: Save, running: Running, store: Store | null, t
       chunks.set(`${cx},${cz}`, packChunk(changes));
       unwritten.add(`${cx},${cz}`);
     }
-    about = { ...about, player: running.player(), heartstone: running.heartstone(), unsettled: running.unsettled(), saved: new Date().toISOString() };
+    about = { ...about, player: running.player(), heartstone: running.heartstone(), time: running.time(), unsettled: running.unsettled(), saved: new Date().toISOString() };
   }
   const report = (next: string | null) => {
     if (next === trouble) return;

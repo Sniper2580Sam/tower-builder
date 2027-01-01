@@ -10,25 +10,27 @@ import { fadeIntoSky } from './sky';
 
 /** The colours of the heart on the title screen. */
 const FACETS = ['#f3a27c', '#d9694f', '#e07d5d', '#a9443a', '#c9573f'].map((code) => new Color(code));
+/** The copy that shows where it would go has plain facets, so it can be tinted. */
+const PLAIN = ['#ffffff', '#b4b4b4', '#cbcbcb', '#7f7f7f', '#a0a0a0'].map((code) => new Color(code));
 /** Seconds between one beat of its glow and the next. It brightens and fades gently, never like a flash. */
 const BEAT = 4;
 
 /** Gives each flat side its own shade, so it looks cut instead of moulded. */
-function facet(shape: BufferGeometry, seed: number): BufferGeometry {
+function facet(shape: BufferGeometry, seed: number, facets: Color[]): BufferGeometry {
   const flat = shape.toNonIndexed();
   const count = flat.getAttribute('position').count;
   const colours = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) FACETS[(Math.floor(i / 3) * 7 + seed) % FACETS.length]!.toArray(colours, i * 3);
+  for (let i = 0; i < count; i++) facets[(Math.floor(i / 3) * 7 + seed) % facets.length]!.toArray(colours, i * 3);
   flat.setAttribute('color', new BufferAttribute(colours, 3));
   return flat;
 }
 
 /** A six-sided crystal, pointed at both ends. Its foot is at 0. */
-function crystal(material: MeshLambertMaterial, wide: number, tall: number, seed: number): Group {
+function crystal(material: MeshLambertMaterial, facets: Color[], wide: number, tall: number, seed: number): Group {
   const [top, middle, foot] = [tall * 0.3, tall * 0.5, tall * 0.2];
   const all = new Group();
   const part = (shape: BufferGeometry, y: number, n: number) => {
-    const mesh = new Mesh(facet(shape, seed + n), material);
+    const mesh = new Mesh(facet(shape, seed + n, facets), material);
     mesh.position.y = y;
     mesh.castShadow = true;
     all.add(mesh);
@@ -56,11 +58,12 @@ interface Model { all: Group; turning: Group; markers: Group[]; material: MeshLa
 /** The Heartstone, and the small crystals that mark the edge of the ground it keeps. Also shows where it would go, while it's held. */
 export function createHeartView(scene: Scene, world: World, ground: number, haze: { near: number; far: number }, effects: Effects) {
   const create = (ghost: boolean): Model => {
+    const facets = ghost ? PLAIN : FACETS;
     const seeThrough = ghost ? { transparent: true, opacity: 0.6, depthWrite: false } : {};
     const material = fadeIntoSky(new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#c4492f', ...seeThrough }));
     const rock = fadeIntoSky(new MeshLambertMaterial({ color: '#6f6a66', flatShading: true, ...seeThrough }));
     const all = new Group();
-    const turning = crystal(material, 0.4, 2.5, 0);
+    const turning = crystal(material, facets, 0.4, 2.5, 0);
     all.add(turning);
     // A ring of rough stones holds it, with smaller crystals growing between them.
     for (let i = 0; i < 6; i++) {
@@ -69,7 +72,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       stone.position.set(Math.cos(around) * 0.46, 0.12, Math.sin(around) * 0.46);
       stone.rotation.set(0.1 * Math.sin(i * 5), -around + 0.3 * Math.sin(i * 3), 0.12 * Math.cos(i * 7));
       stone.castShadow = stone.receiveShadow = true;
-      const shard = crystal(material, 0.09, 0.5 + (i % 2) * 0.24, i);
+      const shard = crystal(material, facets, 0.09, 0.5 + (i % 2) * 0.24, i);
       const between = around + Math.PI / 6;
       shard.position.set(Math.cos(between) * 0.4, 0, Math.sin(between) * 0.4);
       shard.rotation.set(Math.sin(between) * 0.4, 0, -Math.cos(between) * 0.4);
@@ -77,8 +80,8 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
     }
     const markers = Array.from({ length: 8 }, (_, i) => {
       const marker = new Group();
-      const big = crystal(material, 0.1, 0.55, i);
-      const small = crystal(material, 0.06, 0.32, i + 1);
+      const big = crystal(material, facets, 0.1, 0.55, i);
+      const small = crystal(material, facets, 0.06, 0.32, i + 1);
       big.rotation.z = 0.14;
       small.position.set(0.15, 0, 0.06);
       small.rotation.z = -0.3;
@@ -97,9 +100,10 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
   const glow = new Sprite(new SpriteMaterial({ map: glowPicture(), color: '#ff8a5c', blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   glow.scale.setScalar(4.2);
   scene.add(glow);
-  // Where it can't go, the copy is a plain pale grey that shows up in the shade too.
-  const [good, bad] = [new Color('#ffffff'), new Color('#4a4b50')];
-  const [warm, grey] = [new Color('#c4492f'), new Color('#a3a7ad')];
+  // The copy is blue where it can go, because its own red looks like a no. Where it can't, it's a plain pale grey that
+  // shows up in the shade too.
+  const [good, bad] = [new Color('#4fa6ff'), new Color('#4a4b50')];
+  const [blue, grey] = [new Color('#1f6fe0'), new Color('#a3a7ad')];
   let look = 0;
 
   function put({ all, markers }: Model, at: { x: number; y: number; z: number } | null, again: boolean): void {
@@ -142,7 +146,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       const allowed = heart.refusal === null;
       for (const material of [ghost.material, ghost.rock]) { material.color.copy(allowed ? good : bad); material.opacity = allowed ? 0.62 : 0.5; }
       ghost.rock.color.multiplyScalar(0.45);
-      ghost.material.emissive.copy(allowed ? warm : grey);
+      ghost.material.emissive.copy(allowed ? blue : grey);
       ghost.material.emissiveIntensity = allowed ? 0.5 : 0.6;
       glow.visible = heart.at !== null;
       if (heart.at) {

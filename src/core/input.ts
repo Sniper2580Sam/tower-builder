@@ -1,6 +1,7 @@
 import { type Hands, PLACEABLE, shapesFor, WEAPONS } from '../players/build';
 import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
+import type { ViewChoice } from '../players/view';
 import { createScroll } from './scroll';
 
 /** Every place on the hotbar. */
@@ -16,8 +17,8 @@ export interface Input {
   playing(): boolean;
 }
 
-/** The chosen keys, the number keys and the mouse. `settings.keys` is read live. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off. */
-export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys }, onChange: (playing: boolean) => void, from = { yaw: 0, pitch: 0, slot: 0 }): Input {
+/** The chosen keys, the number keys and the mouse. `settings` is read live. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off. */
+export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys; readonly view: Readonly<ViewChoice> }, onChange: (playing: boolean) => void, from = { yaw: 0, pitch: 0, slot: 0 }): Input {
   const held = new Set<string>();
   const LEFT = 0;
   const RIGHT = 2;
@@ -91,8 +92,9 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     if (!playing()) return;
     // Some browsers report a huge jump now and then. Nobody turns that far in one event.
     if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
-    yaw = (yaw - e.movementX * sensitivity) % (Math.PI * 2);
-    pitch = Math.max(-LOOK_LIMIT, Math.min(LOOK_LIMIT, pitch - e.movementY * sensitivity));
+    const turn = sensitivity * (settings.view.mouse / 100);
+    yaw = (yaw - e.movementX * turn) % (Math.PI * 2);
+    pitch = Math.max(-LOOK_LIMIT, Math.min(LOOK_LIMIT, pitch - e.movementY * turn));
   });
 
   const on = (action: Action) => held.has(settings.keys[action]);
