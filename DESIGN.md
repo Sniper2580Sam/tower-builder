@@ -87,7 +87,9 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 
 - **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
 - **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
-- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing.
+- **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
+- **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
+- **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
 - **Clues in the world.** Roads, lamps, banners and tall towers lead the eye to what matters. The Heartstone cracks and dims as it's damaged. The hotbar and a small health display stay on screen.
@@ -192,6 +194,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 - A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
 - Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
 - When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
@@ -341,7 +344,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. An acacia coming down about three blocks away is right at the limit. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Unless effects are reduced, some things up close still go over that: a tall wall falling within about four blocks of you, or about six if it's full of windows, and a long row of TNT going off within about three blocks, or about four on snow. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 

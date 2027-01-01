@@ -151,9 +151,10 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Core
 - Needs: 1.4, 1.12
+- Try: Build something, then reload the page. It should all still be there, with you standing where you left off. Press Esc and try the world buttons: make a new world from a word you choose, switch back to your first one, and download it as a file. Is anything ever missing?
 
 Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
 
@@ -177,27 +178,30 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 ### 1.18 Sky, clouds and warmer light
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.9
+- Try: Look up, then turn slowly all the way round. Stand still for a minute and watch the clouds move, then sprint towards distant hills. Do the clouds suit the blocky land, is the light warm enough, and does any land pop into view?
 
 Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
 ### 1.19 Block pictures on the hotbar
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Scroll through the blocks and use keys 1 to 8. Can you tell every block apart at a glance?
 
 Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of its block, drawn from the same textures as the world, as well as its number. The chosen block's name still shows, and it must be clear which one is chosen. Carrying and build mode come later, in 3.2.
 
 ### 1.20 Title screen
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
+- Try: Open the game, start it, pause and carry on. Is everything easy to read, and does it set the right mood? The name is only a working name.
 
-Ben's request, 1 January 2027. A proper title screen with the working name "Heartstone", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
+Ben's request, 1 January 2027. A proper title screen with the working name "Keepfall", in the warm storybook style, with the live world behind it. Keep the controls easy to read, and keep the setting from 1.13. Leave room for the world buttons in 1.15. Keep the name in one place, so it's easy to change.
 
 ### 1.21 Concepts: people
 
@@ -229,9 +233,10 @@ Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clo
 
 ### 1.24 Forgiving jumps
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1
+- Try: Run off ledges and press Space a little late, then tap Space just before you land. Does jumping feel fairer, and do you ever get a jump you didn't ask for?
 
 Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `movePlayer` in `src/players/player.ts` only allows a jump on the exact step the player is on the ground. Allow it for about 0.1 seconds after stepping off a ledge, and remember a tap for about 0.12 seconds before landing. Put both numbers in `src/data/tuning.json`. Never allow two jumps in the air, and keep holding Space working as it does now.
 
@@ -251,11 +256,43 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
 
+### 1.27 Fix: too much flashing up close
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 1.18
+
+Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
+
+### 1.28 Crouch, and a clearer sprint
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Players
+- Needs: 1.1
+
+Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
+
+### 1.29 Choose your own keys
+
+- Status: To do
+- Area: Players
+- Needs: 1.13
+
+Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
+
+### 1.30 Fix: the game stops for a moment when something huge falls
+
+- Status: To do
+- Area: World
+- Needs: 1.5
+
+Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.6
 
@@ -482,4 +519,5 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
 4. What should the game be called?
-   - Both brothers, 1 January 2027: "Heartstone" is fine as a working name, and the real name can wait. It's one letter away from Blizzard's Hearthstone, so choose another before sharing the game widely.
+   - Both brothers, 1 January 2027: the real name can wait, but choose it before sharing the game widely.
+   - Ben's working name for now, 1 January 2027: Keepfall, because Heartstone is one letter away from Blizzard's Hearthstone. Samuel hasn't had his say on it.

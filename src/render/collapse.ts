@@ -8,6 +8,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import type { IsSolid } from '../world/solid';
 import { joinColumns } from './columns';
 import type { Effects } from './effects';
+import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
 
 /** The most of each drawn at once, so that a huge collapse stays smooth. */
@@ -43,7 +44,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { colour: Color; near: number; far: number }, effects: Effects) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: IsSolid, haze: { near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -67,7 +68,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   const falling = new Map<number, InstancedMesh>();
   // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
-  const plain = instances(new MeshBasicMaterial({ color: '#857f72' }), MOST.pieces, false);
+  const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: '#857f72' })), MOST.pieces, false);
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
@@ -75,11 +76,11 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     return colour;
   };
 
-  const cracks = [1, 2, 3].map((stage) => instances(new MeshBasicMaterial({
+  const cracks = [1, 2, 3].map((stage) => instances(fadeIntoSky(new MeshBasicMaterial({
     map: crackTexture(stage), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  }), MOST.cracks, false));
+  })), MOST.cracks, false));
 
-  const rubble = instances(new Lambert(), MOST.rubble, true);
+  const rubble = instances(fadeIntoSky(new Lambert()), MOST.rubble, true);
   const bits: Bit[] = [];
   const puffs: Puff[] = [];
 
@@ -89,7 +90,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
   cloud.setAttribute('position', position).setAttribute('tint', colour).setAttribute('look', look);
   const dust = new Points(cloud, new ShaderMaterial({
     transparent: true, depthWrite: false, blending: NormalBlending,
-    uniforms: { tall: { value: 1 }, hazeColour: { value: haze.colour }, near: { value: haze.near }, far: { value: haze.far } },
+    uniforms: { tall: { value: 1 }, near: { value: haze.near }, far: { value: haze.far } },
     // look.x is the size in blocks, and look.y how solid it is.
     vertexShader: `
       attribute vec3 tint; attribute vec2 look; uniform float tall;
@@ -101,11 +102,11 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         gl_Position = projectionMatrix * seen;
       }`,
     fragmentShader: `
-      uniform vec3 hazeColour; uniform float near; uniform float far;
+      uniform float near; uniform float far;
       varying vec3 vTint; varying float vSolid; varying float vFar;
       void main() {
         float edge = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5));
-        gl_FragColor = vec4(mix(vTint, hazeColour, smoothstep(near, far, vFar)), edge * vSolid);
+        gl_FragColor = vec4(vTint, edge * vSolid * (1.0 - smoothstep(near, far, vFar)));
         #include <colorspace_fragment>
       }`,
   }));

@@ -9,7 +9,9 @@ import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, hitsBlock, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
+import { createHotbar } from './render/hotbar';
 import { createSound } from './render/sound';
+import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
@@ -20,19 +22,19 @@ import { World } from './world/world';
 const asked = new URLSearchParams(location.search);
 
 /** For a world that won't open. Everything on the menu still works, so nobody is locked out of their other worlds. */
-function refuse(opened: Opened, why: string, line: Element): void {
-  line.textContent = "This world won't open";
+function refuse(opened: Opened, why: string, title: Title): void {
+  title.say("This world won't open");
   createWorldMenu(opened, { now: async () => true, leave() {}, step() {}, snapshot: () => opened.save, trouble: why });
 }
 
-function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line: Element): void {
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title): void {
   const { save } = opened;
   const land = wildLand(save.seed);
   const world = new World(land);
   let left: Place | null;
   try { left = restoreInto(world, save); } catch (error) {
     if (!(error instanceof BadSave)) throw error;
-    refuse(opened, error.message, line);
+    refuse(opened, error.message, title);
     return;
   }
   // For playtesting: add ?start=badlands to the address to begin in another biome.
@@ -47,7 +49,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line:
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
     if (playing) sound.wake();
-    else void saver.now();
+    else {
+      title.say('Click to carry on');
+      void saver.now();
+    }
   }, start);
 
   let player = createPlayer(start);
@@ -58,7 +63,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line:
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
-  const labels = [...document.querySelectorAll('#blocks span')];
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -101,7 +106,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line:
       const aimed = target()?.block ?? null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
-      labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
+      hotbar.choose(hands.slot);
     },
   );
 
@@ -110,23 +115,23 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, line:
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
-const start = document.querySelector('.start');
+const menu = document.querySelector<HTMLElement>('#menu');
 const reduce = document.querySelector<HTMLInputElement>('#reduce');
-if (!canvas || !start || !reduce) throw new Error('index.html is missing #game, .start or #reduce');
+if (!canvas || !menu || !reduce) throw new Error('index.html is missing #game, #menu or #reduce');
 
+const title = createTitle(menu);
 const problem = whyNot();
 if (problem) {
-  start.textContent = problem;
+  title.say(problem);
   document.body.classList.add('unsupported');
 } else {
   const effects = createEffects(reduce);
   // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= does the same, or it
   // would move you far from home in your own world.
   const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
-  const ready = start.textContent;
-  start.textContent = 'Opening your world…';
+  title.say('Opening your world…');
   void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
-    start.textContent = ready;
-    play(canvas, effects, opened, start);
+    title.say('Click to play');
+    play(canvas, effects, opened, title);
   });
 }
