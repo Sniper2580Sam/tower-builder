@@ -61,6 +61,26 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
 
+### Storms
+
+Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and Samuel hasn't agreed to them yet.
+
+**Stage 1: how storms look and sound.** They change nothing about the rules.
+
+- Short and occasional. The sky darkens first, as a warning.
+- Each biome has its own: rain and mist in the Heartlands and Ancient Forest, sea storms and rough water on the Southern Coast, blizzards in the Frostlands and Highlands, dust storms in the Badlands.
+- When and where they come is worked out from the world's seed and its clock, so everyone in a world sees the same storm.
+- Lightning is a distant bolt with a soft glow, never a flash of the whole screen, and it's left out when effects are reduced. Rain, snow and dust follow "No strobing" in section 5.
+
+**Stage 2: how storms change a fight.** This comes with full raids.
+
+- Everyone sees less far, so attackers on both sides can get closer before they're spotted.
+- Rain puts out fires, so wood is safer in the wet.
+- Strong wind makes arrows less accurate.
+- Thunder hides noise, such as digging or an axe on a gate.
+
+**Storms never damage buildings or make anything fall.** Losing a tower to bad luck would feel unfair: things fall because someone broke them.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
@@ -464,7 +484,7 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 
 ### Stage 2: full raids
 
-Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration.
+Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration, and storms that change a fight *(the last one proposed)*.
 
 ### Stage 3: online
 
