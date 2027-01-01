@@ -176,7 +176,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         puff(x + 0.5, y + 0.5, z + 0.5, block, 2, 1);
       }
       for (const { x, y, z, block } of fell) {
-        if (shatters(block)) shatter(x, y, z, block, Math.max(1, Math.round(5 * Math.min(1, 120 / fell.length))), 1.2);
+        // Only a few shards, however big the wall: hundreds of specks falling against a bright sky flicker too.
+        if (shatters(block)) { if (Math.random() < 40 / fell.length) shatter(x, y, z, block, 3, 1.2); }
         else if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
       }
     },
