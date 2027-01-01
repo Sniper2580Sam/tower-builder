@@ -39,9 +39,10 @@ Store the world as blocks in plain data, separate from the graphics. Generate th
 
 ### 1.3 Collapse rule
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.2
+- Try: Nothing to see yet. Blocks will start falling once 1.4 and 1.5 are in.
 
 A plain function: given the blocks, return the ones that should fall. Follow section 3 of DESIGN.md. Spans go in `src/data/materials.json`. Test pillars, overhangs, bridges, arches, a wall losing its base, and the speed of a large collapse.
 
@@ -61,7 +62,7 @@ Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make 
 - Area: Art and sound
 - Needs: 1.1, 1.3
 
-Call `collapse` from `src/world/collapse.ts` after every break or placement. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
+Call `collapse` from `src/world/collapse.ts` after every break or placement, with every block that changed, including where falling blocks land or break something. Miss one and blocks can be left floating. It takes the unsupported blocks out of the world and returns them, lowest first. Show falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
 
 ### 1.6 TNT
 
@@ -69,7 +70,7 @@ Call `collapse` from `src/world/collapse.ts` after every break or placement. It 
 - Area: Players
 - Needs: 1.3, 1.4
 
-Place it, light it, run. It breaks blocks in a radius, then calls `collapse` from `src/world/collapse.ts` once for the whole blast. Strong against structures, weak against people.
+Place it, light it, run. It breaks blocks in a radius, then calls `collapse` from `src/world/collapse.ts` once for the whole blast, with every block it broke. Strong against structures, weak against people.
 
 ### 1.7 Playtest: is collapsing fun?
 

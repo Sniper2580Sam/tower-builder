@@ -51,7 +51,8 @@ interface Lump { cells: { column: Column; y: number }[]; held: boolean }
  * Make the changes first. Nothing is changed here.
  *
  * It only looks near the changes, so the size of the whole castle doesn't matter. That's safe because a block's
- * support is never more than MAX_SPAN steps away sideways.
+ * support is never more than MAX_SPAN steps away sideways. It also means every changed block has to be passed in:
+ * a change that's missed can leave blocks floating. Only loose terrain is searched whole, which is slow if it's huge.
  */
 export function findFalling(world: Blocks, changed: Iterable<Cell>): FallingBlock[] {
   const columns = new Map<number, Column>();

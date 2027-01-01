@@ -52,6 +52,14 @@ describe('standing up', () => {
     const cut = site.box(air, [9, 1, 0], [9, 5, 0]);
     expect(places(findFalling(site, cut))).toEqual(['5,5,0', '6,5,0', '7,5,0', '8,5,0']);
   });
+  it('looks far enough to find the other end of a bridge', () => {
+    // The search has to reach twice the longest span. One column less and this wrongly drops block 4 as well.
+    const site = new Site();
+    site.box(wood, [0, 1, 0], [0, 5, 0]);
+    site.box(wood, [8, 1, 0], [8, 5, 0]);
+    site.box(wood, [1, 5, 0], [7, 5, 0]);
+    expect(places(findFalling(site, site.box(air, [0, 1, 0], [0, 5, 0])))).toEqual(['1,5,0', '2,5,0', '3,5,0']);
+  });
   it('gains no reach by stepping upwards', () => {
     const site = new Site();
     site.box(wood, [0, 1, 0], [0, 5, 0]);
