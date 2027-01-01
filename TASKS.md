@@ -308,9 +308,10 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 
 ### 1.33 TNT does less to tougher blocks
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6, 3.11
+- Try: Build the same wall from wood, stone and iron, each one block thick, and set off one TNT against each. Then try stone three thick, which needs two. Is blowing your way in still fun, and does a strong wall now feel worth building?
 
 Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel agreed on 2 January 2027.
 
