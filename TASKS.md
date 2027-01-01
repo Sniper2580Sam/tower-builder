@@ -253,7 +253,7 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 - Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
-- Try: On your phone, open [the base designs](https://sniper2580sam.github.io/tower-builder/concepts/bases/?view=landmark), tap Landmarks and press "Build another" a few times on each. Which ones would make you change direction to go and look? Say what to change, or swap any of them for another idea from "Small landmarks" in DESIGN.md.
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/bases/?view=landmark and press "Build another" a few times on each. Which ones would make you change direction to go and look? Say what to change, or swap any of them for another idea from "Small landmarks" in DESIGN.md.
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
 
