@@ -493,7 +493,7 @@ Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "bur
 
 ### 2.12 Holding your breath
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 2.2
 
