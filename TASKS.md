@@ -265,7 +265,7 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.6
 
