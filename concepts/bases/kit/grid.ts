@@ -17,6 +17,8 @@ export type Shape =
   /** Furniture. Most carry a second block, such as "oakPlank+red" for a bed with a red blanket. */
   | 'bedHead' | 'bedFoot' | 'chair' | 'throne' | 'bench' | 'shelf' | 'chest' | 'rug' | 'candle' | 'desk' | 'keg' | 'armour' | 'arms' | 'stool' | 'pot'
   /** Half-depth walls, set back from their front. The last four carry a second block in front: "plaster+timber". */
+  /** Fixed to a wall behind them: a candle on an arm, a wall lantern and a box of flowers. `sail` joins the spar beside it. */
+  | 'branch' | 'sconce' | 'box' | 'cauldron' | 'sail'
   | 'half' | 'shutter' | 'braceLeft' | 'braceRight' | 'cross' | 'stud';
 
 /** `braced` blocks have iron inside, which makes them reach as far as iron does. They look the same. */
@@ -67,7 +69,8 @@ export class Build {
       let [ox, oy, oz] = Build.place(key);
       for (let i = 0; i < turn(by, 0); i++) [ox, oz] = [oz, -ox];
       if (kind.block === 'air') { if (over) this.clear(x + ox, y + oy, z + oz); continue; }
-      if (!over && this.has(x + ox, y + oy, z + oz)) continue;
+      // A window sill is only trim, so it never knocks out something that's already there.
+      if ((!over || kind.shape === 'sill') && this.has(x + ox, y + oy, z + oz)) continue;
       this.put(x + ox, y + oy, z + oz, kind.block, kind.shape, kind.way + by);
       if (kind.braced) this.strap(x + ox, y + oy, z + oz);
     }

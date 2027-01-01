@@ -4,13 +4,13 @@ import { arch, bracket, curtain, disc, facing, hang, joists, lintel, pennant, pr
 import { climb, furnish, type Use } from './rooms';
 import type { Style } from './style';
 
-interface Framed { floors?: number; ridge?: 'x' | 'z'; pitch?: number; over?: number; dormers?: number[]; attic?: boolean; lit?: number; boxes?: boolean; /** How close together the attic posts stand. */ posts?: number }
+interface Framed { floors?: number; ridge?: 'x' | 'z'; pitch?: number; over?: number; dormers?: number[]; attic?: boolean; lit?: number; boxes?: boolean }
 
 /**
  * Timber-framed floors with a steep roof, standing on whatever is below `y`. Posts and beams stand a block proud of the
  * walls between them. a and c are how far it reaches each way from the middle. Returns the height of the ridge.
  */
-export function framed(b: Build, x: number, y: number, z: number, a: number, c: number, s: Style, { floors = 1, ridge = 'z', pitch = 1, over = 2, dormers = [], attic = true, lit = 0.7, boxes = false, posts = 4 }: Framed = {}): number {
+export function framed(b: Build, x: number, y: number, z: number, a: number, c: number, s: Style, { floors = 1, ridge = 'z', pitch = 1, over = 2, dormers = [], attic = true, lit = 0.7, boxes = false }: Framed = {}): number {
   const post = (i: number, n: number) => (i + n) % 4 === 0 || Math.abs(i) === n;
   const sides: [number, number, number][] = [[0, a, c], [2, a, c], [1, c, a], [3, c, a]];
   const STOREY = 5;
@@ -26,13 +26,12 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
         b.put(px, base, pz, s.timber, 'lying', turn(way, 1));
         for (let h = 1; h < STOREY; h++) {
           if (post(i, n)) b.put(px, base + h, pz, s.timber);
-          else b.put(px, base + h, pz, h === STOREY - 1 && s.tier > 1 ? s.fill : s.fill, 'half', way);
+          else b.put(px, base + h, pz, s.fill, 'half', way);
         }
       }
       // Each frame gets a window, or a pattern of braces.
       for (let i = -n; i < n; i += 4) {
         const [px, pz] = at(i + 2);
-        const end = i === -n || i + 4 >= n;
         const brace = `${s.fill}+${s.timber}`;
         if ((i / 4 + (way % 2) + f) % 2 === 0 || n <= 4) {
           window(b, [px, base + 2, pz], way, s, { lit: chance(px, base, pz, 21) < lit, box: boxes && f === 0 && chance(px, 7, pz) < 0.6 });
@@ -41,7 +40,6 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
           for (const k of [1, 3]) { const [qx, qz] = at(i + k); for (const h of [1, 2, 3, 4]) b.put(qx, base + h, qz, brace, (k === 1) === (h % 2 === 1) ? 'braceLeft' : 'braceRight', way); }
           for (const h of [1, 2, 3, 4]) b.put(px, base + h, pz, brace, 'stud', way);
         }
-        void end;
       }
     }
   }
@@ -86,7 +84,7 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
     const under = Math.floor(main(u, 0)!) - 1;
     for (let h = eaves + 1; h < under; h++) {
       const beam = (h - eaves) % 5 === 0;
-      if (beam) put(u, h, e * long, s.timber, 'lying', ridge === 'z' ? 1 : 1);
+      if (beam) put(u, h, e * long, s.timber, 'lying', 1);
       else if (u % 4 === 0 || h === under - 1) put(u, h, e * long, s.timber);
       else put(u, h, e * long, `${s.fill}+${s.timber}`, Math.abs(u) % 4 === 2 ? 'half' : (u % 4 + 4) % 4 === 1 ? 'braceLeft' : 'braceRight', ridge === 'z' ? facingEnd(e) : facingEnd(e) - 1);
       if (!beam && Math.abs(u) % 4 === 2 && h < under - 1) put(u, h, e * long, s.fill, 'half', ridge === 'z' ? facingEnd(e) : facingEnd(e) - 1);
@@ -109,7 +107,6 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
   const comb = Math.ceil(Math.round(top * 2) / 2) - 1;
   for (let v = -end; v <= end; v++) put(0, comb, v, s.edge).put(ridge === 'z' ? x : x + v, comb + 1, ridge === 'z' ? z + v : z, s.edge, 'slab');
   for (const e of [-1, 1]) put(0, comb + 1, e * end, s.tier >= 3 ? 'brass' : s.timber, 'finial');
-  // Posts every four blocks, all the way up, carry the floors and the roof.
   // Tie beams every four blocks carry each floor, and a post stands on each to hold the ridge. Only wide buildings need
   // posts in the rooms as well, set well apart.
   const across = ridge === 'z' ? 'x' : 'z';
@@ -123,7 +120,6 @@ export function framed(b: Build, x: number, y: number, z: number, a: number, c: 
     }
   }
   for (let v = -end; v <= end; v++) b.strap(ridge === 'z' ? x : x + v, comb, ridge === 'z' ? z + v : z);
-  void posts;
   return comb + 1;
 }
 
@@ -170,19 +166,23 @@ export function house(s: Style, { a = 4, c = 6, chimneys = [], porch = true, doo
   b.put(door, 0, c, s.smooth, 'slab').put(door, -1, c + 1, s.smooth, 'slab').put(door, -1, c, s.smooth);
   bracket(b, [door - 2, 2, c - (Math.abs(door - 2 + a) % 4 === 0 ? 0 : 1)], 0);
   bracket(b, [door + 2, 2, c - (Math.abs(door + 2 + a) % 4 === 0 ? 0 : 1)], 0);
-  const top = framed(b, 0, 4, 0, a, c, s, { floors: 1, ...rest });
+  // A dormer can't share its bit of roof with a chimney.
+  const along = rest.ridge === 'x' ? 0 : 1;
+  const dormers = (rest.dormers ?? []).filter((d) => !chimneys.some((spot) => [0, 1].some((i) => Math.abs(spot[along] + i - d) <= 2)));
+  const top = framed(b, 0, 4, 0, a, c, s, { floors: 1, ...rest, dormers });
   if (porch) {
     for (const dx of [-2, 2]) { b.put(door + dx, -1, c + 2, s.rough); for (let y = 0; y < 3; y++) b.put(door + dx, y, c + 2, s.timber, 'post'); }
-    roof(b, [door - 3, c + 1], [door + 3, c + 3], (x, z) => 4.5 + (3 - Math.abs(x - door)) * 1 - (z > c + 2 ? 0 : 0) - 1, (x, z) => (Math.abs(x - door) === 3 || z === c + 3 ? s.edge : s.tiles(x, z)), { snow: s.snow, over: true });
+    roof(b, [door - 3, c + 1], [door + 3, c + 3], (x) => 3.5 + 3 - Math.abs(x - door), (x, z) => (Math.abs(x - door) === 3 || z === c + 3 ? s.edge : s.tiles(x, z)), { snow: s.snow, over: true });
     for (let dx = -2; dx <= 2; dx++) b.add(door + dx, 3, c + 2, s.timber, 'lying', 1);
   }
   for (const [x, z] of chimneys) chimney(b, x, z, 0, top + 3, s);
-  // A ladder in the corner, then everyone's things.
-  const lz = -c + 2;
-  const lx = (a - 2) % 4 === 0 && lz % 4 === 0 ? a - 3 : a - 2;
-  climb(b, lx, lz, 0, 4, 3, s);
+  // A ladder in a corner clear of the chimneys and posts, then everyone's things.
+  const corners = [1, -1].flatMap((ez) => [1, -1].map((ex) => ({ lx: ex * ((a - 2) % 4 === 0 && (c - 2) % 4 === 0 ? a - 3 : a - 2), lz: -ez * (c - 2), ex })));
+  const { lx, lz, ex } = corners.find((p) => !chimneys.some(([x, z]) => p.lx >= x - 1 && p.lx <= x + 2 && p.lz >= z - 1 && p.lz <= z + 2)) ?? corners[0]!;
+  const up = ex > 0 ? 3 : 1;
+  climb(b, lx, lz, 0, 4, up, s);
   furnish(b, { x0: -a + 2, z0: -c + 2, x1: a - 2, z1: c - 2, y: 0, door: [door, c - 2] }, use[0], s, a * 7 + c);
-  for (let f = 0; f < (rest.floors ?? 1); f++) { if (f) climb(b, lx, lz, 4 + f * 5 - 4, 4 + f * 5, 3, s); furnish(b, { x0: -a + 1, z0: -c + 1, x1: a - 1, z1: c - 1, y: 5 + f * 5, door: [lx, lz] }, use[1], s, a * 5 + c + f); }
+  for (let f = 0; f < (rest.floors ?? 1); f++) { if (f) climb(b, lx, lz, 4 + f * 5 - 4, 4 + f * 5, up, s); furnish(b, { x0: -a + 1, z0: -c + 1, x1: a - 1, z1: c - 1, y: 5 + f * 5, door: [lx, lz] }, use[1], s, a * 5 + c + f); }
   return b;
 }
 
@@ -194,12 +194,12 @@ export function gatehouse(s: Style, { grand = s.tier >= 4, towers = s.tier === 2
   const wide = half + 4;
   for (let x = -wide; x <= wide; x++) for (let z = -deep; z <= deep; z++) for (let y = -6; y < tall; y++) b.put(x, y, z, s.wall(x, y, z, y, tall));
   arch(b, [0, 0, 0], half, 7, -deep - 1, deep + 1, 0, s.tier >= 3 ? s.smooth : s.rough);
-  lintel(b, 0, 7, -deep, deep, half);
-  if (tall > 8) lintel(b, 0, 8, -deep, deep, half);
+  lintel(b, 0, 7, -deep, deep, half, s.brick);
+  if (tall > 8) lintel(b, 0, 8, -deep, deep, half, s.smooth);
   // The stones round the arch, front and back.
   for (const e of [-1, 1]) {
     for (let y = -1; y <= 7; y++) for (const x of [-half - 1, half + 1]) if (y < 6) b.put(x, y, e * (deep + 1), s.tier >= 3 ? s.smooth : s.rough);
-    for (let x = -half - 1; x <= half + 1; x++) { const h = 7 - Math.max(0, Math.abs(x) - 0); if (Math.abs(x) <= half + 1) b.put(x, Math.abs(x) >= 2 ? 6 : 7, e * (deep + 1), x === 0 ? s.carved : s.tier >= 3 ? s.smooth : s.rough, Math.abs(x) === half + 1 || Math.abs(x) === 1 ? 'stairs' : 'cube', x < 0 ? 3 : 1); void h; }
+    for (let x = -half - 1; x <= half + 1; x++) b.put(x, Math.abs(x) >= 2 ? 6 : 7, e * (deep + 1), x === 0 ? s.carved : s.tier >= 3 ? s.smooth : s.rough, Math.abs(x) === half + 1 || Math.abs(x) === 1 ? 'stairs' : 'cube', x < 0 ? 3 : 1);
     b.put(-1, 7, e * (deep + 1), s.smooth, 'stairs', 3).put(1, 7, e * (deep + 1), s.smooth, 'stairs', 1);
   }
   for (let z = -deep - 1; z <= deep + 1; z++) for (let x = -half; x <= half; x++) b.put(x, -1, z, s.lane);
@@ -209,7 +209,7 @@ export function gatehouse(s: Style, { grand = s.tier >= 4, towers = s.tier === 2
   // A row of corbels carries the floor above.
   for (let x = -wide; x <= wide; x++) for (const e of [-1, 1]) b.put(x, tall - 1, e * (deep + 1), s.tier >= 3 ? s.smooth : s.timber, Math.abs(x) % 2 ? 'brace' : 'stairsTop', e > 0 ? 0 : 2);
   if (top === 'open') battlements(b, 0, tall, 0, wide, deep, s);
-  else framed(b, 0, tall, 0, wide, deep + 1, s, { floors: 1, ridge: 'x', pitch: 1.5, over: 1, dormers: grand ? [-3, 3] : [0], lit: 0.95, posts: 2 });
+  else framed(b, 0, tall, 0, wide, deep + 1, s, { floors: 1, ridge: 'x', pitch: 1.5, over: 1, dormers: grand ? [-3, 3] : [0], lit: 0.95 });
   const r = towers === 'square' ? 2.4 : grand ? 4.3 : 3.3;
   for (const e of [-1, 1]) {
     const x = e * (wide + Math.floor(r));
@@ -247,7 +247,7 @@ export function squareTower(b: Build, x: number, z: number, a: number, tall: num
       b.put(x + i, y + tall - 1, z + k, s.timber, corner || (i + k) % 2 === 0 ? 'stairsTop' : 'brace', way);
       b.put(x + i, y + tall, z + k, s.timber, 'lying', turn(way, 1));
       const post = corner || (Math.abs(i) === g ? k : i) % 3 === 0;
-      b.put(x + i, y + tall + 1, z + k, post ? s.timber : s.board).put(x + i, y + tall + 2, z + k, post ? s.timber : s.timber, post ? 'cube' : 'slab');
+      b.put(x + i, y + tall + 1, z + k, post ? s.timber : s.board).put(x + i, y + tall + 2, z + k, s.timber, post ? 'cube' : 'slab');
       if (post) b.put(x + i, y + tall + 3, z + k, s.timber);
       b.put(x + i, y + tall + 4, z + k, s.timber, 'lying', turn(way, 1));
     }
@@ -309,9 +309,10 @@ export function towerHouse(s: Style): Build {
   furnish(b, { x0: -a, z0: -a, x1: a, z1: a, y: tall + 1, door: [a - 2, -a + 2] }, 'bedroom', s, 6);
   // A stair up to a door on the first floor.
   for (let i = 0; i < 6; i++) for (let x = -1; x <= 1; x++) { for (let y = -10; y < i; y++) b.put(x - 2, y, a + 7 - i, s.wall(x, y, a + 7 - i, y, 8)); b.put(x - 2, i, a + 7 - i, s.rough, 'stairs', 0); }
+  for (let x = -3; x <= -1; x++) for (let y = 2; y < 6; y++) b.put(x, y, a + 1, s.wall(x, y, a + 1, y, 8));
   for (let y = 6; y < 9; y++) b.put(-2, y, a, s.plankDark, 'panel', 0);
   for (const x of [-4, 0]) b.put(x, 6, a + 1, s.timber, 'post').put(x, 7, a + 1, s.timber, 'post').put(x, 5, a + 1, s.rough);
-  bracket(b, [-4, 8, a], 0); hang(b, 3, 9, 0, a + 1, 0, s); hang(b, -5, 9, 0, a + 1, 0, s);
+  bracket(b, [-4, 8, a], 0); hang(b, 5, 9, 0, a + 1, 0, s); hang(b, -5, 9, 0, a + 1, 0, s);
   return b;
 }
 
@@ -363,7 +364,7 @@ export function keep(s: Style, { grand = s.tier >= 4, turrets = true, roofed = t
       const rimmed = WAYS.some(([dx, dz]) => Math.hypot(p.x + dx, p.z + dz) > size + 0.3);
       b.put(px, from - step, pz, s.smooth, rimmed ? 'stairsTop' : 'cube', facing(p.x, p.z));
     }
-    for (const p of disc(r)) b.put(x + p.x, from - 1, z + p.z, 'iron', 'lying', 1);
+    for (const p of disc(r)) b.put(x + p.x, from - 1, z + p.z, s.smooth).strap(x + p.x, from - 1, z + p.z);
     roundTower(b, [x, from, z], r, tall + (grand ? 4 : 2) - from, s, { top: 'cone', slits: false, foot: false, steep: 1.9 });
     for (const [sx, sz] of [[Math.sign(x), 0], [0, Math.sign(z)]] as const) for (const h of [3, 4]) b.put(x + sx * Math.floor(r + 0.3), from + h, z + sz * Math.floor(r + 0.3), 'window', 'pane');
   }
@@ -390,8 +391,9 @@ export function keep(s: Style, { grand = s.tier >= 4, turrets = true, roofed = t
   roof(b, [-5, d], [5, d + 5], (x) => 8 + 0.5 + (5 - Math.abs(x)) * 1, (x, z) => (Math.abs(x) === 5 || z === d + 5 ? s.edge : s.tiles(x, z)), { snow: s.snow });
   for (let x = -4; x <= 4; x++) for (let y = 8; y < 12 - Math.abs(x); y++) b.put(x, y, d + 4, s.brick);
   b.put(0, 9, d + 4, 'window', 'pane').put(0, 10, d + 4, 'window', 'pane');
-  lintel(b, 0, 7, d, d + 4, 2);
-  for (const i of [-4, 4]) for (let y = 0; y < 2; y++) { const h = tall - 5; hang(b, i, h, 0, c + 2, 0, s); void y; }
+  lintel(b, 0, 7, d, d + 4, 2, s.brick);
+  // Banners on the outer pilasters.
+  for (const i of [-a + 3, a - 3]) if (b.has(i, tall - 5, c + 1) && b.has(i, tall - 6, c + 1)) hang(b, i, tall - 5, 0, c + 2, 0, s);
   return b;
 }
 
@@ -425,14 +427,14 @@ export function greatHall(s: Style, { a = 5, c = 12 } = {}): Build {
     // The end walls rise past the roof, with a stone coping.
     for (let x = -a; x <= a; x++) { const t = Math.ceil(slope(x)) + 1; for (let y = tall; y < t; y++) b.put(x, y, e * c, s.wall(x, y, e * c, y, tall + 8)); b.put(x, t, e * c, s.smooth, x ? 'stairs' : 'cube', x < 0 ? 3 : 1); if (Math.abs(x) < a) b.put(x, t - 1, e * c, s.smooth); }
     // A great round window at each end.
-    lintel(b, 0, tall + 4, e * c, e * c, 2);
+    lintel(b, 0, tall + 4, e * c, e * c, 2, s.brick);
     for (const { x, z: y, d } of disc(2.3)) b.put(x, tall + 1 + y, e * c, d > 1.9 ? s.smooth : 'window', d > 1.9 ? 'cube' : 'pane');
     for (const x of [-a, a]) { for (let y = -5; y < tall + 3; y++) b.put(x, y, e * (c + 1), s.wall(x, y, c, y, tall)); b.put(x, tall + 3, e * (c + 1), s.smooth, 'pyramid'); }
     for (let x = -a + 1; x < a; x++) { b.put(x, 0, e * (c + 1), s.smooth, 'stairs', e > 0 ? 0 : 2); for (let y = -5; y < 0; y++) b.put(x, y, e * (c + 1), s.rough); if (Math.abs(x) > 1) b.put(x, tall - 3, e * (c + 1), s.smooth, 'slabTop'); }
   }
   // Tie beams and posts hold up the long roof.
   for (let z = -c; z <= c; z += 4) { for (let x = -a + 1; x < a; x++) b.add(x, tall, z, s.timber, 'lying', 1).strap(x, tall, z); for (const e of [-1, 1]) b.add(e * (a - 1), tall - 1, z, s.timber, 'stairsTop', e > 0 ? 3 : 1).add(e * (a - 1), tall - 2, z, s.timber, 'brace', e > 0 ? 3 : 1); for (const x of [-2, 0, 2]) for (let y = tall; y < Math.floor(slope(x)) - 1; y++) b.add(x, y, z, s.timber, 'post').strap(x, y, z); }
-  roof(b, [-a - 2, -c + 1], [a + 2, c - 1], slope, (x, z) => (Math.abs(x) === a + 2 ? s.edge : s.tiles(x, z)), { snow: s.snow });
+  roof(b, [-a - 2, -c + 1], [a + 2, c - 1], slope, (x, z) => (Math.abs(x) === a + 2 ? s.edge : s.tiles(x, z)), { snow: s.snow, over: true });
   const ridge = Math.ceil(Math.round(slope(0) * 2) / 2);
   for (let z = -c + 1; z < c; z++) b.put(0, ridge - 1, z, s.edge).strap(0, ridge - 1, z).put(0, ridge, z, s.edge, 'slab');
   for (const e of [-1, 1]) b.put(0, ridge + 1, e * c, s.smooth).put(0, ridge + 2, e * c, 'brass', 'finial');
@@ -443,9 +445,9 @@ export function greatHall(s: Style, { a = 5, c = 12 } = {}): Build {
   roof(b, [-2, -2], [2, 2], (x, z) => { const t = 2 - Math.max(Math.abs(x), Math.abs(z)); return Math.abs(x) === 2 && Math.abs(z) === 2 ? null : ridge + 5 + [0, 3, 6][t]!; }, (x, z) => (Math.max(Math.abs(x), Math.abs(z)) === 2 ? s.edge : s.tiles(x, z)), { snow: s.snow });
   b.put(0, ridge + 11, 0, 'brass', 'finial');
   arch(b, [0, 0, 0], 2, 7, c - 1, c + 1, 0, s.smooth);
-  lintel(b, 0, 8, c, c, 2);
-  for (let x = -2; x <= 2; x++) for (let y = 0; y < (Math.abs(x) === 2 ? 5 : 6); y++) b.put(x, y, c - 1, s.plankDark, Math.abs(x) === 2 && y > 3 ? 'cube' : 'cube');
-  for (const x of [-3, 3]) { bracket(b, [x, 3, c + 1], 0); }
+  lintel(b, 0, 8, c, c, 2, s.brick);
+  for (let x = -2; x <= 2; x++) for (let y = 0; y < (Math.abs(x) === 2 ? 5 : 6); y++) b.put(x, y, c - 1, s.plankDark, 'cube');
+  for (const x of [-3, 3]) bracket(b, [x, 3, c], 0);
   furnish(b, { x0: -a + 1, z0: -c + 1, x1: a - 1, z1: c - 2, y: 0, high: 10, door: [0, c - 2] }, 'hall', s, c);
   for (let x = -2; x <= 2; x++) b.put(x, -1, c + 1, s.smooth).put(x, -1, c + 2, s.smooth, 'slab');
   return b;

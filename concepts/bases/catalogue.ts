@@ -7,9 +7,9 @@ import * as yard from './kit/yard';
 const from = (make: (b: Build) => void) => { const b = new Build(); make(b); return b; };
 export const PIECES: Record<string, (s: Style) => Build> = {
   cottage: (s) => house(s, { a: 4, c: 4, chimneys: [[-3, -3]], boxes: true }),
-  house: (s) => house(s, { a: 4, c: 6, chimneys: [[2, -3]], dormers: [0], pitch: 1.5 }),
-  barracks: (s) => house(s, { a: 10, c: 4, ridge: 'x', floors: 1, dormers: [-6, 0, 6], pitch: 1.5, chimneys: [[-8, -2], [7, -2]], use: ['barracks', 'barracks'] }),
-  tavern: (s) => house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[-6, -2], [5, -2]], boxes: true, use: ['tavern', 'bedroom'] }),
+  house: (s) => house(s, { a: 4, c: 6, chimneys: [[2, -5]], dormers: [0], pitch: 1.5 }),
+  barracks: (s) => house(s, { a: 10, c: 4, ridge: 'x', floors: 1, dormers: [-6, 6], pitch: 1.5, chimneys: [[-1, -2]], use: ['barracks', 'barracks'] }),
+  tavern: (s) => house(s, { a: 8, c: 4, ridge: 'x', dormers: [-4, 4], pitch: 1.5, chimneys: [[-1, -2]], boxes: true, use: ['tavern', 'bedroom'] }),
   storehouse: (s) => house(s, { a: 4, c: 8, pitch: 1.5, use: ['store', 'store'] }), towerHouse: (s) => towerHouse(s),
   tower: (s) => from((b) => { roundTower(b, [0, 0, 0], 4.3, 20, s, { top: 'cone', banner: 0 }); }),
   openTower: (s) => from((b) => { roundTower(b, [0, 0, 0], 4.3, 16, s, { top: 'open', banner: 0 }); }),

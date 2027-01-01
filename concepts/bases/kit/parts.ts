@@ -26,7 +26,9 @@ export function roof(b: Build, [x0, z0]: [number, number], [x1, z1]: [number, nu
     if (h === null) continue;
     const block = typeof cover === 'string' ? cover : cover(x, z);
     let [low, way] = [Infinity, 0];
-    WAYS.forEach(([dx, dz], w) => { const n = at(x + dx, z + dz) ?? h - 1; if (n < low) [low, way] = [n, w]; });
+    WAYS.forEach(([dx, dz], w) => { const n = at(x + dx, z + dz); if (n !== null && n < low) [low, way] = [n, w]; });
+    // Over the edge counts as one step down, but a slope beside it matters more: that's how the steps of a gable join up.
+    WAYS.forEach(([dx, dz], w) => { if (at(x + dx, z + dz) === null && h - 1 < low) [low, way] = [h - 1, w]; });
     const top = Math.ceil(h) - 1;
     const put = over ? b.put.bind(b) : b.add.bind(b);
     const drop = h - low;
@@ -65,9 +67,17 @@ export function joists(b: Build, [x0, z0]: [number, number], [x1, z1]: [number, 
     if (alongX || alongZ) b.put(x, y, z, block, 'lying', alongX ? 1 : 0).strap(x, y, z);
   }
 }
-/** A hidden iron lintel over an opening in stone, which can't reach across more than four blocks by itself. */
-export function lintel(b: Build, x: number, y: number, z0: number, z1: number, half: number): void {
-  for (let z = z0; z <= z1; z++) for (let i = -half - 1; i <= half + 1; i++) b.put(x + i, y, z, 'iron', 'lying', 1);
+/** A lintel over an opening in stone, which can't reach across more than four blocks by itself. The iron is inside it. */
+export function lintel(b: Build, x: number, y: number, z0: number, z1: number, half: number, stone: string): void {
+  for (let z = z0; z <= z1; z++) for (let i = -half - 1; i <= half + 1; i++) b.put(x + i, y, z, stone).strap(x + i, y, z);
+}
+
+/** Squares off the very top of a column, ready for a finial, and returns the height above it. */
+export function crown(b: Build, x: number, z: number, block: string): number {
+  let y = 190;
+  while (y > -60 && !b.has(x, y, z)) y--;
+  b.put(x, y, z, block);
+  return y + 1;
 }
 
 /** A round tower. Its middle is at x, z and its foot at y. Returns the height of its fighting top. */
@@ -100,7 +110,7 @@ export function roundTower(b: Build, [x, y, z]: Spot, r: number, tall: number, s
   const ring = disc(r + 1).filter((c) => c.d > r + 0.3).sort((p, q) => Math.atan2(p.x, p.z) - Math.atan2(q.x, q.z));
   ring.forEach((c, i) => {
     const way = facing(c.x, c.z);
-    b.put(x + c.x, y + tall - 1, z + c.z, s.tier >= 3 ? s.smooth : s.timber, s.tier >= 4 || i % 2 === 0 ? 'stairsTop' : s.tier === 3 ? 'stairsTop' : 'brace', s.tier >= 3 || i % 2 === 0 ? way : way);
+    b.put(x + c.x, y + tall - 1, z + c.z, s.tier >= 3 ? s.smooth : s.timber, s.tier >= 4 || i % 2 === 0 ? 'stairsTop' : s.tier === 3 ? 'stairsTop' : 'brace', way);
     b.put(x + c.x, y + tall, z + c.z, s.tier >= 3 ? s.brick : s.plankDark);
     const gap = i % 3 === 2;
     b.put(x + c.x, y + tall + 1, z + c.z, s.tier >= 3 ? s.brick : s.plankDark, gap ? 'slab' : 'cube');
@@ -119,7 +129,7 @@ export function roundTower(b: Build, [x, y, z]: Spot, r: number, tall: number, s
     props(b, [x - 6, z - 6], [x + 6, z + 6], y + tall, cone, r > 3.6 ? 3 : 2, [x, z], s.timber, (px, pz) => Math.hypot(px - x, pz - z) <= r);
     for (let h = y + tall; h < base + high * 0.72; h++) b.add(x, h, z, s.timber);
     ring.forEach((c, i) => { if (i % often === 0) for (let h = base; h < Math.ceil(cone(x + c.x, z + c.z)!) - 1; h++) b.add(x + c.x, h, z + c.z, s.timber); });
-    const peak = base + Math.ceil(high + 0.4);
+    const peak = crown(b, x, z, s.edge);
     b.put(x, peak, z, s.tier >= 3 ? 'brass' : s.timber, 'finial').put(x, peak + 1, z, 'iron', 'pole').put(x, peak + 2, z, 'iron', 'pole').put(x, peak + 3, z, 'iron', 'pole');
     pennant(b, x, peak + 2, z, s);
     b.add(x, y + tall, z + 1, 'iron', 'lamp');
@@ -128,7 +138,14 @@ export function roundTower(b: Build, [x, y, z]: Spot, r: number, tall: number, s
     for (let h = 2; h < 5; h++) b.put(x, y + tall + h, z, s.timber, 'pole');
     pennant(b, x, y + tall + 3, z, s);
   }
-  if (banner >= 0) hang(b, x, y + tall - 4, z, Math.floor(r + 0.3) + 1, banner, s);
+  if (banner >= 0) {
+    // Clear of the arrow slits.
+    const [dx, dz] = WAYS[turn(banner, 0)]!;
+    const n = Math.floor(r + 0.3);
+    let h = y + tall - 4;
+    while (h > y + 3 && [h, h - 1].some((at) => b.get(x + dx * n, at, z + dz * n)?.shape === 'pane')) h--;
+    hang(b, x, h, z, n + 1, banner, s);
+  }
   return y + tall;
 }
 
@@ -242,7 +259,7 @@ export function arch(b: Build, [x, y, z]: Spot, half: number, tall: number, from
     const edge = half - Math.abs(i);
     const top = tall - (edge === 0 ? 2 : edge === 1 ? 1 : 0);
     for (let h = 0; h < top; h++) b.clear(px, y + h, pz);
-    if (edge < 2 && half > 1) b.put(px, y + top - (edge === 0 ? 0 : 0), pz, trim, 'stairsTop', i < 0 ? turn(way, 1) : turn(way, 3));
+    if (edge < 2 && half > 1) b.put(px, y + top, pz, trim, 'stairsTop', i < 0 ? turn(way, 1) : turn(way, 3));
   }
 }
 
@@ -253,7 +270,7 @@ export function window(b: Build, [x, y, z]: Spot, way: number, s: Style, { tall 
   for (let i = 0; i < wide; i++) {
     const [px, pz] = [x + sx * i, z + sz * i];
     for (let h = 0; h < tall; h++) b.put(px, y + h, pz, lit ? 'window' : 'windowDark', 'pane');
-    b.add(px + fx, y - 1, pz + fz, box ? s.plankDark : s.timber, box ? 'small' : 'sill', way);
+    b.add(px + fx, y - 1, pz + fz, box ? s.plankDark : s.timber, box ? 'box' : 'sill', way);
     if (box) b.add(px + fx, y, pz + fz, 'redFlowers', 'plant');
   }
   if (shutters) for (const i of [-1, wide]) for (let h = 0; h < tall; h++) {

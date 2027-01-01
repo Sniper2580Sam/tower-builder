@@ -2,10 +2,11 @@
 import { BLOCK } from '../../src/world/blocks';
 import { findFalling } from '../../src/world/collapse';
 import { Build, type Kind, type Shape } from './kit/grid';
+import { type Box, boxesAt, isFull } from './kit/shapes';
 
 const UP = 50;
 /** Lamps, flags, banners, glass and so on hang on to what they're fixed to, and carry nothing. */
-const FIXTURES = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'pane', 'panel', 'sill', 'layer', 'pole', 'finial', 'ladder', 'small', 'tip', 'pyramid', 'rod', 'bedHead', 'bedFoot', 'chair', 'throne', 'bench', 'shelf', 'chest', 'rug', 'candle', 'desk', 'keg', 'armour', 'arms', 'stool', 'pot', 'table']);
+const FIXTURES = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'pane', 'panel', 'sill', 'layer', 'pole', 'finial', 'ladder', 'small', 'tip', 'pyramid', 'rod', 'bedHead', 'bedFoot', 'chair', 'throne', 'bench', 'shelf', 'chest', 'rug', 'candle', 'desk', 'keg', 'armour', 'arms', 'stool', 'pot', 'table', 'branch', 'sconce', 'box', 'cauldron', 'sail']);
 const GROUND = /(Rock|Side|Top)$|^(grass|forestGrass|alpineGrass|snow|dryGrass|dirt|rock|sand|gravel|mud|lane|laneSnow|lanePale|iceBlock|water)$/;
 const STONE = /^(limestone|granite|pale|basalt|sandstone|moss)[A-Z]|^brass|^embers|^coal/;
 
@@ -133,6 +134,46 @@ export function steady(build: Build): { braces: number; trimmed: number; falls: 
   }
   for (let i = 0; i < 4 && falls.length && falls.length < 40; i++) { for (const { x, y, z } of falls) { build.clear(x, y, z); trimmed++; } falls = notTrees(); }
   return { braces, trimmed, falls: falls.length, left: falls };
+}
+
+const touching = (a: readonly Box[], b: readonly Box[], dx: number, dy: number, dz: number): boolean => a.some((p) => b.some((q) => {
+  // How far they overlap each way, in sixteenths of a block. Just meeting counts in one direction, but not in two.
+  const over = [Math.min(p[3], q[3] + dx * 16) - Math.max(p[0], q[0] + dx * 16), Math.min(p[4], q[4] + dy * 16) - Math.max(p[1], q[1] + dy * 16), Math.min(p[5], q[5] + dz * 16) - Math.max(p[2], q[2] + dz * 16)];
+  return over.every((o) => o > -0.05) && over.filter((o) => o > 0.05).length >= 2;
+}));
+
+/**
+ * Pieces that hang in the air, going by their real shapes: nothing they touch leads down to the ground. Returns one
+ * place for each, and how many blocks are in it. This is about looks: a flagpole that misses its roof by half a block.
+ */
+export function floating(build: Build): { at: string; blocks: number; kinds: string }[] {
+  const boxes = new Map<number, readonly Box[]>();
+  for (const [key, kind] of build.cells) boxes.set(key, boxesAt(build, ...Build.place(key), kind));
+  const seen = new Set<number>();
+  const follow = (from: number[]): number[] => {
+    for (const key of from) seen.add(key);
+    for (let i = 0; i < from.length; i++) {
+      const key = from[i]!;
+      const [x, y, z] = Build.place(key);
+      const full = isFull(build.cells.get(key));
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+        const next = Build.key(x + dx, y + dy, z + dz);
+        const other = build.cells.get(next);
+        if (!other || seen.has(next) || !((full && isFull(other)) || touching(boxes.get(key)!, boxes.get(next)!, dx, dy, dz))) continue;
+        seen.add(next);
+        from.push(next);
+      }
+    }
+    return from;
+  };
+  follow([...build.cells.keys()].filter((key) => { const [x, y, z] = Build.place(key); return y < 0 || (!!build.land && y <= build.land(x, z)) || GROUND.test(build.cells.get(key)!.block); }));
+  const loose: { at: string; blocks: number; kinds: string }[] = [];
+  for (const key of build.cells.keys()) {
+    if (seen.has(key)) continue;
+    const piece = follow([key]);
+    loose.push({ at: Build.place(key).join(), blocks: piece.length, kinds: [...new Set(piece.map((k) => { const kind = build.cells.get(k)!; return `${kind.block}/${kind.shape}`; }))].slice(0, 4).join(' ') });
+  }
+  return loose;
 }
 
 /** Every block that would fall by the game's own code, and every fixture with nothing beside it. */

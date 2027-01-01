@@ -34,6 +34,9 @@ body.bare { background: none; }
   #panel { width: 340px; align-content: start; grid-auto-rows: max-content; overflow-y: auto; padding-top: 16px; }
   .row { flex-wrap: wrap; overflow: visible; }
   #what button { padding: 0 8px; }
+  /* The buttons used most come first, so a phone held sideways doesn't have to scroll for them. */
+  #what, #most { order: -1; }
+  #panel > div:first-child { order: -2; }
 }
 </style>
 </head>
@@ -45,7 +48,7 @@ body.bare { background: none; }
   <div class="row" id="which" role="group" aria-label="Which one"></div>
   <div class="row" id="tiers" role="group" aria-label="Tier"></div>
   <div class="row" id="regions" role="group" aria-label="Biome"></div>
-  <div class="row"><button id="again">Build another</button><button id="evening" aria-pressed="false">Evening</button><button id="inside" aria-pressed="false">See inside</button></div>
+  <div class="row" id="most"><button id="again">Build another</button><button id="evening" aria-pressed="false">Evening</button><button id="inside" aria-pressed="false">See inside</button></div>
   <label id="cut" hidden>Height shown <input type="range" min="1" step="1"></label>
 </main>
 <script type="module" src="./main.ts"></script>

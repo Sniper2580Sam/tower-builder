@@ -15,20 +15,21 @@ export const tent = (s: Style, { a = 2, c = 3, grand = false } = {}): Build => m
   for (let x = -a; x <= a; x++) for (let z = -c; z <= c; z++) b.put(x, -1, z, grand ? 'red' : 'hay');
   roof(b, [-a - 1, -c], [a + 1, c], (x) => 0.5 + (a + 1 - Math.abs(x)) * 1.5, (_x, z) => (grand && (z + c) % 4 < 2 ? 'cream' : !grand && Math.abs(z) === c ? 'hideRoof' : cloth));
   for (let x = -a; x <= a; x++) for (let y = 0; y < (a + 0.4 - Math.abs(x)) * 1.5; y++) { b.put(x, y, -c, grand ? 'cream' : 'hide'); if (Math.abs(x) > 1) b.put(x, y, c, grand ? 'cream' : 'hide'); }
+  // Flaps tied back either side of the front pole, high enough to walk in under.
+  for (const x of [-1, 1]) for (const z of [c, c - 1]) b.clear(x, 1, z);
   const top = Math.ceil(0.5 + (a + 1) * 1.5);
   for (const e of [-c, c]) b.put(0, top, e, s.timber, 'pole');
   furnish(b, { x0: -a + 1, z0: -c + 1, x1: a - 1, z1: c - 1, y: 0, door: [0, c - 1] }, 'chief', s, a + c);
-  if (grand) { b.put(0, top + 1, c, s.timber, 'pole').put(0, top + 2, c, s.timber, 'pole'); pennant(b, 0, top + 1, c, s); b.put(0, 2, c - 1, 'iron', 'hanging'); for (const x of [-a - 1, a + 1]) { for (let y = 0; y < 4; y++) b.put(x, y, c + 1, s.timber, 'pole'); hang(b, x, 3, c, 2, 0, s); } }
+  if (grand) { b.put(0, top + 1, c, s.timber, 'pole').put(0, top + 2, c, s.timber, 'pole'); pennant(b, 0, top + 1, c, s); b.put(0, 3, c - 1, 'iron', 'hanging'); for (let y = 4; y < top && !b.has(0, y, c - 1); y++) b.put(0, y, c - 1, 'iron', 'pole'); for (const x of [-a - 1, a + 1]) { for (let y = 0; y < 4; y++) b.put(x, y, c + 1, s.timber, 'pole'); hang(b, x, 3, c, 2, 0, s); } }
 });
 
 export const campfire = (s: Style, seats = true): Build => make((b) => {
   for (const { x, z, d } of disc(2)) { b.put(x, -1, z, 'mud'); if (d > 1.1 && d < 2) b.put(x, 0, z, s.rough, 'slab'); }
   for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) b.put(x, 0, z, x || z ? 'coal' : 'embers', x || z ? 'slab' : 'cube');
   b.put(0, 1, 0, 'flame', 'pyramid');
-  for (const x of [-2, 2]) for (let y = 0; y < 4; y++) b.put(x, y, 0, s.timber, 'pole');
+  for (const x of [-2, 2]) for (let y = 0; y < 4; y++) b.put(x, y, 0, s.timber, 'post');
   for (let x = -2; x <= 2; x++) b.put(x, 4, 0, s.timber, 'beam', 1);
-  for (const x of [-2, 2]) b.put(x, 0, 0, s.timber, 'post').put(x, 1, 0, s.timber, 'post').put(x, 2, 0, s.timber, 'post').put(x, 3, 0, s.timber, 'post');
-  b.put(0, 3, 0, 'iron', 'pole').put(0, 2, 0, 'iron', 'small');
+  b.put(0, 3, 0, 'iron', 'pole').put(0, 2, 0, 'iron', 'cauldron');
   if (seats) for (const [x, z, w] of [[-4, 0, 0], [0, 4, 1], [4, 0, 0], [0, -4, 1]] as const) for (let i = -1; i <= 1; i++) b.put(x + (w ? i : 0), 0, z + (w ? 0 : i), s.log, 'lying', w);
 });
 
@@ -89,12 +90,14 @@ export const crates = (salt = 1, n = 8): Build => make((b) => {
 export const logPile = (s: Style): Build => make((b) => { for (let z = -1; z <= 2; z++) { for (const x of [-1, 0, 1]) b.put(x, 0, z, s.log, 'lying', 0); b.put(0, 1, z, s.log, 'lying', 0); if (z < 1) b.put(1, 1, z, s.log, 'lying', 0); } });
 export const hayPile = (): Build => make((b) => { b.put(0, 0, 0, 'hay').put(1, 0, 0, 'hay', 'lying', 1).put(0, 0, 1, 'hay', 'lying', 0).put(0, 1, 0, 'hay', 'slab'); });
 export const rack = (s: Style): Build => make((b) => { for (const x of [-1, 2]) b.put(x, 0, 0, s.timber, 'post').put(x, 1, 0, s.timber, 'post'); for (const x of [0, 1]) b.put(x, 1, 0, s.timber, 'fence').put(x, 0, 0, 'iron', 'pole').put(x, 2, 0, 'iron', 'finial'); });
-export const cage = (s: Style): Build => make((b) => { for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) { b.put(x, 0, z, s.plankDark, 'slab').put(x, 3, z, s.plankDark, 'slab'); if (x !== 1 || z !== 1) for (const y of [1, 2]) b.put(x, y, z, x % 2 === 0 && z % 2 === 0 ? s.timber : 'iron', x % 2 === 0 && z % 2 === 0 ? 'post' : 'pane'); } });
+export const cage = (s: Style): Build => make((b) => { for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) { b.put(x, 0, z, s.plankDark).put(x, 3, z, s.plankDark, 'slab'); if (x !== 1 || z !== 1) for (const y of [1, 2]) b.put(x, y, z, x % 2 === 0 && z % 2 === 0 ? s.timber : 'iron', x % 2 === 0 && z % 2 === 0 ? 'post' : 'pane'); } });
 export const cart = (s: Style): Build => make((b) => {
-  for (let x = -1; x <= 1; x++) for (let z = -2; z <= 1; z++) { b.put(x, 1, z, s.plank, 'slab'); if (Math.abs(x) === 1) b.put(x, 1, z, s.plank, 'half', x > 0 ? 3 : 1); }
-  for (const x of [-2, 2]) for (const z of [-1]) b.put(x, 0, z, `${s.wood}Rings`, 'panel', x > 0 ? 1 : 3).put(x, 1, z, `${s.wood}Rings`, 'slab');
+  // A flat bed on an axle, with low sides, a wheel each side, shafts in front and a leg to prop it up.
+  for (let x = -1; x <= 1; x++) for (let z = -2; z <= 1; z++) { b.put(x, 1, z, s.plank, Math.abs(x) === 1 ? 'half' : 'slab', x > 0 ? 3 : 1); }
+  for (const x of [-1, 0, 1]) b.put(x, 0, -1, s.timber, 'lying', 1);
+  for (const x of [-2, 2]) b.put(x, 0, -1, `${s.wood}Rings`, 'panel', x > 0 ? 1 : 3).put(x, 1, -1, `${s.wood}Rings`, 'panel', x > 0 ? 1 : 3);
   for (const z of [2, 3]) b.put(-1, 1, z, s.timber, 'beam', 0).put(1, 1, z, s.timber, 'beam', 0);
-  b.put(0, 2, -1, 'hay').put(0, 2, 0, 'hay', 'slab').put(0, 0, -1, s.timber).put(1, 0, 1, s.timber, 'post');
+  b.put(0, 1, -2, 'hay').put(0, 1, -1, 'hay').put(0, 2, -1, 'hay', 'slab').put(0, 1, 0, 'hay', 'slab').put(0, 0, 1, s.timber, 'post');
 });
 export const lampPost = (s: Style, tall = 3): Build => make((b) => { b.put(0, 0, 0, s.tier >= 3 ? s.smooth : s.timber, s.tier >= 3 ? 'wall' : 'post'); for (let y = 1; y <= tall; y++) b.put(0, y, 0, s.timber, 'post'); b.put(0, tall + 1, 0, 'iron', 'lamp'); });
 export const signpost = (s: Style): Build => make((b) => { for (let y = 0; y < 4; y++) b.put(0, y, 0, s.timber, 'post'); hang(b, 0, 3, 0, 1, 0, s); b.put(0, 4, 0, s.timber, 'finial'); });
@@ -103,8 +106,7 @@ export const well = (s: Style): Build => make((b) => {
   for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) { for (let y = -4; y < 0; y++) if (x || z) b.put(x, y, z, s.rough); if (x || z) b.put(x, 0, z, s.tier >= 3 ? s.smooth : s.rough, x && z ? 'cube' : 'slab').put(x, 0, z, s.tier >= 3 ? s.smooth : s.rough); }
   b.put(0, 0, 0, 'water').put(0, -1, 0, 'water');
   for (const x of [-1, 1]) for (let y = 1; y < 4; y++) b.put(x, y, 0, s.timber, 'post');
-  for (let x = -1; x <= 1; x++) b.put(x, 3, 0, s.timber, 'beam', 1);
-  b.put(0, 2, 0, 'rope', 'pole').put(0, 1, 0, 'barrel', 'small');
+  b.put(0, 3, 0, s.timber, 'beam', 1).put(0, 2, 0, 'rope', 'pole').put(0, 1, 0, 'barrel', 'cube');
   roof(b, [-2, -2], [2, 2], (_x, z) => 4.5 + (2 - Math.abs(z)) * 0.5, (x, z) => (Math.abs(z) === 2 || Math.abs(x) === 2 ? s.edge : s.tiles(x, z)), { snow: s.snow });
 });
 
@@ -112,7 +114,7 @@ export const stall = (s: Style, goods: string[], cloth = s.flag): Build => make(
   for (const [x, z] of [[-2, -1], [2, -1], [-2, 1], [2, 1]] as const) for (let y = 0; y < (z > 0 ? 3 : 4); y++) b.put(x, y, z, s.timber, 'post');
   for (let x = -2; x <= 2; x++) {
     if (Math.abs(x) < 2) { b.put(x, 0, 1, x ? 'crate' : 'barrel').put(x, 1, 1, goods[(x + 1) % goods.length]!, 'slab').put(x, 0, -1, 'crate', 'slab'); }
-    for (let z = -2; z <= 2; z++) b.put(x, z > 0 ? 3 : 4, z, (x + 2) % 2 ? 'cream' : cloth, z === 1 || z === -2 ? 'slab' : z > 1 ? 'slab' : 'slab');
+    for (let z = -2; z <= 2; z++) b.put(x, z > 0 ? 3 : 4, z, (x + 2) % 2 ? 'cream' : cloth, 'slab');
   }
 });
 export const noticeBoard = (s: Style): Build => make((b) => { for (const x of [-2, 2]) for (let y = 0; y < 4; y++) b.put(x, y, 0, s.timber); for (let x = -1; x <= 1; x++) for (const y of [1, 2]) b.put(x, y, 0, chance(x, y, 3) < 0.6 ? `${s.plank}+cream` : s.plank, chance(x, y, 3) < 0.6 ? 'shutter' : 'half'); roof(b, [-3, -1], [3, 1], (_x, z) => 4.5 + (1 - Math.abs(z)) * 0.5, s.edge, { snow: s.snow }); b.put(3, 3, 0, 'iron', 'hanging'); });
@@ -145,22 +147,25 @@ export const forge = (s: Style): Build => make((b) => {
 export const stable = (s: Style, a = 6): Build => make((b) => {
   for (let x = -a; x <= a; x++) for (let z = -3; z <= 3; z++) for (let y = -4; y < 0; y++) b.put(x, y, z, y === -1 ? 'hay' : s.rough);
   for (let x = -a; x <= a; x++) for (let y = 0; y < 4; y++) { b.put(x, y, -3, y === 0 && s.tier >= 2 ? s.rough : s.board); if (x === -a || x === a) for (let z = -3; z <= 3; z++) b.put(x, y, z, Math.abs(z) === 3 ? s.timber : y === 0 && s.tier >= 2 ? s.rough : s.board); }
-  for (let x = -a; x <= a; x += 4) { for (let y = 0; y < 4; y++) b.put(x, y, 3, s.timber); for (let z = -2; z <= 2; z++) b.put(x, 0, z, s.timber, 'fence').put(x, 1, z, s.timber, z > 0 ? 'fence' : 'fence'); if (x < a) { b.put(x + 1, 3, 3, s.timber, 'stairsTop', 1).put(x + 3, 3, 3, s.timber, 'stairsTop', 3); for (const k of [1, 3]) b.put(x + k, 0, 3, s.timber, 'fence'); b.put(x + 2, 0, -2, 'hay').put(x + 1, 0, -2, 'barrel', 'small'); } }
+  for (let x = -a; x <= a; x += 4) { for (let y = 0; y < 4; y++) b.put(x, y, 3, s.timber); for (let z = -2; z <= 2; z++) b.put(x, 0, z, s.timber, 'fence').put(x, 1, z, s.timber, 'fence'); if (x < a) { b.put(x + 1, 3, 3, s.timber, 'stairsTop', 1).put(x + 3, 3, 3, s.timber, 'stairsTop', 3); for (const k of [1, 3]) b.put(x + k, 0, 3, s.timber, 'fence'); b.put(x + 2, 0, -2, 'hay').put(x + 1, 0, -2, 'barrel', 'small'); } }
   for (let x = -a; x <= a; x++) for (let z = -3; z <= 3; z++) b.put(x, 4, z, Math.abs(z) === 3 ? s.timber : s.plank, Math.abs(z) === 3 ? 'lying' : 'cube', 1);
   for (let x = -a; x <= a; x += 4) for (let y = 5; y < 7; y++) b.put(x, y, 0, s.timber);
   for (const e of [-a, a]) for (let z = -2; z <= 2; z++) for (let y = 5; y < 7 - Math.abs(z); y++) b.put(e, y, z, s.fill);
   roof(b, [-a - 1, -5], [a + 1, 5], (_x, z) => 4.5 + (5 - Math.abs(z) < 2 ? (5 - Math.abs(z)) * 0.5 : 0.5 + (4 - Math.abs(z))), (x, z) => (Math.abs(x) === a + 1 || Math.abs(z) === 5 ? s.edge : s.tiles(x, z)), { snow: s.snow });
   for (let x = -a - 1; x <= a + 1; x++) b.put(x, 9, 0, s.edge, 'slab').put(x, 8, 0, s.edge);
-  b.put(0, 3, 4, 'iron', 'hanging').put(0, 4, 4, 'iron', 'beam', 0);
+  b.put(2, 3, 1, 'iron', 'hanging');
 });
 
 /** A great crossbow on a turntable. */
 export const ballista = (s: Style): Build => make((b) => {
   for (const { x, z } of disc(1)) b.put(x, 0, z, s.timber, 'slab');
   b.put(0, 1, 0, s.timber, 'post');
-  for (let z = -2; z <= 2; z++) b.put(0, 2, z, s.timber, 'beam', 0);
-  for (const e of [-1, 1]) { b.put(e, 2, 1, s.timber, 'beam', 1).put(e * 2, 2, 1, s.timber, 'stairs', e > 0 ? 0 : 0).put(e * 3, 2, 0, s.timber, 'rod', 1); b.put(e, 3, 1, 'iron', 'small'); }
-  b.put(0, 2, 3, 'iron', 'beam', 0).put(0, 3, 0, 'iron', 'slab');
+  // The stock, with a bolt lying along it, and the bow across its front with the arms swept back.
+  for (let z = -2; z <= 2; z++) b.put(0, 2, z, s.timber, 'lying', 0);
+  for (let z = -1; z <= 2; z++) b.put(0, 3, z, s.plank, 'sill', 1);
+  b.put(0, 2, 3, 'iron', 'rod', 0);
+  for (const e of [-1, 1]) b.put(e, 2, 2, s.timber, 'lying', 1).put(e, 3, 2, 'iron', 'small').put(e * 2, 2, 2, s.timber, 'stairsTop', 0).put(e * 2, 2, 1, s.timber, 'lying', 0).put(e * 3, 2, 1, s.timber, 'stairsTop', 0).put(e * 3, 2, 0, s.timber, 'beam', 0);
+  for (const e of [-1, 1]) for (const x of [1, 2, 3]) b.put(e * x, 2, x === 3 ? -1 : 0, 'rope', 'rod', x === 3 ? 0 : 1);
 });
 export const target = (s: Style): Build => make((b) => { b.put(0, 1, 0, 'target').put(0, 0, 0, s.timber, 'post').put(1, 0, -1, s.timber, 'post'); });
 export const dummy = (s: Style): Build => make((b) => { b.put(0, 0, 0, s.timber, 'post').put(0, 1, 0, 'hay', 'post').put(0, 2, 0, 'hide', 'small').put(1, 1, 0, s.timber, 'beam', 1).put(-1, 1, 0, s.timber, 'beam', 1); });
@@ -176,14 +181,14 @@ export const windmill = (s: Style): Build => make((b) => {
   for (const c of disc(4)) b.put(c.x, tall, c.z, c.d > 3.1 ? s.timber : s.plank);
   roof(b, [-5, -5], [5, 5], (x, z) => { const d = Math.hypot(x, z); return d > 4.5 ? null : tall + 1 + (1 - d / 4.6) ** 0.75 * 6.5; }, (x, z) => (Math.hypot(x, z) > 3.9 ? s.edge : s.tiles(x, z)), { snow: s.snow });
   for (let z = 1; z <= 6; z++) b.put(0, tall - 1, z, s.timber, 'lying', 0);
-  b.put(0, tall - 1, 7, 'iron', 'small');
+  b.put(0, tall - 1, 7, 'iron', 'rod', 0);
   for (let z = 1; z <= 6; z++) b.put(0, tall - 1, z, 'iron', 'lying', 0);
   for (let y = 15; y < 22; y++) b.add(0, y, 0, s.timber);
   // Four sails, set like a plus sign.
   for (let w = 0; w < 4; w++) for (let i = 1; i <= 9; i++) {
     const [u, v] = [[0, 1], [1, 0], [0, -1], [-1, 0]][w]! as [number, number];
     b.put(u * i, tall - 1 + v * i, 6, s.timber, v ? 'pole' : 'rod', 1);
-    if (i > 2) for (const k of [1, 2]) b.put(u * i + v * k, tall - 1 + v * i - u * k, 6, 'cream', 'cloth', 0);
+    if (i > 2) for (const k of [1, 2]) b.put(u * i + v * k, tall - 1 + v * i - u * k, 6, 'cream', 'sail', 0);
   }
 });
 
@@ -195,8 +200,8 @@ export const bellTower = (s: Style): Build => make((b) => {
   for (let y = 18; y < 20; y++) b.put(0, y, 0, s.timber, 'pole');
   b.put(0, 17, 0, 'brass', 'pyramid').put(0, 16, 0, 'brass', 'slabTop');
   for (let x = -2; x <= 2; x++) b.put(x, 20, 0, 'iron', 'lying', 1).put(0, 20, x, 'iron', 'lying', 0);
-  for (const [x, z] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) b.put(x, 21, z, s.timber).put(x, 22, z, s.timber);
   hip(b, 0, 20, 0, 4, 4, s, 2.1, true, 21);
+  for (const [x, z] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) b.add(x, 21, z, s.timber).add(x, 22, z, s.timber);
   for (let y = 0; y < 3; y++) b.put(0, y, 2, s.plankDark, 'panel', 0);
   bracket(b, [2, 3, 2], 0);
 });

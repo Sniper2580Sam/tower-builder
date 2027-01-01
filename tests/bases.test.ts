@@ -4,7 +4,7 @@ import { PIECES, pieceNames } from '../concepts/bases/catalogue';
 import { type Grown, grow, mostlyIn } from '../concepts/bases/grow';
 import { Build, type Shape } from '../concepts/bases/kit/grid';
 import { type Region, REGIONS, styleFor, type Tier } from '../concepts/bases/kit/style';
-import { check, falling, steady } from '../concepts/bases/stands';
+import { check, falling, floating, steady } from '../concepts/bases/stands';
 
 const regions = Object.keys(REGIONS) as Region[];
 const tiers = [1, 2, 3, 4] as const;
@@ -14,9 +14,10 @@ const sample = tiers.flatMap((tier) => Array.from({ length: [0, 4, 4, 3, 1][tier
 
 /** Things you can walk through or past. Everything else blocks the way. */
 const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'torch', 'candle', 'ladder', 'sill']);
-/** Walks in from the road, stepping up one block at a time, and returns the doors that can't be reached. */
-function shutOut({ build, road, doors }: Grown): string[] {
-  const solid = (x: number, y: number, z: number) => { const kind = build.get(x, y, z); return kind ? !SOFT.has(kind.shape) && kind.block !== 'water' : y < build.land!(x, z); };
+/** Walks in from the road, stepping up one block at a time, and returns the buildings that can't be got into. */
+function shutOut({ build, road, inside }: Grown): string[] {
+  // Doors made of dark planks open.
+  const solid = (x: number, y: number, z: number) => { const kind = build.get(x, y, z); return kind ? !SOFT.has(kind.shape) && kind.block !== 'water' && !(kind.block.endsWith('PlankDark') && kind.shape === 'cube') : y < build.land!(x, z); };
   const fits = (x: number, y: number, z: number) => solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
   let [x, y, z] = road;
   while (!fits(x, y, z) && y < road[1] + 4) y++;
@@ -29,19 +30,22 @@ function shutOut({ build, road, doors }: Grown): string[] {
     seen.add(key);
     queue.push([nx, ny, nz]);
   }
-  const near = ([dx, dy, dz]: readonly number[]) => [-1, 0, 1].some((i) => [-1, 0, 1].some((k) => [-1, 0, 1, 2].some((h) => seen.has(Build.key(dx! + i, dy! + h, dz! + k)))));
-  return doors.filter(({ at }) => !near(at)).map(({ name, at }) => `${name} at ${at.join()}`);
+  // Furniture can be in the way of the exact spot, so right beside it will do.
+  const near = ([ix, iy, iz]: readonly number[]) => [-1, 0, 1].some((i) => [-1, 0, 1].some((k) => [0, 1].some((h) => seen.has(Build.key(ix! + i, iy! + h, iz! + k)))));
+  return inside.filter(({ at }) => !near(at)).map(({ name, at }) => `${name} at ${at.join()}`);
 }
 
 describe('enemy bases made from a seed', () => {
-  it.each(sample)('tier $tier, seed $seed in the $region stands up, and every door can be walked to', ({ tier, seed, region }) => {
+  it.each(sample)('tier $tier, seed $seed in the $region stands up, has nothing floating, and can be walked right into', ({ tier, seed, region }) => {
     const grown = grow(seed, tier, region);
     expect(shutOut(grown)).toEqual([]);
-    expect(grown.doors.length).toBeGreaterThanOrEqual(tier + 1);
+    expect(grown.inside.length).toBeGreaterThanOrEqual(tier + 1);
     const { falls, trimmed } = steady(grown.build);
     expect(falls).toBe(0);
     // Loose trim is tidied away. More than a little would mean something is badly made.
     expect(trimmed).toBeLessThan(30);
+    // Trees are cut off at the edge of the land, and that can leave a few leaves on their own.
+    expect(floating(grown.build).filter(({ kinds }) => !/^\w+Leaves\/cube$/.test(kinds))).toEqual([]);
   });
   it('is the same every time for one seed, and different for another', () => {
     const first = print(grow(5, 2, 'coast').build);
@@ -50,7 +54,7 @@ describe('enemy bases made from a seed', () => {
   });
   it('keeps the same layout in another biome, in different materials', () => {
     const [here, there] = [grow(9, 3, 'heartlands'), grow(9, 3, 'badlands')];
-    expect(there.doors).toEqual(here.doors);
+    expect(there.inside).toEqual(here.inside);
     const stones = (g: Grown, name: string) => [...g.build.cells.values()].filter((kind) => kind.block.startsWith(name)).length;
     expect(stones(here, 'limestone')).toBeGreaterThan(5000);
     expect(stones(there, 'limestone')).toBe(0);
@@ -71,7 +75,7 @@ describe('a base on a border', () => {
 });
 
 describe('the buildings', () => {
-  it.each(Object.keys(PIECES))('%s stands up in every tier and has a name', (name) => {
+  it.each(Object.keys(PIECES))('%s stands up in every tier, with nothing floating, and has a name', (name) => {
     expect(pieceNames[name]).toBeTruthy();
     // The biome only changes the materials, except for snow on the roofs.
     for (const tier of tiers) for (const region of ['frostlands', regions[tier + 1]!] as const) {
@@ -81,10 +85,13 @@ describe('the buildings', () => {
       for (let x = low[0] - 1; x <= high[0] + 1; x++) for (let z = low[2] - 1; z <= high[2] + 1; z++) ground.put(x, -1, z, 'grass');
       ground.join(build, 0, 0, 0);
       expect(steady(ground), `${name}, tier ${tier}, ${region}`).toMatchObject({ falls: 0 });
+      expect(floating(ground), `${name}, tier ${tier}, ${region}`).toEqual([]);
     }
   });
-  it.each(Object.entries(BASES))('%s, made by hand, stands up', (_, base) => {
-    expect(steady(base.build(base.region)).falls).toBe(0);
+  it.each(Object.entries(BASES))('%s, made by hand, stands up with nothing floating', (_, base) => {
+    const build = base.build(base.region);
+    expect(steady(build).falls).toBe(0);
+    expect(floating(build)).toEqual([]);
   });
 });
 

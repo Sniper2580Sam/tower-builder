@@ -2,14 +2,14 @@
 // region only changes what it is made of, so the same seed somewhere else is the same base in other materials.
 import { randomFrom } from '../../src/world/noise';
 import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
-import { Build, turn, type Way, WAYS } from './kit/grid';
+import { Build, type Spot, turn, type Way, WAYS } from './kit/grid';
 import { palisade, roundTower } from './kit/parts';
 import { ease, hills, ledges, outside, Site } from './kit/site';
 import { REGIONS, type Region, type Style, styleFor, type Taste, type Tier } from './kit/style';
 import * as yard from './kit/yard';
 
 type Flat = [number, number];
-export interface Grown { build: Build; /** How far it reaches each way, for pointing a camera at it. */ size: Flat; facts: string[]; /** Where the road comes in from, and the front door of each building. */ road: [number, number, number]; doors: { name: string; at: [number, number, number] }[] }
+export interface Grown { build: Build; /** How far it reaches each way, for pointing a camera at it. */ size: Flat; facts: string[]; /** Where the road comes in from, and a place to stand just inside each building. */ road: Spot; inside: { name: string; at: Spot }[] }
 
 const CLOTHS = ['Red', 'Blue', 'Green', 'Gold', 'Black'] as const;
 /** Roofs and plasters that suit each region, besides its usual ones. */
@@ -35,22 +35,18 @@ export function mostlyIn<B>(shape: Flat[], biomeAt: (x: number, z: number) => B)
 
 const made = (fill: (b: Build) => void) => { const b = new Build(); fill(b); return b; };
 
-export function grow(seed: number, tier: Tier, region: Region): Grown {
-  const random = randomFrom(seed * 7919 + tier * 101 + 17);
+const dice = (from: number) => {
+  const random = randomFrom(from);
   for (let i = 0; i < 5; i++) random();
-  const between = (a: number, b: number) => a + Math.floor(random() * (b - a + 1));
-  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
-  const maybe = (odds: number) => random() < odds;
-  const facts: string[] = [];
+  return { random, between: (a: number, b: number) => a + Math.floor(random() * (b - a + 1)), maybe: (odds: number) => random() < odds };
+};
 
-  // What this clan likes. Parts of the base can be older, built a tier lower.
-  const taste: Taste = { cloth: pick(CLOTHS), roof: pick(ROOFS[region]), plaster: pick(PLASTERS[region]) };
-  const s = styleFor(region, tier, taste);
-  const older = styleFor(region, Math.max(tier === 1 ? 1 : 2, tier - 1) as Tier, { ...taste, roof: maybe(0.5) ? REGIONS[region].poorRoof : taste.roof! });
-  const mixed = (odds: number) => (maybe(odds) ? older : s);
-  facts.push(`${taste.cloth} banners`);
-
-  // 1. The outline: a box with its corners cut in steps.
+/**
+ * The line of a base's walls, as corners in order: a ring of logs, or a box with its corners cut in steps. A and C are
+ * how far it reaches east and south. It doesn't depend on the biome, so use it with mostlyIn to choose one for grow.
+ */
+export function outline(seed: number, tier: Tier): { shape: Flat[]; A: number; C: number } {
+  const { random, between, maybe } = dice(seed * 6007 + tier * 211 + 3);
   const [A, C] = [[17, 16], [29, 27], [40, 35], [56, 48]][tier - 1]!.map((v) => Math.round(v * (0.85 + random() * 0.35))) as Flat;
   const shape = tier === 1 ? wobbly() : stepped();
   function wobbly(): Flat[] {
@@ -77,6 +73,23 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
     });
     return out;
   }
+  return { shape, A, C };
+}
+
+export function grow(seed: number, tier: Tier, region: Region): Grown {
+  const { random, between, maybe } = dice(seed * 7919 + tier * 101 + 17);
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+  const facts: string[] = [];
+
+  // What this clan likes. Parts of the base can be older, built a tier lower.
+  const taste: Taste = { cloth: pick(CLOTHS), roof: pick(ROOFS[region]), plaster: pick(PLASTERS[region]) };
+  const s = styleFor(region, tier, taste);
+  const older = styleFor(region, Math.max(tier === 1 ? 1 : 2, tier - 1) as Tier, { ...taste, roof: maybe(0.5) ? REGIONS[region].poorRoof : taste.roof! });
+  const mixed = (odds: number) => (maybe(odds) ? older : s);
+  facts.push(`${taste.cloth} banners`);
+
+  // 1. The outline.
+  const { shape, A, C } = outline(seed, tier);
   const inside = (x: number, z: number) => outside(shape, x, z);
 
   // 2. Which way in, and the lie of the land.
@@ -150,18 +163,18 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
     return turned[way]!;
   };
   const at = (x: number, z: number, way: number, [dx, dz]: Flat): Flat => { for (let i = 0; i < turn(way, 0); i++) [dx, dz] = [dz, -dx]; return [x + dx, z + dz]; };
-  const fits = (piece: Build, x: number, z: number, way: Way, gap: number, name: string) => {
+  const fits = (piece: Build, x: number, z: number, way: Way, gap: number) => {
     const base = level(x, z);
     for (const [dx, dz] of footprint(piece, way)) for (const [i, k] of gap ? [[0, 0], [gap, 0], [-gap, 0], [0, gap], [0, -gap]] : [[0, 0]]) {
       const [px, pz] = [x + dx + i!, z + dz + k!];
       if (!isFree(px, pz) || inside(px, pz) > -wallRoom || level(px, pz) !== base) return false;
     }
-    void name;
     return true;
   };
-  interface Placed { name: string; piece: Build; x: number; z: number; way: Way; door?: Flat }
+  /** `door` is the ground in front of it, and `inner` is a place to stand inside. */
+  interface Placed { name: string; piece: Build; x: number; z: number; way: Way; inner?: Spot }
   const placed: Placed[] = [];
-  const put = (name: string, piece: Build, x: number, z: number, way: Way, door?: Flat): boolean => {
+  const put = (name: string, piece: Build, x: number, z: number, way: Way, door?: Flat, inner?: Spot): boolean => {
     const real = door && at(x, z, way, door);
     if (real) {
       const path = walk(real, footprint(piece, way).map(([dx, dz]) => `${x + dx},${z + dz}`));
@@ -170,7 +183,8 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
       paths.push(path);
     }
     for (const [dx, dz] of footprint(piece, way)) claim(x + dx, z + dz, name);
-    placed.push({ name, piece, x, z, way, door: real });
+    if (inner) { const [ix, iz] = at(x, z, way, [inner[0], inner[2]]); inner = [ix, inner[1] + level(x, z), iz]; }
+    placed.push({ name, piece, x, z, way, inner });
     return true;
   };
   const paths: Flat[][] = [];
@@ -189,13 +203,13 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   }
   const middle: Flat = [Math.round(gx * 0.5), Math.round((gz + (rise ? terraceZ + rise : -C * 0.3)) / 2)];
   /** Looks for a good spot: backed on to a wall or the edge of the yard, and facing the middle. */
-  const place = (name: string, piece: Build, door: Flat | undefined, { tries = 200, gap = 2, want, upper }: { tries?: number; gap?: number; want?: Flat; upper?: boolean } = {}): boolean => {
+  const place = (name: string, piece: Build, door: Flat | undefined, { inner, tries = 200, gap = 2, want, upper }: { tries?: number; gap?: number; want?: Flat; upper?: boolean; inner?: Spot } = {}): boolean => {
     const options: { x: number; z: number; way: Way; score: number }[] = [];
     for (let i = 0; i < tries; i++) {
       const [x, z] = [between(-A + 5, A - 5), between(-C + 5, C - 5)];
       if (upper !== undefined && rise && (z <= terraceZ) !== upper) continue;
       const way = between(0, 3) as Way;
-      if (!fits(piece, x, z, way, gap, name)) continue;
+      if (!fits(piece, x, z, way, gap)) continue;
       const [fx, fz] = WAYS[way]!;
       const goal = want ?? (rise && z <= terraceZ ? [stairX, Math.round((terraceZ - C) / 2)] as Flat : middle);
       const away = Math.hypot(goal[0] - x, goal[1] - z) || 1;
@@ -205,7 +219,7 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
       options.push({ x, z, way, score: want ? -away : facingIn * 9 - back * 0.7 + random() * 5 });
     }
     options.sort((a, b) => b.score - a.score);
-    for (const { x, z, way } of options.slice(0, 30)) if (put(name, piece, x, z, way, door)) return true;
+    for (const { x, z, way } of options.slice(0, 30)) if (put(name, piece, x, z, way, door, inner)) return true;
     return false;
   };
 
@@ -219,52 +233,52 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   // 4. The heart of the base.
   const heart = tier === 1 ? pick(['tent', 'tent', 'hall']) : tier === 2 ? pick(['towerHouse', 'towerHouse', 'hall', 'tower']) : pick(['keep', 'keep', 'openKeep', 'plainKeep', 'donjon']);
   const back: Flat = [Math.round((random() - 0.5) * A * 0.9), -C + 15];
-  const centre = (): [Build, Flat] => {
+  const centre = (): [Build, Flat, Spot] => {
     switch (heart) {
-      case 'tent': return [yard.tent(s, { a: 4, c: between(4, 6), grand: true }), [0, 8]];
-      case 'towerHouse': return [towerHouse(s), [-2, 15]];
-      case 'tower': return [made((b) => { squareTower(b, 0, 0, 4, 19, s); doorway(b, 5, s); }), [0, 7]];
-      case 'donjon': return [made((b) => { roundTower(b, [0, 0, 0], tier === 4 ? 8.3 : 6.3, tier === 4 ? 36 : 27, s, { top: 'cone', banner: 0 }); doorway(b, tier === 4 ? 9 : 7, s); }), [0, tier === 4 ? 11 : 9]];
-      case 'hall': return tier === 1 ? [house(s, { a: 4, c: 6, pitch: 1.5, chimneys: [[2, -3]] }), [0, 9]] : [house(s, { a: 6, c: 10, pitch: 1.5, dormers: [-4, 4], chimneys: [[3, -6], [-4, 2]] }), [0, 13]];
-      default: return [keep(s, { grand: tier === 4, turrets: heart !== 'plainKeep', roofed: heart !== 'openKeep', tall: (tier === 4 ? 30 : 21) + between(0, 7) }), [0, tier === 4 ? 19 : 17]];
+      case 'tent': return [yard.tent(s, { a: 4, c: between(4, 6), grand: true }), [0, 8], [0, 0, 1]];
+      case 'towerHouse': return [towerHouse(s), [-2, 15], [-2, 6, 5]];
+      case 'tower': return [made((b) => { squareTower(b, 0, 0, 4, 19, s); doorway(b, 5, s); }), [0, 7], [1, 0, 2]];
+      case 'donjon': return [made((b) => { roundTower(b, [0, 0, 0], tier === 4 ? 8.3 : 6.3, tier === 4 ? 36 : 27, s, { top: 'cone', banner: 0 }); doorway(b, tier === 4 ? 9 : 7, s); }), [0, tier === 4 ? 11 : 9], [2, 1, 2]];
+      case 'hall': return tier === 1 ? [house(s, { a: 4, c: 6, pitch: 1.5, chimneys: [[2, -3]] }), [0, 9], [0, 0, 4]] : [house(s, { a: 6, c: 10, pitch: 1.5, dormers: [-4, 4], chimneys: [[3, -8], [-4, -1]] }), [0, 13], [0, 0, 8]];
+      default: return [keep(s, { grand: tier === 4, turrets: heart !== 'plainKeep', roofed: heart !== 'openKeep', tall: (tier === 4 ? 30 : 21) + between(0, 7) }), [0, tier === 4 ? 19 : 17], [0, 2, tier === 4 ? 7 : 5]];
     }
   };
-  const [heartPiece, heartDoor] = centre();
+  const [heartPiece, heartDoor, heartInner] = centre();
   facts.push({ tent: "a chief's tent", hall: 'a great timber hall', towerHouse: 'a tower house', tower: 'a tall watch tower', donjon: 'a round keep', keep: 'a turreted keep', openKeep: 'an open-topped keep', plainKeep: 'a plain square keep' }[heart]!);
   let set = false;
-  for (let i = 0; i < 260 && !set; i++) { const [x, z] = [back[0] + between(-1, 1) * (i >> 4), back[1] + between(0, 2 + (i >> 5))]; if (fits(heartPiece, x, z, 0, 2, heart)) set = put(heart, heartPiece, x, z, 0, heartDoor); }
-  if (!set) place(heart, heartPiece, heartDoor, { tries: 900, gap: 1 });
+  for (let i = 0; i < 260 && !set; i++) { const [x, z] = [back[0] + between(-1, 1) * (i >> 4), back[1] + between(0, 2 + (i >> 5))]; if (fits(heartPiece, x, z, 0, 2)) set = put(heart, heartPiece, x, z, 0, heartDoor, heartInner); }
+  if (!set) place(heart, heartPiece, heartDoor, { tries: 900, gap: 1, inner: heartInner });
 
   // 5. Everything else, as much as there's room for.
-  const home = (style: Style, big = false): [Build, Flat] => {
+  const home = (style: Style, big = false): [Build, Flat, Spot] => {
     const wide = big || maybe(0.3);
     const [a, c] = wide ? [pick([8, 10]), 4] : [4, pick([4, 6, 8])];
     const pitch = maybe(0.75) ? 1.5 : 1;
     const dormers = pitch > 1 && maybe(0.7) ? (wide ? (a === 10 ? [-6, 0, 6] : [-4, 4]) : c >= 6 ? [0] : []) : [];
     const chimneys: Flat[] = [wide ? [pick([-a + 2, a - 3]), -2] : [pick([-3, 2]), pick([-3, 1])]];
     if (wide && maybe(0.4)) chimneys.push([0, -2]);
-    return [house(style, { a, c, ridge: wide ? 'x' : 'z', pitch, dormers, chimneys, porch: maybe(0.8), floors: maybe(0.18) && tier >= 3 ? 2 : 1, boxes: maybe(0.3), use: big ? ['barracks', 'barracks'] : wide ? [pick(['tavern', 'home', 'store'] as const), 'bedroom'] : [pick(['home', 'home', 'kitchen', 'store'] as const), 'bedroom'] }), [0, c + 3]];
+    return [house(style, { a, c, ridge: wide ? 'x' : 'z', pitch, dormers, chimneys, porch: maybe(0.8), floors: maybe(0.18) && tier >= 3 ? 2 : 1, boxes: maybe(0.3), use: big ? ['barracks', 'barracks'] : wide ? [pick(['tavern', 'home', 'store'] as const), 'bedroom'] : [pick(['home', 'home', 'kitchen', 'store'] as const), 'bedroom'] }), [0, c + 3], [0, 0, c - 2]];
   };
-  type Item = [string, () => [Build, Flat | undefined], boolean?];
+  type Item = [string, () => [Build, Flat, Spot], boolean?];
   const list: Item[] = [];
   if (tier === 1) {
-    for (let i = 0, n = between(3, 6); i < n; i++) list.push(['tent', () => [yard.tent(s, { a: 2, c: between(2, 3) }), [0, 5]]]);
-    list.push(['watchtower', () => [yard.watchtower(s, between(8, 13)), [0, 5]]]);
-    if (maybe(0.5)) list.push(['watchtower', () => [yard.watchtower(s, between(7, 10)), [0, 5]]]);
-    if (maybe(0.7)) list.push(['stable', () => [yard.stable(s, 4), [0, 6]]]);
-    if (maybe(0.4)) list.push(['hut', () => [house(s, { a: 4, c: 4, chimneys: [[-3, -3]] }), [0, 7]]]);
+    for (let i = 0, n = between(3, 6); i < n; i++) list.push(['tent', () => [yard.tent(s, { a: 2, c: between(2, 3) }), [0, 5], [0, 0, 0]]]);
+    list.push(['watchtower', () => [yard.watchtower(s, between(8, 13)), [0, 5], [0, 0, 2]]]);
+    if (maybe(0.5)) list.push(['watchtower', () => [yard.watchtower(s, between(7, 10)), [0, 5], [0, 0, 2]]]);
+    if (maybe(0.7)) list.push(['stable', () => [yard.stable(s, 4), [0, 6], [2, 0, 0]]]);
+    if (maybe(0.4)) list.push(['hut', () => [house(s, { a: 4, c: 4, chimneys: [[-3, -3]] }), [0, 7], [0, 0, 2]]]);
   } else {
-    if (tier >= 3) list.push(['great hall', () => [greatHall(mixed(0.15), { a: 5, c: pick([8, 12]) }), [0, 15]], true]);
-    list.push(['barracks', () => home(mixed(0.2), true)], ['forge', () => [yard.forge(mixed(0.4)), [3, 6]]], ['stable', () => [yard.stable(mixed(0.5), pick([4, 6, 8])), [0, 6]]]);
+    if (tier >= 3) list.push(['great hall', () => { const c = pick([8, 12]); return [greatHall(mixed(0.15), { a: 5, c }), [0, c + 3], [0, 0, c - 4]]; }, true]);
+    list.push(['barracks', () => home(mixed(0.2), true)], ['forge', () => [yard.forge(mixed(0.4)), [3, 6], [3, 0, 1]]], ['stable', () => [yard.stable(mixed(0.5), pick([4, 6, 8])), [0, 6], [2, 0, 0]]]);
     for (let i = 0, n = [0, 0, between(1, 3), between(3, 6), between(7, 11)][tier]!; i < n; i++) list.push(['house', () => home(mixed(0.35)), i % 2 === 1]);
-    if (tier >= 3 && maybe(0.5)) list.push(['bell tower', () => [yard.bellTower(s), [0, 4]]]);
-    if (maybe(0.3)) list.push(['windmill', () => [yard.windmill(mixed(0.3)), [0, 9]]]);
+    if (tier >= 3 && maybe(0.5)) list.push(['bell tower', () => [yard.bellTower(s), [0, 4], [0, 0, 1]]]);
+    if (maybe(0.3)) list.push(['windmill', () => [yard.windmill(mixed(0.3)), [0, 9], [1, 1, 1]]]);
   }
   const counts = new Map<string, number>();
-  for (const [name, make, upper] of list) { const [piece, door] = make(); if (place(name, piece, door, { tries: 900, gap: tier === 1 ? 1 : 2, upper: upper && rise ? true : undefined }) || place(name, piece, door, { tries: 1400, gap: 1 })) counts.set(name, (counts.get(name) ?? 0) + 1); }
+  for (const [name, make, upper] of list) { const [piece, door, inner] = make(); if (place(name, piece, door, { inner, tries: 900, gap: tier === 1 ? 1 : 2, upper: upper && rise ? true : undefined }) || place(name, piece, door, { inner, tries: 1400, gap: 1 })) counts.set(name, (counts.get(name) ?? 0) + 1); }
   // If the big ones didn't fit, fill the gaps with cottages and tents, so no base looks empty.
   const few = [0, 3, 4, 7, 11][tier]!;
-  for (let i = 0; i < 8 && tier > 1 && placed.length < few; i++) if (!place('house', house(mixed(0.35), { a: 4, c: 4, chimneys: [[-3, -3]] }), [0, 7], { tries: 900, gap: 1 })) place('tent', yard.tent(s, { a: 2, c: 3 }), [0, 5], { tries: 900, gap: 1 });
+  for (let i = 0; i < 8 && tier > 1 && placed.length < few; i++) if (!place('house', house(mixed(0.35), { a: 4, c: 4, chimneys: [[-3, -3]] }), [0, 7], { inner: [0, 0, 2], tries: 900, gap: 1 })) place('tent', yard.tent(s, { a: 2, c: 3 }), [0, 5], { inner: [0, 0, 0], tries: 900, gap: 1 });
   facts.push(`${placed.length} buildings`);
   place('well', tier === 1 ? yard.campfire(s) : yard.well(s), undefined, { want: middle, gap: 1, tries: 300 });
   // Loose things, tucked in beside the buildings they belong to.
@@ -320,6 +334,8 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
       const capped = big ? crown : crown === 'cone' ? pick(['cone', 'open'] as const) : 'open';
       site.set(made((t) => (kind === 'square' ? squareTower(t, 0, 0, big ? 3 : 2, h, style, { top: capped === 'cone' ? 'hip' : 'open' }) : roundTower(t, [0, 0, 0], big ? pick([3.9, 4.3, 4.8]) : 3.3, h, style, { top: capped, deep: 14, banner: z > C - 3 ? 0 : -1 }))), x, z, 0, base);
     };
+    // All the walls first, because each clears the way along its top, and then the towers on them.
+    const along: Flat[] = [];
     shape.forEach((from, i) => {
       const to = shape[(i + 1) % shape.length]!;
       const [dx, dz] = [Math.sign(to[0] - from[0]), Math.sign(to[1] - from[1])];
@@ -332,15 +348,21 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
       if (dz !== 0 && rise) { const k = (terraceZ - from[1]) * dz; if (k > 2 && k < long - 2) parts = [[0, k], [k, long]]; }
       for (const [a0, a1] of parts) { if (a1 - a0 < 1) continue; const [p, q]: [Flat, Flat] = [[from[0] + dx * a0, from[1] + dz * a0], [from[0] + dx * a1, from[1] + dz * a1]]; const base = Math.max(0, baseAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)); curtain(b, p, q, base, tall, out, s, { hoarding, deep: 14 }); }
       const between2 = Math.floor(long / spacing);
-      for (let k = 1; k < between2; k++) { const t = Math.round((long * k) / between2); const [x, z] = [from[0] + dx * t, from[1] + dz * t]; if (Math.abs(x - gx) < gateHalf + 5 && z === C) continue; tower(x, z, false); }
+      for (let k = 1; k < between2; k++) { const t = Math.round((long * k) / between2); const [x, z] = [from[0] + dx * t, from[1] + dz * t]; if (Math.abs(x - gx) < gateHalf + 5 && z === C) continue; along.push([x, z]); }
     });
+    const stands: Flat[] = [];
     shape.forEach(([x, z], i) => {
       const [p, n] = [shape[(i + shape.length - 1) % shape.length]!, shape[(i + 1) % shape.length]!];
       // Towers go on corners that stick out. The ones that fold inwards don't need them.
       const outer = inside(x + Math.sign(x - (p[0] + n[0]) / 2) * 2, z + Math.sign(z - (p[1] + n[1]) / 2) * 2) > 0;
       const crowded = shape.slice(0, i).some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 8);
-      if (outer && !crowded) tower(x, z, Math.hypot(x, z) > Math.hypot(A, C) * 0.72 || maybe(0.4));
+      // The gatehouse has towers of its own.
+      const byGate = z === C && Math.abs(x - gx) < gateHalf + 8;
+      if (outer && !crowded && !byGate) stands.push([x, z]);
+      if (outer && !crowded && !byGate) tower(x, z, Math.hypot(x, z) > Math.hypot(A, C) * 0.72 || maybe(0.4));
     });
+    // Towers along the walls, wherever there's room between the corner ones.
+    for (const [x, z] of along) if (stands.every(([ox, oz]) => Math.hypot(ox - x, oz - z) > 11)) { stands.push([x, z]); tower(x, z, false); }
     const gate = tier === 3 && maybe(0.2) ? older : s;
     site.set(gatehouse(gate, { grand: tier === 4 && maybe(0.6), towers: gate.tier === 2 ? 'square' : 'round', top: maybe(0.7) ? 'house' : 'open', high: tall + between(6, tier === 4 ? 14 : 9), peak: maybe(0.75) ? 'cone' : 'open' }), gx, gz - 1, 0, 0);
     facts.push(hoarding ? 'timber galleries' : 'battlements', `${kind} towers`);
@@ -353,13 +375,15 @@ export function grow(seed: number, tier: Tier, region: Region): Grown {
   const lamps: Flat[] = [];
   for (const path of [road.filter(([, z]) => z > gz + 8), ...paths]) for (const [x, z] of path) {
     if (++since % 11) continue;
-    for (const [i, k] of [[3, 0], [-3, 0], [0, 3], [0, -3]] as const) { const [px, pz] = [x + i, z + k]; const y = inside(px, pz) < 0 ? level(px, pz) : site.ground(px, pz); if (lamps.some(([lx, lz]) => Math.hypot(lx - px, lz - pz) < 9) || b.has(px, y, pz) || site.isLane(px, pz) || water(px, pz) < 6 || !b.has(px, y - 1, pz)) continue; site.set(yard.lampPost(s, tier === 1 ? 2 : 3), px, pz, 0, y); lamps.push([px, pz]); break; }
+    for (const [i, k] of [[3, 0], [-3, 0], [0, 3], [0, -3]] as const) { const [px, pz] = [x + i, z + k]; const y = inside(px, pz) < 0 ? level(px, pz) : site.ground(px, pz); if (lamps.some(([lx, lz]) => Math.hypot(lx - px, lz - pz) < 9) || [0, 1, 2, 3, 4, 5, 6].some((h) => b.has(px, y + h, pz)) || site.isLane(px, pz) || water(px, pz) < 6 || !b.has(px, y - 1, pz)) continue; site.set(yard.lampPost(s, tier === 1 ? 2 : 3), px, pz, 0, y); lamps.push([px, pz]); break; }
   }
   site.woods([0, 34, 46, 60, 110][tier]!, 7, (x, z) => inside(x, z) > (tier === 1 ? 8 : 12) && water(x, z) > 7 && !(Math.abs(x - gx) < (tier === 1 ? 24 : 10) && z > gz - (tier === 1 ? 6 : 0)), seed + 5);
   site.plants();
+  // Where two walls cross, the lower one can take the stand from under the other's lamp.
+  for (const [key, kind] of [...b.cells]) if (kind.shape === 'lamp') { const [x, y, z] = Build.place(key); if (!b.has(x, y - 1, z)) b.clear(x, y, z); }
   const start = road[3]!;
-  const doors = placed.flatMap(({ name, door }) => (door ? [{ name, at: [door[0], level(...door), door[1]] as [number, number, number] }] : []));
-  return { build: b, size: [far.x - margin, far.z - margin], facts, road: [start[0], site.ground(...start), start[1]], doors };
+  const insides = placed.flatMap(({ name, inner }) => (inner ? [{ name, at: inner }] : []));
+  return { build: b, size: [far.x - margin, far.z - margin], facts, road: [start[0], site.ground(...start), start[1]], inside: insides };
 }
 
 /** A low door with a step, for towers that don't come with one. */

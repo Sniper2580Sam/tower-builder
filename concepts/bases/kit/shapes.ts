@@ -32,9 +32,12 @@ const PLAIN: Partial<Record<Shape, Box[]>> = {
   throne: [[1, 0, 1, 15, 8, 15], [2, 8, 3, 14, 9, 15], [1, 8, 1, 15, 16, 3], [1, 9, 3, 3, 13, 14], [13, 9, 3, 15, 13, 14]],
   bench: [[0, 6, 4, 16, 8.5, 12], [1, 0, 5, 3, 6, 11], [13, 0, 5, 15, 6, 11]], stool: [[4, 6, 4, 12, 8, 12], [5, 0, 5, 7, 6, 7], [9, 0, 9, 11, 6, 11], [9, 0, 5, 11, 6, 7], [5, 0, 9, 7, 6, 11]],
   shelf: [[0, 0, 0, 16, 16, 1], [0, 0, 0, 1, 16, 7], [15, 0, 0, 16, 16, 7], [0, 0, 0, 16, 1, 7], [0, 7.5, 0, 16, 8.5, 7], [0, 15, 0, 16, 16, 7], [1, 1, 1, 15, 6, 5], [1, 8.5, 1, 15, 14, 5]],
-  chest: [[1, 0, 3, 15, 10, 13], [1, 6.2, 2.6, 15, 7, 13.4], [7, 4, 12.5, 9, 7.5, 14]], rug: [[0, 0, 0, 16, 0.8, 16]], candle: [[7, 0, 7, 9, 5, 9], [7.3, 5, 7.3, 8.7, 7.5, 8.7]],
-  desk: [[0, 12, 0, 16, 14, 16], [1, 0, 1, 3, 12, 15], [13, 0, 1, 15, 12, 15], [2, 14, 3, 13, 14.4, 12]], keg: [[2, 3, 0, 14, 15, 16], [1, 0, 2, 15, 3, 5], [1, 0, 11, 15, 3, 14]],
+  chest: [[1, 0, 3, 15, 10, 13], [0.8, 6.2, 2.6, 15.2, 7, 13.4], [7, 4, 12.5, 9, 7.5, 14]], rug: [[0, 0, 0, 16, 0.8, 16]], candle: [[7, 0, 7, 9, 5, 9], [7.3, 5, 7.3, 8.7, 7.5, 8.7]],
+  desk: [[0, 13.6, 0, 16, 15.6, 16], [1, 0, 1, 3, 13.6, 15], [13, 0, 1, 15, 13.6, 15], [2, 15.6, 3, 13, 16, 12]], keg: [[2, 3, 0, 14, 15, 16], [1, 0, 2, 15, 3, 5], [1, 0, 11, 15, 3, 14]],
   armour: [[6, 0, 6, 10, 12, 10], [3, 0, 7, 13, 1.5, 9], [4, 7, 5.5, 12, 15, 10.5], [5.5, 15, 5.5, 10.5, 16, 10.5]], arms: [[0, 1, 0, 16, 15, 1.5], [2, 3, 1.5, 3.2, 14, 3], [6, 3, 1.5, 7.2, 14, 3], [9, 4, 1.5, 15, 12, 3]], pot: [[4, 0, 4, 12, 7, 12], [5, 7, 5, 11, 8, 11]],
+  branch: [[7.2, 3, 0, 8.8, 5, 11], [6, 5, 8, 10, 7, 12], [7.2, 7, 9.2, 8.8, 12, 10.8], [7.5, 12, 9.5, 8.5, 14, 10.5]],
+  sconce: [[7, 3, 0, 9, 5, 6], [5.5, 5, 3, 10.5, 7, 8], [6.8, 7, 4.3, 9.2, 12, 6.7]],
+  box: [[1, 8, 0, 15, 16, 8]], cauldron: [[4, 2, 4, 12, 9, 12], [5, 9, 5, 11, 10, 11], [7.4, 10, 7.4, 8.6, 16, 8.6]], sail: [[0, 0, 7.2, 16, 16, 8.4]],
   half: [[0, 0, 0, 16, 16, 9]], shutter: [[0, 0, 0, 16, 16, 9], [1, 0, 9, 15, 16, 11]], stud: [[0, 0, 0, 16, 16, 9], [5, 0, 9, 11, 16, 13]],
   braceLeft: [[0, 0, 0, 16, 16, 9], ...slant(1)], braceRight: [[0, 0, 0, 16, 16, 9], ...slant(-1)], cross: [[0, 0, 0, 16, 16, 9], ...slant(1), ...slant(-1)],
 };
@@ -65,9 +68,59 @@ const FRAMES = new Set<Shape>(['stairs', 'stairsTop', 'half', 'shutter', 'stud',
 /** True if this fills its whole block. */
 export const isFull = (kind: Kind | undefined) => !!kind && SOLID.has(kind.shape);
 
-/** The boxes that make up the block here. Stairs turn corners, and fences, walls and panes reach for what's beside them. */
-export function boxesAt(build: Pick<Build, 'get'>, x: number, y: number, z: number, kind: Kind): Box[] {
+/** Hung on whatever is behind: moved back until it touches. */
+const HUNG = new Set<Shape>(['cloth', 'arms', 'shelf']);
+/** Fixed to whatever is behind, by a part that reaches back to it. */
+const FIXED = new Set<Shape>(['sill', 'brace', 'flag', 'branch', 'sconce', 'box', 'rod', 'beam']);
+/** Reaches forwards too. */
+const THROUGH = new Set<Shape>(['rod', 'beam']);
+/** Stands on whatever is below: moved down until it touches. */
+const STANDS = new Set<Shape>(['candle', 'pot', 'small', 'lamp', 'finial', 'stool', 'chest']);
+/** Stretches down to whatever is below, and up to whatever is above. */
+const TALL = new Set<Shape>(['post', 'pole']);
+/** Hangs from whatever is above, by a chain that reaches up to it. */
+const CHAINED = new Set<Shape>(['hanging', 'cauldron']);
+
+const overlaps = (a: Box, b: Box, i: number) => Math.min(a[i + 3]!, b[i + 3]!) - Math.max(a[i]!, b[i]!) > 0.05;
+/**
+ * The boxes that make up the block here. Stairs turn corners, fences, walls and panes reach for what's beside them,
+ * and things that hang, stand or are fixed to something reach it even if it doesn't fill its block.
+ */
+export function boxesAt(build: Pick<Build, 'get'>, x: number, y: number, z: number, kind: Kind, depth = 0): Box[] {
   const { shape, way } = kind;
+  const plain = PLAIN[shape];
+  if (plain && depth < 5 && (HUNG.has(shape) || FIXED.has(shape) || STANDS.has(shape) || TALL.has(shape) || CHAINED.has(shape) || shape === 'sail' || shape === 'bedHead' || shape === 'bedFoot')) {
+    /** How far short of its edge the neighbour on one side stops, going by the parts of it that line up with this. */
+    const gap = (dx: number, dy: number, dz: number): number => {
+      const next = build.get(x + dx, y + dy, z + dz);
+      if (!next || next.shape === 'plant') return 0;
+      const mine = plain.map((box) => spin(box, way));
+      const axis = dx ? 0 : dy ? 1 : 2;
+      const towards = dx + dy + dz > 0;
+      const lined = boxesAt(build, x + dx, y + dy, z + dz, next, depth + 1).filter((box) => mine.some((m) => [0, 1, 2].every((i) => i === axis || overlaps(m, box, i))));
+      if (!lined.length) return 0;
+      return Math.max(0, towards ? Math.min(...lined.map((box) => box[axis]!)) : 16 - Math.max(...lined.map((box) => box[axis + 3]!)));
+    };
+    const [fx, fz] = WAYS[way]!;
+    const back = HUNG.has(shape) || FIXED.has(shape) ? gap(-fx, 0, -fz) : 0;
+    const front = THROUGH.has(shape) ? gap(fx, 0, fz) : 0;
+    const down = STANDS.has(shape) || TALL.has(shape) ? gap(0, -1, 0) : 0;
+    const up = TALL.has(shape) || CHAINED.has(shape) ? gap(0, 1, 0) : 0;
+    const spars = shape === 'sail' ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => { const [sx, sz] = WAYS[turn(way, 1)]!; const k = build.get(x + sx * u!, y + v!, z + sz * u!)?.shape; return k === 'pole' || k === 'rod' ? 7 : 0; }) : [];
+    const upper = shape.startsWith('bed') && !!build.get(x, y - 1, z)?.shape.startsWith('bed');
+    if (!back && !front && !down && !up && !spars.some(Boolean) && !upper) return remember(`${shape}${way}`, () => plain.map((box) => spin(box, way)));
+    return remember([shape, way, back, front, down, up, ...spars, upper].join(), () => {
+      const boxes = plain.map(([x0, y0, z0, x1, y1, z1]): Box => {
+        if (HUNG.has(shape)) return [x0, y0, z0 - back, x1, y1, z1 - back];
+        if (STANDS.has(shape)) return [x0, y0 - down, z0, x1, y1 - down, z1];
+        if (shape === 'sail') return [x0 - spars[1]!, y0 - spars[3]!, z0, x1 + spars[0]!, y1 + spars[2]!, z1];
+        return [x0, y0 === 0 ? -down : y0, z0 === 0 ? -back : z0, x1, y1 === 16 ? 16 + up : y1, z1 === 16 ? 16 + front : z1];
+      });
+      // The top half of a bunk bed stands on legs.
+      if (upper) for (const px of [0, 14]) boxes.push(shape === 'bedHead' ? [px, -14, 0, px + 2, 9, 2] : [px, -14, 14, px + 2, 9, 16]);
+      return boxes.map((box) => spin(box, way));
+    });
+  }
   const beside = (to: number, up = 0) => { const [dx, dz] = WAYS[turn(to, 0)]!; return build.get(x + dx, y + up, z + dz); };
 
   if (shape === 'stairs' || shape === 'stairsTop') {
@@ -115,5 +168,5 @@ export function boxesAt(build: Pick<Build, 'get'>, x: number, y: number, z: numb
       return boxes;
     });
   }
-  return remember(`${shape}${way}`, () => (PLAIN[shape] ?? FULL).map((box) => spin(box, way)));
+  return remember(`${shape}${way}`, () => (plain ?? FULL).map((box) => spin(box, way)));
 }

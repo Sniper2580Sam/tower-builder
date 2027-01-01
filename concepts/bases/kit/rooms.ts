@@ -13,7 +13,9 @@ export function furnish(b: Build, room: Room, use: Use, s: Style, salt = 1): voi
   const [midX, midZ] = [Math.round((x0 + x1) / 2), Math.round((z0 + z1) / 2)];
   let roll = 0;
   const random = () => chance(x0 * 31 + roll++, y, z0 * 17 + z1, salt);
-  const free = (x: number, z: number, h = 0) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && !b.has(x, y + h, z) && !(door && Math.abs(x - door[0]) <= 1 && Math.abs(z - door[1]) <= 2);
+  const free = (x: number, z: number, h = 0) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && !b.has(x, y + h, z) && !(door && Math.abs(x - door[0]) <= 1 && Math.abs(z - door[1]) <= 2)
+    // Nobody puts a bed in front of the fire.
+    && !WAYS.some(([dx, dz]) => b.get(x + dx, y, z + dz)?.block === 'embers');
   const put = (x: number, h: number, z: number, block: string, shape: Parameters<Build['put']>[4] = 'cube', way = 0) => b.put(x, y + h, z, block, shape, way);
 
   /** Every place along the walls, with the way that faces into the room, in a shuffled order. */
@@ -22,13 +24,13 @@ export function furnish(b: Build, room: Room, use: Use, s: Style, salt = 1): voi
   for (let z = z0 + 1; z < z1; z++) walls.push({ x: x0, z, way: 1 }, { x: x1, z, way: 3 });
   walls.sort((p, q) => chance(p.x, 1, p.z, salt) - chance(q.x, 1, q.z, salt));
   /** Puts something against a wall, if there's room. `wide` is along the wall and `deep` is out from it. */
-  const against = (wide: number, deep: number, place: (at: (along: number, out: number) => [number, number], way: Way) => void, tall = 1): boolean => {
+  const against = (wide: number, deep: number, place: (at: (along: number, out: number) => [number, number], way: Way) => void, tall = 1, hung = false): boolean => {
     for (const { x, z, way } of walls) {
       const [fx, fz] = WAYS[way]!;
       const [sx, sz] = WAYS[turn(way, 1)]!;
       const at = (along: number, out: number): [number, number] => [x + sx * along + fx * out, z + sz * along + fz * out];
       let room = true;
-      for (let i = 0; i < wide && room; i++) for (let k = 0; k < deep && room; k++) for (let h = 0; h < tall; h++) if (!free(...at(i, k), h)) room = false;
+      for (let i = 0; i < wide && room; i++) for (let k = 0; k < deep && room; k++) for (let h = 0; h < tall; h++) if (!free(...at(i, k), h) || (hung && !k && !b.has(x + sx * i - fx, y + h, z + sz * i - fz))) room = false;
       if (!room) continue;
       place(at, way);
       return true;
@@ -38,16 +40,16 @@ export function furnish(b: Build, room: Room, use: Use, s: Style, salt = 1): voi
   const bed = () => against(1, 2, (at, way) => { const [[hx, hz], [fx, fz]] = [at(0, 0), at(0, 1)]; put(hx, 0, hz, blanket, 'bedHead', way); put(fx, 0, fz, blanket, 'bedFoot', way); });
   const bunk = () => against(1, 2, (at, way) => { for (const h of [0, 1.0]) { const [[hx, hz], [fx, fz]] = [at(0, 0), at(0, 1)]; put(hx, h, hz, blanket, 'bedHead', way); put(fx, h, fz, blanket, 'bedFoot', way); } }, 2);
   const chest = () => against(1, 1, (at, way) => { const [x, z] = at(0, 0); put(x, 0, z, s.plank, 'chest', way); });
-  const shelves = (wide = 2) => against(wide, 1, (at, way) => { for (let i = 0; i < wide; i++) for (let h = 0; h < Math.min(2, high - 1); h++) { const [x, z] = at(i, 0); put(x, h, z, s.plankDark, 'shelf', way); } }, 2);
+  const shelves = (wide = 2) => against(wide, 1, (at, way) => { for (let i = 0; i < wide; i++) for (let h = 0; h < Math.min(2, high - 1); h++) { const [x, z] = at(i, 0); put(x, h, z, s.plankDark, 'shelf', way); } }, 2, true);
   const armour = () => against(1, 1, (at, way) => { const [x, z] = at(0, 0); put(x, 0, z, s.timber, 'armour', way); }, 2);
-  const arms = () => against(1, 1, (at, way) => { const [x, z] = at(0, 0); put(x, 0, z, s.plankDark, 'chest', way); put(x, 1, z, s.board, 'arms', way); }, 2);
+  const arms = () => against(1, 1, (at, way) => { const [x, z] = at(0, 0); put(x, 0, z, s.plankDark, 'chest', way); put(x, 1, z, s.board, 'arms', way); }, 2, true);
   const barrels = () => against(1, 1, (at) => { const [x, z] = at(0, 0); put(x, 0, z, random() < 0.5 ? 'barrel' : 'crate'); if (random() < 0.4 && !b.has(x, y + 1, z)) put(x, 1, z, 'crate', 'small'); });
   const keg = () => against(1, 1, (at, way) => { const [x, z] = at(0, 0); put(x, 0, z, 'barrel', 'keg', way); });
   const desk = (wide = 1) => against(wide, 2, (at, way) => { for (let i = 0; i < wide; i++) { const [x, z] = at(i, 0); put(x, 0, z, s.plank, 'desk', way); } const [cx, cz] = at(0, 1); put(cx, 0, cz, s.plankDark, 'chair', turn(way, 2)); const [lx, lz] = at(wide - 1, 0); put(lx, 1, lz, 'cream', 'candle'); }, 2);
   /** A stone fireplace with a hood, and a pot on the fire. */
   const hasFire = () => { for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) if (b.get(x, y, z)?.block === 'embers') return true; return false; };
   const hearth = () => !hasFire() && against(3, 1, (at, way) => {
-    for (let i = 0; i < 3; i++) { const [x, z] = at(i, 0); put(x, 0, z, i === 1 ? 'embers' : s.rough, i === 1 ? 'slab' : 'cube'); if (i !== 1) put(x, 1, z, s.rough); else put(x, 1, z, 'iron', 'pot'); for (let h = 2; h < high; h++) put(x, h, z, h === 2 ? s.smooth : s.rough, h === 2 ? 'stairsTop' : 'cube', way); }
+    for (let i = 0; i < 3; i++) { const [x, z] = at(i, 0); put(x, 0, z, i === 1 ? 'embers' : s.rough, i === 1 ? 'slab' : 'cube'); if (i !== 1) put(x, 1, z, s.rough); else put(x, 1, z, 'iron', 'cauldron'); for (let h = 2; h < high; h++) put(x, h, z, h === 2 ? s.smooth : s.rough, h === 2 ? 'stairsTop' : 'cube', way); }
   }, 2);
   const rug = (w = 1, d = 1) => { for (let i = -w; i <= w; i++) for (let k = -d; k <= d; k++) if (free(midX + i, midZ + k)) put(midX + i, 0, midZ + k, 'rugRed', 'rug'); };
   /** A table with seats down both sides. */
@@ -62,13 +64,15 @@ export function furnish(b: Build, room: Room, use: Use, s: Style, salt = 1): voi
     return true;
   };
   const chandelier = (x: number, z: number) => {
-    const top = y + high - 1;
-    if (b.has(x, top, z) || high < 4) return;
-    b.put(x, top, z, 'iron', 'pole');
-    for (const [dx, dz] of WAYS) if (!b.has(x + dx, top - 1, z + dz)) b.put(x + dx, top - 1, z + dz, 'iron', 'hanging');
-    b.put(x, top - 1, z, 'iron', 'pole');
+    // Hangs from whatever is overhead, as long as that isn't too far up.
+    let top = y + 3;
+    while (top < y + 14 && !b.has(x, top, z)) top++;
+    if (high < 4 || top === y + 14 || [1, 2].some((h) => b.has(x, top - h, z))) return;
+    const at = Math.max(y + 2, Math.min(top - 1, y + 4));
+    for (let h = at; h < top; h++) b.put(x, h, z, 'iron', 'pole');
+    WAYS.forEach(([dx, dz], way) => { if (!b.has(x + dx, at, z + dz)) b.put(x + dx, at, z + dz, 'iron', 'branch', way); });
   };
-  const wallLamp = () => { for (const { x, z, way } of walls) if (free(x, z, 2) && !b.has(x, y + 1, z)) { b.put(x, y + 2, z, 'iron', 'torch', way); return; } };
+  const wallLamp = () => { for (const { x, z, way } of walls) if (free(x, z, 2) && !b.has(x, y + 1, z) && b.has(x - WAYS[way]![0], y + 2, z - WAYS[way]![1])) { b.put(x, y + 2, z, 'iron', 'sconce', way); return; } };
 
   const size = (x1 - x0 + 1) * (z1 - z0 + 1);
   const many = (n: number, make: () => unknown) => { for (let i = 0; i < n; i++) make(); };

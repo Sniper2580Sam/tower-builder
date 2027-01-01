@@ -12,7 +12,7 @@ const SIDES = [
   { n: [0, 0, 1], axis: 2, end: 5, u: 0, v: 1 }, { n: [0, 0, -1], axis: 2, end: 2, u: 0, v: 1 },
 ] as const;
 /** Shapes too thin to darken what's next to them. */
-const THIN = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'pole', 'finial', 'ladder', 'layer', 'candle', 'rug', 'armour', 'arms', 'pot', 'stool', 'chair']);
+const THIN = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'sconce', 'branch', 'sail', 'pole', 'finial', 'ladder', 'layer', 'candle', 'rug', 'armour', 'arms', 'pot', 'stool', 'chair']);
 const WARM_REACH = 8;
 
 /** Some shapes are made of two materials. */
@@ -20,6 +20,10 @@ function partOf(kind: Kind, box: number): string {
   if (kind.shape === 'lamp' || kind.shape === 'hanging') return box === 0 ? 'glow' : 'iron';
   if (kind.shape === 'torch') return box === 0 ? 'oakBeam' : 'flame';
   if (kind.shape === 'candle') return box === 0 ? 'cream' : 'flame';
+  if (kind.shape === 'branch') return box < 2 ? 'iron' : box === 2 ? 'cream' : 'flame';
+  if (kind.shape === 'sconce') return box < 2 ? 'iron' : 'glow';
+  if (kind.shape === 'cauldron') return box < 2 ? 'embersDark' : 'iron';
+  if ((kind.shape === 'bedHead' || kind.shape === 'bedFoot') && box >= (kind.shape === 'bedHead' ? 3 : 2)) return partOf(kind, 0);
   if (kind.shape === 'arms') return box === 0 ? kind.block : box === 3 ? 'red' : 'iron';
   if (kind.shape === 'shelf') return box < 6 ? kind.block : 'books';
   if (kind.shape === 'desk') return box < 3 ? kind.block : 'map';
@@ -62,8 +66,8 @@ export function draw(build: Build): Drawn {
     let number = numbers.get(name);
     if (number === undefined) { number = kinds.length; numbers.set(name, number); kinds.push(kind); }
     grid[at(x, y, z)] = number;
-    if (['lamp', 'hanging', 'torch', 'candle'].includes(kind.shape) || kind.block === 'embers' || kind.block === 'flame') {
-      const lamp = new Vector3(x + 0.5, y + (kind.shape === 'torch' ? 0.75 : 0.45), z + 0.5);
+    if (['lamp', 'hanging', 'torch', 'candle', 'sconce', 'branch'].includes(kind.shape) || kind.block === 'embers' || kind.block === 'flame') {
+      const lamp = new Vector3(x + 0.5, y + (kind.shape === 'torch' ? 0.75 : kind.shape === 'sconce' || kind.shape === 'branch' ? 0.65 : 0.45), z + 0.5);
       lamps.push(lamp);
       const cell = [x, y, z].map((v) => Math.floor(v / WARM_REACH)).join();
       (warmAt.get(cell) ?? warmAt.set(cell, []).get(cell)!).push(lamp);
@@ -180,7 +184,10 @@ export function draw(build: Build): Drawn {
 
   function plant(into: Mesh, x: number, y: number, z: number, kind: Kind): void {
     const picture = facesOf(kind.block)[0];
-    const [ox, oz] = [(chance(x, 1, z) - 0.5) * 0.3, (chance(x, 2, z) - 0.5) * 0.3];
+    let [ox, oz] = [(chance(x, 1, z) - 0.5) * 0.3, (chance(x, 2, z) - 0.5) * 0.3];
+    // Flowers grow in the middle of their box, wherever that is.
+    const under = look.get(x, y - 1, z);
+    if (under?.shape === 'box') { const [b] = boxesOf(x, y - 1, z, under); [ox, oz] = [(b![0] + b![3]) / 32 - 0.5, (b![2] + b![5]) / 32 - 0.5]; }
     const warm = warmth(x + 0.5, y + 0.3, z + 0.5, [0, 1, 0]);
     for (const [x0, z0, x1, z1] of [[0.08, 0.08, 0.92, 0.92], [0.08, 0.92, 0.92, 0.08]] as const) {
       for (const back of [false, true]) {
