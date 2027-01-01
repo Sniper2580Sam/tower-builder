@@ -2,15 +2,16 @@
 
 Samuel works only from his phone. Never ask him to run a command or edit a file: do it, or have a workflow do it.
 
-Two brothers build this game, each with his own Claude. The Claudes can't see each other's chats, so anything the other one needs to know goes in this repo or its issues.
+Two brothers build this game, each with his own Claude. The Claudes can't see each other's chats, so anything the other one needs to know goes in this repo.
 
-DESIGN.md says what the game is. Read it before changing gameplay. Items marked *(proposed)* can be built but may change. Anything under "Still to decide" is undecided: ask, don't invent.
+DESIGN.md says what the game is. Read it before changing gameplay. Items marked *(proposed)* can be built but may change. Anything under "To decide" in TASKS.md is undecided: ask, don't invent.
 
-Build only the current step of Stage 1 in DESIGN.md. Don't start the next step until the brothers have played this one and said it passes. Current step: **1, collapse**.
+TASKS.md is the only list of what's left to build. **Claim an item before you build it, every time**, with `npm run task claim <item>` or `/start-task`. If it's in progress for someone else, leave it alone. A playtest item is only done when the brothers say it passed.
 
 ## Commands
 
 - `npm run dev`: play locally
+- `npm run task list`: what's free, taken and done
 - `npm run check`: types, tests and build. Must pass before a pull request.
 
 ## Areas
@@ -27,7 +28,7 @@ Stay in the area of the task. If it needs a change in an area the other brother 
 
 ## Working rules
 
-- One issue, one branch, one pull request. Keep pull requests small. Never push to `main`.
+- One item, one branch, one pull request. Keep pull requests small. Never push to `main`.
 - Either Claude can merge its own pull request once `check` passes. Nobody has to approve it.
 - If a merge breaks the game, revert it first, then fix it in a new pull request. Don't undo the other brother's work for any other reason without asking.
 - `src/main.ts` only wires things together. Put logic in an area folder, so two branches rarely touch the same file.

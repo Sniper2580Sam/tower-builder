@@ -33,10 +33,13 @@ jobs:
           retention-days: 3
 
   # main goes to the site root, and each pull request gets /pr/<number>/.
+  # Claims in TASKS.md don't change the game, so they get no play link.
   # Pull requests from strangers' forks are checked but never published.
   publish:
     needs: check
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'claim-'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

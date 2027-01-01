@@ -6,6 +6,10 @@
   "collaborators": [
     "benmenzel89-hub"
   ],
+  "names": {
+    "Sniper2580Sam": "Samuel",
+    "benmenzel89-hub": "Ben"
+  },
   "approvalsNeeded": 0,
   "settings": {
     "has_issues": true,
@@ -52,62 +56,5 @@
       "description": "Needs both brothers"
     }
   ],
-  "issues": [
-    {
-      "title": "Agree who owns which area",
-      "labels": [
-        "decision"
-      ],
-      "body": "Fill in the Owner column of the area table in CLAUDE.md."
-    },
-    {
-      "title": "Step 1.1: 3D view and first-person movement",
-      "labels": [
-        "area:core"
-      ],
-      "body": "Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump, sprint. Three.js is the suggested engine; agree on it before adding the package.\n\nDo this first. The rest of step 1 depends on it, except 1.2 and 1.3, which are plain rules and can be done at the same time."
-    },
-    {
-      "title": "Step 1.2: block world and small generated terrain",
-      "labels": [
-        "area:world"
-      ],
-      "body": "Store the world as blocks in plain data, separate from the graphics. Generate one small world from a seed. Same seed, same world.\n\nAgree the block data format here first, because 1.3 uses it."
-    },
-    {
-      "title": "Step 1.3: collapse rule",
-      "labels": [
-        "area:world"
-      ],
-      "body": "A plain function: given the blocks, return the ones that should fall. Follow section 3 of DESIGN.md. Spans go in `src/data/materials.json`. Terrain only falls when completely detached.\n\nTest pillars, overhangs, bridges, arches and a wall losing its base. Also test the speed of a large collapse."
-    },
-    {
-      "title": "Step 1.4: place and break blocks",
-      "labels": [
-        "area:players"
-      ],
-      "body": "Dig terrain, and place and break wood and stone. Needs 1.1 and 1.2. Unlimited blocks for now: the inventory comes in step 3."
-    },
-    {
-      "title": "Step 1.5: make collapses look and feel good",
-      "labels": [
-        "area:art"
-      ],
-      "body": "Falling pieces, dust, cracks and creaking before the fall, and sound. Falling blocks damage what they land on. Needs 1.1 and 1.3."
-    },
-    {
-      "title": "Step 1.6: TNT",
-      "labels": [
-        "area:players"
-      ],
-      "body": "Place it, light it, run. It breaks blocks in a radius and triggers the collapse rule. Strong against structures, weak against people. Needs 1.3 and 1.4."
-    },
-    {
-      "title": "Step 1 playtest: is collapsing fun?",
-      "labels": [
-        "decision"
-      ],
-      "body": "Both brothers play the live game. Step 1 passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly.\n\nIf it passes, change the current step in CLAUDE.md and split step 2 into issues. If not, change the rule or the feel before building more."
-    }
-  ]
+  "issues": []
 }
