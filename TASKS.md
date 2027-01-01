@@ -136,6 +136,16 @@ Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Mu
 
 A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
 
+### 1.14 Concepts: enemy bases and the prefab kit
+
+- Status: To do
+- Area: World
+- Needs: 1.8
+
+Samuel's request, 1 January 2027. Design detailed prefab buildings, then bring them together into full enemy bases that flow and have defences, from a small camp to a great stronghold. They vary in size and tier, partly by mixing materials. Take inspiration from the best Minecraft builds, but every design is our own. New blocks can be added for detail, such as stairs, slabs and fences. Use the four stages in [docs/art](docs/art/README.md): Frontier, Stronghold, Citadel and Dominion. Every building must stand up under the collapse rule.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. Building the chosen ones into the game comes later, as part of 3.6.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
