@@ -1,9 +1,10 @@
 import { createInput } from './core/input';
 import { startLoop, STEP } from './core/loop';
-import { BadSave, type Place, seedFrom } from './core/save';
+import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
+import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
-import { createWorldMenu, type Opened, openWorld } from './core/worlds';
+import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
 import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, hitsBlock, movePlayer } from './players/player';
@@ -31,12 +32,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const { save } = opened;
   const land = wildLand(save.seed);
   const world = new World(land);
-  let left: Place | null;
-  try { left = restoreInto(world, save); } catch (error) {
-    if (!(error instanceof BadSave)) throw error;
-    refuse(opened, error.message, title);
-    return;
-  }
+  const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   const start = left && !biome ? left : { ...land.start(biome), yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
@@ -48,10 +44,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
-    if (playing) sound.wake();
-    else {
+    if (playing) {
+      sound.wake();
+      menu.forget();
+    } else {
       title.say('Click to carry on');
       void saver.now();
+      if (opened.store) askToKeep();
     }
   }, start);
 
@@ -131,7 +130,11 @@ if (problem) {
   const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
   title.say('Opening your world…');
   void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
+    if (opened.broken) { refuse(opened, opened.broken, title); return; }
     title.say('Click to play');
-    play(canvas, effects, opened, title);
+    try { play(canvas, effects, opened, title); } catch (error) {
+      console.error(error);
+      refuse(opened, WRONG, title);
+    }
   });
 }

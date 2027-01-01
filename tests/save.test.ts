@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BadSave, fromFile, nameFor, newWorld, packChunk, type Save, SAVE_VERSION, seedFrom, toFile, unpackChunk } from '../src/core/save';
+import { BadSave, fromFile, fromStore, nameFor, newWorld, packChunk, type Save, SAVE_VERSION, seedFrom, toFile, unpackChunk } from '../src/core/save';
 import { createSaver, restoreInto, type Running } from '../src/core/saver';
 import { type Store, storeName } from '../src/core/store';
 import { freeName } from '../src/core/worlds';
@@ -128,6 +128,23 @@ describe('a saved world', () => {
     const spot = { x: 1, y: 2, z: 3 };
     const worse = open({ player: { ...place, x: HALF - 0.25 }, unsettled: { hurt: [{ ...spot, force: -4 }], dropped: [7], air: [{ ...spot, block: 1 }, { ...spot, block: 999, speed: 1, from: 9 }, { ...spot, block: 5, speed: -1, from: 9 }] } })();
     expect([worse.player, worse.unsettled]).toEqual([null, still]);
+  });
+  it('still opens worlds that an older version kept in the browser', () => {
+    // As the first build wrote them: no version, and nothing about falling blocks.
+    const { version: _, ...about } = JSON.parse(oldFiles['./saves/v1.json']!) as Record<string, unknown>;
+    const { chunks, ...rest } = about;
+    const old = fromStore({ ...rest, unsettled: { loose: [], lit: [], hurt: [] } }, new Map(Object.entries(chunks as Record<string, string>)));
+    expect([old.name, old.seed, old.unsettled]).toEqual(['Ravenholt', 1234, still]);
+    createCollapses(new World(wildLand(1)), tuning).resume(old.unsettled);
+    expect(() => fromStore({ ...rest, version: SAVE_VERSION + 1 }, new Map())).toThrow(/newer/);
+    expect(() => fromStore({}, new Map())).toThrow(BadSave);
+  });
+  it('copes with a file that has far too much going on', () => {
+    const air = Array.from({ length: 200_000 }, () => ({ x: 1, y: 50, z: 1, block: 5, speed: 0, from: 50 }));
+    const { unsettled } = fromFile(toFile({ ...newWorld(5), unsettled: { ...still, air } }));
+    const collapses = createCollapses(new World(wildLand(5)), tuning);
+    collapses.resume(unsettled);
+    expect(collapses.pieces.length).toBe(50_000);
   });
   // Files people have downloaded have to open for ever. Never change these: add one for each new version.
   it.each([1])('still opens version %i', (version) => {
