@@ -1,7 +1,11 @@
-import { type Hands, PLACEABLE } from '../players/build';
+import { type Hands, PLACEABLE, WEAPONS } from '../players/build';
 import type { Moves } from '../players/player';
 import { createScroll } from './scroll';
 
+/** Every place on the hotbar. */
+const SLOTS = PLACEABLE.length + WEAPONS.length;
+/** One key each for WEAPONS, close to W, A, S and D. */
+const WEAPON_KEYS = ['KeyQ', 'KeyE'];
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
 export interface Input {
@@ -20,7 +24,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   const RIGHT = 2;
   const down = new Set<number>();
   const clicked = new Set<number>();
-  let slot = Math.min(from.slot, PLACEABLE.length - 1);
+  let slot = Math.min(from.slot, SLOTS - 1);
   let lighting = false;
   let heart = false;
   const scroll = createScroll();
@@ -53,7 +57,7 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
   addEventListener('mouseup', (e) => down.delete(e.button));
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('wheel', (e) => {
-    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + PLACEABLE.length) % PLACEABLE.length;
+    if (playing()) slot = (slot + scroll(e.deltaY, e.deltaMode, e.timeStamp) + SLOTS) % SLOTS;
   });
 
   addEventListener('keydown', (e) => {
@@ -66,6 +70,8 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
     if (number <= PLACEABLE.length) slot = (number + 9) % 10;
+    const weapon = WEAPON_KEYS.indexOf(e.code);
+    if (weapon >= 0) slot = PLACEABLE.length + weapon;
   });
   addEventListener('keyup', (e) => held.delete(e.code));
 
@@ -84,6 +90,8 @@ export function createInput(target: HTMLElement, sensitivity: number, onChange: 
       right: on('KeyD') - on('KeyA'),
       jump: held.has('Space'),
       sprint: held.has('ShiftLeft') || held.has('ShiftRight'),
+      // Not Ctrl: with W, that closes the browser tab.
+      crouch: held.has('KeyC'),
       yaw,
     }),
     hands() {

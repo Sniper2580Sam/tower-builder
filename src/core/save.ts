@@ -99,8 +99,22 @@ export function toFile({ chunks, ...about }: Save): string {
 
 /** Reads a downloaded world. Files can come from anywhere, so nothing in one is trusted. Throws BadSave. */
 export function fromFile(text: string): Save {
-  let file: Record<string, unknown>;
-  try { file = JSON.parse(text) as Record<string, unknown>; } catch { throw new BadSave("This isn't a saved world."); }
+  let file: unknown;
+  try { file = JSON.parse(text); } catch { throw new BadSave("This isn't a saved world."); }
+  return read(file as Record<string, unknown>);
+}
+
+/**
+ * A world as this browser keeps it. It might have been written by an older version of the game, or damaged, so it's
+ * checked just like a file. Throws BadSave.
+ */
+export function fromStore(about: object, chunks: ReadonlyMap<string, string>): Save {
+  // The very first ones had no version.
+  return read({ version: 1, ...about, game: 'tower-builder', chunks: Object.fromEntries(chunks) });
+}
+
+/** Checks everything, and fills in anything that older versions didn't have. */
+function read(file: Record<string, unknown>): Save {
   if (!file || file.game !== 'tower-builder' || typeof file.version !== 'number') throw new BadSave("This isn't a saved world.");
   if (file.version > SAVE_VERSION) throw new BadSave('This world was saved by a newer version of the game. Reload the page, then try again.');
 
@@ -133,7 +147,7 @@ export function fromFile(text: string): Save {
     heartstone: spots([file.heartstone], [])[0] ?? null,
     unsettled: {
       loose: spots(messy.loose, []),
-      air: (Array.isArray(messy.air) ? messy.air : []).filter(isInAir).map(({ x, y, z, block, speed, from }) => ({ x, y, z, block, speed, from })),
+      air: (Array.isArray(messy.air) ? messy.air : []).slice(0, 50_000).filter(isInAir).map(({ x, y, z, block, speed, from }) => ({ x, y, z, block, speed, from })),
       lit: spots(messy.lit, ['left']),
       dropped: spots(messy.dropped, []),
       hurt: spots(messy.hurt, ['force']).filter(({ force }) => force > 0),
