@@ -20,6 +20,7 @@ export const rim = (r: number) => disc(r).filter(({ x, z }) => WAYS.some(([dx, d
  */
 export function roof(b: Build, [x0, z0]: [number, number], [x1, z1]: [number, number], height: (x: number, z: number) => number | null, cover: string | ((x: number, z: number) => string), { snow = false, over = false, open = false } = {}): void {
   const at = (x: number, z: number) => { const h = height(x, z); return h === null ? null : Math.round(h * 2) / 2; };
+  const edges: Spot[] = [];
   for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
     const h = at(x, z);
     if (h === null) continue;
@@ -42,7 +43,10 @@ export function roof(b: Build, [x0, z0]: [number, number], [x1, z1]: [number, nu
     if (at(x + ex, z + ez) === null && WAYS.some(([dx, dz]) => { const n = at(x + dx, z + dz); return n !== null && Math.ceil(n) - 1 === top && n >= h; })) continue;
     // A big drop is an open edge, such as the front of a dormer, so leave what's under it showing.
     for (let y = top - 1; y >= Math.min(top - 1, open && drop > 3.5 ? top - 1 : Math.ceil(low) - 1); y--) put(x, y, z, y > low - 0.6 && drop > 1 ? under : block);
+    if (WAYS.some(([dx, dz]) => at(x + dx, z + dz) === null)) edges.push([x, top - 1, z]);
   }
+  // A lone block under the edge has nothing to hold it.
+  for (const [x, y, z] of edges) if (!b.has(x, y - 1, z) && !WAYS.some(([dx, dz]) => b.has(x + dx, y, z + dz))) b.clear(x, y, z);
 }
 
 /** Timber posts under a roof, every few blocks, from `from` up to the covering. They carry it, and make an attic look real. */

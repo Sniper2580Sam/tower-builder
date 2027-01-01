@@ -17,13 +17,12 @@ function numberOf(kind: Kind): number {
   return STONE.test(block) ? BLOCK.stone : BLOCK.wood;
 }
 
-/**
- * The same rule worked out simply, so it can also cover iron, which the game doesn't have yet: section 3 of DESIGN.md
- * gives it a reach of 8, against 4 for wood and 2 for stone. Returns the blocks that would fall.
- */
-export function falling(build: Build): { x: number; y: number; z: number; block: string }[] {
-  const FULL = 8;
-  const used = new Map<number, number>();
+const FULL = 8;
+const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const braceable = (kind: Kind) => !kind.braced && kind.block !== 'iron' && !GROUND.test(kind.block) && !/Leaves$|Log$/.test(kind.block);
+
+/** What each block costs to reach across, and which ones rest on the ground (0) or beside it. */
+function weigh(build: Build) {
   const step = new Map<number, number>();
   const ground = new Set<number>();
   const low = new Map<number, number>();
@@ -38,49 +37,100 @@ export function falling(build: Build): { x: number; y: number; z: number; block:
   }
   // Solid ground that isn't drawn, because nobody can see it.
   const buried = (x: number, y: number, z: number) => ground.has(Build.key(x, y, z)) || (!!build.land && !build.has(x, y, z) && y < build.land(x, z));
-  const waiting: number[][] = Array.from({ length: FULL + 1 }, () => []);
-  const support = (key: number, at: number) => { if (at <= FULL && at < (used.get(key) ?? Infinity)) { used.set(key, at); waiting[at]!.push(key); } };
-  for (const [key, cost] of step) {
+  const rests: number[] = [];
+  const leans: number[] = [];
+  for (const key of step.keys()) {
     const [x, y, z] = Build.place(key);
     // Foundations go down into the land.
-    if (buried(x, y - 1, z) || (y < 0 && low.get(Build.key(x, 0, z)) === y)) support(key, 0);
-    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (buried(x + i, y, z + k)) support(key, cost);
+    if (buried(x, y - 1, z) || (y < 0 && low.get(Build.key(x, 0, z)) === y)) rests.push(key);
+    else if (BESIDE.some(([i, k]) => buried(x + i, y, z + k))) leans.push(key);
   }
+  return { step, rests, leans };
+}
+
+/**
+ * The same rule worked out simply, so it can also cover iron, which the game doesn't have yet: section 3 of DESIGN.md
+ * gives it a reach of 8, against 4 for wood and 2 for stone. Returns the blocks that would fall.
+ */
+export function falling(build: Build): { x: number; y: number; z: number; block: string }[] {
+  const { step, rests, leans } = weigh(build);
+  const used = new Map<number, number>();
+  const waiting: number[][] = Array.from({ length: FULL + 1 }, () => []);
+  const support = (key: number, at: number) => { if (at <= FULL && at < (used.get(key) ?? Infinity)) { used.set(key, at); waiting[at]!.push(key); } };
+  for (const key of rests) support(key, 0);
+  for (const key of leans) support(key, step.get(key)!);
   for (let at = 0; at <= FULL; at++) for (const key of waiting[at]!) {
     if (used.get(key) !== at) continue;
     const [x, y, z] = Build.place(key);
     const up = Build.key(x, y + 1, z);
     if (step.has(up)) support(up, at);
-    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const side = Build.key(x + i, y, z + k); const cost = step.get(side); if (cost) support(side, at + cost); }
+    for (const [i, k] of BESIDE) { const side = Build.key(x + i, y, z + k); const cost = step.get(side); if (cost) support(side, at + cost); }
   }
   return [...step.keys()].filter((key) => !used.has(key)).map((key) => { const [x, y, z] = Build.place(key); const kind = build.cells.get(key)!; return { x, y, z, block: `${kind.block}/${kind.shape}` }; });
 }
 
 /**
- * Hides iron braces where something reaches out too far, until it all stands. Returns how many it took, and how many
- * blocks still fall. Trees are left alone.
+ * Hides iron braces where something reaches out too far, along the route back to the ground that needs the fewest.
+ * Any loose trim that no amount of iron can hold is taken off. Trees are left alone.
  */
-export function steady(build: Build, tries = 10): { braces: number; trimmed: number; falls: number; left: ReturnType<typeof falling> } {
-  let braces = 0;
+export function steady(build: Build): { braces: number; trimmed: number; falls: number; left: ReturnType<typeof falling> } {
   const notTrees = () => falling(build).filter(({ block }) => !/Log\/cube|Leaves/.test(block));
   let falls = notTrees();
-  let edge = falls.map(({ x, y, z }) => [x, y, z] as const);
-  for (let i = 0; i < tries && falls.length; i++) {
-    // Each round braces one block further back towards whatever is holding this up.
-    const next: (readonly [number, number, number])[] = [];
-    for (const [x, y, z] of edge) for (const [dx, dy, dz] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]] as const) {
-      const key = Build.key(x + dx, y + dy, z + dz);
-      const kind = build.cells.get(key);
-      if (!kind || kind.braced || GROUND.test(kind.block) || FIXTURES.has(kind.shape) || /Leaves$/.test(kind.block)) continue;
-      build.cells.set(key, { ...kind, braced: true });
-      next.push([x + dx, y + dy, z + dz]);
-      braces++;
+  let [braces, trimmed] = [0, 0];
+  if (falls.length) {
+    const { step, rests, leans } = weigh(build);
+    // Every way to reach a block, by how much of the reach is used up, and how few braces it takes.
+    const size = FULL + 1;
+    const fewest = new Map<number, number>();
+    const from = new Map<number, { state: number; braced: boolean }>();
+    let now: number[] = [];
+    let later: number[] = [];
+    let count = 0;
+    const reach = (key: number, at: number, braced: boolean, state: number) => {
+      if (at > FULL) return;
+      const next = key * size + at;
+      const cost = count + (braced ? 1 : 0);
+      if (cost >= (fewest.get(next) ?? Infinity)) return;
+      fewest.set(next, cost);
+      from.set(next, { state, braced });
+      (braced ? later : now).push(next);
+    };
+    const across = (key: number, at: number, state: number) => {
+      const cost = step.get(key);
+      if (!cost) return;
+      reach(key, at + cost, false, state);
+      if (cost > 1 && braceable(build.cells.get(key)!)) reach(key, at + 1, true, state);
+    };
+    for (const key of rests) reach(key, 0, false, -1);
+    for (const key of leans) across(key, 0, -1);
+    while (now.length) {
+      for (let state = now.pop(); state !== undefined; state = now.pop()) {
+        if (fewest.get(state)! < count) continue;
+        const at = ((state % size) + size) % size;
+        const key = (state - at) / size;
+        const [x, y, z] = Build.place(key);
+        const up = Build.key(x, y + 1, z);
+        if (step.has(up)) reach(up, at, false, state);
+        for (const [i, k] of BESIDE) across(Build.key(x + i, y, z + k), at, state);
+      }
+      [now, later] = [later, now];
+      count++;
+    }
+    for (const { x, y, z } of falls) {
+      const key = Build.key(x, y, z);
+      let best = -1;
+      for (let at = 0; at <= FULL; at++) { const state = key * size + at; if (fewest.has(state) && (best < 0 || fewest.get(state)! < fewest.get(best)!)) best = state; }
+      for (let state = best; state !== -1;) {
+        const { state: before, braced } = from.get(state)!;
+        const at = ((state % size) + size) % size;
+        const here = (state - at) / size;
+        const kind = build.cells.get(here)!;
+        if (braced && !kind.braced) { build.cells.set(here, { ...kind, braced: true }); braces++; }
+        state = before;
+      }
     }
     falls = notTrees();
-    edge = [...next, ...falls.map(({ x, y, z }) => [x, y, z] as const)];
   }
-  // A few loose bits of trim can't be held by anything beside them, so they go.
-  let trimmed = 0;
   for (let i = 0; i < 4 && falls.length && falls.length < 40; i++) { for (const { x, y, z } of falls) { build.clear(x, y, z); trimmed++; } falls = notTrees(); }
   return { braces, trimmed, falls: falls.length, left: falls };
 }
