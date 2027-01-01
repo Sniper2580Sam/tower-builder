@@ -160,14 +160,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
     },
 
     step(dt: number, collapses: Collapses): void {
-      for (const { doomed } of collapses.warnings) {
-        // A trickle of dust from under blocks that are about to go.
-        for (let i = 0; i < Math.min(3, doomed.length); i++) {
-          if (Math.random() > 0.35) continue;
-          const { x, y, z, block } = doomed[Math.floor(Math.random() * doomed.length)]!;
-          puff(x + Math.random(), y, z + Math.random(), block, random(0.3, 0.7), 0.15);
-          puffs.at(-1)!.vy = -random(0.8, 2);
-        }
+      // A trickle of dust from under blocks that are about to go.
+      const doomed = collapses.warnings;
+      for (let i = 0; i < Math.min(3, doomed.length); i++) {
+        if (Math.random() > 0.35) continue;
+        const { x, y, z, block } = doomed[Math.floor(Math.random() * doomed.length)]!;
+        puff(x + Math.random(), y, z + Math.random(), block, random(0.3, 0.7), 0.15);
+        puffs.at(-1)!.vy = -random(0.8, 2);
       }
       for (const bit of bits) {
         bit.age += dt;
@@ -231,7 +230,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
         turned.copy(TURNS[((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
         if (mesh.count < MOST.cracks) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
       };
-      for (const { doomed, left, warning } of collapses.warnings) for (const { x, y, z } of doomed) crack(x, y, z, warning ? 1 - left / warning : 1);
+      for (const { x, y, z, left, warning } of collapses.warnings) crack(x, y, z, warning ? 1 - left / warning : 1);
       for (const { x, y, z, hurt } of collapses.damaged()) crack(x, y, z, hurt);
 
       rubble.count = bits.length;

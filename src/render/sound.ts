@@ -50,7 +50,8 @@ export function createSound() {
     filter.frequency.exponentialRampToValueAtTime(Math.max(40, pitch * 0.25), start + length);
     const shape = spot.audio.createGain();
     shape.gain.setValueAtTime(0.0001, start);
-    shape.gain.exponentialRampToValueAtTime(1, start + 0.008);
+    // A low filter lets through little of the noise, so low sounds need more push to be heard.
+    shape.gain.exponentialRampToValueAtTime(Math.min(3, Math.max(1, Math.sqrt(1000 / pitch))), start + 0.008);
     shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
     source.connect(filter).connect(shape).connect(spot.to);
     source.start(start, Math.random() * 1.5, length + 0.05);
@@ -96,8 +97,13 @@ export function createSound() {
         limit.threshold.value = -14;
         limit.ratio.value = 8;
         const volume = audio.createGain();
-        volume.gain.value = 0.7;
-        volume.connect(limit).connect(audio.destination);
+        volume.gain.value = 2.4;
+        // And a soft ceiling, because a blast gets through before the limiter reacts. Ordinary sounds aren't changed.
+        const quieter = audio.createGain();
+        quieter.gain.value = 0.25;
+        const ceiling = audio.createWaveShaper();
+        ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.9 * Math.tanh(((i - 1024) / 1024) * (4 / 0.9)));
+        volume.connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
         out = volume;
         noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
         const data = noise.getChannelData(0);
@@ -109,31 +115,31 @@ export function createSound() {
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
       for (const { at: { x, y, z } } of blasts.slice(0, 4)) {
-        burst(x, y, z, 2.2, 3200, 0.3);
-        burst(x, y, z, 2.6, 240, 1.3, 0.01);
-        burst(x, y, z, 1.2, 700, 1.8, 0.08);
+        burst(x, y, z, 1.6, 3200, 0.3);
+        burst(x, y, z, 1.9, 240, 1.3, 0.01);
+        burst(x, y, z, 0.9, 700, 1.8, 0.08);
       }
       fizz -= dt;
       const [first] = fuses;
       if (!first || fizz > 0) return;
       fizz = 0.07;
       const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
-      burst(nearest.x, nearest.y, nearest.z, 0.1, 9000, 0.1);
+      burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
     },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {
         const [x, y, z] = middle(warned);
         const size = Math.min(1, 0.35 + Math.log10(warned.length) * 0.3);
         const light = warned.filter((b) => weigh(b.block) < 2).length;
-        if (light) groan(x, y, z, size * 0.8, 0.6);
+        if (light) groan(x, y, z, size * 1.8, 0.6);
         // Stone ticks and cracks instead.
-        if (light < warned.length) for (let i = 0; i < 4; i++) burst(x, y, z, size * 0.5, 2600 - i * 250, 0.05, i * 0.11 + Math.random() * 0.06, 3);
+        if (light < warned.length) for (let i = 0; i < 4; i++) burst(x, y, z, size * 1.2, 2600 - i * 250, 0.05, i * 0.11 + Math.random() * 0.06, 3);
       }
       if (fell.length) {
         const [x, y, z] = middle(fell);
         const size = Math.min(1, 0.3 + Math.log10(fell.length) * 0.35);
         burst(x, y, z, size, 900, 0.25);
-        if (fell.length > 12) burst(x, y, z, size, 170, Math.min(2.2, 0.8 + fell.length / 200));
+        if (fell.length > 12) burst(x, y, z, size * 1.5, 220, Math.min(2.2, 0.8 + fell.length / 200));
       }
       if (landed.length) {
         const [x, y, z] = middle(landed);
@@ -141,7 +147,7 @@ export function createSound() {
         const hard = landed.reduce((total, l) => total + l.force, 0);
         const size = Math.min(1.2, 0.25 + Math.log10(1 + hard) * 0.35);
         burst(x, y, z, size, heavy < 2 ? 1100 : 520, 0.22 + size * 0.25);
-        burst(x, y, z, size, 130, 0.3 + size * 0.3);
+        burst(x, y, z, size, 190, 0.3 + size * 0.3);
       }
       for (const { x, y, z, block } of broken.slice(0, 4)) burst(x, y, z, 0.7, weigh(block) < 2 ? 2200 : 1500, 0.16, 0, 2);
     },

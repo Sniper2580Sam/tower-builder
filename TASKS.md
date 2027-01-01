@@ -51,7 +51,7 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 - Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1, 1.2
-- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right? Blocks left hanging stay up for now.
+- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right?
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 

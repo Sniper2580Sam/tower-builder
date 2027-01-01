@@ -82,6 +82,17 @@ describe('a collapse', () => {
     }
     expect(fell).toBe(8);
   });
+  it('gives every block its full warning, even beside one that is about to go', () => {
+    const { site, collapses, run } = setUp();
+    site.box(stone, [0, 1, 0], [0, 5, 0]);
+    site.box(stone, [3, 1, 0], [3, 5, 0]);
+    collapses.changed(site.box(air, [0, 1, 0]));
+    run(0.5);
+    collapses.changed(site.box(air, [3, 1, 0]));
+    expect(run(0.5).fell.map((b) => b.x)).toEqual([0, 0, 0, 0]);
+    collapses.changed(site.box(stone, [3, 1, 0]));
+    expect(run(2).fell).toHaveLength(0);
+  });
   it('can start at once, for blasts', () => {
     const { site, collapses } = setUp();
     site.box(stone, [0, 1, 0], [0, 5, 0]);
@@ -150,8 +161,11 @@ describe('damage', () => {
 
     const other = floorUnder(stone, 1);
     other.run(3);
-    other.site.box(stone, [0, 3, 0]);
-    expect(other.collapses.damaged()).toEqual([]);
+    other.collapses.changed(other.site.box(air, [0, 3, 0]));
+    other.collapses.changed(other.site.box(wood, [0, 3, 0]));
+    // One light hit, which a new block survives.
+    other.collapses.changed(other.site.box(stone, [0, 5, 0]));
+    expect(other.run(3).broken).toEqual([]);
   });
   it('is set for every block players can build with', () => {
     for (const material of MATERIAL) if (material?.kind === 'built') expect(material.toughness).toBeGreaterThan(0);
