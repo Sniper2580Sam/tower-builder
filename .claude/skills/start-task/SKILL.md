@@ -14,7 +14,7 @@ Who owns which area is in the Areas table in CLAUDE.md, and `npm run task list` 
    - If nothing in his own areas is free, say so and show what's FREE in the other brother's. Claim one only once he says they've agreed.
    - If what he wants isn't in TASKS.md, add it there with the same layout in a small pull request, then claim it.
 2. If it says "Not yours", stop. Say who has it and offer another. Don't draft anything for it.
-3. Tell him it's claimed. Now read the parts of DESIGN.md that the item covers, and ask him any questions you have.
+3. Tell him it's claimed. Now read the parts of DESIGN.md that the item covers, and ask him any questions you have. Include everything with his name on it under "Questions for the brothers" in TASKS.md.
 4. Start your work branch from the latest `origin/main`, named `<item>-<short-name>` unless the session gave you a branch.
 5. Say in two or three sentences what you'll change, then build it.
 
