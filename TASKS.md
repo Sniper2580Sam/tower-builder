@@ -320,7 +320,7 @@ Minecraft-simple combat, kept separate so blocking and dodging can be added late
 
 ### 2.3 Raiders that reach the base
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 2.1
 
