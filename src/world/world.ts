@@ -1,0 +1,70 @@
+import { BLOCK } from './blocks';
+import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
+import type { IsSolid } from './solid';
+
+const keyOf = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 32768;
+const inside = (x: number, z: number) => x >= -HALF && x < HALF && z >= -HALF && z < HALF;
+
+/**
+ * All the blocks. Read any block with get() and change one with set(), using whole numbers.
+ *
+ * The full world is far too big to hold in memory, so chunks are made when first asked for and can be
+ * forgotten again. Only changes are kept for good: the seed and the changes are the whole saved world.
+ */
+export class World {
+  private chunks = new Map<number, Uint8Array>();
+  private changes = new Map<number, Map<number, number>>();
+  private tidiedAt = NaN;
+
+  constructor(readonly land: Land) {}
+
+  /** The blocks of one chunk. Read only: use set() to change them. */
+  chunk(cx: number, cz: number): Uint8Array {
+    const key = keyOf(cx, cz);
+    let cells = this.chunks.get(key);
+    if (!cells) {
+      cells = this.land.chunk(cx, cz);
+      for (const [index, block] of this.changes.get(key) ?? []) cells[index] = block;
+      this.chunks.set(key, cells);
+    }
+    return cells;
+  }
+
+  /** The number of the block here, from BLOCK. Anything outside the world is air. */
+  get(x: number, y: number, z: number): number {
+    if (y < 0 || y >= HEIGHT || !inside(x, z)) return BLOCK.air;
+    return this.chunk(x >> 4, z >> 4)[blockIndex(x & 15, y, z & 15)]!;
+  }
+
+  /** Changes one block. Returns false, and does nothing, outside the world or between blocks. */
+  set(x: number, y: number, z: number, block: number): boolean {
+    if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger)) return false;
+    const key = keyOf(x >> 4, z >> 4);
+    const index = blockIndex(x & 15, y, z & 15);
+    this.chunk(x >> 4, z >> 4)[index] = block;
+    let changed = this.changes.get(key);
+    if (!changed) this.changes.set(key, (changed = new Map()));
+    changed.set(index, block);
+    return true;
+  }
+
+  /** For movement. Past the edges and below the bottom counts as solid, so nobody can leave the world. */
+  isSolid: IsSolid = (x, y, z) => y < 0 || !inside(x, z) || this.get(x, y, z) !== BLOCK.air;
+
+  /** Forgets chunks more than `distance` chunks from this place. Changes are kept. Cheap to call often. */
+  forgetFarFrom(x: number, z: number, distance: number): void {
+    const cx = Math.floor(x / CHUNK);
+    const cz = Math.floor(z / CHUNK);
+    if (keyOf(cx, cz) === this.tidiedAt) return;
+    this.tidiedAt = keyOf(cx, cz);
+    for (const key of this.chunks.keys()) {
+      const kx = Math.floor(key / 65536) - 32768;
+      const kz = (key % 65536) - 32768;
+      if (Math.max(Math.abs(kx - cx), Math.abs(kz - cz)) > distance) this.chunks.delete(key);
+    }
+  }
+
+  get chunksInMemory(): number {
+    return this.chunks.size;
+  }
+}

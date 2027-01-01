@@ -157,9 +157,10 @@ async function quickRun() {
     await game.shot('3-turned');
 
     await game.wait(300);
+    const ground = (await game.state()).y;
     await game.page.keyboard.down('Space');
     let top = 0;
-    for (let i = 0; i < 20; i++) top = Math.max(top, (await game.state()).y);
+    for (let i = 0; i < 20; i++) top = Math.max(top, (await game.state()).y - ground);
     await game.page.keyboard.up('Space');
     check('Space jumps', top > 0.5, `seen at ${top.toFixed(2)} blocks`);
 

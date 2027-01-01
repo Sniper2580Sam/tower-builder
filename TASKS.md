@@ -24,15 +24,16 @@ If an item has been in progress for more than three days, ask the brothers befor
 - Status: Ready to play, 2027-01-01
 - Area: Core
 - Needs: nothing
-- Try: Click to start, then walk through the stone doorway, sprint to the wooden steps and jump up to the platform. Press Esc, then click to carry on. Does the mouse speed, walking speed and jump feel right?
+- Try: Click to start, then walk and sprint around the grass, and jump up the side of a hill. Press Esc, then click to carry on. Does the mouse speed, walking speed and jump feel right?
 
 Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. Uses Three.js.
 
 ### 1.2 Block world and small generated terrain
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: nothing
+- Try: Hold Space to climb a hill and look around, then sprint in one direction for a minute. New land should fade in ahead with no gaps. Does it run smoothly, does land ever pop up suddenly, and is jumping up every step fun or annoying?
 
 Store the world as blocks in plain data, separate from the graphics. Generate the land from a seed: same seed, same world. The world is 2560 by 2560 blocks, which is too big to make or draw at once, so create and draw the pieces around the player as they move. One plain landscape is enough here: biomes and trees are item 1.8. Movement only needs the `isSolid` function described in `src/world/solid.ts`. Replace `src/world/testArea.ts`, and draw the new world in `src/render/view.ts`.
 
@@ -51,6 +52,8 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 - Needs: 1.1, 1.2
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
+
+Change blocks with `set` in `src/world/world.ts`, using whole numbers, and make it refuse block numbers that don't exist. `src/render/blocks.ts` draws each chunk once, so it needs to redraw a chunk after a change, and the one next door if the block is on the border.
 
 ### 1.5 Make collapses look and feel good
 

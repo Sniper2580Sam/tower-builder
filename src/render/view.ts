@@ -1,15 +1,23 @@
 import {
-  BoxGeometry, Color, DirectionalLight, Fog, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer,
+  Color, DirectionalLight, Fog, HemisphereLight, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
-import { blocks, SIZE } from '../world/testArea';
-import { grassTexture, stoneTexture, woodTexture } from './textures';
+import tuning from '../data/tuning.json';
+import { CHUNK } from '../world/generate';
+import type { World } from '../world/world';
+import { createLandView } from './blocks';
+
+const VIEW = tuning.viewDistance;
+/** Shadows are drawn this far from the player, in blocks. */
+const SHADOWS = 64;
+const SHADOW_PIXELS = 2048;
+/** Each takes a few milliseconds. One a frame avoids a hitch, and is far more than walking needs. */
+const CHUNKS_PER_FRAME = 1;
 
 export interface View {
   draw(eye: { x: number; y: number; z: number }, yaw: number, pitch: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement): View {
+export function createView(canvas: HTMLCanvasElement, world: World, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -17,36 +25,35 @@ export function createView(canvas: HTMLCanvasElement): View {
   const sky = new Color('#a9cfe8');
   const scene = new Scene();
   scene.background = sky;
-  scene.fog = new Fog(sky, 40, 110);
+  scene.fog = new Fog(sky, VIEW * CHUNK * 0.45, VIEW * CHUNK * 0.95);
 
-  const camera = new PerspectiveCamera(75, 1, 0.05, 200);
+  const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   scene.add(new HemisphereLight('#dcecff', '#8d8a6a', 2.1));
   const sun = new DirectionalLight('#fff1d6', 2.6);
-  sun.position.set(30, 45, 20);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 120 });
-  scene.add(sun);
+  Object.assign(sun.shadow.camera, { left: -SHADOWS, right: SHADOWS, top: SHADOWS, bottom: -SHADOWS, near: 1, far: 240 });
+  scene.add(sun, sun.target);
 
-  const grass = grassTexture();
-  grass.repeat.set(SIZE * 2, SIZE * 2);
-  const ground = new Mesh(new PlaneGeometry(SIZE * 2, SIZE * 2), new MeshLambertMaterial({ map: grass }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  // The sun follows the player, in steps of one shadow pixel so that shadow edges don't shimmer.
+  const toSun = new Vector3(30, 45, 20).normalize();
+  const across = new Vector3(0, 1, 0).cross(toSun).normalize();
+  const along = new Vector3().crossVectors(toSun, across);
+  const pixel = (SHADOWS * 2) / SHADOW_PIXELS;
+  const moveSun = (eye: { x: number; y: number; z: number }) => {
+    const at = new Vector3(eye.x, eye.y, eye.z);
+    const snap = (way: Vector3) => Math.round(at.dot(way) / pixel) * pixel;
+    sun.target.position.set(0, 0, 0).addScaledVector(across, snap(across)).addScaledVector(along, snap(along))
+      .addScaledVector(toSun, at.dot(toSun));
+    sun.position.copy(sun.target.position).addScaledVector(toSun, 120);
+  };
 
-  const cube = new BoxGeometry(1, 1, 1);
-  const looks = { stone: stoneTexture(), wood: woodTexture() };
-  for (const material of ['stone', 'wood'] as const) {
-    const mine = blocks.filter((b) => b.material === material);
-    const mesh = new InstancedMesh(cube, new MeshLambertMaterial({ map: looks[material] }), mine.length);
-    mine.forEach((b, i) => mesh.setMatrixAt(i, new Matrix4().makeTranslation(b.x + 0.5, b.y + 0.5, b.z + 0.5)));
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  const land = createLandView(world, VIEW);
+  scene.add(land.group);
+  land.follow(start.x, start.z, Infinity);
 
   const fit = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -59,6 +66,8 @@ export function createView(canvas: HTMLCanvasElement): View {
 
   return {
     draw(eye, yaw, pitch) {
+      land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
+      moveSun(eye);
       camera.position.set(eye.x, eye.y, eye.z);
       camera.rotation.set(pitch, yaw, 0);
       renderer.render(scene, camera);
