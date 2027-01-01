@@ -8,6 +8,12 @@ export interface Player {
   x: number; y: number; z: number;
   vx: number; vy: number; vz: number;
   onGround: boolean;
+  /** Seconds left in which a jump still counts after stepping off a ledge. */
+  ledge: number;
+  /** Seconds left in which a tap of jump is remembered, for landing. */
+  tapped: number;
+  /** Whether jump was held last step, to tell a new tap from holding it. */
+  held: boolean;
 }
 
 /** forward and right run from -1 to 1. Yaw 0 faces -z, and turning left is positive. */
@@ -19,7 +25,7 @@ const SPEED = { x: 'vx', y: 'vy', z: 'vz' } as const;
 export const GAP = 1e-6;
 
 export function createPlayer(at: { x: number; y: number; z: number }): Player {
-  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false };
+  return { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, onGround: false, ledge: 0, tapped: 0, held: false };
 }
 
 function bounds(p: Player, axis: Axis, t: Tuning): [number, number] {
@@ -69,7 +75,16 @@ export function movePlayer(player: Player, moves: Moves, isSolid: IsSolid, t: Tu
   p.vx += (right * cos - forward * sin - p.vx) * grip;
   p.vz += (-right * sin - forward * cos - p.vz) * grip;
 
-  if (moves.jump && p.onGround) p.vy = Math.sqrt(2 * t.gravity * t.jumpHeight);
+  // A jump counts a moment late, after stepping off a ledge, or a moment early, just before landing.
+  p.tapped = moves.jump && !p.held && !swimming ? t.earlyJump : Math.max(0, p.tapped - dt);
+  p.held = moves.jump;
+  // Not while rising, or a jump could add to a throw from a blast.
+  const footing = p.onGround || (p.ledge > 0 && p.vy <= 0);
+  p.ledge = p.onGround ? t.lateJump : Math.max(0, p.ledge - dt);
+  if (footing && (moves.jump || p.tapped > 0)) {
+    p.vy = Math.sqrt(2 * t.gravity * t.jumpHeight);
+    p.ledge = p.tapped = 0;
+  }
   // Half of gravity before the move and half after, so jump height doesn't depend on the step length.
   // Water slows every fall to a gentle sinking, and holding jump swims up instead.
   const pull = (vy: number) => (swimming

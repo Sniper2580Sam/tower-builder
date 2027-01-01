@@ -39,6 +39,13 @@ const FALLING_LOOKS: Record<number, Look> = { [BLOCK.spruceLeaves]: same('spruce
 const NAMES = Object.fromEntries(Object.entries(BLOCK).map(([name, block]) => [block, name])) as Record<number, keyof typeof LOOKS>;
 const lookOf = (block: number): Look => LOOKS[NAMES[block]!];
 
+/** What a block looks like from the side and from above, for drawing it on the page. */
+export function blockPictures(block: number): { side: HTMLCanvasElement; top: HTMLCanvasElement } {
+  const { side, top } = lookOf(block);
+  const canvas = (name: Picture) => singlePicture(name).image as HTMLCanvasElement;
+  return { side: canvas(side), top: canvas(top) };
+}
+
 /** The picture for each block's side, top and bottom: LAYERS[block * 3 + 0, 1 or 2]. */
 const LAYERS = new Uint8Array(256 * 3);
 for (const [name, look] of Object.entries(LOOKS)) {

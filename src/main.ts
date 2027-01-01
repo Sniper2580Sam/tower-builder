@@ -6,7 +6,9 @@ import { aim, createBuilder, type Hands, PLACEABLE } from './players/build';
 import { createPlayer, movePlayer } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
+import { createHotbar } from './render/hotbar';
 import { createSound } from './render/sound';
+import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { createCollapses } from './world/falling';
@@ -14,7 +16,7 @@ import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { World } from './world/world';
 
-function play(canvas: HTMLCanvasElement, effects: Effects): void {
+function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
   const land = wildLand(tuning.worldSeed);
   const world = new World(land);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
@@ -27,6 +29,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
     if (playing) sound.wake();
+    else title.say('Click to carry on');
   });
 
   let player = createPlayer(start);
@@ -35,7 +38,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
-  const labels = [...document.querySelectorAll('#blocks span')];
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   startLoop(
     (dt) => {
@@ -70,7 +73,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
       const aimed = target()?.block ?? null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, input.playing() ? blend * STEP : 0);
-      labels.forEach((label, i) => label.classList.toggle('chosen', i === hands.slot));
+      hotbar.choose(hands.slot);
     },
   );
 
@@ -79,14 +82,15 @@ function play(canvas: HTMLCanvasElement, effects: Effects): void {
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
-const start = document.querySelector('.start');
+const menu = document.querySelector<HTMLElement>('#menu');
 const reduce = document.querySelector<HTMLInputElement>('#reduce');
-if (!canvas || !start || !reduce) throw new Error('index.html is missing #game, .start or #reduce');
+if (!canvas || !menu || !reduce) throw new Error('index.html is missing #game, #menu or #reduce');
 
+const title = createTitle(menu);
 const problem = whyNot();
 if (problem) {
-  start.textContent = problem;
+  title.say(problem);
   document.body.classList.add('unsupported');
 } else {
-  play(canvas, createEffects(reduce));
+  play(canvas, createEffects(reduce), title);
 }
