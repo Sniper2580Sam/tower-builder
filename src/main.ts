@@ -37,10 +37,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: H
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, effects, start);
+  const settings = createSettings(menu);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, effects, settings, start);
   const sound = createSound();
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
-  const settings = createSettings(menu);
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
     fight.ease();

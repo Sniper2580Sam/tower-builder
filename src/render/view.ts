@@ -19,11 +19,11 @@ import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
+import type { Settings } from './settings';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
-/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
-const SEES = 75;
+/** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
@@ -58,7 +58,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -81,7 +81,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(settings.view.sees, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
@@ -216,7 +216,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
       camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
-      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
