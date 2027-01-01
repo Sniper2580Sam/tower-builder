@@ -61,6 +61,26 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 - Low, medium and high settings. No ray tracing: it's too heavy for a browser.
 - It never hides where a block will go, and follows "No strobing" in section 5: flames waver slowly and gently.
 
+### Storms
+
+Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and Samuel hasn't agreed to them yet.
+
+**Stage 1: how storms look and sound.** They change nothing about the rules.
+
+- Short and occasional. The sky darkens first, as a warning.
+- Each biome has its own: rain and mist in the Heartlands and Ancient Forest, sea storms and rough water on the Southern Coast, blizzards in the Frostlands and Highlands, dust storms in the Badlands.
+- When and where they come is worked out from the world's seed and its clock, so everyone in a world sees the same storm.
+- Lightning is a distant bolt with a soft glow, never a flash of the whole screen, and it's left out when effects are reduced. Rain, snow and dust follow "No strobing" in section 5.
+
+**Stage 2: how storms change a fight.** This comes with full raids.
+
+- Everyone sees less far, so attackers on both sides can get closer before they're spotted.
+- Rain puts out fires, so wood is safer in the wet.
+- Strong wind makes arrows less accurate.
+- Thunder hides noise, such as digging or an axe on a gate.
+
+**Storms never damage buildings or make anything fall.** Losing a tower to bad luck would feel unfair: things fall because someone broke them.
+
 ## 2. World
 
 - Procedurally generated, with terrain that can be dug, reshaped and destroyed.
@@ -343,7 +363,9 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. Known gap: a very tall wall still flickers if it falls within about three blocks of you, or right on top of you. An acacia coming down about three blocks away is right at the limit. A setting to reduce effects could cover that later. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. A very tall wall can still flicker if it falls within about three blocks of you, or right on top of you, and so can a long row of TNT going off within about three blocks, unless effects are reduced. Known gap even with effects reduced: two or more rows of TNT going off within about two blocks of you, mainly on snow or sand. An acacia coming down about three blocks away is right at the limit. *(proposed)*
+
+**Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
 Siege kits take about 20 seconds to build and return some materials when packed up. *(proposed)*
 
@@ -500,7 +522,7 @@ A solo browser prototype for keyboard and mouse, structured so online play can b
 
 ### Stage 2: full raids
 
-Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration.
+Random raids, modifiers, attacker roles, more turrets, guards, defence cap, outpost capture and regeneration, and storms that change a fight *(the last one proposed)*.
 
 ### Stage 3: online
 

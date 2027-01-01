@@ -131,9 +131,10 @@ Double `HALF` in `src/world/generate.ts`, so the world is 5120 blocks across. Mu
 
 ### 1.13 A setting to reduce effects
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.5, 1.6
+- Try: Tick "Reduce effects" on the start screen, then blow up a tower with TNT from about ten blocks away. Press Esc, untick it and do the same again. Is it calmer with the tick, can you still follow what's happening, and does the view feel all right when a blast throws you? If you're sensitive to flashing, keep it ticked and stay well back from rows of TNT.
 
 A tick box on the start and pause screen, remembered for next time. It tones down shaking, flashes, fire and dust, for anyone who is sensitive to flashing or doesn't like the screen moving. It changes only how things look, never the rules, so nobody gains or loses anything by using it. The goal is that a very tall wall falling right beside you no longer flickers: see "No strobing" in DESIGN.md. Measure it in the same scenes as 1.6.
 
@@ -212,6 +213,14 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 - Needs: 1.7, 1.12, 1.14
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
+
+### 1.23 Storms: how they look and sound
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.13, 1.17, 1.18
+
+Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
 ## Stage 1, step 2: raiders
 
@@ -433,7 +442,7 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
