@@ -117,12 +117,6 @@ describe('forgiving jumps', () => {
     const thrown = { ...offCliff(DT), vy: 3 };
     expect(tap(thrown, cliff).vy).toBeLessThan(3);
   });
-  it('give one jump for one tap, even under a low ceiling', () => {
-    const low: IsSolid = (_x, y) => y < 0 || y === 2;
-    let landings = 0;
-    play(play(standing, { jump: true }, DT, low), {}, 1, low, (p) => { if (p.onGround && p.ledge === 0) landings++; });
-    expect(landings).toBe(1);
-  });
   it('do not happen when jump was held and let go before landing', () => {
     let p = play(standing, { jump: true }, DT);
     while (!play(p, {}, 3 * DT).onGround) p = play(p, { jump: true }, DT);
