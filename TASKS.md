@@ -83,7 +83,7 @@ Place it, light it, run. It breaks blocks in a radius, then calls `changed` from
 
 Both brothers play. Passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly. If it doesn't, change the rule or the feel before building step 2.
 
-Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy", mostly because of TNT. He hasn't passed it yet: see 1.33. Samuel's turn to play.
+Ben has played it, 2 January 2027: collapsing is fun and the warning is long enough, but it "seems like it'll be a bit too easy". He also finds TNT too strong: see 1.33. He hasn't said whether it passes. Samuel's turn to play.
 
 ### 1.8 Biomes and varied trees
 
@@ -302,7 +302,7 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 - Area: Players
 - Needs: 1.6, 3.11
 
-Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request.
+Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel hasn't seen this yet.
 
 ### 1.34 Mouse speed and field of view sliders
 
@@ -318,7 +318,7 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 - Area: Players
 - Needs: 1.4
 
-Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Ground and logs have no `toughness` yet, and only built blocks do, so add what's needed in `src/data/materials.json`, which is in Samuel's area. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
+Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel hasn't seen this yet. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
 
 ### 1.36 Life on the sea bed
 
@@ -406,7 +406,7 @@ Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make
 - Area: Art and sound
 - Needs: 2.1
 
-Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good spot looks like a bad one. Ben asked for green or blue. Use blue, because green gets lost on grass. It still turns grey and says why where it can't go. Once placed, the Heartstone keeps its warm red. Everything is in `src/render/heartstone.ts`.
+Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good spot looks like a bad one. Ben asked for green or blue. Blue is Claude's pick from the two, because green gets lost on grass. It still turns grey and says why where it can't go. Once placed, the Heartstone keeps its warm red. Everything is in `src/render/heartstone.ts`.
 
 ### 2.10 The Heartstone needs flat ground
 
@@ -414,7 +414,7 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 - Area: World
 - Needs: 2.1
 
-Ben's request after playing 2.1, 2 January 2027. Samuel hasn't seen it yet. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose and can't easily flatten natural ground.
+Ben's request after playing 2.1, 2 January 2027. Samuel hasn't seen it yet. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
 
 ### 2.11 Blocks that burn and blocks that don't
 
@@ -422,7 +422,7 @@ Ben's request after playing 2.1, 2 January 2027. Samuel hasn't seen it yet. It c
 - Area: World
 - Needs: 1.7, 1.33
 
-Ben's request, 2 January 2027. Samuel hasn't seen it yet. Wood already "burns" in section 3 of DESIGN.md, but nothing does in the game. Wood, leaves and thatch catch fire. Stone, iron, glass and tiles don't, and stop it spreading. When a burnt block goes, whatever it held up falls. Ask the brothers before building: what starts a fire, how fast it spreads, and what puts it out. It must always burn out or be easy to stop, so one spark can't take a whole base. Fire flickers, so measure it against "No strobing", and keep it running smoothly in a forest.
+Ben's request, 2 January 2027. Samuel hasn't seen it yet. Wood already "burns" in section 3 of DESIGN.md, but nothing does in the game. Wood, leaves, hay and thatch catch fire. Stone, iron, glass and tiles don't, and stop it spreading. Thatch and tiles arrive in 3.13, and hay in 3.14. "Storms" in DESIGN.md already says rain puts fires out. When a burnt block goes, whatever it held up falls. Ask the brothers before building: what starts a fire, how fast it spreads, and what puts it out. It must always burn out or be easy to stop, so one spark can't take a whole base. Fire flickers, so measure it against "No strobing", and keep it running smoothly in a forest.
 
 ### 2.12 Holding your breath
 
@@ -438,7 +438,7 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 - Area: Art and sound
 - Needs: 2.2
 
-Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view stays as it was, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
+Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
 
 ## Stage 1, step 3: the loop
 
