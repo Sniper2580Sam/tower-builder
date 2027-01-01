@@ -7,7 +7,7 @@ import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
 import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
-/** What players can place, in the order of the number keys. Iron has no key, so it's reached by scrolling. */
+/** What players can place, in the order of the number keys. There are only ten keys, so the rest are reached by scrolling. */
 export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron', 'fortified'] as const;
 const WOODEN: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'fence'];
 const STONY: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'];

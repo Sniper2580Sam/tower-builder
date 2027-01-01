@@ -1,6 +1,6 @@
 import {
   BoxGeometry, Color, DirectionalLight, EdgesGeometry, Fog, HemisphereLight, LineBasicMaterial, LineSegments, PCFShadowMap,
-  PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer,
+  PerspectiveCamera, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import tuning from '../data/tuning.json';
 import type { Plan, Struck } from '../players/build';
@@ -12,23 +12,30 @@ import type { Light } from '../world/light';
 import { type Heartstone, TALL } from '../world/heartstone';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
-import { brightness, certainDistance, createLandView, formShape, WATER_TOP } from './blocks';
+import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
+import { type Moment, momentAt } from './day';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
 import { createHeartView } from './heartstone';
-import { createSky, DAY, SKY_UNIFORMS } from './sky';
+import type { Settings } from './settings';
+import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
-/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
-const SEES = 75;
+/** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
 const SHADOWS = 64;
 const SHADOW_PIXELS = 2048;
+/** How far the sun or moon moves before shadows are drawn from the new place, in radians. */
+const TURNS = 0.0015;
+/** How much light comes from the whole sky in the middle of the day. */
+const FULL_DAY = momentAt(tuning.dayMinutes * 30, tuning).ambient;
+/** The haze under water, in daylight. */
+const WATERY = '#2f6f8c';
 /** Each takes a few milliseconds. One a frame avoids a hitch, and is far more than walking needs. */
 const CHUNKS_PER_FRAME = 1;
 
@@ -44,8 +51,9 @@ export interface View {
   /**
    * `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far
    * we are towards the next step, in seconds. `up` is false while the player is down.
+   * `time` is in seconds since the first sunrise: see day.ts.
    */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean): void;
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
@@ -60,19 +68,18 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
-  const toSun = new Vector3(30, 45, 20).normalize();
-  const sky = createSky(renderer, toSun);
+  const sky = createSky(renderer);
   // Solid haze before the land runs out, so new land is never seen arriving.
   const haze = certainDistance(VIEW) - 1;
-  const air = { colour: DAY.low, near: haze * 0.5, far: haze };
-  const underwater = { colour: new Color('#2f6f8c'), near: 0, far: 18 };
-  const fog = new Fog(DAY.low, air.near, air.far);
+  const air = { colour: NOW.low, near: haze * 0.5, far: haze };
+  const underwater = { colour: new Color(WATERY), near: 0, far: 18 };
+  const fog = new Fog(NOW.low, air.near, air.far);
   scene.fog = fog;
   const lookThrough = (through: typeof air) => {
     const { colour, near, far } = through;
@@ -83,11 +90,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(settings.view.sees, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
-  scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
-  const sun = new DirectionalLight('#ffe9c8', 2.55);
+  const ambient = new HemisphereLight();
+  scene.add(ambient);
+  /** The sun in the day, and the moon at night. */
+  const sun = new DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   sun.shadow.normalBias = 0.03;
@@ -95,15 +104,33 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   scene.add(sun, sun.target);
 
   // The sun follows the player, in steps of one shadow pixel so that shadow edges don't shimmer.
-  const across = new Vector3(0, 1, 0).cross(toSun).normalize();
-  const along = new Vector3().crossVectors(toSun, across);
+  const [toLight, across, along] = [new Vector3(), new Vector3(), new Vector3()];
   const pixel = (SHADOWS * 2) / SHADOW_PIXELS;
   const moveSun = (eye: { x: number; y: number; z: number }) => {
     const at = new Vector3(eye.x, eye.y, eye.z);
     const snap = (way: Vector3) => Math.round(at.dot(way) / pixel) * pixel;
     sun.target.position.set(0, 0, 0).addScaledVector(across, snap(across)).addScaledVector(along, snap(along))
-      .addScaledVector(toSun, at.dot(toSun));
-    sun.position.copy(sun.target.position).addScaledVector(toSun, 120);
+      .addScaledVector(toLight, at.dot(toLight));
+    sun.position.copy(sun.target.position).addScaledVector(toLight, 120);
+  };
+  let moment: Moment;
+  const setTime = (time: number) => {
+    moment = momentAt(time, tuning);
+    const { colours, bright } = moment;
+    sky.set(moment);
+    ambient.color.setRGB(...colours.above, SRGBColorSpace);
+    ambient.groundColor.setRGB(...colours.below, SRGBColorSpace);
+    ambient.intensity = moment.ambient;
+    sun.color.setRGB(...colours.light, SRGBColorSpace);
+    sun.intensity = moment.strength;
+    underwater.colour.set(WATERY).multiplyScalar(bright);
+    setOutdoors(bright, moment.ambient / FULL_DAY);
+    // For the same reason, the light turns in tiny steps too, each moving a shadow by less than a pixel.
+    const way = new Vector3(...(moment.by === 'sun' ? moment.toSun : moment.toMoon));
+    if (toLight.lengthSq() && way.angleTo(toLight) < TURNS) return;
+    toLight.copy(way);
+    across.set(0, 1, 0).cross(toLight).normalize();
+    along.crossVectors(toLight, across);
   };
 
   const land = createLandView(world, light, VIEW);
@@ -192,7 +219,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
     },
-    draw(eye, yaw, pitch, target, plan, ahead, up) {
+    draw(eye, yaw, pitch, target, plan, ahead, up, time) {
+      setTime(time);
       ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
@@ -223,13 +251,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
       camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
-      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
       blades.draw(clock + ahead, ahead, up);
-      falls.draw(collapses, cracked, ahead, canvas.height);
+      falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);

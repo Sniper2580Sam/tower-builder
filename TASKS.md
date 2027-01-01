@@ -172,13 +172,14 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 
 Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
-### 1.17 Day, night and lighting effects
+### 1.17 Day and night
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11, 1.16
+- Try: Play from morning into the night. Does sunset look good, is night bright enough to build in, and do the day and the night last about long enough? Add `?time=night` or `?time=sunset` to the address to jump straight there in a world that isn't saved.
 
-Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+Follow "Light" in DESIGN.md. Sunrise, day, sunset and a bright moonlit night, working with the light from 1.16 and the setting in 1.13 that reduces effects. The rest of this item is now 1.32.
 
 ### 1.18 Sky, clouds and warmer light
 
@@ -291,7 +292,7 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.30 Fix: the game stops for a moment when something huge falls
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.5
 
@@ -306,6 +307,14 @@ Found by the playtester in 1.15, and there before it. When a very large castle f
 
 Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
 
+### 1.32 Sunbeams, glow, reflections and quality settings
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.17
+
+Split from 1.17. Follow "Light" in DESIGN.md. Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+
 ### 1.33 TNT does less to tougher blocks
 
 - Status: Ready to play, 2027-01-01
@@ -317,9 +326,10 @@ Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too 
 
 ### 1.34 Mouse speed and field of view sliders
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.29
+- Try: Open Settings and find the mouse speed and view that suit you. Is anything you'd want outside the ends of the sliders?
 
 Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns the view, and how wide the view is. Show the number, change the view straight away, remember both on that computer, and have a way back to the usual values. Today's values stay the usual ones. Sprinting still widens the view from wherever it's set, and "Reduce effects" still stops that. Check the sky, the haze and the held weapons at both ends of the slider.
 
@@ -460,9 +470,10 @@ Keep the swing separate from the sword's shape, because more weapons are coming:
 
 ### 2.9 A blue Heartstone while placing it
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.1
+- Try: Press H and look around. Can you tell at a glance where the Heartstone can go, on grass, sand and snow?
 
 Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good spot looks like a bad one. Ben asked for green or blue. Blue is Claude's pick from the two, because green gets lost on grass. It still turns grey and says why where it can't go. Once placed, the Heartstone keeps its warm red. Everything is in `src/render/heartstone.ts`.
 
@@ -484,7 +495,7 @@ Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "bur
 
 ### 2.12 Holding your breath
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 2.2
 
@@ -492,7 +503,7 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 
 ### 2.13 A death that feels like something
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
 
@@ -529,6 +540,14 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhe
 - Needs: 2.14
 
 Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
+
+### 2.18 Fix: the see-through Heartstone can flash
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Art and sound
+- Needs: 2.9
+
+Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
 ## Stage 1, step 3: the loop
 

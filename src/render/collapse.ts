@@ -24,6 +24,8 @@ const SCORCHED = new Color('#5c5044');
 const FLIMSY = new Set<number>([SHAPE.fence, SHAPE.pane, SHAPE.bars]);
 const shatters = (block: number, form = 0) => !!MATERIAL[block]?.clear || FLIMSY.has(shapeOf(form));
 const SHARDS = new Color('#9db3bb');
+/** What falling blocks look like with effects reduced, in daylight. */
+const PLAIN = '#857f72';
 /** At most one block in this many, going down a wall, tumbles freely. */
 const LOOSE_EVERY = 5;
 
@@ -32,7 +34,8 @@ const TURNS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new Quaternion().setFromEuler(
   new Euler((i & 3) * Math.PI / 2, ((i * 3) & 3) * Math.PI / 2, (i >> 2) * Math.PI / 2),
 ));
 
-interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; spin: number; turn: number; age: number; colour: Color }
+/** `off` is a thin block it was chipped from, if any. The bit starts inside that block's space, so it can fall through it. */
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; spin: number; turn: number; age: number; colour: Color; off?: { x: number; y: number; z: number } }
 interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; age: number; life: number; colour: Color }
 
 /** The six faces of a falling block, in the order of Three.js's box: right, left, top, bottom, front, back. */
@@ -91,7 +94,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   const falling = new Map<number, InstancedMesh>();
   // With effects reduced, falling blocks are all one flat shade and don't tip. Otherwise the lines on a tall wall, or its
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
-  const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: '#857f72' })), MOST.pieces, false);
+  const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: PLAIN })), MOST.pieces, false);
   const colours = new Map<number, Color>();
   const colourOf = (block: number) => {
     let colour = colours.get(block);
@@ -163,6 +166,9 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     return made;
   }
 
+  /** True if a bit can't go here. */
+  const blocked = ({ off }: Bit, x: number, y: number, z: number) => isSolid(x, y, z) && !(off && off.x === x && off.y === y && off.z === z);
+
   return {
     /** Starts the effects for what has just happened. */
     show({ fell, landed, broken }: Happenings): void {
@@ -191,9 +197,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     },
 
     /** A few chips from a block that someone hit, and more when it breaks. */
-    chip({ block, done, at }: Struck): void {
+    chip({ cell, block, done, at }: Struck): void {
+      const thin = Math.floor(at.x) === cell.x && Math.floor(at.y) === cell.y && Math.floor(at.z) === cell.z;
       for (const bit of shatter(at.x - 0.5, at.y - 0.5, at.z - 0.5, block, done < 1 ? 2 : 6, 1.6, true)) {
         for (const way of ['x', 'y', 'z'] as const) bit[way] = at[way] + (bit[way] - at[way]) * 0.35;
+        if (thin) bit.off = cell;
+        // Away from the middle of the block, so they don't pour down through it.
+        for (const [way, speed] of [['x', 'vx'], ['z', 'vz']] as const) bit[speed] += (at[way] - cell[way] - 0.5) * 2.5;
       }
     },
 
@@ -235,7 +245,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         bit.age += dt;
         if (bit.vy === 0 && bit.vx === 0) {
           // Lying still, unless what it's on has gone.
-          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y - bit.size / 2 - 0.02), Math.floor(bit.z))) bit.vy = -0.1;
+          if (!blocked(bit, Math.floor(bit.x), Math.floor(bit.y - bit.size / 2 - 0.02), Math.floor(bit.z))) bit.vy = -0.1;
           continue;
         }
         bit.vy -= 22 * dt;
@@ -244,13 +254,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
           const speed = way === 'x' ? 'vx' : 'vz';
           const old = bit[way];
           bit[way] += bit[speed] * dt;
-          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))) continue;
+          if (!blocked(bit, Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))) continue;
           bit[way] = old;
           bit[speed] *= -0.3;
         }
         bit.y += bit.vy * dt;
         const under = Math.floor(bit.y - bit.size / 2);
-        if (bit.vy < 0 && isSolid(Math.floor(bit.x), under, Math.floor(bit.z))) {
+        if (bit.vy < 0 && blocked(bit, Math.floor(bit.x), under, Math.floor(bit.z))) {
           bit.y = under + 1 + bit.size / 2;
           if (bit.vy > -2.5) bit.vx = bit.vy = bit.vz = bit.spin = 0;
           else {
@@ -273,9 +283,10 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i]!.age > puffs[i]!.life) puffs.splice(i, 1);
     },
 
-    /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels. */
-    draw(collapses: Collapses, dug: readonly Struck[], ahead: number, tall: number): void {
+    /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels, and `outdoors` how light it is outside, from 0 to 1. */
+    draw(collapses: Collapses, dug: readonly Struck[], ahead: number, tall: number, outdoors: number): void {
       for (const mesh of [...falling.values(), ...cracks.values(), plain]) mesh.count = 0;
+      (plain.material as MeshBasicMaterial).color.set(PLAIN).multiplyScalar(outdoors);
       if (effects.reduced) {
         for (const { x, z, bottom, top } of joinColumns(collapses.pieces, isSolid, ahead).slice(0, MOST.pieces)) {
           plain.setMatrixAt(plain.count++, matrix.makeScale(1, top - bottom, 1).setPosition(x + 0.5, (top + bottom) / 2, z + 0.5));
@@ -343,7 +354,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       puffs.forEach((p, i) => {
         const old = p.age / p.life;
         position.setXYZ(i, p.x, p.y, p.z);
-        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+        // Dust isn't lit by the sun or moon like everything else, so it has to darken by itself at night.
+        const lit = brightAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) * outdoors;
         colour.setXYZ(i, p.colour.r * lit, p.colour.g * lit, p.colour.b * lit);
         look.setXY(i, p.size * (0.6 + old * 1.6), (effects.reduced ? 0.25 : 0.55) * (1 - old) * Math.min(1, old * 10));
       });
