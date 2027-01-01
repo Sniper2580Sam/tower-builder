@@ -29,8 +29,14 @@ function averageColour(material: MeshLambertMaterial): Color {
   const canvas = material.map!.image as HTMLCanvasElement;
   const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
   const sum = [0, 0, 0];
-  for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
-  const [r, g, b] = sum.map((v) => v / (data.length / 4) / 255) as [number, number, number];
+  let dots = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    // Plants are partly see-through, which would count as black.
+    if (!data[i + 3]) continue;
+    dots++;
+    for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
+  }
+  const [r, g, b] = sum.map((v) => v / Math.max(1, dots) / 255) as [number, number, number];
   return new Color().setRGB(r, g, b, 'srgb');
 }
 

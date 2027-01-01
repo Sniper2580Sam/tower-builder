@@ -28,6 +28,11 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air'>, Look> = {
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };
+/**
+ * Blocks that look different while they fall. Bands of snow streaming past would flash like a strobe light, so spruce
+ * leaves shed theirs: see "No strobing" in DESIGN.md.
+ */
+const FALLING_LOOKS: Record<number, Look> = { [BLOCK.spruceLeaves]: same('spruceLeaves') };
 const NAMES = Object.fromEntries(Object.entries(BLOCK).map(([name, block]) => [block, name])) as Record<number, keyof typeof LOOKS>;
 const lookOf = (block: number): Look => LOOKS[NAMES[block]!];
 
@@ -239,7 +244,7 @@ export function certainDistance(distance: number): number {
 
 export interface LandView {
   readonly group: Group;
-  /** The materials of one block, in the order Three.js uses for the sides of a box. */
+  /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
   faces(block: number): MeshLambertMaterial[];
   /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
   follow(x: number, z: number, most: number): void;
@@ -282,7 +287,7 @@ export function createLandView(world: World, distance: number): LandView {
   return {
     group,
     faces(block) {
-      const { side, top, bottom } = lookOf(block);
+      const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
         if (!material) singles.set(name, (material = new MeshLambertMaterial({ map: singlePicture(name) })));
