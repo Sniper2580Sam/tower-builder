@@ -172,13 +172,14 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 
 Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
-### 1.17 Day, night and lighting effects
+### 1.17 Day and night
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11, 1.16
+- Try: Play from morning into the night. Does sunset look good, is night bright enough to build in, and do the day and the night last about long enough? Add `?time=night` or `?time=sunset` to the address to jump straight there in a world that isn't saved.
 
-Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+Follow "Light" in DESIGN.md. Sunrise, day, sunset and a bright moonlit night, working with the light from 1.16 and the setting in 1.13 that reduces effects. The rest of this item is now 1.32.
 
 ### 1.18 Sky, clouds and warmer light
 
@@ -305,6 +306,14 @@ Found by the playtester in 1.15, and there before it. When a very large castle f
 - Try: Set off a row of TNT on snow with `?start=frostlands` on the end of the address, and knock down a wall with long gaps across it. Does it still feel exciting, with the view held steady, and is anything uncomfortable to look at? Anyone sensitive to flashing should tick "Reduce effects" first, and stay well back from tall wooden buildings with open floors until 1.39 is done.
 
 Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
+
+### 1.32 Sunbeams, glow, reflections and quality settings
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.17
+
+Split from 1.17. Follow "Light" in DESIGN.md. Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
 
 ### 1.33 TNT does less to tougher blocks
 

@@ -314,18 +314,32 @@ function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, 
 const SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
 /** How bright daylight of this level looks, from 0 to 1, for the shader and for things that aren't part of a chunk. Never quite black, so it's always clear where a block will go. */
 const DARKEST = 0.06;
+/**
+ * How light it is outdoors, for the shader. As the sky darkens, `darkest` is a bigger share of it, so a closed room is
+ * the same at night as in the day, and lamps are `washed` out less.
+ */
+const OUTDOORS = { darkest: { value: DARKEST }, washed: { value: 0 }, bright: 1 };
+/** Sets how light it is outdoors, from 0 to 1. `ambient` is how much of that comes from the whole sky. */
+export function setOutdoors(bright: number, ambient: number): void {
+  OUTDOORS.darkest.value = DARKEST / ambient;
+  OUTDOORS.washed.value = WASHED_OUT * bright ** 2;
+  OUTDOORS.bright = bright;
+}
 const FADE = 1.3;
-const daylight = (level: number) => DARKEST + (1 - DARKEST) * (level / FULL) * Math.exp(-FADE * (1 - level / FULL));
+const daylight = (level: number) => OUTDOORS.darkest.value + (1 - DARKEST) * (level / FULL) * Math.exp(-FADE * (1 - level / FULL));
 /** The colour of lamplight at full strength, and how it falls away. */
 const LAMPLIGHT = [4, 2.55, 1.2] as const;
 /** How much of a lamp's light is lost in full daylight, where you'd hardly notice it. */
 const WASHED_OUT = 0.8;
-/** How bright something looks here, from 0 to 1, for anything that moves through the world instead of being part of it. */
-export const brightness = (level: number) => Math.min(1, daylight(level >> 4) + 0.9 * ((level & 15) / FULL) ** 1.9);
+/**
+ * How bright something looks here compared with full light outdoors, for anything that moves through the world instead of
+ * being part of it. That's from 0 to 1 in the day. At night it's more than 1 beside a lamp.
+ */
+export const brightness = (level: number) => Math.min(1, daylight(level >> 4) * OUTDOORS.bright + 0.9 * ((level & 15) / FULL) ** 1.9) / OUTDOORS.bright;
 const LIT = `
   float sky = clamp(vLit.x, 0.0, 1.0);
-  reflectedLight.indirectDiffuse *= ${DARKEST} + ${1 - DARKEST} * sky * exp(-${FADE.toFixed(1)} * (1.0 - sky));
-  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(${LAMPLIGHT.map((v) => v.toFixed(2)).join(', ')}) * pow(clamp(vLit.y, 0.0, 1.0), 1.9) * (1.0 - ${WASHED_OUT} * sky);
+  reflectedLight.indirectDiffuse *= darkest + ${1 - DARKEST} * sky * exp(-${FADE.toFixed(1)} * (1.0 - sky));
+  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(${LAMPLIGHT.map((v) => v.toFixed(2)).join(', ')}) * pow(clamp(vLit.y, 0.0, 1.0), 1.9) * (1.0 - washed * sky);
   totalEmissiveRadiance += diffuseColor.rgb * step(1.5, vLit.y) * 0.9;`;
 
 /** The materials for the three shapes in a chunk. They all draw from one stack of pictures, which can be swapped for another. */
@@ -337,13 +351,13 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
         if (!code.includes(from)) throw new Error(`Three.js no longer has ${from}: check blockMaterials`);
         return code.replace(from, `${from}\n${to}`);
       };
-      shader.uniforms.pictures = pictures;
+      Object.assign(shader.uniforms, { pictures, darkest: OUTDOORS.darkest, washed: OUTDOORS.washed });
       shader.vertexShader = `attribute vec4 look;\nattribute vec2 lit;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;\nvLit = lit;')}`;
       const painted = swap(shader.fragmentShader, '#include <map_fragment>', 'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;');
       // The sun only reaches where daylight does. Shadows handle that near the player, and this does it further away.
       const sunlit = ShaderChunk.lights_fragment_begin.replace(SUN, `${SUN}\ndirectLight.color *= smoothstep(0.05, 0.6, vLit.x);`);
       if (sunlit === ShaderChunk.lights_fragment_begin) throw new Error('Three.js changed how it works out sunlight: check blockMaterials');
-      shader.fragmentShader = `uniform sampler2DArray pictures;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(painted.replace('#include <lights_fragment_begin>', sunlit), '#include <lights_fragment_end>', LIT)}`;
+      shader.fragmentShader = `uniform sampler2DArray pictures;\nuniform float darkest;\nuniform float washed;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(painted.replace('#include <lights_fragment_begin>', sunlit), '#include <lights_fragment_end>', LIT)}`;
     };
     return fadeIntoSky(material);
   };

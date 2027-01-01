@@ -55,6 +55,8 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 
 - The world has day and night. Nights are short, with moonlight bright enough to build by. (Samuel's decision)
+- A day lasts 15 minutes and a night 5. The game begins in the morning, and time stops while it's paused. Sunrise and sunset turn the sky and the light warm, and the light always changes slowly, never at once. (Ben, 2 January 2027: keep these lengths for now. Samuel hasn't seen it yet.)
+- The moon stays high all night, so there's always a light side and a dark side to everything. Closed rooms are as dark at night as in the day, and lamps show up further. *(proposed)*
 - Daylight spreads indoors through windows, doors and holes, and rooms without them are dark. Breaking a wall lets the light in.
 - Lamps, torches, forges and fires light what's around them with a warm glow.
 - Daylight falls straight down at full strength, and fades by one of fifteen steps for each block it goes sideways or into shade. Lamps start almost as bright and fade the same way. Leaves and water dim it. *(numbers proposed)*
@@ -240,7 +242,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 - A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*
 - Nothing is ever lost by accident: a new world never replaces an old one, and an opened file is always added as its own world. Only one tab at a time can save a world. *(proposed)*
-- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=` or `?start=` open a world just to look round, and save nothing. *(proposed)*
+- Previews of a pull request keep their own worlds, so a new kind of block that's still being tested never ends up in a real one. Addresses with `?seed=`, `?start=` or `?time=` open a world just to look round, and save nothing. *(proposed)*
 - When an update changes the land, worlds saved before it still open, with a note that parts of a base might be buried or floating. *(proposed)*
 
 ### Transport
