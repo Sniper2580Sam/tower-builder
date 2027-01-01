@@ -1,4 +1,5 @@
 import { type Body, createFalls, healthy, hurt } from '../players/health';
+import { type Blast, throwPlayer } from '../players/tnt';
 import { createPlayer, hitsBlock, movePlayer, type Moves, type Player, STILL, type Tuning } from '../players/player';
 import type { Cell } from './collapse';
 import { HEIGHT } from './generate';
@@ -299,6 +300,13 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
     /** Call after blocks change, wherever they are. */
     changed(cells: readonly Cell[]): void {
       if (goal && cells.some(({ x, z }) => Math.abs(x - goal!.x) <= REACH && Math.abs(z - goal!.z) <= REACH)) old = true;
+    },
+    /** Throws anyone near a blast. */
+    thrown(blasts: readonly Blast[]): void {
+      for (const mind of minds) for (const blast of blasts) {
+        const player = throwPlayer(mind.player, blast, t);
+        if (player !== mind.player) [mind.player, mind.up] = [player, null];
+      }
     },
     /** Call when the Heartstone breaks: they've got what they came for. */
     leave(): void {

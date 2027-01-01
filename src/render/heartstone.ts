@@ -138,7 +138,16 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       }
       // Sinks into itself while it's being packed up.
       real.all.scale.setScalar(1 - 0.55 * Math.min(1, heart.packing));
-      real.material.emissiveIntensity = 0.55 + swell * 0.12;
+      // As it's damaged it comes apart and goes dull, so it's plain from across the base how it's doing.
+      const hurt = 1 - heart.strength;
+      real.turning.children.forEach((part, i) => {
+        const way = [1, -1, 0.6][i]!;
+        part.position.x = way * hurt * 0.1;
+        part.position.z = -way * hurt * 0.07;
+        part.rotation.z = way * hurt * 0.3;
+      });
+      real.material.color.setScalar(1 - hurt * 0.5);
+      real.material.emissiveIntensity = (0.55 + swell * 0.12) * (1 - hurt * 0.8);
       const allowed = heart.refusal === null;
       for (const material of [ghost.material, ghost.rock]) { material.color.copy(allowed ? good : bad); material.opacity = allowed ? 0.62 : 0.5; }
       ghost.rock.color.multiplyScalar(0.45);
@@ -148,7 +157,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       if (heart.at) {
         glow.position.set(heart.at.x + 0.5, heart.at.y + 1.5, heart.at.z + 0.5);
         const far = glow.position.distanceTo(eye);
-        glow.material.opacity = (0.34 + swell * 0.06) * (1 - Math.min(1, Math.max(0, (far - haze.near) / (haze.far - haze.near)))) * Math.min(1, far / 3);
+        glow.material.opacity = (0.34 + swell * 0.06) * (1 - hurt * 0.85) * (1 - Math.min(1, Math.max(0, (far - haze.near) / (haze.far - haze.near)))) * Math.min(1, far / 3);
       }
     },
   };

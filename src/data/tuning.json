@@ -51,6 +51,7 @@
   "packUpTime": 2.5,
   "heartAgain": 0.35,
   "heartHealth": 200,
+  "heartHeals": 4,
   "raiderHealth": 20,
   "raiderSpeed": 3.2,
   "raiderClimb": 0.9,

@@ -26,6 +26,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   let slot = 0;
   let lighting = false;
   let heart = false;
+  let raid = false;
   /** Which shape was last chosen for each block, as a place in its list. */
   const shapes = PLACEABLE.map(() => 0);
   /** True once the wheel has been turned while the shape key is down, so letting go doesn't also go to the next one. */
@@ -39,7 +40,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     held.clear();
     down.clear();
     clicked.clear();
-    lighting = heart = false;
+    lighting = heart = raid = false;
   };
 
   target.addEventListener('click', () => {
@@ -75,6 +76,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     held.add(key);
     if (key === settings.keys.light && !e.repeat) lighting = true;
     if (key === settings.keys.heart && !e.repeat) heart = true;
+    if (key === settings.keys.raid && !e.repeat) raid = true;
     if (key === settings.keys.shape && !e.repeat) turned = false;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
@@ -108,9 +110,9 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot] ?? 0]!, lighting, heart: { clicked: heart, held: on('heart') } };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot] ?? 0]!, lighting, heart: { clicked: heart, held: on('heart') }, raid };
       clicked.clear();
-      lighting = heart = false;
+      lighting = heart = raid = false;
       return hands;
     },
     look: () => ({ yaw, pitch }),

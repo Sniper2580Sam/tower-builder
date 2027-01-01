@@ -164,7 +164,7 @@ describe('walking over shapes', () => {
 describe('placing shapes', () => {
   const up = { clicked: false, held: false };
   const click = { clicked: true, held: true };
-  const hands = (change: Partial<Hands>): Hands => ({ breaking: up, placing: click, slot: PLACEABLE.indexOf('stone'), shape: 'full', lighting: false, heart: up, ...change });
+  const hands = (change: Partial<Hands>): Hands => ({ breaking: up, placing: click, slot: PLACEABLE.indexOf('stone'), shape: 'full', lighting: false, heart: up, raid: false, ...change });
   const plan = (world: World, at: Partial<Player>, yaw: number, pitch: number, shape: ShapeName) => {
     const target = aim({ ...createPlayer({ x: 0.5, y: TOP, z: 0.5 }), ...at }, yaw, pitch, world, tuning);
     return target && planFor(world, target, PLACEABLE.indexOf('stone'), shape, yaw);

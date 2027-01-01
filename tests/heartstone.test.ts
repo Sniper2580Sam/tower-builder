@@ -144,7 +144,7 @@ describe('where the Heartstone can go', () => {
 
 const up = { clicked: false, held: false };
 const click = { clicked: true, held: true };
-const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, ...change });
+const asked = (change: Partial<Asked> = {}): Asked => ({ key: up, placing: up, slot: 0, target: { block: { x: 0, y: TOP - 1, z: 0 }, front: here }, touches: () => false, digging: false, raid: false, ...change });
 
 describe('carrying and placing it', () => {
   const placed = (world: World) => {
@@ -239,7 +239,7 @@ describe('carrying and placing it', () => {
     const { heart } = placed(world);
     const builder = createBuilder(world, tuning, heart.keeps);
     const player = createPlayer({ x: 2.5, y: TOP, z: 2.5 });
-    const dig = (x: number, y: number, z: number) => builder.step(player, { block: { x, y, z }, front: { x, y: y + 1, z }, side: 2, at: { x, y: y + 1, z } }, { breaking: click, placing: up, slot: 0, shape: 'full', lighting: false, heart: up }, 1);
+    const dig = (x: number, y: number, z: number) => builder.step(player, { block: { x, y, z }, front: { x, y: y + 1, z }, side: 2, at: { x, y: y + 1, z } }, { breaking: click, placing: up, slot: 0, shape: 'full', lighting: false, heart: up, raid: false }, 1);
     const g = tuning.heartGround;
     for (const [x, y, z] of [[0, TOP, 0], [0, TOP + 2, 0], [0, TOP - 1, 0], [g, TOP - 1, -g], [g, 3, 0]] as const) expect(dig(x, y, z)).toBeNull();
     expect(dig(g + 1, TOP - 1, 0)).not.toBeNull();
