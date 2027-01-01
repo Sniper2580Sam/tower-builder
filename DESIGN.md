@@ -110,6 +110,18 @@ From Ben, 1 January 2027. The numbers are starting points. *(numbers proposed)*
 - Outposts are common and can be anywhere. Strongholds are rare and far from the start.
 - A base is worked out from the seed when players get near, like the land, so nothing has to be made in advance.
 
+### Small landmarks
+
+Ben's request, 1 January 2027. The details are *(proposed)*.
+
+- Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and others that suit each biome.
+- Like enemy bases, their places are random but come from the world's seed, and they stay put.
+- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
+- They're quiet places. Trading itself comes with villages.
+- They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
+
 ### Villages
 
 Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
