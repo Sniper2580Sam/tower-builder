@@ -13,7 +13,7 @@ import * as yard from './kit/yard';
 type Random = () => number;
 type Spot = [number, number, number];
 /** What a landmark needs while it's being made. */
-interface Making { site: Site; s: Style; random: Random; /** 1 or -1, so half of them are the other way round. */ flip: number; rooms: { name: string; at: Spot }[] }
+interface Making { site: Site; s: Style; random: Random; /** 1 or -1, so half of them are the other way round. */ flip: number; /** Whether its door is round the side. */ side: boolean; rooms: { name: string; at: Spot }[] }
 interface Plan {
   name: string;
   /** The biome it belongs to, or null for anywhere. */
@@ -26,7 +26,7 @@ interface Plan {
   sea?: number;
   /** Where a second building stands, and how far round it is made level, so its door isn't blocked by a slope. */
   pad?: [x: number, z: number, r: number];
-  paths: [number, number][][];
+  paths: [number, number][][] | ((flip: number, side: boolean) => [number, number][][]);
   /** How high to look, and from how far. */
   shot: { up: number; far: number };
   make(m: Making): void;
@@ -97,6 +97,9 @@ function mast(b: Build, x: number, y: number, z: number, tall: number, s: Style)
 
 // 1. Anywhere.
 
+/** About how many blocks tall the trees in each biome get. */
+const TREES_REACH: Record<Region, number> = { badlands: 11, coast: 14, heartlands: 14, frostlands: 17, highlands: 20, forest: 21 };
+
 const campsite: Plan = {
   name: 'Campsite', home: null, tier: 1, about: 'A few tents round a fire, under a lookout lashed to a tall trimmed tree.',
   reach: [-24, -22, 24, 24], land: gentle(17, 2, 9), paths: [[[2, 24], [0, 12], [0, 6]]], shot: { up: 5, far: 74 },
@@ -113,7 +116,8 @@ const campsite: Plan = {
     }
     // The lookout: a nest of planks round the trunk, with a rail and a ladder.
     const [x, z, y] = [8 * flip, 9, site.ground(8 * flip, 9)];
-    const tall = between(random, 15, 19);
+    // Always clear of the trees round it, or it couldn't be seen from far away.
+    const tall = between(random, 15, 19) + TREES_REACH[s.region] - 11;
     mast(site.b, x, y, z, tall, s);
     const nest = tall - 6;
     // Thick timber where the nest is lashed on, all the way up to the flag.
@@ -274,10 +278,11 @@ const tradingPost: Plan = {
 
 const windmill: Plan = {
   name: 'Windmill', home: 'heartlands', tier: 3, about: 'Turning sails above a wheat field. The easiest landmark to spot in the Heartlands.',
-  reach: [-28, -24, 28, 28], land: (seed) => (x, z) => 3 - ease(9, 26, Math.hypot(x, z + 2)) * 4.4 + hills(x, z, 19, seed % 997) * 1.4 * ease(9, 16, Math.hypot(x, z)), pad: [13, 9, 8], paths: [[[4, 28], [1, 16], [0, 5]], [[1, 14], [12, 12]]], shot: { up: 10, far: 96 },
+  reach: [-28, -24, 28, 28], land: (seed) => (x, z) => 3 - ease(9, 26, Math.hypot(x, z + 2)) * 4.4 + hills(x, z, 19, seed % 997) * 1.4 * ease(9, 16, Math.hypot(x, z)), pad: [13, 9, 8], paths: (flip, side) => [[[4, 28], [1, 16], ...(side ? [[6 * flip, 6], [7 * flip, -4], [5 * flip, -4]] : [[0, 5]]) as [number, number][]], [[1, 14], [8 * flip, 9]]], shot: { up: 10, far: 96 },
   trees: (x, z) => Math.hypot(x, z) > 23 && z < 18,
-  make({ site, s, random, flip, rooms }) {
-    const way = between(random, 0, 1) * flip;
+  make({ site, s, random, flip, side, rooms }) {
+    // Its door faces the road, or the miller's house.
+    const way = side ? flip : 0;
     site.set(yard.windmill(s), 0, -4, turn(way, 0));
     const [dx, dz] = WAYS[turn(way, 0)]!;
     rooms.push({ name: 'mill', at: [dx * 2, site.ground(0, -4), -4 + dz * 2] });
@@ -286,7 +291,7 @@ const windmill: Plan = {
     rooms.push({ name: "miller's house", at: [13 * flip, site.ground(13 * flip, 9), 9] });
     site.set(yard.lampPost(s), -2, 15);
     rest(site, yard.cart(s), -5 * flip, 9, between(random, 0, 3), 2);
-    rest(site, yard.hayPile(), 6 * flip, 3, 0, 1);
+    rest(site, yard.hayPile(), (side ? -6 : 6) * flip, 3, 0, 1);
     rest(site, yard.hayPile(), -8 * flip, 4, 0, 1);
     rest(site, yard.crates(between(random, 1, 99), 6), 7 * flip, 14, 0, 2);
   },
@@ -427,11 +432,13 @@ const lodge: Plan = {
     // A loft over the back half, open to the hall.
     for (let x = -a + 3; x <= a - 3; x++) for (let z = -c + 1; z <= -1; z++) b.put(x, 5, z, z === -1 ? s.timber : s.plank, z === -1 ? 'lying' : 'cube', 1).strap(x, 5, z);
     for (let x = -a + 4; x <= a - 4; x++) b.put(x, 6, -1, s.timber, 'fence');
-    climb(b, a - 4, -2, 0, 5, 0, s);
+    // Beside a rafter, never under one.
+    const up = c === 8 ? -3 : -2;
+    climb(b, a - 4, up, 0, 5, 0, s);
     b.clear(a - 4, 6, -1);
     // A wall under its edge, with a way through to the store behind.
     for (let x = -a + 2; x <= a - 2; x++) for (let y = 0; y < 5; y++) if (!(x === -a + 3 && y < 3)) b.put(x, y, 0, x % 4 === 0 || y === 4 ? s.timber : s.board, y === 4 ? 'lying' : 'cube', 1);
-    furnish(b, { x0: -a + 2, z0: -c + 4, x1: a - 2, z1: -1, y: 0, door: [-a + 3, -1] }, 'store', s, a * 3 + c);
+    furnish(b, { x0: -a + 2, z0: -c + 4, x1: a - 2, z1: -1, y: 0, door: [-a + 3, -1], through: [a - 4, up] }, 'store', s, a * 3 + c);
     // The door, with antlers over it, up a couple of snowy steps.
     for (let y = 0; y < 3; y++) { b.put(0, y, c, s.plankDark, 'panel', 0); for (const x of [-1, 1]) b.put(x, y, c, s.timber); }
     for (const x of [-1, 0, 1]) b.put(x, 3, c, s.timber, 'lying', 1).put(x, -1, c + 1, s.plank).put(x, -1, c + 2, s.plank, 'stairs', 0);
@@ -440,12 +447,13 @@ const lodge: Plan = {
     for (const e of [-1, 1]) b.put(e * 2, 2, c + 1, 'iron', 'sconce', 0);
     const side = flip * (a - 3);
     chimney(b, side - (flip > 0 ? 0 : 1), -c + 1, 0, ridge + 4, s);
-    furnish(b, { x0: -a + 2, z0: 1, x1: a - 2, z1: c - 1, y: 0, door: [0, c - 1] }, 'hall', s, a + c);
-    furnish(b, { x0: -a + 4, z0: -c + 1, x1: a - 4, z1: -2, y: 6, door: [a - 4, -2] }, 'bedroom', s, a * c);
+    furnish(b, { x0: -a + 2, z0: 1, x1: a - 2, z1: c - 1, y: 0, door: [0, c - 1], through: [-a + 3, 1] }, 'hall', s, a + c);
+    furnish(b, { x0: -a + 4, z0: -c + 1, x1: a - 4, z1: -2, y: 6, door: [a - 4, up] }, 'bedroom', s, a * c);
     site.set(b, 0, 0, 0);
-    rooms.push({ name: 'lodge', at: [0, site.ground(0, 0), c - 2] });
+    const floor = site.ground(0, 0);
+    rooms.push({ name: 'lodge', at: [0, floor, c - 2] }, { name: 'store', at: [0, floor, -3] }, { name: 'loft', at: [0, floor + 6, -4] });
     // Hides drying on frames, a sled, and firewood for the winter.
-    for (const [x, z] of [[-12 * flip, 8], [-12 * flip, 13]] as const) { const y = site.ground(x, z); for (const e of [-2, 2]) for (let h = 0; h < 4; h++) site.b.put(x + e, y + h, z, s.timber, 'post'); for (let i = -2; i <= 2; i++) site.b.put(x + i, y + 4, z, s.timber, 'rod', 1); for (const i of [-1, 0, 1]) for (const h of i ? [3] : [2, 3]) site.b.put(x + i, y + h, z, 'hide', 'sail', 0); }
+    for (const [x, z] of [[-12 * flip, 8], [-12 * flip, 13]] as const) { const y = site.ground(x, z); for (const e of [-2, 2]) for (let h = site.ground(x + e, z); h < y + 4; h++) site.b.put(x + e, h, z, s.timber, 'post'); for (let i = -2; i <= 2; i++) site.b.put(x + i, y + 4, z, s.timber, 'rod', 1); for (const i of [-1, 0, 1]) for (const h of i ? [3] : [2, 3]) site.b.put(x + i, y + h, z, 'hide', 'sail', 0); }
     site.set(yard.lampPost(s), 3 * flip, 15).set(yard.campfire(s, false), -4 * flip, 20);
     rest(site, yard.logPile(s), 12 * flip, 2, 0, 2);
     rest(site, yard.logPile(s), 12 * flip, 6, 0, 2);
@@ -605,14 +613,16 @@ export function landmark(kind: string, seed: number, region: Region): Landmark {
   const [padX, padZ, r] = plan.pad ?? [0, 0, -99];
   const level = (x: number, z: number) => { const near = 1 - ease(r, r + 5, Math.hypot(x - padX * flip, z - padZ)); return near ? natural(x, z) * (1 - near) + natural(padX * flip, padZ) * near : natural(x, z); };
   const site = new Site(s, plan.reach, level, plan.sea ?? -99);
-  for (const path of plan.paths) site.lane(path, 1.3);
+  const side = (seed & 2) > 0;
+  const paths = typeof plan.paths === 'function' ? plan.paths(flip, side) : plan.paths;
+  for (const path of paths) site.lane(path, 1.3);
   site.lay();
   const rooms: Landmark['rooms'] = [];
-  plan.make({ site, s, random, flip, rooms });
+  plan.make({ site, s, random, flip, side, rooms });
   const [, , x1, z1] = plan.reach;
   if (plan.trees) site.woods(Math.round((x1 * z1) / 45), 6, plan.trees, seed + 3);
   const { b } = site.plants();
-  const [rx, rz] = plan.paths[0]![0]!;
+  const [rx, rz] = paths[0]![0]!;
   const start: [number, number] = [Math.max(plan.reach[0] + 2, Math.min(x1 - 2, rx)), Math.max(plan.reach[1] + 2, Math.min(z1 - 2, rz))];
   return { build: b, name: plan.name, about: plan.about, shot: { at: [0, plan.shot.up, 0], turn: 28, up: 17, far: plan.shot.far }, road: [start[0], site.ground(...start), start[1]], rooms };
 }

@@ -23,6 +23,24 @@ describe('small landmarks', () => {
     expect(floating(build).filter(({ kinds: what }) => !/^\w+Leaves\/cube$/.test(what))).toEqual([]);
     expect(shutOut({ build, road, inside: rooms })).toEqual([]);
   });
+  it.each([0, 7, 8, 13])('the hunting lodge, seed %i, has a way to its store and its loft, and every post of its drying frames', (seed) => {
+    const { build, road, rooms } = landmark('lodge', seed, 'frostlands');
+    expect(rooms.map(({ name }) => name)).toEqual(['lodge', 'store', 'loft']);
+    expect(shutOut({ build, road, inside: rooms })).toEqual([]);
+    const posts = [...build.cells.values()].filter(({ shape }) => shape === 'post').length;
+    steady(build);
+    expect([...build.cells.values()].filter(({ shape }) => shape === 'post')).toHaveLength(posts);
+  });
+  it.each(regions)('the lookout stands well clear of the trees in the %s', (region) => {
+    for (const seed of [1, 2, 3]) {
+      let [mast, trees] = [0, 0];
+      for (const [key, { block }] of landmark('campsite', seed, region).build.cells) {
+        const [x, y, z] = Build.place(key);
+        if (/Leaves/.test(block) || Math.hypot(x, z) > 15) trees = Math.max(trees, y); else mast = Math.max(mast, y);
+      }
+      expect(mast - trees).toBeGreaterThanOrEqual(4);
+    }
+  });
   it.each(kinds)('%s is tall enough to spot, and a little different each time', (kind) => {
     const [first, again, other] = [landmark(kind, 5, 'coast'), landmark(kind, 5, 'coast'), landmark(kind, 6, 'coast')];
     expect(print(first.build)).toBe(print(again.build));
