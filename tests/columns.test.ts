@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinColumns } from '../src/render/columns';
+import { fillWindows, joinColumns } from '../src/render/columns';
 import type { Piece } from '../src/world/falling';
 
 const at = (y: number, x = 0, speed = 0): Piece => ({ x, y, z: 0, block: 5, speed, from: 50 });
@@ -34,5 +34,46 @@ describe('joining falling blocks with effects reduced', () => {
   });
   it('keeps neighbouring columns apart', () => {
     expect(joinColumns([at(20, 1), at(20, 2)], ground(0), 0)).toHaveLength(2);
+  });
+});
+
+describe('filling the windows of falling walls', () => {
+  const none = new Map<number, number>();
+  /** A wall 7 wide and 9 tall with its bottom at `y`, and a window 2 wide and 3 tall in the middle of it. */
+  const wall = (y: number, speed: number, gone = 0): Piece[] => {
+    const pieces: Piece[] = [];
+    for (let x = 0; x < 7; x++) for (let up = gone; up < 9; up++) if (x < 3 || x > 4 || up < 3 || up > 5) pieces.push({ x, y: y + up, z: 0, block: 5, speed, from: 50 + up });
+    return pieces;
+  };
+  const rows = (pieces: Piece[], x = 3) => pieces.filter((p) => p.x === x).map(({ y }) => Math.round(y * 100) / 100).sort((a, b) => a - b);
+  it('starts hidden in the blocks above, and fills the window as the wall speeds up', () => {
+    const start = fillWindows(wall(20, 0), ground(0), none);
+    expect(rows(start.filling)).toEqual([26, 26, 26]);
+    expect(rows(fillWindows(wall(20, 3.5), ground(0), start.windows).filling)).toEqual([24.5, 25, 25.5]);
+    expect(rows(fillWindows(wall(20, 20), ground(0), start.windows).filling)).toEqual([23, 24, 25]);
+    expect(start.filling).toHaveLength(6);
+  });
+  it('never pops in, if the wall is already falling fast', () => {
+    expect(fillWindows(wall(20, 20), ground(0), none).filling).toEqual([]);
+  });
+  it('stays filled to the ground once the wall under the window has landed, and no further', () => {
+    const { windows } = fillWindows(wall(20, 0), ground(0), none);
+    const landed = fillWindows(wall(-4, 20, 6), ground(0), windows);
+    expect(rows(landed.filling)).toEqual([0, 1]);
+    expect(rows(fillWindows(wall(14, 20, 6), ground(0), windows).filling)).toEqual([17, 18, 19]);
+  });
+  it('leaves the bottom of a wall, balconies, wide rooms and tall storeys alone', () => {
+    const flat = (y: number, far: number) => Array.from({ length: far }, (_, x) => at(y, x));
+    expect(fillWindows(flat(4, 7), ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(24, 7), ...flat(20, 7)], ground(0), none).filling).toEqual([]);
+    const post = (x: number) => [1, 2, 3].map((up) => at(20 + up, x));
+    expect(fillWindows([...flat(24, 7), ...flat(20, 7), ...post(0), ...post(6)], ground(0), none).filling).toEqual([]);
+    expect(fillWindows([...flat(24, 6), ...flat(20, 6), ...post(0), ...post(5)], ground(0), none).filling).toHaveLength(12);
+    expect(fillWindows([at(28), at(20), at(21, 1), at(21, -1)], ground(0), none).filling).toEqual([]);
+  });
+  it('leaves the windows of a wall that is standing alone', () => {
+    const { windows } = fillWindows(wall(20, 0), ground(0), none);
+    const standing = (x: number, y: number) => y < 10 && !(x === 3 && y > 4 && y < 9);
+    for (const { y } of fillWindows(wall(4, 20, 6), standing, windows).filling) expect(y).toBeGreaterThanOrEqual(10);
   });
 });

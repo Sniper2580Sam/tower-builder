@@ -12,7 +12,7 @@ import { certainDistance, createLandView, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
-import { createFollow } from './follow';
+import { createFollow, PACES } from './follow';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
@@ -120,6 +120,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   let rush = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
   let clock = 0;
+  /** When to stop keeping a chain of TNT calm. */
+  let calmUntil = 0;
   const seen = new Vector3();
   const follow = createFollow(world.isSolid);
 
@@ -143,8 +145,13 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;
+      // More TNT is about to go beside it, so this is a chain, and its first blast counts too.
+      const chain = (!fresh && blasts.length > 0) || blasts.some(({ at }) => tnt.fuses.some((f) => Math.hypot(f.x - at.x, f.y - at.y, f.z - at.z) <= tuning.blastRadius * 2));
+      if (chain) calmUntil = clock + 1;
       // As far as a blast throws the player: see throwPlayer.
-      if (effects.reduced && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) follow.thrown(clock);
+      if ((effects.reduced || clock < calmUntil) && blasts.some(({ at }) => Math.hypot(at.x - seen.x, at.y - seen.y, at.z - seen.z) < tuning.blastRadius * 2 + 2)) {
+        follow.thrown(clock, effects.reduced ? PACES.reduced : PACES.chain);
+      }
       for (const { at } of blasts) jolt += (fresh ? 1500 : 150) / (60 + ((at.x - seen.x) ** 2 + (at.y - seen.y) ** 2 + (at.z - seen.z) ** 2));
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
@@ -163,10 +170,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
       if (target) outline.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
-      land.calm(effects.reduced);
+      // Bright red blocks would flash in and out behind the smoke.
+      land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
-      const from = effects.reduced ? follow.from(eye, clock + ahead) : eye;
+      const from = follow.from(eye, clock + ahead);
       const cell = [Math.floor(from.x), Math.floor(from.y), Math.floor(from.z)] as const;
       const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
       lookThrough(deep && world.isWater(...cell) ? underwater : air);

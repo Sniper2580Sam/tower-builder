@@ -1,4 +1,4 @@
-import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters } from 'three';
+import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters, type Texture } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { isPlant, SOLID } from '../world/materials';
@@ -249,6 +249,11 @@ export function certainDistance(distance: number): number {
   return nearest;
 }
 
+/** Which TNT to show: see `calm` below. */
+export type Calm = 'usual' | 'chain' | 'reduced';
+/** What TNT's pictures are swapped for. */
+const DULL = { chain: 'tntDull', reduced: 'tntCalm' } as const;
+
 export interface LandView {
   readonly group: Group;
   /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
@@ -257,18 +262,21 @@ export interface LandView {
   follow(x: number, z: number, most: number): void;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
-  /** Draws TNT in duller colours, for when effects are reduced. */
-  calm(on: boolean): void;
+  /** Duller TNT: a little while a chain of it goes off, and more with effects reduced. */
+  calm(how: Calm): void;
 }
 
 /** Draws the chunks around the player. */
 export function createLandView(world: World, distance: number): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
-  const stacks = { usual: pictures.value, calm: pictureStack({ tntSide: 'tntCalm', tntTop: 'tntCalm' }) };
+  const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
+  const stacks = { usual: pictures.value, chain: dull(DULL.chain), reduced: dull(DULL.reduced) };
   const materials = blockMaterials(pictures);
   /** For blocks drawn on their own, made when they're first needed. */
   const singles = new Map<Picture, MeshLambertMaterial>();
+  /** Falling TNT's pictures, for each way of showing it. */
+  const fallingTnt = new Map<MeshLambertMaterial, Record<Calm, Texture>>();
   const wanted = nearbyChunks(distance);
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
@@ -301,7 +309,10 @@ export function createLandView(world: World, distance: number): LandView {
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
         let material = singles.get(name);
-        if (!material) singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
+        if (!material) {
+          singles.set(name, (material = fadeIntoSky(new MeshLambertMaterial({ map: singlePicture(name) }))));
+          if (name === 'tntSide' || name === 'tntTop') fallingTnt.set(material, { usual: material.map!, chain: singlePicture(DULL.chain), reduced: singlePicture(DULL.reduced) });
+        }
         return material;
       });
     },
@@ -311,8 +322,9 @@ export function createLandView(world: World, distance: number): LandView {
         for (let nz = z - 1; nz <= z + 1; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
       }
     },
-    calm(on) {
-      pictures.value = on ? stacks.calm : stacks.usual;
+    calm(how) {
+      pictures.value = stacks[how];
+      for (const [material, looks] of fallingTnt) material.map = looks[how];
     },
     follow(x, z, most) {
       // Straight away, so a broken block never lingers.
