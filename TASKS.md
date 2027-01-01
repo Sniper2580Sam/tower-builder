@@ -358,6 +358,14 @@ Work out the differences from the place and the world's seed, not `Math.random`,
 
 Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
 
+### 1.39 Fix: reloading the page is a way out of trouble
+
+- Status: To do
+- Area: Core
+- Needs: 1.15
+
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
