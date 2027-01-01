@@ -14,7 +14,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 
 ### 1.1 3D view and first-person movement
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: To do
 - Area: Core
 - Needs: nothing
 
