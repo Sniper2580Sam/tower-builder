@@ -197,7 +197,7 @@ Ben's request, 1 January 2027. A proper title screen with the working name "Hear
 
 ### 1.21 Concepts: people
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.8
 
