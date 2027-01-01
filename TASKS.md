@@ -151,7 +151,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.4, 1.12
 
@@ -159,11 +159,13 @@ Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser w
 
 ### 1.16 Light that spreads through the world
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
-- Needs: 1.7
+- Needs: 1.5
 
 Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and from lamps, the way Minecraft does: it starts full and fades with each block it passes. Daylight comes in through windows, doors and holes, and changes at once when blocks are broken, placed or fall. Keep it as plain functions in `src/world`, work out each chunk as it's made, and only redo what a change touches. Add a lamp and a glass block to test with. A big collapse must still run smoothly.
+
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
 ### 1.17 Day, night and lighting effects
 
@@ -211,9 +213,11 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 - Status: To do
 - Area: World
-- Needs: 1.7, 1.12, 1.14
+- Needs: 1.7, 1.12, 1.26
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
+
+Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 designs them first.
 
 ### 1.23 Storms: how they look and sound
 
@@ -223,23 +227,51 @@ Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with
 
 Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
+### 1.24 Forgiving jumps
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Players
+- Needs: 1.1
+
+Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `movePlayer` in `src/players/player.ts` only allows a jump on the exact step the player is on the ground. Allow it for about 0.1 seconds after stepping off a ledge, and remember a tap for about 0.12 seconds before landing. Put both numbers in `src/data/tuning.json`. Never allow two jumps in the air, and keep holding Space working as it does now.
+
+### 1.25 A ruined tower at the start
+
+- Status: To do
+- Area: World
+- Needs: 1.7, 1.14
+
+Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+
+### 1.26 Concepts: small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.14
+
+Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
 
 - Status: To do
 - Area: World
-- Needs: 1.7
+- Needs: 1.6
 
 Open ground with clear sky only. Not underground, on a pillar or cut off by water.
 
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
+
 ### 2.2 Health, sword and bow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
-- Needs: 1.7
+- Needs: 1.6
 
-Minecraft-simple combat, kept separate so blocking and dodging can be added later. Falling blocks hurt whoever they land on: `pieces` in `src/world/falling.ts` has them, and until now they pass straight through players. Health slowly returns out of combat.
+Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
+
+Minecraft-simple combat, kept separate so blocking and dodging can be added later. Falling blocks hurt whoever they land on: `pieces` in `src/world/falling.ts` has them, and until now they pass straight through players. Health slowly returns out of combat. Hits need to feel heavy: see "How it should feel" in DESIGN.md.
 
 ### 2.3 Raiders that reach the base
 
@@ -247,7 +279,7 @@ Minecraft-simple combat, kept separate so blocking and dodging can be added late
 - Area: World
 - Needs: 2.1
 
-Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases.
+Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases. They wind up for about half a second before each swing, shown by movement and sound.
 
 ### 2.4 Sappers
 
@@ -365,7 +397,7 @@ Put a little loot in some of the landmarks from 1.22, better further from the st
 
 ## Stage 1, step 4: villages
 
-Follow "Villages" in DESIGN.md. Ben still has to agree to this step: see "Conflicts to sort out".
+Follow "Villages" in DESIGN.md. Both brothers have agreed to this step, as long as it comes after raids work.
 
 ### 4.1 Place a village
 
@@ -439,18 +471,15 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Places where the brothers' work or choices clash. Claude: when you find one that doesn't stop your item, add it here and keep building. Remove it once it's settled. The brothers go through the rest together after step 1 is built, before the 1.7 playtest.
 
-- **Villages in stage 1.** Samuel wants neutral villages to trade with, take jobs from and hire people at, built as a fourth step of stage 1. Ben, do you agree with the idea, and with doing it in stage 1 instead of later? Nothing in step 4 starts until you do.
+- **A map or markers.** Samuel wants a map from the start. Ben wants markers for your base and friends first, and a map once there are forts and villages to find. Both are answers from 1 January 2027. Ben's suggested middle ground, the same day: a map from the start that only fills in where you've been, so finding landmarks still matters. Samuel, does that work for you?
+- **Hints for stuck players.** Ben wants a quiet hint when someone stays near something important without touching it: see "A nudge when someone's stuck" in DESIGN.md. Samuel, do you agree?
 
 ## To decide
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
-   - Ben's answer, 1 January 2027, waiting for Samuel to agree: the ground right around it can't be dug. Moats are fine further out, but raiders can bridge them, so a moat slows a raid without stopping it.
-2. What is the crafting order, and which tools are needed for which materials?
-3. How do players find their way: a map, markers or both?
-   - Ben's answer, 1 January 2027, waiting for Samuel to agree: markers first, for your base and friends. A map comes later, once there are forts and villages to find.
-4. How does a new player learn to build something that stays up?
-5. What do the barracks and stables do?
-6. What should the game be called?
-   - Ben's working name for now, 1 January 2027: Heartstone. The real name is still open, and Samuel hasn't had his say.
+1. What is the crafting order, and which tools are needed for which materials?
+2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
+3. What do the barracks and stables do?
+4. What should the game be called?
+   - Both brothers, 1 January 2027: "Heartstone" is fine as a working name, and the real name can wait. It's one letter away from Blizzard's Hearthstone, so choose another before sharing the game widely.
