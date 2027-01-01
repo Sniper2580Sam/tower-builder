@@ -10,17 +10,15 @@
   "playerHeight": 1.8,
   "eyeHeight": 1.62,
   "mouseSensitivity": 0.0022,
+  "viewDistance": 8,
   "worldSeed": 1,
   "terrain": {
-    "size": 64,
-    "height": 48,
-    "groundLevel": 12,
-    "hillWidth": 15,
-    "hillHeight": 7,
-    "bumpWidth": 7,
-    "bumpHeight": 1.5,
-    "dirtDepth": 2,
-    "clearing": 7,
+    "groundLevel": 54,
+    "hillWidth": 32,
+    "hillHeight": 8,
+    "bumpWidth": 12,
+    "bumpHeight": 1,
+    "dirtDepth": 3,
     "cliffWidth": 2
   }
 }

@@ -4,24 +4,25 @@ import { whyNot } from './core/support';
 import tuning from './data/tuning.json';
 import { createPlayer, movePlayer } from './players/player';
 import { createView } from './render/view';
-import { generate, startPoint } from './world/generate';
-import { solidIn } from './world/world';
+import { plainLand } from './world/generate';
+import { World } from './world/world';
 
 function play(canvas: HTMLCanvasElement): void {
-  const world = generate(tuning.worldSeed, tuning.terrain);
-  const isSolid = solidIn(world);
-  const view = createView(canvas, world);
+  const world = new World(plainLand(tuning.worldSeed, tuning.terrain));
+  const start = world.land.start();
+  const view = createView(canvas, world, start);
   const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
     document.body.classList.toggle('playing', playing);
   });
 
-  let player = createPlayer(startPoint(tuning.terrain));
+  let player = createPlayer(start);
   let before = player;
 
   startLoop(
     (dt) => {
       before = player;
-      if (input.playing()) player = movePlayer(player, input.moves(), isSolid, tuning, dt);
+      if (input.playing()) player = movePlayer(player, input.moves(), world.isSolid, tuning, dt);
+      world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;

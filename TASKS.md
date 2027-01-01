@@ -30,12 +30,11 @@ Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. 
 
 ### 1.2 Block world and small generated terrain
 
-- Status: Ready to play, 2027-01-01
+- Status: In progress, Ben, 2027-01-01
 - Area: World
 - Needs: nothing
-- Try: Climb the nearest hill and look around, then run to the cliffs. You should be able to reach everywhere but never leave the valley. Refresh the page: the world should be the same. Does it run smoothly, and is jumping up every step fun or annoying?
 
-Store the world as blocks in plain data, separate from the graphics. Generate the land from a seed: same seed, same world. The world is 2560 by 2560 blocks, which is too big to make or draw at once, so create and draw the pieces around the player as they move. One plain landscape is enough here: biomes and trees are item 1.8. Movement only needs the `isSolid` function described in `src/world/solid.ts`.
+Store the world as blocks in plain data, separate from the graphics. Generate the land from a seed: same seed, same world. The world is 2560 by 2560 blocks, which is too big to make or draw at once, so create and draw the pieces around the player as they move. One plain landscape is enough here: biomes and trees are item 1.8. Movement only needs the `isSolid` function described in `src/world/solid.ts`. Replace `src/world/testArea.ts`, and draw the new world in `src/render/view.ts`.
 
 ### 1.3 Collapse rule
 
@@ -53,7 +52,7 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 
-Change blocks with `setBlock` in `src/world/world.ts`, which needs whole numbers. `src/render/blocks.ts` draws the whole world once, so it needs to redraw after a change, in sections if doing it all causes a hitch.
+Change blocks with `set` in `src/world/world.ts`. `src/render/blocks.ts` draws each chunk once, so it needs to redraw a chunk after a change, and the one next door if the block is on the border.
 
 ### 1.5 Make collapses look and feel good
 
