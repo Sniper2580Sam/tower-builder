@@ -154,9 +154,10 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.4, 1.12
+- Try: Build something, then reload the page. It should all still be there, with you standing where you left off. Press Esc and try the world buttons: make a new world from a word you choose, switch back to your first one, and download it as a file. Is anything ever missing?
 
 Follow "Worlds and saving" in DESIGN.md. The world saves itself in the browser while playing: the seed, every changed block, and where the player is. Reloading the page carries on from there. The start screen gets "New world", "Download world" and "Open world", so a world can be backed up or sent to the other brother. Put a version number in the save, so old ones can still be opened later. Write the save format as plain functions that a server can use in stage 3, and test that a world comes back exactly the same. If the browser won't store it, say so on screen and keep playing.
 
@@ -288,6 +289,14 @@ Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't wa
 
 Ben's request, 1 January 2027. A settings page, opened from the start and pause screen, where players change the key for each action and go back to the usual ones. Remembered on that computer, like "Reduce effects". Two actions can't share a key. Esc, the browser's own shortcuts and Ctrl can't be chosen, because they pause the game or close the tab. The key list and the hotbar show the keys really in use. The mouse stays as it is for now. Keep the key rules in plain functions.
 
+### 1.30 Fix: the game stops for a moment when something huge falls
+
+- Status: To do
+- Area: World
+- Needs: 1.5
+
+Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
 ### 1.31 Fix: a few things may still flash too much
 
 - Status: Ready to play, 2027-01-01
@@ -357,6 +366,14 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 - Needs: 1.31
 
 Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
+
+### 1.40 Fix: reloading the page is a way out of trouble
+
+- Status: To do
+- Area: Core
+- Needs: 1.15
+
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
 ## Stage 1, step 2: raiders
 

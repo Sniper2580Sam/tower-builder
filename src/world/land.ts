@@ -5,6 +5,13 @@ import { MATERIAL, SOLID } from './materials';
 import { hash, noise, ramp, randomFrom, rough } from './noise';
 import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH } from './trees';
 
+/**
+ * Add one whenever the same seed would give different land, trees included. A saved world only keeps what players
+ * changed, so if the land moves underneath it, parts of a base can end up buried or floating. Saves remember this
+ * number, so the game can warn about it. tests/save.test.ts fails if the land changes and this doesn't.
+ */
+export const LAND_VERSION = 1;
+
 const [FROST, HIGH, HEART, WOOD, BAD, COAST] = ['frostlands', 'highlands', 'heartlands', 'forest', 'badlands', 'coast'] as const;
 /**
  * The map is 10 by 10 regions, each about 500 blocks across. Each row lists its biomes, which are then shuffled along
