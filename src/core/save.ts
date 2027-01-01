@@ -9,7 +9,7 @@ import { isForm } from '../world/shapes';
  * Add one whenever a save is written differently, and teach fromFile to read the older kind too. Files people have
  * already downloaded must always open: tests/saves has one of each version.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface Spot { x: number; y: number; z: number }
 export interface Place extends Spot { yaw: number; pitch: number; slot: number }
@@ -36,6 +36,8 @@ export interface About {
   player: Place | null;
   /** The foot of the Heartstone, or null while it's still in the pack. */
   heartstone: Spot | null;
+  /** Seconds played since the first sunrise, for the time of day, or null if it hasn't been played yet. New in version 2. */
+  time: number | null;
   unsettled: Unsettled;
 }
 /** `chunks` has the changed blocks of each chunk, packed, under "cx,cz". */
@@ -146,6 +148,7 @@ function read(file: Record<string, unknown>): Save {
     player: readPlace(file.player),
     // Saves from before there was a Heartstone have one in the pack.
     heartstone: spots([file.heartstone], [])[0] ?? null,
+    time: typeof file.time === 'number' && file.time >= 0 && file.time < 1e10 ? file.time : null,
     unsettled: {
       loose: spots(messy.loose, []),
       air: (Array.isArray(messy.air) ? messy.air : []).slice(0, 50_000).filter(isInAir).map(({ x, y, z, block, form, speed, from }) => ({ x, y, z, block, ...(isForm(form!) && form && { form }), speed, from })),
@@ -178,7 +181,7 @@ export const newId = () => crypto.randomUUID();
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {
   const date = now.toISOString();
-  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, unsettled: nothing(), chunks: new Map() };
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, unsettled: nothing(), chunks: new Map() };
 }
 
 /** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */

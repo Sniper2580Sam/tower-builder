@@ -25,7 +25,7 @@ function messAbout(world: World, seed: number): [number, number, number][] {
   for (const [x, y, z] of spots) world.set(x, y, z, blocks[Math.floor(random() * blocks.length)]!);
   return spots;
 }
-const running = (world: World): Running => ({ player: () => place, unsettled: () => still, heartstone: () => null, edits: () => world.takeEdits() });
+const running = (world: World): Running => ({ player: () => place, unsettled: () => still, heartstone: () => null, time: () => 1234.5, edits: () => world.takeEdits() });
 
 describe('a saved world', () => {
   it.each([1, 77])('comes back exactly the same through a file (seed %i)', (seed) => {
@@ -139,6 +139,11 @@ describe('a saved world', () => {
     expect(() => fromStore({ ...rest, version: SAVE_VERSION + 1 }, new Map())).toThrow(/newer/);
     expect(() => fromStore({}, new Map())).toThrow(BadSave);
   });
+  it('keeps the time of day, and ignores one that makes no sense', () => {
+    const again = (time: unknown) => fromFile(JSON.stringify({ ...JSON.parse(toFile(newWorld(5))) as object, time })).time;
+    expect([again(0), again(1100.25)]).toEqual([0, 1100.25]);
+    for (const bad of [-1, 1e300, 'night', null, undefined]) expect(again(bad)).toBeNull();
+  });
   it('copes with a file that has far too much going on', () => {
     const air = Array.from({ length: 200_000 }, () => ({ x: 1, y: 50, z: 1, block: 5, speed: 0, from: 50 }));
     const { unsettled } = fromFile(toFile({ ...newWorld(5), unsettled: { ...still, air } }));
@@ -147,11 +152,11 @@ describe('a saved world', () => {
     expect(collapses.pieces.length).toBe(50_000);
   });
   // Files people have downloaded have to open for ever. Never change these: add one for each new version.
-  it.each([1])('still opens version %i', (version) => {
+  it.each([1, 2])('still opens version %i', (version) => {
     const old = fromFile(oldFiles[`./saves/v${version}.json`]!);
     const world = new World(wildLand(old.seed));
     restoreInto(world, old);
-    expect([old.name, old.seed, old.player?.slot]).toEqual(['Ravenholt', 1234, 2]);
+    expect([old.name, old.seed, old.player?.slot, old.time]).toEqual(['Ravenholt', 1234, 2, version === 1 ? null : 950.5]);
     expect([world.get(3, 90, -4), world.get(4, 90, -4), world.get(-200, 80, 999)]).toEqual([BLOCK.stone, BLOCK.wood, BLOCK.tnt]);
   });
 });
