@@ -13,18 +13,17 @@ export interface Input {
   playing(): boolean;
 }
 
-/** WASD, Space, Shift, the number keys and the mouse. Clicking `target` captures the mouse, and Esc lets it go. */
-export function createInput(target: HTMLElement, sensitivity: number, onChange: (playing: boolean) => void): Input {
+/** WASD, Space, Shift, the number keys and the mouse. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off. */
+export function createInput(target: HTMLElement, sensitivity: number, onChange: (playing: boolean) => void, from = { yaw: 0, pitch: 0, slot: 0 }): Input {
   const held = new Set<string>();
   const LEFT = 0;
   const RIGHT = 2;
   const down = new Set<number>();
   const clicked = new Set<number>();
-  let slot = 0;
+  let slot = Math.min(from.slot, PLACEABLE.length - 1);
   let lighting = false;
   const scroll = createScroll();
-  let yaw = 0;
-  let pitch = 0;
+  let { yaw, pitch } = from;
   const playing = () => document.pointerLockElement === target;
   const letGo = () => {
     held.clear();

@@ -23,6 +23,22 @@
       #menu label { justify-self: center; margin-top: 20px; padding: 6px 14px; background: rgb(18 24 32 / 55%); cursor: pointer; }
       #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; }
       #menu small { display: block; }
+      #world { margin: 18px auto 0; width: min(440px, 92vw); cursor: default; }
+      #world .name { font-weight: 600; }
+      #world .seed { margin-left: 8px; opacity: .75; user-select: text; }
+      #world .status { font-size: 14px; opacity: .85; }
+      #world .trouble { opacity: 1; color: #ffd28a; }
+      #world form { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+      #world button, #world select, #world form input { min-height: 34px; padding: 0 12px; border: 1px solid rgb(255 255 255 / 35%); border-radius: 6px; background: rgb(0 0 0 / 30%); color: inherit; font: inherit; }
+      #world form input { width: 260px; height: auto; margin: 0; }
+      #world button { cursor: pointer; }
+      #world button:hover { background: rgb(0 0 0 / 50%); }
+      #world option { color: #111; background: #fff; }
+      #world .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+      #world [hidden] { display: none; }
+      #warning { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
+      .playing #warning:not(:empty) { display: block; }
+      .unsupported #world { display: none; }
       #menu a, .unsupported dl, .unsupported label { display: none; }
       .unsupported #menu { cursor: default; padding: 24px; }
       .unsupported #menu a { display: inline; color: inherit; }
@@ -37,6 +53,7 @@
     <div id="aim"></div>
     <div id="blocks"><span>1 Oak</span><span>2 Stone</span><span>3 Pine</span><span>4 Olive</span><span>5 Spruce</span><span>6 Acacia</span><span>7 Hardwood</span><span>8 TNT</span></div>
     <div id="hint">F to light</div>
+    <div id="warning" role="status"></div>
     <div id="menu">
       <h1>Tower Builder</h1>
       <p class="start">Click to play</p>
@@ -51,6 +68,18 @@
         <dt>F</dt><dd>Light TNT</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
+      <div id="world">
+        <p><span class="name"></span><span class="seed"></span></p>
+        <p class="status" role="status"></p>
+        <div class="actions">
+          <button type="button" class="new">New world</button>
+          <button type="button" class="download">Download world</button>
+          <button type="button" class="open">Open world</button>
+          <select aria-label="Switch to another world" hidden><option value="">Switch world</option></select>
+          <input type="file" accept=".json,application/json" hidden>
+        </div>
+        <form hidden><input type="text" maxlength="60" autocomplete="off" aria-label="Seed" placeholder="Seed (leave empty for a surprise)"><button>Create</button></form>
+      </div>
       <label><input type="checkbox" id="reduce" />Reduce effects<small>Less shaking, flashing and dust</small></label>
       <a href="built/">See pictures and clips instead</a>
     </div>

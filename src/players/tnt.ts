@@ -23,6 +23,8 @@ export interface Tnt {
   /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
   step(dt: number, happened: Happenings): Blast[];
   readonly fuses: readonly Fuse[];
+  /** Lights TNT that was already burning when the world was saved. */
+  resume(lit: readonly (Cell & { left: number })[]): void;
 }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
@@ -91,6 +93,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       return blasts;
     },
     get fuses() { return [...fuses.values()]; },
+    resume(lit) { for (const { left, ...cell } of lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse)); },
   };
 }
 
