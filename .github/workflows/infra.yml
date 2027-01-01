@@ -1,0 +1,40 @@
+name: Infrastructure
+
+# Makes GitHub match infra/github.json: when it changes on main, once a day, or from the Actions tab.
+# The daily run also switches on approvals once an invite has been accepted.
+on:
+  push:
+    branches: [main]
+    paths: [infra/**, .github/workflows/infra.yml]
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.INFRA_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Apply
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::warning::INFRA_TOKEN is not set, so GitHub settings were not applied. See README.md."
+            exit 0
+          fi
+          set -o pipefail
+          node infra/apply.mjs --apply 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

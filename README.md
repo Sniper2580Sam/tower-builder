@@ -1,0 +1,35 @@
+# Tower Builder
+
+Play the latest version: https://sniper2580sam.github.io/tower-builder/
+
+The starter is two squares in a room. Player 1 uses WASD or drags on the left half of the screen. Player 2 uses the arrow keys or drags on the right half.
+
+## Setup (repo owner, once, works on a phone)
+
+1. Install the [Claude GitHub App](https://github.com/apps/claude) on this repo.
+2. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repo only, with read and write access to Administration, Contents, Issues and Pages.
+3. Save it as an Actions secret called `INFRA_TOKEN` under Settings > Secrets and variables > Actions. Don't paste it anywhere else.
+4. Run the Infrastructure workflow from the Actions tab.
+
+When the token expires, that workflow fails. Make a new one and replace the secret. Anyone with write access to this repo could use the token through a workflow, so only add people you trust.
+
+## Adding a brother
+
+1. Ask Claude to add his GitHub username to `collaborators` in `infra/github.json`, then merge the pull request.
+2. He accepts the emailed invite, then connects GitHub at [claude.ai/code](https://claude.ai/code) and picks this repo.
+3. Within a day, each pull request starts needing the other brother's approval. Run the Infrastructure workflow to switch that on sooner.
+
+## Working on it
+
+Tell Claude `/start-task` to claim an issue and `/ship-task` when it's ready. Each pull request gets its own play link. Merging to `main` updates the live game.
+
+## Where things are defined
+
+| What | File |
+|---|---|
+| Repo, people, labels, starter issues, merge rules | `infra/github.json`, `infra/apply.mjs`, `.github/workflows/infra.yml` |
+| Tests, hosting, play links | `.github/workflows/game.yml`, `scripts/publish.sh` |
+| How both Claudes behave | `CLAUDE.md`, `.claude/` |
+| The game itself | `DESIGN.md`, `src/` |
+
+Taking a label or issue out of `infra/github.json` doesn't remove it from GitHub. Do that by hand.

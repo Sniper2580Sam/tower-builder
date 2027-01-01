@@ -1,0 +1,56 @@
+{
+  "owner": "Sniper2580Sam",
+  "repo": "tower-builder",
+  "description": "A game by two brothers and their two Claudes",
+  "visibility": "public",
+  "collaborators": [],
+  "approvalsNeeded": 1,
+  "settings": {
+    "has_issues": true,
+    "has_wiki": false,
+    "has_projects": false,
+    "allow_squash_merge": true,
+    "allow_merge_commit": false,
+    "allow_rebase_merge": false,
+    "allow_auto_merge": true,
+    "allow_update_branch": true,
+    "delete_branch_on_merge": true,
+    "squash_merge_commit_title": "PR_TITLE",
+    "squash_merge_commit_message": "PR_BODY"
+  },
+  "labels": [
+    { "name": "area:core", "color": "5b6ee1", "description": "Loop, input, netcode" },
+    { "name": "area:players", "color": "ffb347", "description": "Movement and abilities" },
+    { "name": "area:world", "color": "6abe30", "description": "Levels and hazards" },
+    { "name": "area:art", "color": "d77bba", "description": "Drawing, effects, sound" },
+    { "name": "area:infra", "color": "847e87", "description": "Build, deploy, repo settings" },
+    { "name": "decision", "color": "fbf236", "description": "Needs both brothers" }
+  ],
+  "issues": [
+    {
+      "title": "Decide what the game is",
+      "labels": ["decision"],
+      "body": "Fill in the blanks in DESIGN.md together: the one-line pitch, what players do each minute, and what is out of scope for the first version."
+    },
+    {
+      "title": "Choose 2D or 3D, and local or online play",
+      "labels": ["decision"],
+      "body": "The starter uses plain 2D canvas so nothing is locked in. Choose before building much: it decides whether to add an engine and a server. Record the choice in DESIGN.md and CLAUDE.md."
+    },
+    {
+      "title": "Agree who owns which area",
+      "labels": ["decision"],
+      "body": "Fill in the Owner column of the area table in CLAUDE.md."
+    },
+    {
+      "title": "Build the first proper level",
+      "labels": ["area:world"],
+      "body": "Add a JSON file in src/data/levels and load it. Needs the game idea settled first."
+    },
+    {
+      "title": "Make movement feel good",
+      "labels": ["area:players"],
+      "body": "Add acceleration and whatever moves the game needs. Keep the numbers in src/data/tuning.json."
+    }
+  ]
+}

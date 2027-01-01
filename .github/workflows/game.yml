@@ -1,0 +1,75 @@
+name: Game
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-${{ github.event.number || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          retention-days: 3
+
+  # main goes to the site root, and each pull request gets /pr/<number>/.
+  # Pull requests from strangers' forks are checked but never published.
+  publish:
+    needs: check
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - run: bash scripts/publish.sh "$PWD/site" "${PR:+pr/$PR}"
+      - name: Post the play link
+        if: github.event.action == 'opened'
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          gh pr comment "$PR" --body "Play this version: https://$owner.github.io/${GITHUB_REPOSITORY#*/}/pr/$PR/ (allow a minute or two after each push)"
+
+  remove-preview:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      PR: ${{ github.event.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: bash scripts/publish.sh --remove "pr/$PR"

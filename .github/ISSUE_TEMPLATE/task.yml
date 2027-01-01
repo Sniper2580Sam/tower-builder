@@ -1,0 +1,13 @@
+name: Task
+description: Something to build or fix
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should happen in the game?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it's done?
