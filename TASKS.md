@@ -189,7 +189,7 @@ Ben's request, 1 January 2027. Each place on the hotbar shows a small picture of
 
 ### 1.20 Title screen
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.4
 
