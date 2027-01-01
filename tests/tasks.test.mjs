@@ -23,6 +23,11 @@ describe('task rules', () => {
     expect(problems(parse(sample('To do', 'In progress, Ben, 2027-01-01')))).toHaveLength(1);
     expect(problems(parse(sample('Done, 2027-01-01', 'In progress, Ben, 2027-01-01')))).toEqual([]);
   });
+  it('lets work build on items that are ready to play, which must say what to try', () => {
+    const ready = sample('Ready to play, 2027-01-01', 'In progress, Ben, 2027-01-01');
+    expect(problems(parse(ready))).toHaveLength(1);
+    expect(problems(parse(ready.replace('- Needs: nothing', '- Needs: nothing\n- Try: Jump on the box')))).toEqual([]);
+  });
   it('rejects a status it does not know', () => {
     expect(problems(parse(sample('Nearly', 'To do')))).toHaveLength(1);
   });

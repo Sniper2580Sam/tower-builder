@@ -6,7 +6,14 @@ Everything still to build, and who is building what. This is the only list: don'
 
 - `npm run task list` shows what's free, taken and done
 - `npm run task release 1.1` gives an item back
-- When you finish, change its status to `Done, <date>` in the same pull request as the work
+- `npm run task done 1.1` marks it done, once a brother has played it and is happy
+
+**How an item moves along:**
+
+1. `To do`
+2. `In progress, <name>, <date>`: claimed and being built
+3. `Ready to play, <date>`: built, then reviewed and playtested by a second agent. A `- Try:` line under Needs says what to do in the game. Other items can build on it from here.
+4. `Done, <date>`: a brother has played it and is happy
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
 
@@ -18,7 +25,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 - Area: Core
 - Needs: nothing
 
-Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. Three.js is suggested, but the brothers must agree to it first.
+Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. Uses Three.js.
 
 ### 1.2 Block world and small generated terrain
 
@@ -208,11 +215,10 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. Is Three.js all right for the 3D graphics? Item 1.1 needs this.
-2. Does each brother own certain areas (the table in CLAUDE.md), or does anyone claim anything?
-3. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
-4. What is the crafting order, and which tools are needed for which materials?
-5. How do players find their way: a map, markers or both?
-6. How does a new player learn to build something that stays up?
-7. What do the barracks and stables do?
-8. What should the game be called?
+1. Does each brother own certain areas (the table in CLAUDE.md), or does anyone claim anything?
+2. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+3. What is the crafting order, and which tools are needed for which materials?
+4. How do players find their way: a map, markers or both?
+5. How does a new player learn to build something that stays up?
+6. What do the barracks and stables do?
+7. What should the game be called?

@@ -20,9 +20,9 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 ## Working on it
 
-[TASKS.md](TASKS.md) lists what's left to build and who is building what. Tell Claude `/start-task` to claim an item and `/ship-task` when it's ready. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
+[TASKS.md](TASKS.md) lists what's left to build and who is building what. Tell Claude `/start-task` to claim an item and `/ship-task` when it's ready. A second agent reviews and playtests the work before it merges. `/playtest` shows what's ready for you to play. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
 
-Nobody has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
+Neither brother has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 
 ## Where things are defined
 

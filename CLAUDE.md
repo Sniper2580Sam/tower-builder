@@ -8,6 +8,8 @@ DESIGN.md says what the game is. Read it before changing gameplay. Items marked 
 
 TASKS.md is the only list of what's left to build. **Claim an item before you build it, every time**, with `npm run task claim <item>` or `/start-task`. If it's in progress for someone else, leave it alone. A playtest item is only done when the brothers say it passed.
 
+**Nothing ships until a second agent has checked it.** After building an item, start the `playtester` agent. Fix what it finds, then merge. `/ship-task` has the steps.
+
 ## Commands
 
 - `npm run dev`: play locally
@@ -29,7 +31,7 @@ Stay in the area of the task. If it needs a change in an area the other brother 
 ## Working rules
 
 - One item, one branch, one pull request. Keep pull requests small. Never push to `main`.
-- Either Claude can merge its own pull request once `check` passes. Nobody has to approve it.
+- Either Claude can merge its own pull request once the `playtester` agent passes it and `check` is green. The brothers don't have to approve it first: they play it on the live game afterwards.
 - If a merge breaks the game, revert it first, then fix it in a new pull request. Don't undo the other brother's work for any other reason without asking.
 - `src/main.ts` only wires things together. Put logic in an area folder, so two branches rarely touch the same file.
 - Numbers that change how the game feels go in `src/data/tuning.json`. Materials, with their spans and weights, go in `src/data/materials.json`.
