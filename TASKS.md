@@ -151,7 +151,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.15 Save the world on your own computer
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.4, 1.12
 
