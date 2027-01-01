@@ -260,6 +260,14 @@ Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` 
 
 Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
 
+### 1.28 Crouch, and a clearer sprint
+
+- Status: To do
+- Area: Players
+- Needs: 1.1
+
+Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
