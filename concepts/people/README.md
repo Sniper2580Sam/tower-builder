@@ -19,8 +19,8 @@ Designs for players, guards and raiders. Nothing here is in the game.
 ![Close up](7-faces.jpg)
 
 - Ben's feedback on the first try, 1 January 2027: too much like Lego, and vary their heights. Then: stout ones, with heads slightly too big for their bodies.
-- Friends wear blue and cream with a tower badge. Raiders wear rust red, dark leather and fur, with claw marks.
-- Each kind has its own height, build and outline, so they can be told apart before the colours are clear.
+- Friends wear blue and cream, and players have a tower badge. Raiders wear rust red, dark leather and fur, with claw marks.
+- Each kind has its own height, build and outline, so most can be told apart before the colours are clear. The two archers are the exception: in outline they look almost the same, and only their colours tell friend from raider. Give the raider archer a different outline when it's built in 2.3.
 - Pictures 3 to 7 use Ben's choice.
 
-To see them: `npm run dev`, then open `/concepts/people/`, with `?sheet=` `styles`, `heads`, `friends`, `raiders`, `far`, `turn` or `faces`, and `&style=` `stout`, `heroic` or `faceted`. `node concepts/people/pictures.mjs` takes the pictures again.
+To see them, open https://sniper2580sam.github.io/tower-builder/concepts/people/, with `?sheet=` `styles`, `heads`, `friends`, `raiders`, `far`, `turn` or `faces`, and `&style=` `stout`, `heroic` or `faceted`. `node concepts/people/pictures.mjs` takes the pictures again.
