@@ -345,9 +345,10 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 
 ### 1.35 Tougher blocks take longer to break
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.4
+- Try: Chop down a tree, then dig into a hill, clicking and holding. Do the numbers feel right, or does stone get boring?
 
 Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel agreed on 2 January 2027. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
 
@@ -382,7 +383,7 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 
 ### 1.39 Fix: tall open buildings flash as they fall
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
 
@@ -529,9 +530,10 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 
 ### 2.13 A death that feels like something
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Jump off something tall, then stand by some TNT, then let a raider win. Does going down feel like something, and is ten seconds too long now?
 
 Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
 

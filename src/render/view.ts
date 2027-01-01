@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
-import type { Plan } from '../players/build';
+import type { Plan, Struck } from '../players/build';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
@@ -17,6 +17,7 @@ import type { Collapses, Happenings } from '../world/falling';
 import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
+import { TIPPED } from './down';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
@@ -54,15 +55,17 @@ export interface View {
   /**
    * `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far
    * we are towards the next step, in seconds. `up` is false while the player is down.
-   * `time` is in seconds since the first sunrise: see day.ts.
+   * `time` is in seconds since the first sunrise: see day.ts. `tip` is how far the view has tipped onto its side, from 0 to 1.
    */
-  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number): void;
+  draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number, tip: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
   relit(chunks: readonly [number, number][]): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with the block the player has just hit, if any, and every block that's cracked from being hit. */
+  dug(struck: Struck | null, dug: readonly Struck[]): void;
   /** Call every step, with whether the player is sprinting. */
   running(dt: number, fast: boolean): void;
   /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
@@ -161,6 +164,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
@@ -186,6 +190,10 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   return {
     changed: ({ x, z }) => land.changed(x, z),
     relit: (chunks) => land.relit(chunks),
+    dug(struck, all) {
+      if (struck) falls.chip(struck);
+      cracked = all;
+    },
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
@@ -217,7 +225,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
     },
-    draw(eye, yaw, pitch, target, plan, ahead, up, time) {
+    draw(eye, yaw, pitch, target, plan, ahead, up, time, tip) {
       setTime(time);
       ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
@@ -248,7 +256,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const still = effects.reduced || clock < calmUntil;
       const sway = still ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = still ? 0 : kick;
-      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + Math.sin(clock * 37) * sway);
+      camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + (still ? 0 : blades.lean) + tip * TIPPED + Math.sin(clock * 37) * sway);
       const fov = settings.view.sees + (effects.reduced ? 0 : rush * WIDER);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
@@ -256,7 +264,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees);
       crowd.draw(ahead / STEP);
-      falls.draw(collapses, ahead, canvas.height, moment.bright);
+      falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);

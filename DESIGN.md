@@ -97,7 +97,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
 - **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, and how wide the view is, from 60 to 95 degrees top to bottom. The game remembers them on that computer. (Ben's request, 2 January 2027)
-- **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
+- **Tougher blocks take more hits.** By hand: one for soft ground and leaves, three for wood and logs, five for stone, seven for fortified stone and eight for iron. Thin shapes take fewer. Each hit makes a sound, throws off chips and grows the cracks, and holding the button keeps hitting. A block left alone for a few seconds heals. Tools will speed this up later. (Ben's request, 2 January 2027, and Samuel agreed the same day. Ben chose the numbers.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -541,6 +541,7 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 - Players keep armour, one melee weapon, one ranged weapon, arrows and bolts, tools, and the Heartstone if they're carrying it.
 - Everything else is dropped, including blocks, food, TNT and siege kits.
 - There's no other penalty for dying while exploring, and dropped items don't expire.
+- Going down is a moment. The view topples over, the colour drains away, sounds go dull under a slow heartbeat, and large words say what got the player. Then it fades to black, and they wake up back at their Heartstone. Everything fades gently, with no red flash, and "Reduce effects" keeps the view still. (Ben's request, 2 January 2027)
 - Dropped items are marked so they can be recovered. *(proposed)*
 
 ### When attacking

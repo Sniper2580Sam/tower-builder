@@ -5,8 +5,11 @@ import type { IsSolid } from '../world/solid';
 import { createPlayer, type Player, type Tuning } from './player';
 import type { Blast } from './tnt';
 
-/** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit. */
-export interface Health { now: number; readonly most: number; calm: number }
+/** What can hurt someone. */
+export type Cause = 'fall' | 'blast' | 'crush' | 'raider';
+
+/** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit, and `from` is what it was, if known. */
+export interface Health { now: number; readonly most: number; calm: number; from: Cause | null }
 
 /** Someone who can be hit. x, y and z are the middle of their feet. */
 export interface Body { x: number; y: number; z: number; wide: number; tall: number; health: Health }
@@ -14,14 +17,15 @@ export interface Body { x: number; y: number; z: number; wide: number; tall: num
 /** Landings softer than this, such as leaves, don't hurt at all. */
 const SOFT = 1;
 
-export const healthy = (most: number): Health => ({ now: most, most, calm: Infinity });
+export const healthy = (most: number): Health => ({ now: most, most, calm: Infinity, from: null });
 
-/** Takes health away. Returns how much was really lost. */
-export function hurt(health: Health, by: number): number {
+/** Takes health away, and remembers what did it. Returns how much was really lost. */
+export function hurt(health: Health, by: number, from: Cause | null = null): number {
   const lost = Math.min(health.now, Math.max(0, by));
   if (!lost) return 0;
   health.now -= lost;
   health.calm = 0;
+  health.from = from;
   return lost;
 }
 
@@ -65,7 +69,7 @@ export function createFallingHits() {
 export function createDangers(t: Tuning) {
   const fallingHits = createFallingHits();
   return (body: Body, pieces: readonly Piece[], blasts: readonly Blast[], dt: number): number =>
-    hurt(body.health, blasts.reduce((sum, blast) => sum + blastHurt(blast, body, t), fallingHits(pieces, body, dt)));
+    hurt(body.health, fallingHits(pieces, body, dt), 'crush') + hurt(body.health, blasts.reduce((sum, blast) => sum + blastHurt(blast, body, t), 0), 'blast');
 }
 
 /**
@@ -92,18 +96,25 @@ export function createFalls(t: Tuning) {
 export function createLife(t: Tuning) {
   let health = healthy(t.health);
   let left = t.downFor;
+  let back = Infinity;
   return {
     get health(): Health { return health; },
     /** Seconds until they're back, or 0 while they're up. */
     get down(): number { return health.now > 0 ? 0 : left; },
+    /** Seconds since they went down, or 0 while they're up. */
+    get since(): number { return health.now > 0 ? 0 : t.downFor - left; },
+    /** Seconds since they last got back up. */
+    get back(): number { return back; },
     /** Call every step. Returns true on the step they get back up, with full health. */
     step(dt: number): boolean {
       heal(health, dt, t);
+      back += dt;
       if (health.now > 0) return false;
       left -= dt;
       if (left > 0) return false;
       health = healthy(t.health);
       left = t.downFor;
+      back = 0;
       return true;
     },
   };
