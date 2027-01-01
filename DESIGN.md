@@ -85,7 +85,8 @@ Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and 
 
 Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
 
-- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. Ben hasn't agreed to this one yet.
+- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. (Ben's decision, 1 January 2027. Samuel hasn't agreed to it yet.)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing.
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -167,7 +168,7 @@ Ideas to choose from. Ben asked for more than his first four, which are in bold.
 
 ### Villages
 
-Samuel's decision, 1 January 2027. Ben hasn't agreed to it yet. Neutral places to head for, in between the wild land and the enemy bases.
+Ben and Samuel, 1 January 2027. Built once raids work: see step 4 in section 9. Neutral places to head for, in between the wild land and the enemy bases.
 
 - Players can **trade** there, take on **jobs**, and **hire people**.
 - Trade swaps spare loot for materials and gear from other biomes.
@@ -475,7 +476,7 @@ After each raid, a short report shows where attackers broke through and what col
 
 ### Stage 1: is it fun?
 
-A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes.
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. Ben added health, the sword and the bow (2.2) the same day. The playtest still decides whether collapsing stays as it is.
 
 **Step 1: collapse**
 
