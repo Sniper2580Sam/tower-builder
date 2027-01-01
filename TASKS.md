@@ -326,9 +326,10 @@ Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too 
 
 ### 1.34 Mouse speed and field of view sliders
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.29
+- Try: Open Settings and find the mouse speed and view that suit you. Is anything you'd want outside the ends of the sliders?
 
 Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns the view, and how wide the view is. Show the number, change the view straight away, remember both on that computer, and have a way back to the usual values. Today's values stay the usual ones. Sprinting still widens the view from wherever it's set, and "Reduce effects" still stops that. Check the sky, the haze and the held weapons at both ends of the slider.
 

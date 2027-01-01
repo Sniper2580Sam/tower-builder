@@ -96,7 +96,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **A map that fills in.** Players have a map from the start, but it only shows where they've been, so finding places still matters. (Ben and Samuel, 2 January 2027)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
-- **Your own view.** Sliders in the settings change how fast the mouse turns and how wide the view is. (Ben's request, 2 January 2027. Coming in 1.34.)
+- **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, and how wide the view is, from 60 to 95 degrees top to bottom. The game remembers them on that computer. (Ben's request, 2 January 2027)
 - **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
