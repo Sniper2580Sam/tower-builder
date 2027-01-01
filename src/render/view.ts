@@ -101,9 +101,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
-      for (const blast of blasts) falls.blast(blast);
-      falls.step(dt, collapses);
       const fresh = bangs.show(blasts);
+      for (const blast of blasts) falls.blast(blast, fresh);
+      falls.step(dt, collapses);
       bangs.step(dt, tnt.fuses);
       // Blasts and heavy landings nearby shake the view a little.
       let jolt = 0;

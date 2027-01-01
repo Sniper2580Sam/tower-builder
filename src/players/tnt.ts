@@ -5,8 +5,8 @@ import { MATERIAL } from '../world/materials';
 import { canBreak } from './build';
 import type { Player, Tuning } from './player';
 
-/** Lit TNT, and the seconds it has left. */
-export interface Fuse extends Cell { left: number }
+/** Lit TNT, the seconds it has left, and how long it has been lit. */
+export interface Fuse extends Cell { left: number; lit: number }
 
 export interface Blast {
   /** The block that went off. */
@@ -42,7 +42,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
     const key = keyOf(cell);
     const old = fuses.get(key);
     if (old && old.left <= left) return false;
-    fuses.set(key, { x: cell.x, y: cell.y, z: cell.z, left });
+    fuses.set(key, { x: cell.x, y: cell.y, z: cell.z, left, lit: old?.lit ?? 0 });
     return true;
   }
 
@@ -84,6 +84,7 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       // Something heavy landed on lit TNT.
       for (const { x, y, z } of broken) if (fuses.has(keyOf({ x, y, z }))) blasts.push(goOff({ x, y, z }));
       for (const [key, fuse] of [...fuses]) {
+        fuse.lit += dt;
         if (world.get(fuse.x, fuse.y, fuse.z) !== BLOCK.tnt) fuses.delete(key);
         else if ((fuse.left -= dt) <= 0) blasts.push(goOff({ x: fuse.x, y: fuse.y, z: fuse.z }));
       }
