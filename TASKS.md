@@ -205,6 +205,14 @@ Ben's request, 1 January 2027. Design players, raiders and guards, following "Pe
 
 This item only makes concepts for the brothers to look at and choose from, in `concepts/`. It doesn't change the game. The chosen ones go in with 2.2 and 2.3.
 
+### 1.22 Small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.7, 1.12, 1.14
+
+Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with four kinds: a campsite, a graveyard, a little church and a trading post, scattered from the seed. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -336,6 +344,14 @@ Passes if you want to play it a second time.
 - Needs: 3.1
 
 Follow "Drops and picking up" in DESIGN.md. Breaking a block by hand gives that block. What falls in a collapse gathers into a few rubble piles that hold everything it was made of, picked up by walking over them. Merge piles that are close together, and keep a big collapse running smoothly: a giant tree is about 600 blocks. From here on, placing a block uses one up.
+
+### 3.10 Loot in small landmarks
+
+- Status: To do
+- Area: World
+- Needs: 1.22, 3.1
+
+Put a little loot in some of the landmarks from 1.22, better further from the start. Follow "Small landmarks" in DESIGN.md. Each can only be emptied once for now.
 
 ## Stage 1, step 4: villages
 
