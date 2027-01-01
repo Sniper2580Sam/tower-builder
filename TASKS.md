@@ -667,7 +667,7 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 
 ### 3.17 Fortified stone
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: World
 - Needs: 1.33, 3.11
 
