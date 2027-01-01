@@ -16,6 +16,9 @@ import { createFollow } from './follow';
 import { createSky, DAY, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
 
+/** How much the player sees from top to bottom, in degrees, and how much wider it gets when sprinting. */
+const SEES = 75;
+const WIDER = 7;
 const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
 const SHADOWS = 64;
@@ -38,6 +41,8 @@ export interface View {
   changed(block: Place): void;
   /** Call every step, with what has just fallen, landed and blown up. */
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
+  /** Call every step, with whether the player is sprinting. */
+  running(dt: number, fast: boolean): void;
   /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
@@ -65,7 +70,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(75, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(SEES, 1, 0.05, VIEW * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   scene.add(new HemisphereLight('#e6edf8', '#b8aa8c', 2.35));
@@ -111,6 +116,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
   let shake = 0;
   /** A small nudge of the view from a hit, which settles again. */
   let kick = 0;
+  /** How much of a sprint the view shows, from 0 to 1. */
+  let rush = 0;
   /** Seconds played, for shaking the view and moving the clouds. */
   let clock = 0;
   const seen = new Vector3();
@@ -143,6 +150,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
     },
+    running(dt, fast) {
+      rush += (Number(fast) - rush) * (1 - Math.exp(-8 * dt));
+    },
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
       if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
@@ -164,6 +174,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, collapses: C
       const sway = effects.reduced ? 0 : shake * 0.01 * tuning.collapseShake;
       const nudge = effects.reduced ? 0 : kick;
       camera.rotation.set(pitch + nudge + Math.sin(clock * 53) * sway, yaw + Math.sin(clock * 41) * sway, nudge * 0.6 + Math.sin(clock * 37) * sway);
+      const fov = SEES + (effects.reduced ? 0 : rush * WIDER);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
       blades.draw(clock + ahead, ahead, up);
       falls.draw(collapses, ahead, canvas.height);
       bangs.draw(tnt.fuses);
