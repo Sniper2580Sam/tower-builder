@@ -476,7 +476,7 @@ After each raid, a short report shows where attackers broke through and what col
 
 ### Stage 1: is it fun?
 
-A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. The playtest still decides whether collapsing stays as it is.
+A solo browser prototype for keyboard and mouse, structured so online play can be added later. It's built in three steps. Play each one, and only move on if it passes. Samuel decided on 1 January 2027 to build light (1.16), the Heartstone (2.1), raiders (2.3) and the new block shapes before the first playtest. Ben added health, the sword and the bow (2.2) the same day. The playtest still decides whether collapsing stays as it is.
 
 **Step 1: collapse**
 
