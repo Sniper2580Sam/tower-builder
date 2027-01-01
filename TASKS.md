@@ -383,7 +383,7 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 
 ### 1.39 Fix: tall open buildings flash as they fall
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
 
