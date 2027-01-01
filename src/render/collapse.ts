@@ -103,8 +103,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, isSolid: 
 
   function puff(x: number, y: number, z: number, block: number, size: number, push: number): void {
     if (puffs.length >= MOST.dust) puffs.shift();
-    // Dust is paler than the block it came from.
-    const tint = colourOf(block).clone().lerp(new Color('#d8cfbf'), 0.6);
+    // Greyer than the block it came from. Not pale: blocks falling through pale dust flicker like a strobe light.
+    const tint = colourOf(block).clone().lerp(new Color('#8f887d'), 0.6);
     puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
   }
 
