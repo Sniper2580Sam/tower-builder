@@ -35,6 +35,8 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
   const [open, page, list, note, usual, done] = [find('#open-settings'), find('#settings'), find('#keys'), find('#key-note'), find('#usual-keys'), find('#close-settings')];
   const keys = createKeys(document);
   let changing: Action | null = null;
+  /** Whether settings have opened or closed since the last click. */
+  let turned = false;
 
   const buttons = new Map<Action, HTMLButtonElement>();
   for (const [action, words] of Object.entries(ACTIONS) as [Action, string][]) {
@@ -63,6 +65,7 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
   }
   function show(on: boolean): void {
     changing = null;
+    turned = true;
     menu.classList.toggle('in-settings', on);
     draw();
     (on ? done : open).blur();
@@ -75,11 +78,14 @@ export function createSettings(menu: HTMLElement): { readonly keys: Keys } {
     keys.use(USUAL);
     draw('Back to the usual keys.');
   });
-  // The second click of a double click would land on whatever has just appeared there, such as "Reduce effects".
+  // The second click of a double click on Done would tick "Reduce effects" or start the game, whichever has just appeared
+  // there. Only that one is dropped: browsers can refuse the first clicks to carry on after a pause, so those must count.
   menu.addEventListener('click', (e) => {
-    if (e.detail < 2) return;
-    e.preventDefault();
-    e.stopPropagation();
+    if (turned && e.detail > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    turned = false;
   }, true);
   // Clicking anywhere else on the menu starts the game, so nothing on this page may get that far.
   for (const part of [open, page]) part.addEventListener('click', (e) => e.stopPropagation());
