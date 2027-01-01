@@ -293,9 +293,10 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.2 Health, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6
+- Try: Fight the dummies with the sword (Q) and the bow (E). Do hits feel heavy, and is the bow easy to aim? Then jump off something five or more blocks high, and stand near TNT. Do you lose too much health, or too little?
 
 Ben's decision, 1 January 2027: build this before the 1.7 playtest, so raiders (2.3) have something to fight.
 
