@@ -20,7 +20,7 @@ When the token expires, that workflow fails. Make a new one and replace the secr
 
 ## Working on it
 
-Tell Claude `/start-task` to claim an issue and `/ship-task` when it's ready. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
+[TASKS.md](TASKS.md) lists what's left to build and who is building what. Tell Claude `/start-task` to claim an item and `/ship-task` when it's ready. Each pull request gets its own play link. It merges by itself once the tests pass, and that updates the live game.
 
 Nobody has to approve. To change that, set `approvalsNeeded` to 1 in `infra/github.json`, and change the merge rule in `CLAUDE.md` and the `ship-task` skill.
 
@@ -28,9 +28,10 @@ Nobody has to approve. To change that, set `approvalsNeeded` to 1 in `infra/gith
 
 | What | File |
 |---|---|
-| Repo, people, labels, starter issues, merge rules | `infra/github.json`, `infra/apply.mjs`, `.github/workflows/infra.yml` |
+| What's left to build, and who has it | `TASKS.md`, `scripts/tasks.mjs` |
+| Repo, people, labels, merge rules | `infra/github.json`, `infra/apply.mjs`, `.github/workflows/infra.yml` |
 | Tests, hosting, play links | `.github/workflows/game.yml`, `scripts/publish.sh` |
 | How both Claudes behave | `CLAUDE.md`, `.claude/` |
 | The game itself | `DESIGN.md`, `src/` |
 
-Taking a label or issue out of `infra/github.json` doesn't remove it from GitHub. Do that by hand.
+Taking a label out of `infra/github.json` doesn't remove it from GitHub. Do that by hand.

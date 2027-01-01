@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parse, problems, setStatus, waitingOn } from '../scripts/tasks.mjs';
+
+const file = readFileSync(new URL('../TASKS.md', import.meta.url), 'utf8');
+const sample = (a, b) =>
+  `# T\n\n### 1.1 First\n\n- Status: ${a}\n- Area: Core\n- Needs: nothing\n\n### 1.2 Second\n\n- Status: ${b}\n- Area: World\n- Needs: 1.1\n`;
+
+describe('TASKS.md', () => {
+  it('has no problems', () => {
+    expect(problems(parse(file))).toEqual([]);
+    expect(parse(file).length).toBeGreaterThan(0);
+  });
+});
+
+describe('task rules', () => {
+  it('reads items and what they wait for', () => {
+    const items = parse(sample('To do', 'To do'));
+    expect(items.map((i) => i.id)).toEqual(['1.1', '1.2']);
+    expect(waitingOn(items[1], items)).toEqual(['1.1']);
+  });
+  it('rejects work started before its needs are done', () => {
+    expect(problems(parse(sample('To do', 'In progress, Ben, 2027-01-01')))).toHaveLength(1);
+    expect(problems(parse(sample('Done, 2027-01-01', 'In progress, Ben, 2027-01-01')))).toEqual([]);
+  });
+  it('rejects a status it does not know', () => {
+    expect(problems(parse(sample('Nearly', 'To do')))).toHaveLength(1);
+  });
+  it('changes only the chosen status', () => {
+    expect(setStatus(sample('To do', 'To do'), '1.1', 'Done, 2027-01-01')).toBe(sample('Done, 2027-01-01', 'To do'));
+  });
+});

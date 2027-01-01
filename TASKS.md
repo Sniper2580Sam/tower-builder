@@ -1,0 +1,218 @@
+# Tasks
+
+Everything still to build, and who is building what. This is the only list: don't track work in GitHub issues.
+
+**Before starting an item, claim it:** `npm run task claim 1.1`. Don't build until it says the item is yours. Work out of order only if the item's needs are done.
+
+- `npm run task list` shows what's free, taken and done
+- `npm run task release 1.1` gives an item back
+- When you finish, change its status to `Done, <date>` in the same pull request as the work
+
+If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
+
+## Stage 1, step 1: collapse
+
+### 1.1 3D view and first-person movement
+
+- Status: To do
+- Area: Core
+- Needs: nothing
+
+Replace the flat 2D starter with a 3D scene: mouse look, WASD, jump and sprint. Three.js is suggested, but the brothers must agree to it first.
+
+### 1.2 Block world and small generated terrain
+
+- Status: To do
+- Area: World
+- Needs: nothing
+
+Store the world as blocks in plain data, separate from the graphics. Generate one small world from a seed: same seed, same world.
+
+### 1.3 Collapse rule
+
+- Status: To do
+- Area: World
+- Needs: 1.2
+
+A plain function: given the blocks, return the ones that should fall. Follow section 3 of DESIGN.md. Spans go in `src/data/materials.json`. Test pillars, overhangs, bridges, arches, a wall losing its base, and the speed of a large collapse.
+
+### 1.4 Place and break blocks
+
+- Status: To do
+- Area: Players
+- Needs: 1.1, 1.2
+
+Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
+
+### 1.5 Make collapses look and feel good
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.1, 1.3
+
+Falling pieces, dust, sound, and cracks and creaking before the fall. Falling blocks damage what they land on.
+
+### 1.6 TNT
+
+- Status: To do
+- Area: Players
+- Needs: 1.3, 1.4
+
+Place it, light it, run. It breaks blocks in a radius and triggers the collapse rule. Strong against structures, weak against people.
+
+### 1.7 Playtest: is collapsing fun?
+
+- Status: To do
+- Area: Playtest
+- Needs: 1.5, 1.6
+
+Both brothers play. Passes if collapsing a wall is satisfying and predictable, and a large collapse runs smoothly. If it doesn't, change the rule or the feel before building step 2.
+
+## Stage 1, step 2: raiders
+
+### 2.1 Place the Heartstone
+
+- Status: To do
+- Area: World
+- Needs: 1.7
+
+Open ground with clear sky only. Not underground, on a pillar or cut off by water.
+
+### 2.2 Health, sword and bow
+
+- Status: To do
+- Area: Players
+- Needs: 1.7
+
+Minecraft-simple combat, kept separate so blocking and dodging can be added later. Health slowly returns out of combat.
+
+### 2.3 Raiders that reach the base
+
+- Status: To do
+- Area: World
+- Needs: 2.1
+
+Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases.
+
+### 2.4 Sappers
+
+- Status: To do
+- Area: World
+- Needs: 2.3
+
+Carry TNT to supports and bring walls down.
+
+### 2.5 Ballista
+
+- Status: To do
+- Area: Players
+- Needs: 2.3
+
+Fires slowly alone, and much better when a player aims it.
+
+### 2.6 A full raid from a button
+
+- Status: To do
+- Area: Core
+- Needs: 2.2, 2.4, 2.5
+
+Warning, attack, then a win or a loss. Players respawn at the Heartstone after 10 seconds.
+
+### 2.7 Playtest: can raiders beat any base?
+
+- Status: To do
+- Area: Playtest
+- Needs: 2.6
+
+Passes if attackers can reach and break into a base built anywhere reasonable.
+
+## Stage 1, step 3: the loop
+
+### 3.1 Inventory and weight
+
+- Status: To do
+- Area: Players
+- Needs: 2.7
+
+One list that sorts and stacks itself, limited by weight. Follow "Inventory and weight" in DESIGN.md.
+
+### 3.2 Hotbar and build mode
+
+- Status: To do
+- Area: Players
+- Needs: 3.1
+
+Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
+
+### 3.3 Forge, lumber mill and base storage
+
+- Status: To do
+- Area: World
+- Needs: 3.1
+
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+
+### 3.4 Death and dropped items
+
+- Status: To do
+- Area: Players
+- Needs: 3.1
+
+Section 7 of DESIGN.md lists what is kept. Everything else drops in a marked bag.
+
+### 3.5 Battering ram
+
+- Status: To do
+- Area: Players
+- Needs: 3.3
+
+Carried as a kit, built on site, used on gates and walls.
+
+### 3.6 Enemy fort
+
+- Status: To do
+- Area: World
+- Needs: 2.7
+
+One fort with a banner core and defenders. The ground around it can't be dug.
+
+### 3.7 Raid camp and respawns
+
+- Status: To do
+- Area: Core
+- Needs: 3.4, 3.6
+
+Three respawns each. Includes when an attack starts and ends, and the fort repairing itself after a failed one.
+
+### 3.8 Playtest: would you play it again?
+
+- Status: To do
+- Area: Playtest
+- Needs: 3.2, 3.5, 3.7
+
+Passes if you want to play it a second time.
+
+## Later
+
+Not ready to claim. Each stage is split into items when the one before it passes its playtest.
+
+**Stage 2, full raids:** random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, and the after-raid report.
+
+**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, saved progress, shared unlocks, and raids that scale to the number of players.
+
+**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food and farms, more prefabs, iron and diamond, transport, and a larger world.
+
+**Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
+
+## To decide
+
+Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
+
+1. Is Three.js all right for the 3D graphics? Item 1.1 needs this.
+2. Does each brother own certain areas (the table in CLAUDE.md), or does anyone claim anything?
+3. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
+4. What is the crafting order, and which tools are needed for which materials?
+5. How do players find their way: a map, markers or both?
+6. How does a new player learn to build something that stays up?
+7. What do the barracks and stables do?
+8. What should the game be called?

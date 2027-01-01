@@ -336,12 +336,7 @@ Embassy, War Beacon tiers, automation, enchanting, more prefabs, transport and a
 
 ## 11. Still to decide
 
-1. What should the game be called?
-2. After placing the Heartstone, can players dig around it until it sits on a pillar, or ring it with a moat raiders can't cross?
-3. What is the crafting order, and which tools are needed for which materials?
-4. How do players find their way: a map, markers or both?
-5. How does a new player learn to build something that stays up?
-6. What do the barracks and stables do?
+Open questions are in [TASKS.md](TASKS.md), under "To decide".
 
 ## 12. Decided in version 2
 
