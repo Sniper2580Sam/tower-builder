@@ -15,9 +15,23 @@
       #menu svg { width: 60px; flex: none; }
       #menu h1 { margin: 0; font: 600 54px/1 Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif; color: #ffe9c9; text-shadow: 0 2px 10px rgb(0 0 0 / 45%); }
       #menu p { margin: 0; }
-      #menu .start { justify-self: start; margin: 22px 0; padding: 9px 26px; font-size: 20px; font-weight: 600; color: #2b1b10; background: #f0b45f; border-radius: 6px; box-shadow: 0 3px 0 #a8692a; }
+      #menu .buttons { display: flex; align-items: center; gap: 12px; margin: 22px 0; }
+      #menu .start { padding: 9px 26px; font-size: 20px; font-weight: 600; color: #2b1b10; background: #f0b45f; border-radius: 6px; box-shadow: 0 3px 0 #a8692a; }
       #menu:hover .start { background: #f8c274; }
-      dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; margin: 0; }
+      #menu button { padding: 8px 16px; font: inherit; color: #fff; background: rgb(28 20 16 / 55%); border: 1px solid rgb(255 224 176 / 35%); border-radius: 6px; cursor: pointer; }
+      #menu button:hover, #menu button:focus-visible { background: rgb(74 50 34 / 85%); border-color: #ffe0b0; outline: none; }
+      #settings, .in-settings dl, .in-settings #world, .in-settings label, .in-settings .start, .in-settings #open-settings, .unsupported #open-settings { display: none; }
+      .in-settings { cursor: default !important; }
+      .in-settings header + .buttons { margin: 0; }
+      .in-settings #settings { display: block; margin-top: 16px; }
+      #settings h2 { margin: 0 0 8px; font-size: 20px; color: #ffe0b0; }
+      #settings .buttons { margin: 14px 0 0; }
+      #keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+      #keys div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      #keys button { min-width: 96px; padding: 3px 10px; font-weight: 600; }
+      #menu #keys .changing { color: #2b1b10; background: #f0b45f; }
+      #key-note { min-height: 3em; padding-top: 10px; }
+      dl { display: grid; grid-template-columns: fit-content(180px) 1fr; gap: 3px 16px; margin: 0; }
       dt { font-weight: 600; color: #ffe0b0; }
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
@@ -25,7 +39,7 @@
       #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px; }
       #blocks div { position: relative; width: 56px; height: 56px; display: grid; place-content: center; border: 2px solid transparent; border-radius: 4px; }
       #blocks canvas { width: 48px; height: 48px; }
-      #blocks b { position: absolute; left: 4px; top: 1px; font-size: 13px; line-height: 1.2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+      #blocks b { max-width: calc(100% - 8px); overflow: hidden; white-space: nowrap; position: absolute; left: 4px; top: 1px; font-size: 13px; line-height: 1.2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
       #blocks span { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; background: rgb(18 24 32 / 70%); border-radius: 4px; visibility: hidden; }
       #blocks .chosen { border-color: #fff; background: rgb(18 24 32 / 60%); }
       #blocks .chosen span { visibility: visible; }
@@ -61,7 +75,7 @@
       .unsupported #menu .start { padding: 0; font-weight: 400; color: inherit; background: none; box-shadow: none; }
       .unsupported #menu a { display: inline; color: inherit; }
       /* Small windows: everything still has to fit. */
-      @media (max-height: 560px) { #menu h1 { font-size: 40px; } #menu svg { width: 44px; } #menu .start { margin: 12px 0; } #menu label { margin-top: 10px; } body { font-size: 14px; } }
+      @media (max-height: 560px) { #menu h1 { font-size: 40px; } #menu svg { width: 44px; } #menu .buttons { margin: 12px 0; } .in-settings header + .buttons { margin: 0 !important; } #menu label { margin-top: 10px; } body { font-size: 14px; } }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
@@ -76,21 +90,21 @@
     <div id="blocks"></div>
     <div id="health"><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#d9694f" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><div><i></i></div></div>
     <div id="down"></div>
-    <div id="hint">F to light</div>
+    <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="warning" role="status"></div>
     <div id="menu">
       <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
-      <p class="start">Click to play</p>
+      <div class="buttons"><p class="start">Click to play</p><button type="button" id="open-settings">Settings</button></div>
       <dl>
-        <dt>W A S D</dt><dd>Move</dd>
+        <dt data-keys="forward left back right"></dt><dd>Move</dd>
         <dt>Mouse</dt><dd>Look</dd>
-        <dt>Space</dt><dd>Jump, or swim up</dd>
-        <dt>Shift or C</dt><dd>Sprint or crouch</dd>
+        <dt data-keys="jump"></dt><dd>Jump, or swim up</dd>
+        <dt data-keys="sprint crouch" data-between=" or "></dt><dd>Sprint or crouch</dd>
         <dt>Left click</dt><dd>Break, or attack</dd>
         <dt>Right click</dt><dd>Place</dd>
         <dt>1 to 8 or scroll</dt><dd>Choose block</dd>
-        <dt>Q or E</dt><dd>Sword or bow (hold to draw it)</dd>
-        <dt>F</dt><dd>Light TNT</dd>
+        <dt data-keys="sword bow" data-between=" or "></dt><dd>Sword or bow (hold to draw it)</dd>
+        <dt data-keys="light"></dt><dd>Light TNT</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
       <div id="world">
@@ -106,6 +120,12 @@
         <form hidden><input type="text" maxlength="60" autocomplete="off" aria-label="Seed" placeholder="Seed (leave empty for a surprise)"><button>Create</button></form>
       </div>
       <label><input type="checkbox" id="reduce" />Reduce effects<small>Less shaking, flashing and dust</small></label>
+      <section id="settings">
+        <h2>Keys</h2>
+        <div id="keys"></div>
+        <p id="key-note" role="status"></p>
+        <div class="buttons"><button type="button" id="close-settings">Done</button><button type="button" id="usual-keys">Usual keys</button></div>
+      </section>
       <a href="built/">See pictures and clips instead</a>
     </div>
     <script type="module" src="/src/main.ts"></script>
