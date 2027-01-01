@@ -676,7 +676,7 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
    - Ben, 2 January 2027: agrees to "Tools" in section 3 of DESIGN.md. See 3.15. Samuel, do you? What order everything else is crafted in is still open.
 2. How do players find their way: a map, markers or both? The brothers' answers differ: see "Conflicts to sort out".
 3. What do the barracks and stables do?
-   - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 7 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
+   - Ben, 2 January 2027: the barracks set how many guards you can hire. Leave stables out until there are horses or carts. Samuel, do you agree? One thing to settle if so: in section 8 of DESIGN.md, guards already use up the Heartstone's defence points. Suggestion: the barracks set the most guards you can have, and each one still uses points.
 4. What should the game be called?
    - Both brothers, 1 January 2027: the real name can wait, but choose it before sharing the game widely.
    - Ben's working name for now, 1 January 2027: Keepfall, because Heartstone is one letter away from Blizzard's Hearthstone. Samuel hasn't had his say on it.
