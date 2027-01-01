@@ -13,6 +13,7 @@ import { comeBack, createDangers, createFalls, createLife, hurt } from './player
 import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
+import { TIME_NAMES, timeOf } from './render/day';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
 import { createHotbar, type Hotbar } from './render/hotbar';
@@ -45,11 +46,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const land = wildLand(save.seed);
   const world = new World(land);
   const left = restoreInto(world, save);
-  // For playtesting: add ?start=badlands to the address to begin in another biome.
+  // For playtesting: add ?start=badlands to the address to begin in another biome, and ?time=night for another time of day.
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
   const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
+  const hour = TIME_NAMES.find((name) => name === asked.get('time'));
+  /** Seconds since the first sunrise. */
+  let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
   const collapses = createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, save.heartstone);
   const tnt = createTnt(world, collapses, tuning, heart.keeps);
@@ -64,7 +68,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, raid.raiders, effects, start);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, raid.raiders, effects, settings, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -95,6 +99,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
     unsettled: () => ({ ...collapses.unsettled(), ...tnt.unsettled() }),
     heartstone: () => heart.at,
+    time: () => time,
     edits: () => world.takeEdits(),
   }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
   warning.textContent = opened.trouble;
@@ -105,6 +110,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (dt) => {
       before = player;
       if (input.playing()) {
+        time += dt;
         if (life.step(dt)) {
           // Beside the Heartstone, once there is one.
           before = player = comeBack(heart.at ? beside(world, heart.at) : home, world.isSolid);
@@ -164,7 +170,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart));
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time);
       healthView.draw(life.health, life.down);
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
@@ -186,9 +192,9 @@ if (problem) {
   document.body.classList.add('unsupported');
 } else {
   const effects = createEffects(reduce);
-  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= does the same, or it
-  // would move you far from home in your own world.
-  const seed = asked.get('seed') ?? (asked.has('start') ? '1' : null);
+  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= and ?time= do the
+  // same, or they would move you far from home, or change the time of day, in your own world.
+  const seed = asked.get('seed') ?? (asked.has('start') || asked.has('time') ? '1' : null);
   // The settings fill in the keys shown on the hotbar, so the hotbar comes first.
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
   const settings = createSettings(menu);
