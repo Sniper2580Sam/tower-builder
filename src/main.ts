@@ -11,6 +11,7 @@ import { createTnt, throwPlayer } from './players/tnt';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
 import { createHotbar } from './render/hotbar';
+import { createSettings } from './render/settings';
 import { createSound } from './render/sound';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
@@ -19,7 +20,7 @@ import { createCollapses } from './world/falling';
 import { wildLand } from './world/land';
 import { World } from './world/world';
 
-function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
+function play(canvas: HTMLCanvasElement, effects: Effects, title: Title, menu: HTMLElement): void {
   const land = wildLand(tuning.worldSeed);
   const world = new World(land);
   // For playtesting: add ?start=badlands to the address to begin in another biome.
@@ -33,7 +34,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
   const falls = createFalls(tuning);
   const view = createView(canvas, world, collapses, tnt, fight, dummies.foes, effects, start);
   const sound = createSound();
-  const input = createInput(document.body, tuning.mouseSensitivity, (playing) => {
+  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
+  const input = createInput(document.body, tuning.mouseSensitivity, createSettings(menu), (playing) => {
     document.body.classList.toggle('playing', playing);
     fight.ease();
     if (playing) sound.wake();
@@ -47,7 +49,6 @@ function play(canvas: HTMLCanvasElement, effects: Effects, title: Title): void {
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
   const healthView = createHealthView(document, effects);
-  const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
 
   startLoop(
     (dt) => {
@@ -115,5 +116,5 @@ if (problem) {
   title.say(problem);
   document.body.classList.add('unsupported');
 } else {
-  play(canvas, createEffects(reduce), title);
+  play(canvas, createEffects(reduce), title, menu);
 }
