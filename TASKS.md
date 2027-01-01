@@ -172,13 +172,14 @@ Follow "Light" in DESIGN.md. Work out how bright every block is from the sky and
 
 Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
-### 1.17 Day, night and lighting effects
+### 1.17 Day and night
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11, 1.16
+- Try: Play from morning into the night. Does sunset look good, is night bright enough to build in, and do the day and the night last about long enough? Add `?time=night` or `?time=sunset` to the address to jump straight there in a world that isn't saved.
 
-Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sunset and a bright moonlit night. Then sunbeams, a soft glow, longer shadows and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+Follow "Light" in DESIGN.md. Sunrise, day, sunset and a bright moonlit night, working with the light from 1.16 and the setting in 1.13 that reduces effects. The rest of this item is now 1.32.
 
 ### 1.18 Sky, clouds and warmer light
 
@@ -306,11 +307,20 @@ Found by the playtester in 1.15, and there before it. When a very large castle f
 
 Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of TNT going off about 4 blocks away on snow measured 27% and 33% of the worst part of the screen. The limit is 25%: see "No strobing" in DESIGN.md. 1.27 measured long rows on sand and grass, which are fine. Measure it a few times first, because the two figures might be chance. A falling stone wall with wide-open rows is further over, at 56 to 60% from 4 blocks away, and one with windows in the Frostlands is about 27%.
 
+### 1.32 Sunbeams, glow, reflections and quality settings
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.17
+
+Split from 1.17. Follow "Light" in DESIGN.md. Sunbeams through windows and dust, a soft glow around bright things, shadows that reach further and water that reflects the sky. Low, medium and high settings, and work with the setting in 1.13 that reduces effects.
+
 ### 1.33 TNT does less to tougher blocks
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.6, 3.11
+- Try: Build the same wall from wood, stone and iron, each one block thick, and set off one TNT against each. Then try stone three thick, which needs two. Is blowing your way in still fun, and does a strong wall now feel worth building?
 
 Found by Ben playing 1.6, 2 January 2027. The timing is perfect, but TNT is too strong: "we'll be able to raid fortified bases too quickly with minimal effort". It destroys everything built within four blocks, whatever it's made of, because `goOff` in `src/players/tnt.ts` never looks at `toughness`. Keep wood as it is now, make stone stand up to it considerably better, and iron better again. Work it out from `toughness` in `src/data/materials.json`, so new materials get it without extra work. Logs and leaves have no `toughness`: keep them as they are now. Nothing breaks from further away than wood does. Starting points: wood within 4 blocks, stone within about 2, and iron only when it's right beside the TNT. Keep the fuse and the hole in the ground as they are. Then measure how much TNT it takes to get through a wood, a stone and an iron-braced wall, and what comes down afterwards, because a small hole low down can still drop a whole wall. Write the numbers in the pull request. Samuel agreed on 2 January 2027.
 
@@ -324,7 +334,7 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 
 ### 1.35 Tougher blocks take longer to break
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Players
 - Needs: 1.4
 
@@ -491,7 +501,7 @@ Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bub
 
 ### 2.13 A death that feels like something
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
 
@@ -654,7 +664,7 @@ Ben's request, 2 January 2027. Samuel hasn't seen it yet. 3.13 adds the roof cov
 - Area: Players
 - Needs: 1.35, 3.1, 3.3, 3.9
 
-Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker. Ask them both about the points marked *(proposed)* before building this.
+Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each good at one kind: a shovel for soft ground, a pickaxe for stone and an axe for wood. They add to the speeds in 1.35. Follow "Tools" in DESIGN.md. Ben and Samuel have agreed to the table, and Ben to shovels and axes only making things quicker and to slow breaking without the right pickaxe. Ask Samuel about those two, and both of them about the point marked *(proposed)*, before building this.
 
 ### 3.16 A map that fills in as you explore
 
@@ -663,6 +673,14 @@ Ben's request, 2 January 2027. Tools that make breaking blocks quicker, each goo
 - Needs: 3.1
 
 Both brothers agreed on 2 January 2027. Players have a map from the start that only shows where they've been. It shows your base and friends *(proposed)*, and landmarks, enemy bases and villages once you've found them *(proposed)*. Work out how it looks with both of them first. It has to be saved with the world.
+
+### 3.17 Fortified stone
+
+- Status: In progress, Ben, 2027-01-01
+- Area: World
+- Needs: 1.33, 3.11
+
+Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
 ## Stage 1, step 4: villages
 
@@ -746,5 +764,5 @@ Nothing at the moment.
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The points marked *(proposed)* there are still open.
+1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.

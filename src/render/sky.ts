@@ -1,11 +1,12 @@
 import {
   BackSide, BufferAttribute, BufferGeometry, Color, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, PerspectiveCamera,
-  Scene, ShaderMaterial, SphereGeometry, type Texture, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget,
+  Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, type Texture, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
+import type { Moment } from './day';
 import { type CloudPiece, cloudPieces, COPIES, KINDS, SKY_SPAN, whereIsCloud } from './clouds';
 
-/** The colours of the day. Change these to make it dusk or night. */
-export const DAY = { high: new Color('#5b9fda'), low: new Color('#bcd8e4'), sun: new Color('#ffdca2'), cloud: new Color('#fffaf0'), cloudShade: new Color('#b4c3d4') };
+/** The colours of the sky right now: see day.ts. */
+export const NOW = { high: new Color(), low: new Color(), sun: new Color(), cloud: new Color(), cloudShade: new Color() };
 
 /** What every hazy thing fades into: the picture of the sky behind it, or one colour when `open` is 0, as it is under water. */
 export const SKY_UNIFORMS = { skyPicture: { value: null as Texture | null }, skySize: { value: new Vector2(1, 1) }, skyOpen: { value: 1 } };
@@ -44,6 +45,27 @@ vec3 sky(vec3 way) {
   float near = max(0.0, dot(way, toSun));
   return mix(colour, sun, 0.5 * pow(near, 24.0) + 0.16 * pow(near, 4.0));
 }`;
+/** The sun, the moon and the stars, behind the clouds. They're steady: twinkling would shimmer as the view turns. */
+const LIGHTS = /* glsl */ `
+uniform vec3 toMoon;
+uniform float stars;
+float chance(vec3 at) { return fract(sin(dot(at, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+vec3 lights(vec3 colour, vec3 way) {
+  vec3 cell = floor(way * 70.0);
+  float luck = chance(cell);
+  vec3 star = normalize(cell + 0.3 + 0.4 * vec3(chance(cell + 1.0), chance(cell + 2.0), chance(cell + 3.0)));
+  float size = mix(0.0016, 0.0034, fract(luck * 91.0));
+  float shown = step(0.986, luck) * smoothstep(size, size * 0.5, distance(way, star)) * smoothstep(0.02, 0.3, way.y);
+  colour += vec3(0.85, 0.9, 1.0) * shown * stars * mix(0.35, 1.0, fract(luck * 57.0));
+  float moon = distance(way, toMoon);
+  colour += vec3(0.34, 0.42, 0.62) * stars * (0.3 * exp(-moon * 9.0) + 0.35 * exp(-moon * 34.0));
+  // A few soft darker patches, so it reads as the moon and not a lamp.
+  vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toMoon));
+  vec2 face = vec2(dot(way, side), dot(way, cross(toMoon, side))) / 0.052;
+  float patches = smoothstep(0.42, 0.3, distance(face, vec2(-0.25, 0.3))) + smoothstep(0.3, 0.2, distance(face, vec2(0.35, -0.1))) + smoothstep(0.24, 0.14, distance(face, vec2(-0.2, -0.45)));
+  colour = mix(colour, vec3(0.93, 0.95, 1.0) * (1.0 - 0.17 * patches), stars * smoothstep(0.054, 0.049, moon));
+  return mix(colour, mix(sun, vec3(1.0), 0.55), smoothstep(0.058, 0.05, distance(way, toSun)) * smoothstep(-0.07, 0.0, way.y));
+}`;
 
 function cloudShape(pieces: readonly CloudPiece[]): BufferGeometry {
   const shape = new BufferGeometry();
@@ -54,7 +76,7 @@ function cloudShape(pieces: readonly CloudPiece[]): BufferGeometry {
 }
 
 /** The sky and its clouds. They're painted into a picture of their own first, so everything else can fade into it. */
-export function createSky(renderer: WebGLRenderer, toSun: Vector3) {
+export function createSky(renderer: WebGLRenderer) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(75, 1, 1, SKY_SPAN * 2);
   camera.rotation.order = 'YXZ';
@@ -63,13 +85,13 @@ export function createSky(renderer: WebGLRenderer, toSun: Vector3) {
   SKY_UNIFORMS.skyPicture.value = picture.texture;
 
   const uniforms = {
-    high: { value: DAY.high }, low: { value: DAY.low }, sun: { value: DAY.sun }, toSun: { value: toSun },
-    cloud: { value: DAY.cloud }, cloudShade: { value: DAY.cloudShade },
+    high: { value: NOW.high }, low: { value: NOW.low }, sun: { value: NOW.sun }, toSun: { value: new Vector3() },
+    cloud: { value: NOW.cloud }, cloudShade: { value: NOW.cloudShade }, toMoon: { value: new Vector3() }, stars: { value: 0 },
   };
   const dome = new Mesh(new SphereGeometry(SKY_SPAN, 32, 16), new ShaderMaterial({
     side: BackSide, depthWrite: false, uniforms,
     vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${SKY}\nvarying vec3 way; void main() { gl_FragColor = vec4(sky(normalize(way)), 1.0); }`,
+    fragmentShader: `${SKY}${LIGHTS}\nvarying vec3 way; void main() { vec3 to = normalize(way); gl_FragColor = vec4(lights(sky(to), to), 1.0); }`,
   }));
   dome.renderOrder = -1;
   scene.add(dome);
@@ -102,6 +124,13 @@ export function createSky(renderer: WebGLRenderer, toSun: Vector3) {
 
   return {
     picture: picture.texture,
+    /** Sets the time of day. */
+    set({ colours, toSun, toMoon, stars }: Moment): void {
+      for (const [name, colour] of Object.entries(NOW)) colour.setRGB(...colours[name as keyof typeof NOW], SRGBColorSpace);
+      uniforms.toSun.value.set(...toSun);
+      uniforms.toMoon.value.set(...toMoon);
+      uniforms.stars.value = stars;
+    },
     /** Paints the sky as seen from `view`. Call before drawing everything else. `time` is in seconds. */
     paint(view: PerspectiveCamera, time: number): void {
       renderer.getDrawingBufferSize(size);
