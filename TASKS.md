@@ -47,9 +47,10 @@ A plain function: given the blocks, return the ones that should fall. Follow sec
 
 ### 1.4 Place and break blocks
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.1, 1.2
+- Try: Right click to build a small wall, pressing 1 for wood and 2 for stone, or scrolling to swap. Left click to break a doorway through it, then hold left click to dig a pit. Jump and place a block under yourself to climb out. Do the reach and the speed of digging and building feel right? Blocks left hanging stay up for now.
 
 Dig terrain, and place and break wood and stone. Blocks are unlimited until the inventory arrives in step 3.
 
@@ -94,6 +95,14 @@ Follow "Biomes" in DESIGN.md: a different landscape, style and tree for each, an
 - Needs: 1.2
 
 While sprinting, hills appear suddenly at the left and right of the screen, and they fade in and out as the player turns. Three.js measures fog straight ahead instead of by distance. In `src/render/view.ts`, a playtester tried replacing `- mvPosition.z` with `length( mvPosition.xyz )` in `ShaderChunk.fog_vertex`, and visible pops went from 25 in 42 to none.
+
+### 1.10 Fix: small building annoyances
+
+- Status: To do
+- Area: Players
+- Needs: 1.4
+
+Found by the playtester in 1.4. Pressed right up against a spot, placing there is very occasionally refused by a rounding error: give `touchesPlayer` in `src/players/build.ts` the same tiny gap as `hitsBlock` in `player.ts`. The outline is hard to see on dark rock. A trackpad or smooth wheel may flick between blocks, because every scroll event moves one slot.
 
 ## Stage 1, step 2: raiders
 
