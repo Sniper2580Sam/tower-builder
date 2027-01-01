@@ -177,9 +177,10 @@ Follow "Light" in DESIGN.md. Draw the light from 1.16, and add sunrise, day, sun
 
 ### 1.18 Sky, clouds and warmer light
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.9
+- Try: Look up, then turn slowly all the way round. Stand still for a minute and watch the clouds move, then sprint towards distant hills. Do the clouds suit the blocky land, is the light warm enough, and does any land pop into view?
 
 Ben's request, 1 January 2027. The sky is plain blue now and fills about half the screen. Follow "Mood" and "Clouds" under "Art direction" in DESIGN.md: blocky white clouds that drift slowly, a sky that softens towards the horizon and blends into the haze, and warmer sunlight. Daytime only: day and night come in 1.17, so make the sky and sun colours easy for it to change. Distant hills must still fade into the sky without popping in (1.9), and clouds must never flicker.
 
@@ -250,6 +251,22 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 - Needs: 1.14
 
 Design the ten landmarks listed in 1.22, made from the kit in `concepts/bases/` and added to its page. Each needs something tall or easy to recognise from about 110 blocks away, comes out a little different from each seed, uses its biome's materials, and stands up under the collapse rule. Every design is our own. It doesn't change the game.
+
+### 1.27 Fix: too much flashing up close
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.18
+
+Found by the playtester in 1.18, and there before it. With "Reduce effects" off, some things up close go over the limit in "No strobing" in DESIGN.md, which is under 25% of the screen. A tall wall full of windows falling 4 to 6 blocks away reaches about 57 to 67%, and a row of TNT 4 blocks away on snow about 42 to 50%. A plain stone wall 4 blocks away is right at the limit. Bring them under it without making collapses dull. "Reduce effects" already handles these, so look at what it does first. Then update the notes in DESIGN.md.
+
+### 1.28 Crouch, and a clearer sprint
+
+- Status: In progress, Ben, 2027-01-01
+- Area: Players
+- Needs: 1.1
+
+Ben's request, 1 January 2027. Hold C to crouch: slower, lower, and you can't walk off an edge, so building along the top of a wall is safe. Not Ctrl, because Ctrl and W together close the browser tab. Players can't stand up where there isn't room. Sprint (Shift) already works: make it clearer that you're sprinting, in a way that respects "Reduce effects".
 
 ## Stage 1, step 2: raiders
 
