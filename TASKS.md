@@ -39,7 +39,7 @@ Store the world as blocks in plain data, separate from the graphics. Generate th
 
 ### 1.3 Collapse rule
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: World
 - Needs: 1.2
 
