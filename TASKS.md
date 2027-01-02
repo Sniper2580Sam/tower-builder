@@ -367,7 +367,7 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.33
 
@@ -419,7 +419,7 @@ While there: in a small window, the words under the Heartstone wrap onto two lin
 
 ### 1.42 See further, with a slider
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.34
 
@@ -443,7 +443,7 @@ Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra bi
 
 ### 1.45 A compass
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 2.1
 
@@ -451,7 +451,7 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
 
@@ -461,6 +461,30 @@ Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so i
 2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
 
 What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
+
+### 1.47 Smoke, turning sails and lit beacons
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.22
+
+Landmarks stand still for now. Add a thin line of smoke to campfires and chimneys that can be seen from as far as the haze allows, turn the windmill's sails, and light the lighthouse and the signal beacon at night. Follow "No strobing" in DESIGN.md: sails crossing the sun and a turning light can both flash.
+
+### 1.48 Enemy bases in the world, empty for now
+
+- Status: To do
+- Area: World
+- Needs: 1.22
+
+Samuel's request, 2 January 2027: put all the buildings into the world now, with placeholders for what's missing. Camps, outposts, forts and citadels from `grow` in `src/world/kit/grow.ts`, placed by the rules under "Wild land and enemy bases" in DESIGN.md, with nobody in them. Landmarks keep clear of them. Doors stand open, and ladders, beds and banners are scenery. They must stand up under the collapse rule on real ground, and be made in the background, because a big one takes a few seconds. 3.6 adds the banner core and defenders, and the ground that can't be dug.
+
+### 1.49 Villages in the world, empty for now
+
+- Status: To do
+- Area: World
+- Needs: 1.22
+
+Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
 
 ## Stage 1, step 2: raiders
 
@@ -639,9 +663,10 @@ Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
 
 Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get immediately in, swords barely hurt them yet they insta break wood, 4-5 hit iron", and "I also got killed after only 3 hits". One blow does 6 damage, which is all that wood can take. Make their axes much weaker against walls, the sword and bow stronger against them, and their hits on players lighter. Check how long five of them take to get through one thickness of each material, and that they still get in everywhere in the end. Also make getting back up quicker: Ben asked for 3 to 5 seconds instead of 10. The numbers are in `src/data/tuning.json`.
 
@@ -671,7 +696,7 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
 
@@ -681,7 +706,7 @@ The Heartstone needs the same. Ben asked for "a health status of the heartstone"
 
 ### 2.24 Fix: backwards axes, silent blocks and a jump that clips
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
@@ -703,11 +728,13 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 - Status: To do
 - Area: World
-- Needs: 1.14, 3.11
+- Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
 ## Stage 1, step 3: the loop
+
+From 1.22, which is nearly finished: it moves the designs into `src/world/kit/`, adds game blocks for everything in them, and `stored` in `convert.ts` there turns a design into blocks that stand up under the game's rule. Build this on top of that.
 
 ### 3.1 Inventory and weight
 
