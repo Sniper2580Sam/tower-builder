@@ -462,6 +462,30 @@ Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so i
 
 What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
 
+### 1.47 Smoke, turning sails and lit beacons
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.22
+
+Landmarks stand still for now. Add a thin line of smoke to campfires and chimneys that can be seen from as far as the haze allows, turn the windmill's sails, and light the lighthouse and the signal beacon at night. Follow "No strobing" in DESIGN.md: sails crossing the sun and a turning light can both flash.
+
+### 1.48 Enemy bases in the world, empty for now
+
+- Status: To do
+- Area: World
+- Needs: 1.22
+
+Samuel's request, 2 January 2027: put all the buildings into the world now, with placeholders for what's missing. Camps, outposts, forts and citadels from `grow` in `src/world/kit/grow.ts`, placed by the rules under "Wild land and enemy bases" in DESIGN.md, with nobody in them. Landmarks keep clear of them. Doors stand open, and ladders, beds and banners are scenery. They must stand up under the collapse rule on real ground, and be made in the background, because a big one takes a few seconds. 3.6 adds the banner core and defenders, and the ground that can't be dug.
+
+### 1.49 Villages in the world, empty for now
+
+- Status: To do
+- Area: World
+- Needs: 1.22
+
+Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -704,11 +728,13 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 - Status: To do
 - Area: World
-- Needs: 1.14, 3.11
+- Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
 ## Stage 1, step 3: the loop
+
+From 1.22, which is nearly finished: it moves the designs into `src/world/kit/`, adds game blocks for everything in them, and `stored` in `convert.ts` there turns a design into blocks that stand up under the game's rule. Build this on top of that.
 
 ### 3.1 Inventory and weight
 
