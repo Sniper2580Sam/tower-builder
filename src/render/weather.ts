@@ -19,7 +19,7 @@ interface Falling { kinds: (keyof Shares)[]; most: number; colour: string; solid
 const FALLING: Falling[] = [
   { kinds: ['rain', 'sea'], most: 4500, colour: '#c3d2de', solid: 0.38, wide: 0.022, long: 0.85, blown: 5, falls: 21 },
   { kinds: ['blizzard'], most: 4500, colour: '#f2f6fa', solid: 0.85, wide: 0.085, long: 0.085, blown: 9, falls: 4 },
-  { kinds: ['dust'], most: 3500, colour: '#dcb88c', solid: 0.5, wide: 0.06, long: 0.3, blown: 14, falls: 0.8 },
+  { kinds: ['dust'], most: 4500, colour: '#9a6a42', solid: 0.42, wide: 0.035, long: 0.7, blown: 14, falls: 0.8 },
 ];
 
 /**
@@ -160,9 +160,12 @@ function createBolt(addToSky: (thing: Mesh) => void) {
       if (drawn !== bolt.shape) fork(bolt.shape);
       drawn = bolt.shape;
       const [x, z] = [Math.sin(bolt.way) * bolt.far, Math.cos(bolt.way) * bolt.far];
+      // Further off is taller, or trees and hills would hide most of them.
+      const tall = Math.sqrt(bolt.far / 350);
       line.position.set(x, 0, z);
-      glow.position.set(x, 90, z);
-      glow.scale.set(360, 420, 1);
+      line.scale.setScalar(tall);
+      glow.position.set(x, 90 * tall, z);
+      glow.scale.set(360 * tall, 420 * tall, 1);
       for (const mesh of [line, glow]) mesh.rotation.y = bolt.way;
       (line.material as MeshBasicMaterial).opacity = much;
       (glow.material as ShaderMaterial).uniforms.much!.value = much * 0.5;
