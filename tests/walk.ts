@@ -2,7 +2,7 @@ import type { Grown } from '../src/world/kit/grow';
 import { Build, type Shape } from '../src/world/kit/grid';
 
 /** Things you can walk through or past. Everything else blocks the way. */
-const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'torch', 'candle', 'ladder', 'sill']);
+const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'door', 'torch', 'candle', 'ladder', 'sill']);
 /** Walks in from the road, stepping up one block at a time and climbing ladders, and returns the buildings that can't be got into. */
 export function shutOut({ build, road, inside }: Pick<Grown, 'build' | 'road' | 'inside'>): string[] {
   // Doors made of dark planks open.

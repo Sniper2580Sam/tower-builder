@@ -2,13 +2,15 @@
 import { BLOCK } from '../blocks';
 import { randomFrom } from '../noise';
 import { growTree, type Tree } from '../trees';
-import { Build, chance, patchy } from './grid';
+import { Build, chance, patchy, WAYS } from './grid';
 import { line } from './parts';
 import type { Style } from './style';
 
 const NAMES = new Map(Object.entries(BLOCK).map(([name, number]) => [number as number, name]));
 export type Ground = (x: number, z: number) => number;
 
+/** How many blocks it takes a place's own land to become the real land, at its edges. */
+export const EASES = 11;
 /** A rolling height, from -1 to 1, in hills about `size` across. */
 export const hills = (x: number, z: number, size: number, salt: number) => (patchy(x, 0, z, size, salt) * 0.65 + patchy(x, 0, z, size / 2.3, salt + 1) * 0.35) * 2 - 1;
 export const ease = (from: number, to: number, at: number) => { const t = Math.max(0, Math.min(1, (at - from) / (to - from))); return t * t * (3 - 2 * t); };
@@ -32,8 +34,23 @@ export class Site {
   readonly b = new Build();
   private heights = new Map<string, number>();
   private lanes = new Map<string, number>();
-  /** `height` gives the layer a building would stand on: 0 is the middle of the base. Water fills up to `sea`. */
-  constructor(readonly s: Style, readonly reach: [number, number, number, number], private shape: Ground, readonly sea = -99, private wet: (x: number, z: number) => boolean = () => true) { this.b.land = (x, z) => this.ground(x, z); }
+  /**
+   * `height` gives the layer a building would stand on: 0 is the middle of the base. Water fills up to `sea`.
+   *
+   * `real` is the height of the game's own land, measured from the same place. With it, the land eases into the real land
+   * at the edges, and nothing natural is laid, because the game does that: only the buildings and paths are in `b`.
+   */
+  constructor(readonly s: Style, readonly reach: [number, number, number, number], private shape: Ground, readonly sea = -99, readonly wet: (x: number, z: number) => boolean = () => true, private real?: Ground) {
+    this.b.land = (x, z) => this.ground(x, z);
+    if (!real) return;
+    this.b.cut = new Set();
+    const [x0, z0, x1, z1] = reach;
+    const own = shape;
+    this.shape = (x, z) => {
+      const inside = ease(0, EASES, Math.min(x - x0, x1 - x, z - z0, z1 - z));
+      return inside === 1 ? own(x, z) : own(x, z) * inside + real(x, z) * (1 - inside);
+    };
+  }
 
   ground(x: number, z: number): number {
     const key = `${x},${z}`;
@@ -52,6 +69,7 @@ export class Site {
   lay(depth = 9): this {
     const { s, b } = this;
     const [x0, z0, x1, z1] = this.reach;
+    if (this.real) return this.pave();
     let lowest = Infinity;
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) lowest = Math.min(lowest, this.ground(x, z));
     const bottom = Math.max(lowest - 3, -depth - 14);
@@ -80,6 +98,20 @@ export class Site {
     }
     return this;
   }
+  /** Just the paths, over land that's already there. */
+  private pave(): this {
+    const { s, b } = this;
+    for (const key of this.lanes.keys()) {
+      const [x, z] = key.split(',').map(Number) as [number, number];
+      const [x0, z0, x1, z1] = this.reach;
+      if (x < x0 || z < z0 || x > x1 || z > z1) continue;
+      const h = this.ground(x, z);
+      if (h < this.sea && this.wet(x, z)) continue;
+      b.add(x, h - 1, z, s.lane);
+      if (WAYS.some(([i, k]) => this.ground(x + i, z + k) === h + 1 && this.isLane(x + i, z + k))) b.add(x, h, z, s.tier >= 2 ? s.smooth : s.plank, 'slab');
+    }
+    return this;
+  }
   /** Sets a building down with its middle at x, z. `up` lifts it from the ground there. */
   set(piece: Build, x: number, z: number, way = 0, y = this.ground(x, z)): this {
     this.b.join(piece, x, y, z, way);
@@ -98,6 +130,7 @@ export class Site {
 
   /** Trees from the game itself, kept clear of everything else. */
   trees(list: [number, number][], kind?: Tree): this {
+    if (this.real) return this;
     const wood = this.s.wood === 'hardwood' ? 'hardwood' : this.s.wood;
     for (const [x, z] of list) {
       const y = this.ground(x, z);
@@ -128,6 +161,7 @@ export class Site {
   }
   /** Grass and flowers wherever there's bare ground. Call it last. */
   plants(thick = 1): this {
+    if (this.real) return this;
     const [x0, z0, x1, z1] = this.reach;
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
       const y = this.ground(x, z);

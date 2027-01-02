@@ -13,7 +13,7 @@ export const turn = (way: number, by: number) => ((((way + by) % 4) + 4) % 4) as
 export type Shape =
   | 'cube' | 'slab' | 'slabTop' | 'stairs' | 'stairsTop' | 'lying' | 'layer' | 'path'
   | 'fence' | 'wall' | 'pane' | 'post' | 'stake' | 'tip' | 'pole' | 'finial'
-  | 'panel' | 'ladder' | 'brace' | 'lamp' | 'hanging' | 'torch' | 'cloth' | 'flag' | 'plant' | 'beam' | 'sill' | 'table' | 'pyramid' | 'small' | 'rod'
+  | 'panel' | 'door' | 'ladder' | 'brace' | 'lamp' | 'hanging' | 'torch' | 'cloth' | 'flag' | 'plant' | 'beam' | 'sill' | 'table' | 'pyramid' | 'small' | 'rod'
   /** Furniture. Most carry a second block, such as "oakPlank+red" for a bed with a red blanket. */
   | 'bedHead' | 'bedFoot' | 'chair' | 'throne' | 'bench' | 'shelf' | 'chest' | 'rug' | 'candle' | 'desk' | 'keg' | 'armour' | 'arms' | 'stool' | 'pot'
   /** Half-depth walls, set back from their front. The last four carry a second block in front: "plaster+timber". */
@@ -29,6 +29,8 @@ export class Build {
   readonly cells = new Map<number, Kind>();
   /** The height of natural ground at each place, if this stands on real land. Everything below it is solid. */
   land?: (x: number, z: number) => number;
+  /** Places that were cleared on purpose, such as a cellar, if anyone needs to know. */
+  cut?: Set<number>;
 
   static key(x: number, y: number, z: number): number { return ((x + 512) * 1024 + (z + 512)) * 256 + (y + 64); }
   static place(key: number): [number, number, number] {
@@ -40,7 +42,9 @@ export class Build {
   get(x: number, y: number, z: number): Kind | undefined { return this.cells.get(Build.key(x, y, z)); }
   has(x: number, y: number, z: number): boolean { return this.cells.has(Build.key(x, y, z)); }
   put(x: number, y: number, z: number, block: string, shape: Shape = 'cube', way: number = 0): this {
-    this.cells.set(Build.key(Math.round(x), Math.round(y), Math.round(z)), { block, shape, way: turn(way, 0) });
+    const key = Build.key(Math.round(x), Math.round(y), Math.round(z));
+    this.cells.set(key, { block, shape, way: turn(way, 0) });
+    this.cut?.delete(key);
     return this;
   }
   /** Only where there's nothing yet. */
@@ -49,7 +53,7 @@ export class Build {
   }
   /** Puts iron straps on a block, if there is one, so it reaches as far as iron. */
   strap(x: number, y: number, z: number): this { const key = Build.key(x, y, z); const kind = this.cells.get(key); if (kind) this.cells.set(key, { ...kind, braced: true }); return this; }
-  clear(x: number, y: number, z: number): this { this.cells.delete(Build.key(x, y, z)); return this; }
+  clear(x: number, y: number, z: number): this { const key = Build.key(x, y, z); this.cells.delete(key); this.cut?.add(key); return this; }
 
   box([x0, y0, z0]: Spot, [x1, y1, z1]: Spot, block: string | ((x: number, y: number, z: number) => string | null)): this {
     for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {

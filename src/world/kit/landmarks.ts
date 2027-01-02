@@ -33,7 +33,7 @@ interface Plan {
   /** Where trees can go, or null for none. */
   trees: ((x: number, z: number) => boolean) | null;
 }
-export interface Landmark { build: Build; name: string; about: string; shot: Shot; road: Spot; rooms: { name: string; at: Spot }[] }
+export interface Landmark { build: Build; name: string; about: string; shot: Shot; road: Spot; rooms: { name: string; at: Spot }[]; site: Site; /** Where trees can grow. */ open(x: number, z: number): boolean }
 
 const between = (random: Random, low: number, high: number) => low + Math.floor(random() * (high - low + 1));
 const pick = <T>(random: Random, list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
@@ -309,7 +309,7 @@ const beacon: Plan = {
     // A stone foot that narrows as it climbs.
     for (let y = -5; y < stone; y++) { const r = y < 2 ? 4 : y < stone - 3 ? 3 : 3; for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) { const out = Math.max(Math.abs(x), Math.abs(z)); if (Math.abs(x) === r && Math.abs(z) === r && r === 4) continue; if (out === r || y < 0) b.put(x, y, z, s.wall(x, y, z, y, stone)); } }
     for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) { const out = Math.max(Math.abs(x), Math.abs(z)); if (out === 4 && !(Math.abs(x) === 4 && Math.abs(z) === 4)) b.put(x, 2, z, s.rough, 'stairs', facing(x, z)); }
-    for (let y = 0; y < 3; y++) b.clear(0, y, 3).clear(0, y, 4).put(0, y, 3, s.plankDark, 'panel', 0);
+    for (let y = 0; y < 3; y++) b.clear(0, y, 3).clear(0, y, 4).put(0, y, 3, s.plankDark, 'door', 0);
     b.clear(0, 2, 4).put(0, 3, 4, s.smooth, 'sill', 0);
     for (let w = 1; w < 4; w++) { const [dx, dz] = WAYS[w]!; for (const y of [5, 6]) b.put(dx * 3, y, dz * 3, 'coal', 'pane'); }
     // A deck on brackets, then a timber frame that holds the fire up.
@@ -364,7 +364,7 @@ const lighthouse: Plan = {
         else if (!c.x && !c.z) b.put(0, y, 0, s.timber); else if (y % 6 === 0) b.put(c.x, y, c.z, s.plank);
       }
     }
-    for (let y = 0; y < 3; y++) { for (let z = 3; z <= 5; z++) b.clear(0, y, z); b.put(0, y, 4, s.plankDark, 'panel', 0); }
+    for (let y = 0; y < 3; y++) { for (let z = 3; z <= 5; z++) b.clear(0, y, z); b.put(0, y, 4, s.plankDark, 'door', 0); }
     for (const e of [-1, 1]) for (let y = 0; y < 4; y++) b.put(e, y, 5, s.smooth);
     for (const x of [-1, 0, 1]) b.put(x, 3, 5, s.smooth).put(x, -1, 6, s.smooth, 'slab');
     b.put(0, 4, 5, s.smooth, 'slab');
@@ -440,7 +440,7 @@ const lodge: Plan = {
     for (let x = -a + 2; x <= a - 2; x++) for (let y = 0; y < 5; y++) if (!(x === -a + 3 && y < 3)) b.put(x, y, 0, x % 4 === 0 || y === 4 ? s.timber : s.board, y === 4 ? 'lying' : 'cube', 1);
     furnish(b, { x0: -a + 2, z0: -c + 4, x1: a - 2, z1: -1, y: 0, door: [-a + 3, -1], through: [a - 4, up] }, 'store', s, a * 3 + c);
     // The door, with antlers over it, up a couple of snowy steps.
-    for (let y = 0; y < 3; y++) { b.put(0, y, c, s.plankDark, 'panel', 0); for (const x of [-1, 1]) b.put(x, y, c, s.timber); }
+    for (let y = 0; y < 3; y++) { b.put(0, y, c, s.plankDark, 'door', 0); for (const x of [-1, 1]) b.put(x, y, c, s.timber); }
     for (const x of [-1, 0, 1]) b.put(x, 3, c, s.timber, 'lying', 1).put(x, -1, c + 1, s.plank).put(x, -1, c + 2, s.plank, 'stairs', 0);
     for (const e of [-1, 1]) b.put(e, 4, c + 1, 'cream', 'beam', 1).put(e * 2, 4, c + 1, 'cream', 'post').put(e * 2, 5, c + 1, 'cream', 'post').put(e * 3, 5, c + 1, 'cream', 'beam', 1).put(e * 3, 6, c + 1, 'cream', 'post');
     b.put(0, 4, c + 1, s.timber);
@@ -561,7 +561,7 @@ const treehouse: Plan = {
       else b.put(x, floor + y, z, y === 1 ? s.board : s.fill, 'half', ez ? (z > 0 ? 0 : 2) : x > 0 ? 1 : 3);
     }
     for (const [x, z] of [[a, 1], [a, -1], [-a, 1], [-a, -1], [2, -a], [-2, -a], [3, a], [-3, a]] as const) for (const y of [2, 3]) b.put(x, floor + y, z, 'window', 'pane');
-    for (let y = 1; y < 4; y++) b.put(0, floor + y, a, y < 4 ? s.plankDark : s.timber, 'panel', 0).put(-1, floor + y, a, s.timber).put(1, floor + y, a, s.timber);
+    for (let y = 1; y < 4; y++) b.put(0, floor + y, a, y < 4 ? s.plankDark : s.timber, 'door', 0).put(-1, floor + y, a, s.timber).put(1, floor + y, a, s.timber);
     hip(b, 0, floor + 5, 0, a + 2, a + 2, s, 1.5, false, floor + 5);
     for (let x = -a; x <= a; x++) for (let z = -a; z <= a; z++) b.add(x, floor + 5, z, s.plank);
     for (const [key, kind] of trunk) { const [x, y, z] = Build.place(key); b.put(x, y, z, kind.block); }
@@ -602,7 +602,8 @@ export const LANDMARKS: Record<string, Plan> = { campsite, graveyard, church, tr
 export const landmarkNames = Object.fromEntries(Object.entries(LANDMARKS).map(([key, { name }]) => [key, name]));
 
 /** Makes one. The same seed always gives the same one. Landmarks that belong to a biome are always made from its materials. */
-export function landmark(kind: string, seed: number, region: Region): Landmark {
+/** `real` is the height of the game's own land, measured from where this stands: see Site. */
+export function landmark(kind: string, seed: number, region: Region, real?: Ground): Landmark {
   const plan = LANDMARKS[kind]!;
   const where = plan.home ?? region;
   const random = randomFrom(seed * 7919 + kind.length * 104729 + kind.charCodeAt(0));
@@ -612,7 +613,7 @@ export function landmark(kind: string, seed: number, region: Region): Landmark {
   const natural = plan.land(seed);
   const [padX, padZ, r] = plan.pad ?? [0, 0, -99];
   const level = (x: number, z: number) => { const near = 1 - ease(r, r + 5, Math.hypot(x - padX * flip, z - padZ)); return near ? natural(x, z) * (1 - near) + natural(padX * flip, padZ) * near : natural(x, z); };
-  const site = new Site(s, plan.reach, level, plan.sea ?? -99);
+  const site = new Site(s, plan.reach, level, plan.sea ?? -99, undefined, real);
   const side = (seed & 2) > 0;
   const paths = typeof plan.paths === 'function' ? plan.paths(flip, side) : plan.paths;
   for (const path of paths) site.lane(path, 1.3);
@@ -624,5 +625,5 @@ export function landmark(kind: string, seed: number, region: Region): Landmark {
   const { b } = site.plants();
   const [rx, rz] = paths[0]![0]!;
   const start: [number, number] = [Math.max(plan.reach[0] + 2, Math.min(x1 - 2, rx)), Math.max(plan.reach[1] + 2, Math.min(z1 - 2, rz))];
-  return { build: b, name: plan.name, about: plan.about, shot: { at: [0, plan.shot.up, 0], turn: 28, up: 17, far: plan.shot.far }, road: [start[0], site.ground(...start), start[1]], rooms };
+  return { build: b, name: plan.name, about: plan.about, shot: { at: [0, plan.shot.up, 0], turn: 28, up: 17, far: plan.shot.far }, road: [start[0], site.ground(...start), start[1]], rooms, site, open: (x, z) => !!plan.trees?.(x, z) };
 }

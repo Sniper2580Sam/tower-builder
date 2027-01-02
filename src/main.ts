@@ -1,4 +1,5 @@
 import { createInput } from './core/input';
+import { createAhead } from './core/ahead';
 import { startLoop, STEP } from './core/loop';
 import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
@@ -49,6 +50,7 @@ function refuse(opened: Opened, why: string, title: Title): void {
 function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
   const { save } = opened;
   const land = wildLand(save.seed);
+  const ahead = createAhead(save.seed, land.places);
   const world = new World(land);
   const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome, and ?time=night for another time of day.
@@ -176,6 +178,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
+      ahead.look(Math.floor(player.x), Math.floor(player.z));
       world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
       light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
     },

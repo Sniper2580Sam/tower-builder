@@ -1,4 +1,5 @@
 import { CanvasTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
+import { kitPictures } from './kit-pictures';
 
 /** Dots along each side of a picture. */
 const SIZE = 64;
@@ -300,7 +301,7 @@ const clampedStone: SolidPaint = (() => {
   };
 })();
 
-/** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
+/** Every picture a block can show, by name. The ones for buildings the world makes are in kit-pictures.ts. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
   grassTop: plain('#6b8e42'), grassSide: fringed('#6b8e42', '#7d5a3b'),
   dirt: earth('#7d5a3b'),
@@ -333,6 +334,7 @@ const PICTURES = {
   fern: fern(), mushrooms: mushroom(),
   tntSide, tntTop, tntCalm, tntDull,
   glass: pane, lampSide, lampTop, iron: ironPlate, fortified: clampedStone,
+  ...kitPictures,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;
