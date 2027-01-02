@@ -39,7 +39,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 From Ben's visual design, 1 January 2027. A first pass: adjust it after playing. His full document and a concept picture of each biome are in [docs/art](docs/art/README.md). The Heartlands picture is the main one to aim for.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
-- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Its edges and corners will be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027, and Ben agreed the same day. Ben wants it a little softer than the first pictures: the last one in 1.46. Coming in 1.51.)
+- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Its edges and corners are rounded and worn, as a change of look only: the land is still steps, and everything stands, digs and falls by the grid. Whatever's built on it meets it squarely, and far-off land stays square. Inside corners fill in less at head height and not at all under ceilings, so nobody sees into the rock from a tunnel. Cracks lie on the rounded land. (Samuel's choice, 2 January 2027, and Ben agreed the same day. Ben wanted it a little softer than the first pictures: the last one in 1.46. Built in 1.51, in `src/render/soften.ts`.)
 - **Buildings:** softer too, to match the land: sloped roofs, rounded towers and arches, and worn edges on stone and timber. It's the softest version in 1.50, and only a change of look: the grid, the blocks and the collapse rules stay the same. (Ben's choice, and Samuel agreed to try it on 2 January 2027. Coming in 1.52, after the land.)
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
@@ -604,6 +604,20 @@ Raiders can't hurt anyone for two seconds after they get back up, while the scre
 - A warning horn gives three minutes' notice, showing the raiders' direction and modifiers.
 - Players who are away get a free recall home. It only works while the base is under threat, from the warning horn until the raid ends. Anything above 100% carrying capacity stays behind in a marked bag. *(limits proposed)*
 
+### The raid button *(details proposed)*
+
+A whole raid, started by pressing G, until random raids arrive in stage 2. `src/core/siege.ts` has the rules, and the numbers are in `src/data/tuning.json`.
+
+- **Warning:** a horn, and a minute to get ready. That's shorter than the three minutes of a random raid, because whoever pressed the button is ready. A line along the top counts down and says which side they're coming from, and a red mark on the compass points that way. Pressing G again brings them at once.
+- **Three waves:** 4 raiders, then 5, then 6, with one sapper in each. Each wave picks its own side. The next one gets its horn and 15 seconds once only one raider is left, or after a minute and a half if they're still fighting.
+- **During the attack:** the line says which wave it is and how many are left, and the red mark points at the nearest one, so nobody has to hunt for the last.
+- **Winning:** beat all three waves. **Losing:** the Heartstone breaks. It goes back in the pack, and the raiders leave.
+- **Afterwards:** a few words in the middle of the screen say how it went: how long it took, how many raiders were beaten, how many blocks were lost and which side the damage started on. Blocks the players break with their own TNT count too.
+- **The Heartstone can't be packed up** from the first horn until it's over. Anyone who goes down is back beside it after 4 seconds, as in "When defending".
+- **If a player goes to wait where they're gathering,** they turn up somewhere else, so nobody sees them appear.
+- **Reloading** carries on with the same wave, countdown and side.
+- **Not in it yet:** rewards and losses, because there's no loot or storage, and growing with the Heartstone's level or the number of players, modifiers, storms and the free recall home.
+
 ### Embassy: pausing raids
 
 For casual building and exploring. Details *(proposed)*:
@@ -656,11 +670,11 @@ These are the plain raiders from 2.3, and the sappers from 2.4. The other roles 
 - **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
 - **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
 - **Looks:** Ben's people from `concepts/people/`, in a mix of three: bare-headed in leather, padded with a red scarf, and in mail with a spiked helmet and a shield. What they wear decides which weapon is best: see "Weapons". *(the mix is proposed)*
-- **For now:** G sends five raiders, one of them a sapper, to try it out. 2.6 replaces that with a proper raid.
+- **How many:** see "The raid button".
 
 **Sappers** *(details proposed)*:
 
-- **Who:** one in every five raiders. They're shorter, with a red scarf and a red TNT crate on their back, and carry three lots of TNT. The crate goes when they've used it all.
+- **Who:** the second of every five raiders to turn up, so one in each wave for now. They're shorter, with a red scarf and a red TNT crate on their back, and carry three lots of TNT. The crate goes when they've used it all.
 - **What they do:** they take the same way in as everyone else. When something built is in the way, they stop, look over the spots they can walk to beside it, and work out what TNT at each would bring down, by the same rule that buildings collapse by. So they go for posts, corners and anything holding up a lot. Once there's a hole, they use another to widen it if that brings down the wall above. Against tougher walls, they use the next lot on what the first one cracked.
 - **When there's an open way in,** they don't waste any. With none left, or nowhere to put it, they fight and break things like everyone else, with their torch.
 - **Fair warning:** they grunt and kneel for a bit over a second to leave TNT, and then it has the usual three second fuse. Hit a sapper while it's kneeling and it has to start again. Hitting the lit TNT puts it out, as always. Once they're at a wall with TNT to use, they ignore people, so they're the ones to go for first.
@@ -730,6 +744,14 @@ Invite-only worlds for up to eight players, co-op, saved progress and raids that
 ### Stage 4: depth
 
 Embassy, War Beacon tiers, automation, enchanting, more prefabs, transport and a larger world.
+
+### A PvP mode, later
+
+Samuel's idea, 2 January 2027. Ben hasn't weighed in yet, and the details still need to be worked out.
+
+Players get a build time, then the match goes through attack and defend stages. It needs online play first (stage 3). It's noted now so it can be kept in mind while the rest is built. The open questions are in [TASKS.md](TASKS.md), under "Later".
+
+Until it's designed, avoid hard-coding that every player is on one side. *(proposed)*
 
 ## 10. Main risks
 

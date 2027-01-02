@@ -516,19 +516,30 @@ Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a 
 
 ### 1.51 Softer edges on the land
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.46
+- Try: Walk up some hills, dig a few holes and look at the shore. Is this the right amount of soft, and does the game still run smoothly?
 
 Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly softer edge without full slope": the last picture in `public/built/1.46/`, which used a roundness of 0.6 in the rough code on `1.46-mockup-code`. Only how the land is drawn changes. Walking, digging, water, raiders and collapses stay on the grid, and so does the outline round the block you point at. The rough code draws far too much to ship: only round what's close and has an edge, leave flat ground as it is, and measure the time and memory at each "See how far" setting. The edge mustn't crawl or pop as you walk up to it, and there must be no gaps between chunks or beside buildings.
 
 ### 1.52 Softer buildings
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.50, 1.51
 
 Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
+
+### 1.53 Concepts: doors, windows and gatehouses
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: World
+- Needs: 1.14
+
+Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13.
 
 ## Stage 1, step 2: raiders
 
@@ -587,11 +598,14 @@ Fires slowly alone, and much better when a player aims it.
 
 ### 2.6 A full raid from a button
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 2.2, 2.4, 2.5
+- Try: Press H and place the Heartstone, build walls round it, add a ballista or two, then press G. You have a minute before the first of three waves, or press G again to bring them now. Hold out to the end, then try again with a weaker base and lose. Is a minute the right time to get ready, do three waves feel like a real attack, and can you tell where to look?
 
-Warning, attack, then a win or a loss. Players respawn at the Heartstone after 10 seconds.
+Warning, attack, then a win or a loss. Players respawn at the Heartstone after 4 seconds, which Ben and Samuel chose after trying 10. "The raid button" in DESIGN.md has the details.
+
+G used to send five raiders straight away. Older items that say "press G" still work: press it twice.
 
 ### 2.7 Playtest: can raiders beat any base?
 
@@ -600,6 +614,13 @@ Warning, attack, then a win or a loss. Players respawn at the Heartstone after 1
 - Needs: 2.6
 
 Passes if attackers can reach and break into a base built anywhere reasonable.
+
+Ben plays this one, because Samuel has no PC at the moment (2 January 2027). Put the Heartstone down with H, build round it, then press G. Things to look for:
+
+- **Getting in:** can raiders break into any sensible base, including one with a moat, on a hill, or built solid?
+- **Too easy?** Eight ballistas won easily in a test.
+- **Sappers:** are three lots of TNT each too many?
+- **Warning:** is a minute enough, and can you tell where to look?
 
 ### 2.8 Better hands, sword and bow
 
@@ -1039,6 +1060,14 @@ Not ready to claim. Each stage is split into items when the one before it passes
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
+
+**After stage 3, a PvP mode:** a build time, then attack and defend stages. Samuel's idea, 2 January 2027; Ben hasn't weighed in yet. See "A PvP mode, later" in DESIGN.md. It needs online play first. Claude: don't design or build it yet. Questions for both brothers, for when they want to work it out:
+
+- How big are the teams?
+- Do the sides swap between attacking and defending?
+- How long is the build time?
+- What wins a round?
+- Does it run in its own world, or in the one you've been building in?
 
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 

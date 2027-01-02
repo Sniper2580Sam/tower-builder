@@ -66,7 +66,8 @@
       #compass .between { font-size: 12px; }
       #compass .tick { width: 2px; height: 7px; background: #fff; box-shadow: 0 0 2px #000; }
       #compass .home { top: 39px; display: flex; align-items: center; gap: 4px; font-size: 13px; }
-      #compass .home[hidden] { display: none; }
+      #compass .home[hidden], #compass .foe[hidden] { display: none; }
+      #compass .foe { top: 39px; width: 11px; height: 11px; background: #e0523a; rotate: 45deg; box-shadow: 0 0 3px #000; }
       #compass svg { width: 15px; filter: drop-shadow(0 0 2px #000); }
       .playing #compass.shown { display: block; }
       .playing.is-down #compass { display: none; }
@@ -75,6 +76,12 @@
       #stone i { display: block; height: 100%; background: #f3a27c; border-radius: 2px; transition: background-color .5s; }
       #stone.attacked i { background: #e0523a; }
       .playing #stone.shown { display: block; }
+      #raid { display: none; max-width: calc(100vw - 48px); padding: 3px 12px; text-align: center; background: rgb(18 24 32 / 70%); border-radius: 4px; }
+      .playing #raid.shown { display: block; }
+      #news { position: fixed; left: 0; right: 0; top: 24%; text-align: center; pointer-events: none; text-shadow: 0 2px 12px rgb(0 0 0 / 80%), 0 0 4px rgb(0 0 0 / 60%); display: none; }
+      #news b { display: block; font: 600 clamp(28px, 4.6vw, 52px)/1.15 Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif; color: #ffe9c9; }
+      #news span { display: block; margin-top: 10px; font-size: 19px; line-height: 1.45; white-space: pre-line; }
+      .playing #news.shown { display: block; }
       #air { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); display: none; gap: 4px; }
       #air i { width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #d5efff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgb(120 190 235 / 75%) 24%); box-shadow: 0 0 3px rgb(0 0 0 / 60%); transition: transform .18s, opacity .18s; }
       #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }
@@ -133,11 +140,13 @@
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
     <div id="top">
-      <div id="compass" aria-hidden="true"><div></div><span class="home" hidden><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#f3a27c" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><b></b></span></div>
+      <div id="compass" aria-hidden="true"><div></div><span class="home" hidden><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#f3a27c" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><b></b></span><span class="foe" hidden></span></div>
       <div id="stone"><span></span><div><i></i></div></div>
+      <div id="raid"></div>
       <div id="warning" role="status"></div>
     </div>
     <div id="black"></div>
+    <div id="news" role="status"><b></b><span></span></div>
     <div id="down"><b></b><span></span></div>
     <div id="menu">
       <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
@@ -156,7 +165,7 @@
         <dt data-keys="shape"></dt><dd>Change shape</dd>
         <dt data-keys="ready"></dt><dd>Ready-made buildings</dd>
         <dt data-keys="heart"></dt><dd>Heartstone</dd>
-        <dt data-keys="raid"></dt><dd>Send raiders (to test)</dd>
+        <dt data-keys="raid"></dt><dd>Start a raid, or bring the next wave</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
       <div id="world">

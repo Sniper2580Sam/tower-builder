@@ -3,6 +3,7 @@ import { createAhead } from './core/ahead';
 import { startLoop, STEP } from './core/loop';
 import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
+import { createSiege, nearestTo } from './core/siege';
 import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
@@ -23,6 +24,7 @@ import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
 import { createCompass } from './render/compass';
+import { createSiegeView } from './render/siege';
 import { createDownView, LYING } from './render/down';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
@@ -44,8 +46,6 @@ import { postOf } from './world/places';
 import { createRaiders } from './world/raiders';
 import { World } from './world/world';
 
-/** How many raiders the testing key sends. */
-const RAIDERS = 5;
 /** A button nobody is touching. */
 const IDLE = { clicked: false, held: false };
 
@@ -82,6 +82,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const dummies = createDummies(world, home, tuning, land.places.byRuin);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit, sapping: { left: collapses.leftAt, keeps: heart.keeps, tnt } }, tuning);
   raid.resume(save.raid);
+  const siege = createSiege(raid, tuning, save.siege);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const ballistas = createBallistas(world, tuning, world.placed(BLOCK.ballista));
@@ -127,6 +128,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const downView = createDownView(document, canvas, effects);
   const breathView = createBreathView(document);
   const compass = createCompass(document, settings.shows);
+  const siegeView = createSiegeView(document);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -139,6 +141,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       condition: life.health.now < tuning.health || life.health.safe || breath.share < 1 ? { health: life.health.now, calm: Math.min(life.health.calm, LONG_AGO), down: life.down, air: breath.share, safe: life.health.safe ?? 0 } : null,
       motion: player.onGround && !player.crouched ? null : { vx: player.vx, vy: player.vy, vz: player.vz, top: falls.from ?? player.y, crouched: player.crouched },
       raid: raid.saved(),
+      siege: siege.saved(),
       shapes: input.shapes(),
     }),
     edits: () => world.takeEdits(),
@@ -172,10 +175,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const aimed = doused ? null : pointing;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         // The buttons and keys belong to the ballista until it's let go.
-        const moved = heart.step({ key: ballistas.busy ? IDLE : hands.heart, placing: ballistas.busy || building ? IDLE : hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !building && !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
+        const moved = heart.step({ key: ballistas.busy ? IDLE : hands.heart, placing: ballistas.busy || building ? IDLE : hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !building && !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: siege.on || raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         if (heart.lost) raid.leave();
-        if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
+        if (hands.raid && !heart.at) heart.tell('Place the Heartstone first. That is what raiders come for');
+        else if (hands.raid && !siege.call()) heart.tell('This wave is already here');
         const built = builder.step(player, heart.busy || ballistas.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const weapon = up && !gunning && !building ? weaponIn(hands.slot) : null;
         const tool = up && !gunning && !building ? toolIn(hands.slot) : null;
@@ -221,6 +225,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const loosened = tnt.loosened();
         loosened.forEach(view.changed);
         const different = [...changed, ...loosened, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
+        const news = siege.step(dt, raided, [...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)], heart.lost);
+        if (news?.what === 'horn') { siegeView.horn(news.wave); sound.horn(heart.at ?? player); }
+        if (news?.what === 'over') { siegeView.over(news.outcome); sound.raidOver(raid.goal ?? player, news.outcome.won); }
+        if (news?.what === 'nobody') heart.tell('No raiders can get here from anywhere nearby', 6);
+        siegeView.step(dt, life.down > 0);
         ballistas.changed(different, input.look().yaw);
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
@@ -258,10 +267,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
-      healthView.draw(life.health, heart, raid.about);
+      healthView.draw(life.health, heart, siege.on || raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);
-      compass.draw(player, yaw, heart.at);
+      compass.draw(player, yaw, heart.at, siege.on ? raid.muster ?? nearestTo(player, raid.raiders) : null);
+      siegeView.draw(siege.state, nameOf(settings.keys.raid), life.down > 0);
       downView.draw(look, life.since, life.down, life.health.from);
       hotbar.build(hands.ready?.kind ?? null, nameOf(settings.keys.shape), nameOf(settings.keys.ready));
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
@@ -269,7 +279,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing, tnt, planting }) => ({ x, y, z, health: health.now, swing, climbing, tnt, planting })), seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing, tnt, planting }) => ({ x, y, z, health: health.now, swing, climbing, tnt, planting })), siege: siege.state, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
