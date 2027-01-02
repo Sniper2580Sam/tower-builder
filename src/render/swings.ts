@@ -113,6 +113,22 @@ export const AXE: readonly Swing[] = [
     stay: 0.42, back: [pose([0.46, -1.5, -0.95], [-0.1, 0.8, -0.58], [-0.3, -0.4, -0.85])], backIn: 0.34, lean: 0.012,
   },
 ];
+/** How the war hammer is held: in both hands, upright on the right, with its flat face ahead. */
+export const MAUL_REST = pose([0.56, -0.48, -1.04], [0.06, 0.91, -0.4], [-0.2, -0.3, -0.93]);
+
+/** One great smash: up over the right shoulder, and straight down on whatever's ahead. It's the same every time. */
+export const MAUL: readonly Swing[] = [{
+  cut: [
+    [0.1, pose([0.45, -0.17, -1.08], [0.26, 1.14, 0.51], [-0.1, 0.4, -0.9])],
+    [0.17, pose([0.31, 0, -1.15], [0.17, 1.02, 0.46], [-0.1, 0.2, -0.97])],
+    [0.22, pose([0.41, -0.44, -1.33], [-0.03, 0.65, -0.35], [-0.1, -0.56, -0.82])],
+    [0.25, pose([0.3, -0.45, -1.13], [-0.18, 0.14, -0.89], [-0.1, -0.9, -0.4])],
+    [0.29, pose([0.31, -0.31, -1.03], [-0.29, 0.21, -1.12], [-0.05, -1, -0.04])],
+    [0.46, pose([0.13, -0.71, -1], [-0.03, -0.09, -0.98], [-0.05, -0.97, 0.2])],
+  ],
+  stay: 0.6, back: [pose([0.56, -1.01, -1.14], [-0.31, 0.24, -0.89], [-0.1, -0.9, -0.3]), pose([0.36, -0.72, -1.04], [-0.3, 0.55, -0.48], [-0.15, -0.6, -0.78])], backIn: 0.48, lean: 0.008,
+}];
+
 /** How the spear is carried: low on the right, with its point up and ahead, clear of the middle of the view. */
 export const SPEAR_REST = pose([0.66, -0.62, -0.5], [-0.2, 0.42, -0.88], [1, 0, 0]);
 

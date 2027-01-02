@@ -10,7 +10,7 @@ describe('choosing keys', () => {
     for (const key of Object.values(USUAL)) expect(whyNotKey(key)).toBeNull();
   });
   it('changes one action and leaves the rest', () => {
-    expect(changeKey(USUAL, 'crouch', 'KeyZ')).toEqual({ ...USUAL, crouch: 'KeyZ' });
+    expect(changeKey(USUAL, 'crouch', 'KeyN')).toEqual({ ...USUAL, crouch: 'KeyN' });
   });
   it('swaps with whatever already had the key', () => {
     const keys = changeKey(USUAL, 'sword', 'KeyE');
@@ -27,7 +27,7 @@ describe('choosing keys', () => {
     expect(whyNotKey(code)).toBeTruthy();
     expect(changeKey(USUAL, 'crouch', code)).toEqual(USUAL);
   });
-  it.each(['KeyZ', 'ArrowUp', 'Tab', 'Enter', 'Numpad5', 'Comma'])('allows %s', (code) => expect(whyNotKey(code)).toBeNull());
+  it.each(['KeyN', 'ArrowUp', 'Tab', 'Enter', 'Numpad5', 'Comma'])('allows %s', (code) => expect(whyNotKey(code)).toBeNull());
 });
 
 describe('remembering keys', () => {
@@ -36,16 +36,16 @@ describe('remembering keys', () => {
     expect(readKeys(JSON.stringify(keys))).toEqual(keys);
   });
   it('goes back to the usual keys for anything missing or broken', () => {
-    for (const saved of [null, '', 'nonsense', '5', '[]', 'null', '{"jump":7}', '{"fly":"KeyZ"}']) expect(readKeys(saved)).toEqual(USUAL);
+    for (const saved of [null, '', 'nonsense', '5', '[]', 'null', '{"jump":7}', '{"fly":"KeyN"}']) expect(readKeys(saved)).toEqual(USUAL);
     expect(readKeys('{"jump":"KeyJ"}')).toEqual({ ...USUAL, jump: 'KeyJ' });
-    expect(readKeys('{"jump":"Escape","crouch":"KeyZ"}')).toEqual({ ...USUAL, crouch: 'KeyZ' });
+    expect(readKeys('{"jump":"Escape","crouch":"KeyN"}')).toEqual({ ...USUAL, crouch: 'KeyN' });
   });
   it('never ends up with one key for two things, whatever was saved', () => {
     for (const saved of ['{"jump":"KeyW"}', '{"jump":"KeyJ","crouch":"KeyJ"}', '{"forward":"KeyS","back":"KeyS","left":"KeyS"}']) expect(different(readKeys(saved))).toBe(true);
   });
   it('reads back every swap exactly', () => {
     let keys = USUAL;
-    const codes = ['KeyE', 'KeyW', 'Shift', 'KeyZ', 'Space', 'KeyC', 'KeyA', 'KeyQ', 'KeyF', 'KeyP'];
+    const codes = ['KeyE', 'KeyW', 'Shift', 'KeyN', 'Space', 'KeyC', 'KeyA', 'KeyQ', 'KeyF', 'KeyP'];
     for (let i = 0; i < 200; i++) {
       keys = changeKey(keys, actions[(i * 7) % actions.length]!, codes[(i * 3 + (i >> 3)) % codes.length]!);
       expect(different(keys)).toBe(true);
