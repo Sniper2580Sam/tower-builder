@@ -590,8 +590,11 @@ Fires slowly alone, and much better when a player aims it.
 - Status: In progress, Samuel, 2027-01-02
 - Area: Core
 - Needs: 2.2, 2.4, 2.5
+- Try: Press H and place the Heartstone, build walls round it, add a ballista or two, then press G. You have a minute before the first of three waves, or press G again to bring them now. Hold out to the end, then try again with a weaker base and lose. Is a minute the right time to get ready, do three waves feel like a real attack, and can you tell where to look?
 
-Warning, attack, then a win or a loss. Players respawn at the Heartstone after 10 seconds.
+Warning, attack, then a win or a loss. Players respawn at the Heartstone after 4 seconds, which Ben and Samuel chose after trying 10. "The raid button" in DESIGN.md has the details.
+
+G used to send five raiders straight away. Older items that say "press G" still work: press it twice.
 
 ### 2.7 Playtest: can raiders beat any base?
 
