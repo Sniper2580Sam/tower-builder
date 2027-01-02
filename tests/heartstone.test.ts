@@ -388,7 +388,7 @@ describe('carrying and placing it', () => {
     const player = createPlayer({ x: 2.5, y: TOP, z: 2.5 });
     const hit = (x: number, y: number, z: number) => builder.step(player, { block: { x, y, z }, front: { x, y: y + 1, z }, side: 2, at: { x, y: y + 1, z } }, { breaking: click, placing: up, slot: 0, shape: 'full', lighting: false, heart: up, raid: false }, 1);
     /** As many hits as the toughest block takes. */
-    const dig = (x: number, y: number, z: number) => { let gone = null; for (let i = 0; i < 8; i++) gone ??= hit(x, y, z); return gone; };
+    const dig = (x: number, y: number, z: number) => { let gone = null; for (let i = 0; i < 24; i++) gone ??= hit(x, y, z); return gone; };
     const g = tuning.heartGround;
     for (const [x, y, z] of [[0, TOP, 0], [0, TOP + 2, 0], [0, TOP - 1, 0], [g, TOP - 1, -g], [g, 3, 0]] as const) expect(dig(x, y, z)).toBeNull();
     expect(dig(g + 1, TOP - 1, 0)).not.toBeNull();

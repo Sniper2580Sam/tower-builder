@@ -51,12 +51,12 @@ export const blastForce = (far: number, t: Tuning): number => (far > t.blastRadi
 
 /**
  * How far away one blast destroys a block that isn't damaged yet, or 0 if it can't. Thin shapes are weaker than full
- * blocks. Soil, sand and snow are dug out further than rock. The edge of a blast is ragged, so this is only about right:
+ * blocks. Soil, sand, snow and ice are dug out further than rock, which is heavier. The edge of a blast is ragged, so this is only about right:
  * see `raggedness`.
  */
 export function blastReach(block: number, form: number, t: Tuning): number {
   const material = MATERIAL[block];
-  if (material?.kind === 'terrain') return (material.hits ?? 1) > 2 ? t.blastDigsRock : t.blastDigs;
+  if (material?.kind === 'terrain') return material.weight > 2 ? t.blastDigsRock : t.blastDigs;
   const tough = (material?.toughness ?? 0) * shareOf(form);
   if (tough > t.blastMost) return 0;
   return tough > t.blastBreaks ? t.blastRadius * (t.blastBreaks / tough) ** (1 / t.blastFades) : t.blastRadius;

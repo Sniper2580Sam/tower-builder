@@ -770,9 +770,10 @@ Ben's request, 2 January 2027: a way to take out a misplaced block without TNT o
 
 ### 2.22 Bare hands are slow
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 1.35, 2.21
+- Try: Dig down through grass into rock, cut a tree, then try to break an iron block by hand. Is it slow enough to make you want tools, without being boring?
 
 Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a tool "feels too quick. defeats the purpose of grinding for the tools", and "idealy iron should only be breakable by tnt or higher level tools". Ben chose 3 hits for wood and 5 for stone earlier the same day, so this replaces that. Make wood take a couple of seconds and stone several. Iron can't be broken by hand at all: the hammer (2.21) takes back a misplaced one. Soft ground and leaves stay quick. 3.15 adds the tools.
 
