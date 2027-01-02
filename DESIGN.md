@@ -69,7 +69,7 @@ Samuel's request, 1 January 2027. The details are *(proposed)* unless marked.
 
 ### Storms
 
-Ben's request, 1 January 2027, in two stages. The details are *(proposed)*, and Samuel hasn't agreed to them yet.
+Ben's request, 1 January 2027, in two stages. Samuel agreed on 2 January 2027 that the first can be built. The details are *(proposed)*.
 
 **Stage 1: how storms look and sound.** They change nothing about the rules.
 
@@ -287,11 +287,11 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Soft ground, wood and leaves | Bare hands |
 | Stone | A wooden pickaxe |
 | Iron | A stone pickaxe |
-| Fortified stone | An iron pickaxe (Ben's decision, 2 January 2027. Samuel hasn't seen it yet.) |
+| Fortified stone | An iron pickaxe (Ben and Samuel, 2 January 2027) |
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.
-- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck.
+- Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. (Ben and Samuel, 2 January 2027)
 - A hoe turns grass and dirt into soil for crops. One kind is enough, and it comes with farming, in 3.14. *(proposed)*
 
 ## 4. Base building
