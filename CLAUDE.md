@@ -19,6 +19,7 @@ This is enforced: you can't edit `src/` without a claim, and a pull request that
 - `npm run dev`: play locally
 - `npm run task list`: what's free, taken and done
 - `npm run playtest`: plays the built game in a browser and takes pictures
+- `npm run server`: builds the game and runs a shared world for it. `server/README.md` has more
 - `npm run check`: types, tests and build. Must pass before a pull request.
 
 ## Areas
@@ -29,7 +30,7 @@ Take items from your own brother's areas. If nothing there is free, he can take 
 
 | Area | Folder | Owner |
 |---|---|---|
-| Core: loop, input, netcode | `src/core` | Samuel |
+| Core: loop, input, netcode | `src/core`, `server` | Samuel |
 | Players: movement, abilities | `src/players` | Ben |
 | World: blocks, terrain, collapse | `src/world`, `src/data` | Samuel |
 | Art and sound | `src/render` | Ben |
@@ -47,6 +48,7 @@ Each set of concepts has its own folder. If it has an `index.html`, it's publish
 - Numbers that change how the game feels go in `src/data/tuning.json`. Materials, with their spans and weights, go in `src/data/materials.json`.
 - Keep game rules in plain functions that don't touch the page or the graphics, so a server can run them later, and test them in `tests/`.
 - The game is PC only, with keyboard and mouse. Don't add touch controls.
+- In a shared world, the server decides what breaks, falls and blows up. Anything new that changes blocks for a player has to be added to `src/core/online` too, or it's undone there straight away. Until then, leave it out of shared worlds.
 - Ask before adding a package.
 - This repo is public. Never commit keys, passwords or personal details.
 - GitHub settings change in `infra/github.json`, never by hand on the website. Merging applies them through the Infrastructure workflow.

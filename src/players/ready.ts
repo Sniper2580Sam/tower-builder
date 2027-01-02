@@ -183,6 +183,9 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
   return whoIn(under);
 }
 
+/** Checks a place again with what's there now: what's wrong with it, or null if nothing is. It's for a server, which can't take a player's word for it. */
+export const stillWrong = (world: World, { kind, biome, way, ...at }: Spot, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning): Why | null => whyNot(world, kitFor(kind, biome, way), at, player, people, keeps, t);
+
 /** Puts it down, and returns every space that changed. Only for a spot with nothing wrong with it. */
 export function putDown(world: World, { kind, biome, way, ...at }: Spot): Cell[] {
   const { cells, hollow, feet } = kitFor(kind, biome, way);

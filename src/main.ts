@@ -2,6 +2,8 @@ import { createInput } from './core/input';
 import { createAhead } from './core/ahead';
 import { startLoop, STEP } from './core/loop';
 import { seedFrom } from './core/save';
+import { createGuest } from './core/online/guest';
+import { type Joined, joinShared } from './core/online/join';
 import { createSaver, restoreInto } from './core/saver';
 import { createSiege, nearestTo } from './core/siege';
 import { askToKeep } from './core/store';
@@ -59,7 +61,7 @@ function refuse(opened: Opened, why: string, title: Title): void {
   createWorldMenu(opened, { now: async () => true, leave() {}, step() {}, snapshot: () => opened.save, trouble: why });
 }
 
-function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
+function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings, joined: Joined | null = null): void {
   const { save } = opened;
   const land = wildLand(save.seed);
   const ahead = createAhead(save.seed, land.places);
@@ -74,9 +76,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
-  const collapses = createCollapses(world, tuning);
+  /** In a shared world, the server decides what falls and blows up, and these stand in for the rules here. */
+  const shared = joined && createGuest(joined.welcome, joined.line, world, tuning);
+  const collapses = shared?.collapses ?? createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, save.heartstone, save.heart);
-  const tnt = createTnt(world, collapses, tuning, heart.keeps, save.seed);
+  const tnt = shared?.tnt ?? createTnt(world, collapses, tuning, heart.keeps, save.seed);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
   const life = createLife(tuning, save.condition);
@@ -98,7 +102,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const weather = createWeather(save.seed, (x, z) => land.column(x, z).biome, tuning, asked.get('storm') === 'now');
   // So a world that's opened in a storm shows it from the start.
   weather.step(0, time, start.x, start.z);
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, weather, effects, settings, start);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, weather, effects, settings, start, shared?.friends);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -162,8 +166,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   startLoop(
     (dt) => {
       before = player;
-      if (input.playing()) {
-        time += dt;
+      // A shared world carries on while they're looking at the menu.
+      if (input.playing() || shared) {
+        shared?.step(dt);
+        time = shared ? shared.time : time + dt;
+        const around = shared?.seen();
+        around?.news.forEach((words) => heart.tell(words, 4));
+        if (shared?.lost) warning.textContent = shared.lost;
         if (life.step(dt)) {
           // Beside the Heartstone, once there is one.
           before = player = comeBack(heart.at ? beside(world, heart.at) : home, world.isSolid);
@@ -173,6 +182,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const up = life.down === 0;
         const moves = input.moves();
         hands = input.hands();
+        if (shared && (hands.raid || hands.heart.clicked)) heart.tell("The Heartstone and raids aren't in shared worlds yet");
+        if (shared) hands = { ...hands, raid: false, heart: IDLE };
         // While they're placing a whole building, or have the hammer out, the mouse buttons are only for that, unless they're on a ballista.
         ballistas.hold(player, hands.placing.clicked && !hands.ready && !toolIn(hands.slot) ? target()?.block ?? null : null, hands.placing, moves, up);
         const gunning = ballistas.manned !== null;
@@ -199,6 +210,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
         const { put, changed: whole } = ready.step(building, hands.placing.clicked, { eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, player: body, people: foes }, dt);
+        shared?.did({ built, struck: builder.struck, took: hammered.took, put });
         const changed = [...moved, ...whole, ...(built ? [built] : []), ...(hammered.took ? [hammered.took.cell] : [])];
         // Nobody can be hit by the ballista they're on.
         const friends = up ? [body] : [];
@@ -230,6 +242,12 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         if (put) sound.readyMade(put);
         if (hammered.mended) sound.mend(hammered.mended);
+        for (const { did, ...one } of around?.deeds ?? []) {
+          if (did === 'place') sound.build(one.cell, one.block, one.form);
+          else if (did === 'ready') sound.readyMade(one.cell);
+          else if (did === 'mend') sound.mend({ cell: one.cell, block: one.block, left: one.done });
+          else { view.dug(one, builder.dug); sound.dig(one); }
+        }
         weather.step(dt, time, player.x, player.z);
         view.step(dt, happened, blasts);
         if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
@@ -260,9 +278,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         // Water dulls it as much as a closed room.
         const open = isUnder(player.x, player.y + 1.5, player.z, world.isWater) ? 0 : openSky(light, { x: player.x, y: player.y + 1.5, z: player.z });
-        sound.weather({ ...weather.noise, open }, time);
+        if (input.playing()) sound.weather({ ...weather.noise, open }, time);
         if (weather.thunder) sound.thunder(weather.thunder.far, open);
         saver.step(dt);
+        shared?.tell(player, input.look(), life.down > 0);
       }
       ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
       world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
@@ -282,7 +301,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
       const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
-      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : shared ? heart.news : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, siege.on || raid.about);
@@ -297,7 +316,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing, tnt, planting }) => ({ x, y, z, health: health.now, swing, climbing, tnt, planting })), siege: siege.state, seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, friends: shared?.friends.map(({ name, x, y, z, yaw, crouched }) => ({ name, x, y, z, yaw, crouched })), arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing, tnt, planting }) => ({ x, y, z, health: health.now, swing, climbing, tnt, planting })), siege: siege.state, seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -318,11 +337,14 @@ if (problem) {
   // The settings fill in the keys shown on the hotbar, so the hotbar comes first.
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
   const settings = createSettings(menu);
-  title.say('Opening your world…');
-  void openWorld(seed === null ? null : seedFrom(seed)).then((opened) => {
+  // For trying out playing together: see src/core/online/join.ts. Nothing else in the game leads there yet.
+  const shared = asked.get('shared');
+  title.say(shared === null ? 'Opening your world…' : 'Joining the shared world…');
+  const opening = shared === null ? openWorld(seed === null ? null : seedFrom(seed)).then((opened) => ({ opened, joined: null })) : joinShared(shared, asked.get('name') ?? '', seed === null ? undefined : seedFrom(seed));
+  void opening.then(({ opened, joined }) => {
     if (opened.broken) { refuse(opened, opened.broken, title); return; }
     title.say('Click to play');
-    try { play(canvas, effects, opened, title, hotbar, settings); } catch (error) {
+    try { play(canvas, effects, opened, title, hotbar, settings, joined); } catch (error) {
       console.error(error);
       refuse(opened, WRONG, title);
     }

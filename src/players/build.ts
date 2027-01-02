@@ -58,6 +58,9 @@ export function touchesPlayer({ x, y, z }: Target['front'], p: Player, t: Tuning
     && p.y + tallOf(p, t) - GAP > y + y0 / 16 && p.y + GAP < y + y1 / 16);
 }
 
+/** True if a ballista could stand here. */
+export const standsBallista = (world: World, { x, y, z }: Target['block']): boolean => world.boxes(x, y - 1, z).some((box) => box[4] === 16) && !SOLID[world.get(x, y + 1, z)];
+
 /** What would be placed, and where. */
 export interface Plan { cell: Target['block']; block: number; form: number }
 
@@ -81,7 +84,7 @@ export function planFor(world: World, target: Target, slot: number, shape: Shape
   const cell = isPlant(aimed) ? target.block : target.front;
   if (SOLID[world.get(cell.x, cell.y, cell.z)]) return null;
   // A ballista stands on something, and its bow needs the space above.
-  if (kind === 'ballista') return world.boxes(cell.x, cell.y - 1, cell.z).some((box) => box[4] === 16) && !SOLID[world.get(cell.x, cell.y + 1, cell.z)] ? { cell, block, form: 0 } : null;
+  if (kind === 'ballista') return standsBallista(world, cell) ? { cell, block, form: 0 } : null;
   const upright = side !== UP && side !== DOWN;
   // Which way the front faces: back towards the player.
   const back = facing(yaw, 0);

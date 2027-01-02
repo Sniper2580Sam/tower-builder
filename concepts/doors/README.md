@@ -2,7 +2,7 @@
 
 Ideas for the brothers to choose from, at https://sniper2580sam.github.io/tower-builder/concepts/doors/. Nothing here is in the game. The ones they pick go in with 3.13, 3.19 and 3.20.
 
-**Samuel's picks, 2 January 2027:** every door (1 to 5), every gatehouse (6 to 10), which should be ready-made buildings as well, the round-topped, pointed and round windows (11 to 13), and 16 for how a window goes into a wall. He dropped the bay window (14) and the arrow slit (15), and asked for some square and rectangular windows, so 19 to 21 are new. Ben hasn't picked yet.
+**Samuel's picks, 2 January 2027:** every door (1 to 5), every gatehouse (6 to 10), which should be ready-made buildings as well, the round-topped, pointed and round windows (11 to 13), the square, tall and wide ones (19 to 21), and 16 for how a window goes into a wall. He dropped the bay window (14) and the arrow slit (15), and 19 to 21 were added because he asked for square and rectangular windows. Ben hasn't picked yet.
 
 | File | What it does |
 |---|---|
