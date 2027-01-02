@@ -80,7 +80,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const life = createLife(tuning, save.condition);
   const breath = createBreath(tuning, tuning.air, save.condition?.air);
   const dummies = createDummies(world, home, tuning, land.places.byRuin);
-  const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
+  const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit, sapping: { left: collapses.leftAt, keeps: heart.keeps, tnt } }, tuning);
   raid.resume(save.raid);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
@@ -269,7 +269,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing, tnt, planting }) => ({ x, y, z, health: health.now, swing, climbing, tnt, planting })), seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

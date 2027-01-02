@@ -1,9 +1,8 @@
 import { Color, DoubleSide, Group, Mesh, MeshLambertMaterial, type Scene } from 'three';
 import tuning from '../data/tuning.json';
-import type { Wears } from '../players/damage';
 import { DRESSED, type Raider } from '../world/raiders';
 import { bake, type Limb, type Part } from './people/bake';
-import { person, RAIDERS } from './people/figures';
+import { PEOPLE, type Person, person, RAIDERS } from './people/figures';
 import { STYLES } from './people/parts';
 import { fadeIntoSky } from './sky';
 
@@ -11,19 +10,25 @@ import { fadeIntoSky } from './sky';
 const DETAIL = 0.34;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
-interface Figure { all: Group; limbs: Record<Limb, Group>; parts: readonly Part[]; light(bright: number): void; was: { x: number; y: number; z: number; yaw: number }; now: { x: number; y: number; z: number; yaw: number }; stride: number; rock: number; health: number; glow: number }
+interface Figure { look: string; all: Group; limbs: Record<Limb, Group>; parts: readonly Part[]; light(bright: number): void; was: { x: number; y: number; z: number; yaw: number }; now: { x: number; y: number; z: number; yaw: number }; stride: number; rock: number; health: number; glow: number }
+
+/** Which figure a raider has. A sapper's crate goes once it's out of TNT, so players can tell. */
+const lookOf = ({ tnt, wears = 'mail' }: Raider): string => (tnt === null ? wears : tnt > 0 ? 'sapper' : 'spent');
 
 /** Draws raiders as Ben designed them. It only shows what the rules in src/world/raiders.ts decide. */
 export function createRaidersView(scene: Scene, raiders: readonly Raider[], brightAt: (x: number, y: number, z: number) => number) {
   // Made while the game loads, because it takes a moment, and nobody wants a hitch as a raid arrives.
-  const dressed = new Map<Wears | undefined, Part[]>(DRESSED.map((wears) => [wears, bake(person({ ...STYLES.stout, detail: DETAIL }, RAIDERS[wears]))]));
+  const baked = (who: Person) => bake(person({ ...STYLES.stout, detail: DETAIL }, who));
+  const dressed = new Map<string, Part[]>(DRESSED.map((wears) => [wears, baked(RAIDERS[wears])]));
+  dressed.set('sapper', baked(PEOPLE.sapper)).set('spent', baked({ ...PEOPLE.sapper, back: undefined }));
   const figures = new Map<Raider, Figure>();
 
   function create(raider: Raider): Figure {
     const all = new Group();
     const materials: MeshLambertMaterial[] = [];
     const limbs = {} as Record<Limb, Group>;
-    const parts = dressed.get(raider.wears) ?? dressed.get('mail')!;
+    const look = lookOf(raider);
+    const parts = dressed.get(look) ?? dressed.get('mail')!;
     for (const { limb, at, shapes } of parts) {
       const group = new Group();
       group.position.copy(at);
@@ -40,22 +45,30 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
     scene.add(all);
     const shade = new Color();
     const spot = { x: raider.x, y: raider.y, z: raider.z, yaw: raider.yaw };
-    return { all, limbs, parts, light(bright) { shade.setScalar(bright); for (const material of materials) material.color.copy(shade); }, was: { ...spot }, now: { ...spot }, stride: 0, rock: 0, health: raider.health.now, glow: 1 };
+    return { look, all, limbs, parts, light(bright) { shade.setScalar(bright); for (const material of materials) material.color.copy(shade); }, was: { ...spot }, now: { ...spot }, stride: 0, rock: 0, health: raider.health.now, glow: 1 };
+  }
+  function remove({ all, light }: Figure): void {
+    scene.remove(all);
+    light(1);
+    all.traverse((one) => { if (one instanceof Mesh) (one.material as MeshLambertMaterial).dispose(); });
   }
 
   return {
     /** Call every step, after the raiders have moved. */
     step(dt: number): void {
-      for (const [raider, { all, light }] of figures) {
+      for (const [raider, figure] of figures) {
         if (raiders.includes(raider)) continue;
-        scene.remove(all);
-        light(1);
-        all.traverse((one) => { if (one instanceof Mesh) (one.material as MeshLambertMaterial).dispose(); });
+        remove(figure);
         figures.delete(raider);
       }
       for (const raider of raiders) {
         let figure = figures.get(raider);
         if (!figure) figures.set(raider, (figure = create(raider)));
+        if (figure.look !== lookOf(raider)) {
+          remove(figure);
+          const { look, all, limbs, parts, light } = create(raider);
+          Object.assign(figure, { look, all, limbs, parts, light });
+        }
         figure.was = figure.now;
         // Turns smoothly, the short way round.
         const turn = Math.atan2(Math.sin(raider.yaw - figure.was.yaw), Math.cos(raider.yaw - figure.was.yaw));
@@ -93,6 +106,14 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
           const rest = ease(Math.min(1, Math.max(0, (raider.swing - tuning.raiderSwing * 1.3) / (tuning.raiderRest * 0.8))));
           limbs['right arm'].rotation.x = (-2 * back + 2.35 * chop) * (1 - rest);
           limbs.body.rotation.x = (-0.18 * back + 0.4 * chop) * (1 - rest) - rock * 0.3;
+        } else if (raider.planting !== null) {
+          // Goes down on one knee and reaches forward.
+          const down = ease(Math.min(1, raider.planting / (tuning.sapperPlants * 0.35)));
+          limbs['right leg'].rotation.x = down * 1.15;
+          limbs['left leg'].rotation.x = -down * 1.05;
+          limbs['right arm'].rotation.x = limbs['left arm'].rotation.x = -down * (1.1 + Math.sin(raider.planting * 9) * 0.12);
+          limbs.body.rotation.x = down * 0.5 - rock * 0.3;
+          all.position.y -= down * 0.34;
         }
         // The body leans from the feet, so the shoulders go with it.
         for (const { limb, at } of parts) if (limb.endsWith('arm')) limbs[limb].position.copy(at).applyEuler(limbs.body.rotation);
