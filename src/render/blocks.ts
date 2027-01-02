@@ -474,7 +474,8 @@ function addShore(shape: Shape, x: number, y: number, z: number, here: number): 
     const level = bright[beside + STEP.y]!;
     const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz]) => {
       const [px, pz] = [(cx + Number(dx > 0)) / 2, (cz + Number(dz > 0)) / 2];
-      return shape.corner(x + px, y + WATER_TOP, z + pz, UP, px, 1 - pz, LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL);
+      // It rises and falls with the water beside it.
+      return shape.corner(x + px, y + WATER_TOP, z + pz, UP, px, 1 - pz, LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL, 1);
     }) as [number, number, number, number];
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
