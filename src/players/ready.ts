@@ -176,20 +176,29 @@ export function putDown(world: World, { kind, biome, way, ...at }: Spot): Cell[]
 }
 
 /** One player's ready-made buildings. Call `step` every step, with what they've chosen, or null if they aren't placing one. */
-export function createReadyMade(world: World, t: Tuning) {
+export function createReadyMade(world: World, t: Tuning, keeps: Aim['keeps'], biomeAt: Aim['biomeAt']) {
   let spot: Spot | null = null;
   let wait = 0;
+  /** Where they were looking when they put the last one down. */
+  let just: { yaw: number; pitch: number; choice: string } | null = null;
   return {
     /** Where the chosen one would go, and what's wrong there. */
     get spot(): Spot | null { return spot; },
+    /** True straight after one goes down, until they look away. Another preview would only hide what they've just built. */
+    get resting(): boolean { return just !== null; },
     /** Puts one down if they've just clicked and nothing is wrong, and returns every space that changed. */
-    step(choice: { kind: Ready; turns: number } | null, clicked: boolean, aim: Aim, dt: number): { put: Spot | null; changed: Cell[] } {
+    step(choice: { kind: Ready; turns: number } | null, clicked: boolean, aim: Omit<Aim, 'keeps' | 'biomeAt'>, dt: number): { put: Spot | null; changed: Cell[] } {
       wait = Math.max(0, wait - dt);
-      spot = choice && spotFor(world, choice.kind, choice.turns, aim, t);
+      const { yaw, pitch } = aim.eye;
+      const chosen = choice ? `${choice.kind} ${choice.turns}` : '';
+      if (just && (just.choice !== chosen || Math.hypot(Math.atan2(Math.sin(yaw - just.yaw), Math.cos(yaw - just.yaw)), pitch - just.pitch) > t.readyRests)) just = null;
+      spot = just ? null : choice && spotFor(world, choice.kind, choice.turns, { ...aim, keeps, biomeAt }, t);
       if (!spot || spot.why || !clicked || wait > 0) return { put: null, changed: [] };
       // A double click mustn't put down two.
       wait = t.readyRepeat;
       const put = spot;
+      just = { yaw, pitch, choice: chosen };
+      spot = null;
       return { put, changed: putDown(world, put) };
     },
   };

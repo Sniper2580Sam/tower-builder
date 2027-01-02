@@ -15,6 +15,7 @@ import { createFight, type Foe } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
+import { createReadyMade, whyWords } from './players/ready';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
@@ -29,7 +30,7 @@ import { createSound } from './render/sound';
 import { createSteady } from './render/steady';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
-import { BIOME_NAMES } from './world/biomes';
+import { BIOME_NAMES, BIOMES } from './world/biomes';
 import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
 import { CHUNK, HEIGHT } from './world/generate';
@@ -41,6 +42,8 @@ import { World } from './world/world';
 
 /** How many raiders the testing key sends. */
 const RAIDERS = 5;
+/** A mouse button nobody is pressing. */
+const IDLE = { clicked: false, held: false };
 
 const asked = new URLSearchParams(location.search);
 
@@ -99,6 +102,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
   const builder = createBuilder(world, tuning, heart.keeps, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
+  const ready = createReadyMade(world, tuning, heart.keeps, (x, z) => BIOME_NAMES.find((name) => BIOMES[name] === land.column(x, z).biome)!);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
@@ -137,19 +141,22 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const up = life.down === 0;
         player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         hands = input.hands();
-        const pointing = up ? target() : null;
+        /** While they're placing a whole building, the mouse buttons are only for that. */
+        const building = up ? hands.ready ?? null : null;
+        const pointing = up && !building ? target() : null;
         // Lit TNT isn't a block, so the builder can't see it. It's nearer than whatever is behind it.
-        const doused = up && hands.breaking.clicked && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
+        const doused = up && hands.breaking.clicked && !building && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
         const aimed = doused ? null : pointing;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
+        const moved = heart.step({ key: hands.heart, placing: building ? IDLE : hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !building && !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         if (heart.lost) raid.leave();
         if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
         const built = builder.step(player, heart.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
-        const changed = built ? [...moved, built] : moved;
-        const weapon = up ? weaponIn(hands.slot) : null;
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
+        const { put, changed: whole } = ready.step(building, hands.placing.clicked, { eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, player: { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning) }, people: foes }, dt);
+        const changed = [...moved, ...whole, ...(built ? [built] : [])];
+        const weapon = up && !building ? weaponIn(hands.slot) : null;
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
         changed.forEach(view.changed);
         collapses.changed(changed);
@@ -171,6 +178,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         view.dug(struckBlock, builder.dug);
         if (struckBlock) sound.dig(struckBlock);
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
+        if (put) sound.readyMade(put);
         view.step(dt, happened, blasts);
         const loosened = tnt.loosened();
         loosened.forEach(view.changed);
@@ -200,23 +208,26 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const eyes = between(eyeOf(before, tuning), eyeOf(player, tuning));
       const y = between(before.y - before.lag, player.y - player.lag) + eyes + (LYING - eyes) * look.sink;
       const pointed = life.down ? null : target();
-      const held = weaponIn(hands.slot) ? null : pointed;
+      const held = hands.ready || weaponIn(hands.slot) ? null : pointed;
       const aimed = held?.block ?? null;
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      heartWords.textContent = steadyWords(life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      const spot = life.down ? null : ready.spot;
+      heartWords.textContent = steadyWords(life.down ? '' : hands.ready ? (spot ? (spot.why ? whyWords(spot.why) : '') : ready.resting ? '' : 'Point at the ground') : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      view.offer(input.playing() ? spot : null, time);
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time, look.tip);
       healthView.draw(life.health, heart, raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);
       compass.draw(player, yaw, heart.at);
       downView.draw(look, life.since, life.down, life.health.from);
+      hotbar.build(hands.ready?.kind ?? null, nameOf(settings.keys.shape), nameOf(settings.keys.ready));
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, ready: ready.spot, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

@@ -56,6 +56,7 @@
   "putBack": 0.35,
   "readyReach": 40,
   "readyRepeat": 0.5,
+  "readyRests": 0.06,
   "readyDigs": 3,
   "readyFills": 5,
   "cracksHeal": 4,

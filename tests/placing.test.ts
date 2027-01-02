@@ -98,11 +98,16 @@ describe('putting down a ready-made building', () => {
   });
   it('puts down one for each click, and none while nothing is chosen', () => {
     const world = new World(flat);
-    const ready = createReadyMade(world, tuning);
+    const ready = createReadyMade(world, tuning, () => false, () => 'heartlands');
     expect(ready.step(null, true, looking(20), 1 / 60)).toEqual({ put: null, changed: [] });
     expect(ready.step({ kind: 'tower', turns: 0 }, false, looking(20), 1 / 60).put).toBeNull();
     expect(ready.spot).toMatchObject({ kind: 'tower', why: null });
     expect(ready.step({ kind: 'tower', turns: 0 }, true, looking(20), 1 / 60).put).toMatchObject({ kind: 'tower' } satisfies Partial<Spot>);
+    // Nothing is offered until they look away, and a double click doesn't count.
+    expect([ready.resting, ready.spot]).toEqual([true, null]);
     expect(ready.step({ kind: 'tower', turns: 0 }, true, looking(20, 1.5), 1 / 60).put).toBeNull();
+    expect(ready.resting).toBe(false);
+    for (let i = 0; i < 31; i++) ready.step({ kind: 'tower', turns: 0 }, false, looking(20, 1.5), 1 / 60);
+    expect(ready.step({ kind: 'tower', turns: 0 }, true, looking(20, 1.5), 1 / 60).put).not.toBeNull();
   });
 });

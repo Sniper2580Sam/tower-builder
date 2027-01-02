@@ -256,6 +256,11 @@ export function createSound() {
       burst(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, (wooden ? 320 : hard ? 260 : 210) / size, 0.11, 0, 1.6);
       burst(x + 0.5, y + 0.5, z + 0.5, (wooden ? 0.4 : hard ? 0.28 : 0.3) * size, pitch * 0.7, wooden ? 0.06 : 0.04, 0.012, hard ? 4 : 2);
     },
+    /** A whole building going down: a few heavy knocks, one after another, and a deep thump under them. */
+    readyMade({ x, y, z }: { x: number; y: number; z: number }): void {
+      for (let i = 0; i < 5; i++) burst(x + Math.random() * 6 - 3, y + 1 + i, z + Math.random() * 6 - 3, 0.9, 1500 - i * 160, 0.09, i * 0.075, 2);
+      burst(x, y, z, 1.6, 150, 0.5);
+    },
     /** Raiders are coming: two long notes on a horn. */
     horn({ x, y, z }: { x: number; y: number; z: number }): void {
       voice(x, y + 20, z, 0.9, 98, 98, 0.9);
