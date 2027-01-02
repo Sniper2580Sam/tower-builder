@@ -242,7 +242,8 @@ function readPlace(value: unknown): Place | null {
   return { x, y, z, yaw, pitch, slot: Math.max(0, Math.floor(slot)) };
 }
 
-export const newId = () => crypto.randomUUID();
+/** Browsers only have randomUUID on secure addresses, and a server on a home network isn't on one. */
+export const newId = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {

@@ -3,6 +3,7 @@ import {
   PerspectiveCamera, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { STEP } from '../core/loop';
+import type { Friend } from '../core/online/guest';
 import tuning from '../data/tuning.json';
 import type { Ballistas } from '../players/ballista';
 import { isUnder } from '../players/breath';
@@ -32,7 +33,7 @@ import { createGhost } from './ghost';
 import { createReadyView } from './ready';
 import { createBars } from './bars';
 import { createHeartView } from './heartstone';
-import { createRaidersView } from './raiders';
+import { createFriendsView, createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { stormAir, stormy, type Weather } from './storms';
@@ -91,7 +92,7 @@ export interface View {
   fought(dt: number, weapon: Held | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], weather: Weather, effects: Effects, settings: Settings, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], weather: Weather, effects: Effects, settings: Settings, start: { x: number; z: number }, friends: readonly Friend[] | null = null): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -196,6 +197,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  /** The other players, in a shared world. */
+  const others = friends && createFriendsView(scene, friends, brightAt);
   const storm = createWeatherView(scene, sky.add, (x, z) => {
     const cells = world.chunk(x >> 4, z >> 4);
     for (let y = HEIGHT - 1; y >= 0; y--) { const block = cells[blockIndex(x & 15, y, z & 15)]!; if (block !== BLOCK.air && !isPlant(block)) return y + 1; }
@@ -263,6 +266,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
       crowd.step(dt);
+      others?.step(dt);
       bars.step(dt, [...dummies, ...raiders]);
       if (blows.hits.some((hit) => isHandheld(hit.with))) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
@@ -312,6 +316,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees, !effects.reduced);
       crowd.draw(ahead / STEP);
+      others?.draw(ahead / STEP, eye);
       bows.draw(camera.position, yaw, pitch);
       bars.draw(ahead / STEP, camera, innerHeight);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);

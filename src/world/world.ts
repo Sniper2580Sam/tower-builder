@@ -24,6 +24,11 @@ export class World {
   /** Chunks changed since takeEdits() was last called. */
   private edited = new Set<number>();
   private tidiedAt = NaN;
+  /**
+   * Told about every block set() changes, including a plant that goes because its ground did: what's there now and what
+   * was there before, each with its form times 256. `edited` is true if someone had already changed that block.
+   */
+  onSet: ((x: number, y: number, z: number, now: number, was: number, edited: boolean) => void) | null = null;
 
   constructor(readonly land: Land) {}
 
@@ -71,16 +76,40 @@ export class World {
     const key = keyOf(x >> 4, z >> 4);
     const index = blockIndex(x & 15, y, z & 15);
     const cells = this.chunk(x >> 4, z >> 4);
+    const was = cells[index]! | ((this.shaped.get(key)?.[index] ?? 0) << 8);
     if (block === BLOCK.air && WET[cells[index]!] && isPlant(cells[index]!)) block = BLOCK.water;
     cells[index] = block;
     if (form || this.shaped.has(key)) this.formsIn(key)[index] = form;
     let changed = this.changes.get(key);
     if (!changed) this.changes.set(key, (changed = new Map()));
+    const edited = changed.has(index);
     changed.set(index, block | (form << 8));
     this.edited.add(key);
+    this.onSet?.(x, y, z, block | (form << 8), was, edited);
     // Nothing grows on a slab either.
     if ((!SOLID[block] || form) && isPlant(this.get(x, y + 1, z))) this.set(x, y + 1, z, BLOCK.air);
     return true;
+  }
+
+  /**
+   * Makes one block exactly this, with its form times 256, and nothing else: no plants go with it, and nobody is told.
+   * It's for a shared world, where the server has already worked all of that out. With `edited` false, the block is put
+   * back as the land made it, as if nobody had touched it.
+   */
+  put(x: number, y: number, z: number, value: number, edited = true): void {
+    if (y < 0 || y >= HEIGHT || !inside(x, z)) return;
+    const key = keyOf(x >> 4, z >> 4);
+    const index = blockIndex(x & 15, y, z & 15);
+    let changed = this.changes.get(key);
+    if (!changed) this.changes.set(key, (changed = new Map()));
+    if (edited) changed.set(index, value);
+    else changed.delete(index);
+    this.edited.add(key);
+    // A chunk nobody has looked at yet gets it when it's made.
+    const cells = this.chunks.get(key);
+    if (!cells) return;
+    cells[index] = value & 255;
+    if (value > 255 || this.shaped.has(key)) this.formsIn(key)[index] = value >> 8;
   }
 
   /** The boxes that make up the block here, in sixteenths. None for anything that isn't solid. */
@@ -101,6 +130,16 @@ export class World {
     for (const key of this.chunks.keys()) {
       const at = placeOf(key);
       if (Math.max(Math.abs(at.cx - cx), Math.abs(at.cz - cz)) > distance) { this.chunks.delete(key); this.shaped.delete(key); }
+    }
+  }
+
+  /** The same, for several players at once: forgets chunks that are more than `distance` chunks from all of them. */
+  keepNear(places: readonly { x: number; z: number }[], distance: number): void {
+    for (const key of this.chunks.keys()) {
+      const at = placeOf(key);
+      if (places.some(({ x, z }) => Math.max(Math.abs(at.cx - Math.floor(x / CHUNK)), Math.abs(at.cz - Math.floor(z / CHUNK))) <= distance)) continue;
+      this.chunks.delete(key);
+      this.shaped.delete(key);
     }
   }
 

@@ -2,6 +2,7 @@ import { Color, DoubleSide, Group, Mesh, MeshLambertMaterial, type Scene } from 
 import tuning from '../data/tuning.json';
 import { DRESSED, type Raider } from '../world/raiders';
 import { bake, type Limb, type Part } from './people/bake';
+import type { Friend } from '../core/online/guest';
 import { PEOPLE, type Person, person, RAIDERS } from './people/figures';
 import { STYLES } from './people/parts';
 import { fadeIntoSky } from './sky';
@@ -10,25 +11,34 @@ import { fadeIntoSky } from './sky';
 const DETAIL = 0.34;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
+/** What a figure needs to know about whoever it stands for. */
+type Someone = Pick<Raider, 'x' | 'y' | 'z' | 'yaw' | 'speed' | 'climbing' | 'swing' | 'planting' | 'beaten'> & { readonly health: { readonly now: number }; readonly crouched?: boolean };
 interface Figure { look: string; all: Group; limbs: Record<Limb, Group>; parts: readonly Part[]; light(bright: number): void; was: { x: number; y: number; z: number; yaw: number }; now: { x: number; y: number; z: number; yaw: number }; stride: number; rock: number; health: number; glow: number }
 
 /** Which figure a raider has. A sapper's crate goes once it's out of TNT, so players can tell. */
 const lookOf = ({ tnt, wears = 'mail' }: Raider): string => (tnt === null ? wears : tnt > 0 ? 'sapper' : 'spent');
 
+const LOOKS: Record<string, Person> = { ...RAIDERS, sapper: PEOPLE.sapper, spent: { ...PEOPLE.sapper, back: undefined } } satisfies Record<(typeof DRESSED)[number] | 'sapper' | 'spent', Person>;
+/** Other players in a shared world take turns with these, so that friends look different. */
+const FRIENDS: Record<string, Person> = { player: PEOPLE.player, archer: PEOPLE.archer, guard: PEOPLE.guard, mason: PEOPLE.mason };
+
 /** Draws raiders as Ben designed them. It only shows what the rules in src/world/raiders.ts decide. */
-export function createRaidersView(scene: Scene, raiders: readonly Raider[], brightAt: (x: number, y: number, z: number) => number) {
+export const createRaidersView = (scene: Scene, raiders: readonly Raider[], brightAt: (x: number, y: number, z: number) => number) => createPeopleView(scene, raiders, brightAt, LOOKS, lookOf);
+/** Draws the other players in a shared world. */
+export const createFriendsView = (scene: Scene, friends: readonly Friend[], brightAt: (x: number, y: number, z: number) => number) => createPeopleView(scene, friends, brightAt, FRIENDS, ({ who }) => Object.keys(FRIENDS)[(who - 1) % 4]!);
+
+function createPeopleView<T extends Someone>(scene: Scene, raiders: readonly T[], brightAt: (x: number, y: number, z: number) => number, looks: Record<string, Person>, lookOf: (one: T) => string) {
   // Made while the game loads, because it takes a moment, and nobody wants a hitch as a raid arrives.
   const baked = (who: Person) => bake(person({ ...STYLES.stout, detail: DETAIL }, who));
-  const dressed = new Map<string, Part[]>(DRESSED.map((wears) => [wears, baked(RAIDERS[wears])]));
-  dressed.set('sapper', baked(PEOPLE.sapper)).set('spent', baked({ ...PEOPLE.sapper, back: undefined }));
-  const figures = new Map<Raider, Figure>();
+  const dressed = new Map<string, Part[]>(Object.entries(looks).map(([name, who]) => [name, baked(who)]));
+  const figures = new Map<T, Figure>();
 
-  function create(raider: Raider): Figure {
+  function create(raider: T): Figure {
     const all = new Group();
     const materials: MeshLambertMaterial[] = [];
     const limbs = {} as Record<Limb, Group>;
     const look = lookOf(raider);
-    const parts = dressed.get(look) ?? dressed.get('mail')!;
+    const parts = dressed.get(look) ?? [...dressed.values()][0]!;
     for (const { limb, at, shapes } of parts) {
       const group = new Group();
       group.position.copy(at);
@@ -80,12 +90,15 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
         figure.glow += (brightAt(Math.floor(raider.x), Math.floor(raider.y + 1), Math.floor(raider.z)) - figure.glow) * (1 - Math.exp(-8 * dt));
       }
     },
-    /** `between` runs from 0 to 1, from the last step to the next. */
-    draw(between: number): void {
+    /** `between` runs from 0 to 1, from the last step to the next. Nobody is drawn who'd be right in front of `eye`. */
+    draw(between: number, eye?: { x: number; z: number }): void {
       for (const [raider, { all, limbs, parts, light, was, now, stride, rock, glow }] of figures) {
         const mix = (a: number, b: number) => a + (b - a) * between;
         light(glow);
         all.position.set(mix(was.x, now.x), mix(was.y, now.y), mix(was.z, now.z));
+        all.visible = !eye || Math.hypot(all.position.x - eye.x, all.position.z - eye.z) > 0.45;
+        // Shorter while they're crouching.
+        all.scale.y = raider.crouched ? tuning.crouchHeight / tuning.playerHeight : 1;
         // The figures face +z, and a yaw of 0 faces -z.
         all.rotation.set(0, mix(was.yaw, now.yaw) + Math.PI, 0, 'YXZ');
         const going = raider.climbing ? 1 : Math.min(1, raider.speed / tuning.raiderSpeed);
