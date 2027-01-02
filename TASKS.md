@@ -500,7 +500,7 @@ Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, place
 
 ### 1.50 Mock-ups: softer buildings
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.14
 
