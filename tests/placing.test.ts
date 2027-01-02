@@ -284,7 +284,7 @@ describe('putting down a ready-made building', () => {
     const spot: Spot = { kind: 'wall', biome: 'heartlands', way: 0, size: [7, 12], x: 0, y: FLOOR, z: 0, joined: 'here', closes: true, why: null };
     expect(spotWords(spot, 'R')).toBe('Fits the gap, 7 long');
     expect(spotWords({ ...spot, closes: false }, 'R')).toBe('Joins the end of the wall, 7 long. R makes it shorter');
-    expect(spotWords({ ...spot, kind: 'corner' }, 'R')).toBe('Closes the corner. Too short for steps');
+    expect(spotWords({ ...spot, kind: 'corner', size: [7, 10] }, 'R')).toBe('Closes the corner. Too short for steps');
     expect(spotWords({ ...spot, kind: 'corner', size: [7, 11] }, 'R')).toBe('Closes the corner');
     expect(spotWords({ ...spot, joined: null, closes: false }, 'R')).toBe('');
   });
