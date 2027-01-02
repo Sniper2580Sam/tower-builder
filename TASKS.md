@@ -681,7 +681,7 @@ The Heartstone needs the same. Ben asked for "a health status of the heartstone"
 
 ### 2.24 Fix: backwards axes, silent blocks and a jump that clips
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
