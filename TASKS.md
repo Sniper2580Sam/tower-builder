@@ -22,8 +22,8 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number, as many as you like. Looks are Ben's area and blocks are Samuel's, so 3.13 needs both answers. Samuel's Claude suggests starting with 3 (round-topped door), 8 (portcullis), 11 (round-topped window) and 16 (curved windows cut their shape out of the wall you've built).
-- **Samuel:** The same for doors, gatehouses and windows (1.53): which do you want? His Claude asked him on 2 January 2027.
+- **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number. Samuel wants every door (1 to 5), every gatehouse (6 to 10), as ready-made buildings too, the windows 11 to 13, and 16 for how a window goes into a wall. He dropped the bay window and the arrow slit. Looks are your area, so 3.13, 3.19 and 3.20 wait for your answer. Is there anything you'd leave out or change, and do you like the square windows, 19 to 21?
+- **Samuel:** Do you want all three of the square and rectangular windows, 19 to 21, in `concepts/doors/`? His Claude asked him on 2 January 2027.
 - **Ben:** Samuel would like your review of all 27 enemy designs before anything goes ahead, because this is mostly your area (2 January 2027). Please look through https://sniper2580sam.github.io/tower-builder/concepts/clans/ and say what you think: 1. Do the three clans (hill, sea and forest) suit the game, or would you change, swap or drop one? 2. Which of the 27 do you like, which don't you, and what would you change about how they look or fight? Answer by number. 3. Do raids grow at the right pace? 4. Should clans hold the enemy bases too, so attacking them varies as well? That's Samuel's idea: see "Clans in enemy bases" in DESIGN.md. 5. What would you build first? Samuel's Claude suggests 4 (archer), 2 (shield-bearer) and 8 (ram crew), but Samuel hasn't picked any. Nothing gets built until you've answered.
 - **Samuel:** The enemy clans (2.30): which do you want? He's waiting for Ben's review first (2 January 2027), so ask him once Ben has answered.
 - **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
@@ -543,11 +543,11 @@ Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll 
 - Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
-- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the 18 ideas. Which doors, gatehouses and windows do you want, by number, and which way should curves fill in?
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the ideas. Ben, which doors, gatehouses and windows do you want, by number, and do you like the square windows, 19 to 21?
 
 Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
 
-This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13, which waits for their picks.
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13 (doors), 3.19 (windows) and 3.20 (gatehouses), which wait for Ben's picks. Samuel's are in DESIGN.md, under "Block shapes" and "Prefab buildings".
 
 ## Stage 1, step 2: raiders
 
@@ -969,7 +969,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The designs to choose from, with gatehouses and curved windows, are in `concepts/doors/` (1.53). Don't build doors or windows until both brothers have picked: see "Questions for the brothers".
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The five doors are in `concepts/doors/` (1.53), and Samuel wants them all. Don't build the doors until Ben has picked too: see "Questions for the brothers". Windows are 3.19 and gates are 3.20.
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 
@@ -1011,6 +1011,22 @@ Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben'
 - Needs: 3.1, 3.9
 
 Ben's request, 2 January 2027: "We also need tree replantability - ie sapling drops and growing mechanisms". Leaves sometimes drop a sapling of their own kind of tree. Plant it on soil with open sky above and it grows into that tree after a while, if there's room. A growing tree never pushes through something that players built. Trees grow while the players are away too. *(details proposed)*
+
+### 3.19 Windows, square and curved
+
+- Status: To do
+- Area: World
+- Needs: 1.53, 3.11
+
+Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped, pointed and round (11 to 13), and the square ones he keeps from 19 to 21. They go into a wall as in 16 there: point at a wall you've built, place the window, and it cuts its shape out of the blocks already there. Each cut block keeps its own material, so it saves, breaks, weighs and holds things up as its shape allows. Breaking one opens up that corner. Glass holds nothing up. Say in words why a window can't go somewhere, such as where the wall over it would fall. Don't start until Ben has picked: see "Questions for the brothers". It has to sit well with the softer buildings in 1.52.
+
+### 3.20 Gatehouses, as ready-made buildings
+
+- Status: To do
+- Area: World
+- Needs: 1.53, 2.26, 3.13
+
+Samuel's request, 2 January 2027: all five gatehouses in `concepts/doors/` (6 to 10), which "should also be prefabs". Players choose one with B, like the buildings in 2.26, and its walls join on at the same height. Their gates work: a log gate, oak gates with a small door, a portcullis, a drawbridge and a double gate trap. Each is a fair amount of work, so split this into one item for each gate when it's started. Enemy bases can use them too. Raiders should treat a shut gate as something to break, and go through an open one. Don't start until Ben has picked: see "Questions for the brothers".
 
 ## Stage 1, step 4: villages
 

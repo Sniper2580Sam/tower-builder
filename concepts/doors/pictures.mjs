@@ -26,8 +26,7 @@ const levels = shrink({ data: all, size, layers: depth + EXTRA.length });
 
 const folder = mkdtempSync(join(tmpdir(), 'doors-'));
 const whole = quick ? 750 : 1300;
-for (const [i, { name, rows }] of CONCEPTS.entries()) {
-  const number = i + 1;
+for (const { number, name, rows } of CONCEPTS) {
   if (wanted.length && !wanted.includes(number)) continue;
   const parts = rows.flatMap((panels, row) => {
     const width = Math.floor((whole - 8 * (panels.length - 1)) / panels.length);
