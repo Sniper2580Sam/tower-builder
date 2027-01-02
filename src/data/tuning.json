@@ -21,6 +21,7 @@
   "collapseWarning": 0.6,
   "collapseShake": 1,
   "tntFuse": 3,
+  "tntCatches": [0.5, 1],
   "blastRadius": 4,
   "blastBreaks": 6,
   "blastDigs": 3,

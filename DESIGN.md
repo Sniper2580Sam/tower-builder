@@ -471,12 +471,12 @@ Samuel's answers, 1 January 2027, except where marked.
 
 How TNT works *(proposed)*:
 
-- Press F to light it. The fuse is three seconds, and breaking the TNT puts it out.
+- Press F to light it. The fuse is three seconds, and hitting the TNT puts it out.
 - It destroys wood and anything weaker within four blocks, stone within about two, and iron only where it touches the TNT. It also digs a hole in the ground: about three blocks out through soil, sand and snow, and two through rock. Whatever that leaves without support comes down at once.
 - So tougher walls take more of it: one for wood, two for stone three blocks thick, and four for solid iron that thick. Iron posts or rows in a stone wall about halve how much falls, unless the TNT is right against a post. Thin shapes, such as fences and bars, are weaker than full blocks. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027.)
 - Holes are lumpy, with ragged edges, and no two are alike. Walls break less raggedly than the land does, so players can still tell how much TNT they need. TNT always breaks what it touches if it can, and always sets off other TNT within four blocks. (Ben's request, 2 January 2027, and Samuel agreed the same day.)
-- Lit TNT will become a loose object that other blasts can throw. (Also Ben's request, and agreed. Coming in the second half of 1.37.) It will go off when its fuse runs out instead of where it lands. *(proposed)*
-- It sets off other TNT nearby a moment later. Lit TNT that falls goes off where it lands. Unlit TNT just breaks.
+- Once lit, TNT comes loose. It falls, bounces a little, stops against walls, and is thrown by other blasts. Whatever it was holding up loses its support. It goes off when its fuse runs out, wherever it has got to, not when it lands. (Ben's request, 2 January 2027, and agreed. The details are proposed.)
+- A blast sets off other TNT within four blocks half a second to a second later, which is long enough to throw it somewhere else first. Something heavy falling on lit TNT sets it off at once. Unlit TNT that falls just breaks.
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 

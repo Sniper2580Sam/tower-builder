@@ -39,7 +39,7 @@ function setUp() {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       const happened = collapses.step(DT);
       fell += happened.fell.length;
-      for (const blast of bombs.step(DT, happened)) blasts.push({ ...blast, time: i * DT });
+      for (const blast of bombs.step(DT)) blasts.push({ ...blast, time: i * DT });
     }
     return { blasts, fell };
   };
@@ -57,15 +57,11 @@ describe('lighting TNT', () => {
     expect(run(3).blasts).toHaveLength(1);
     expect(site.get(0, 10, 0)).toBe(air);
   });
-  it('only works on TNT, and can be put out by breaking it', () => {
-    const { site, bombs, run } = setUp();
+  it('only works on TNT, and not on anything else', () => {
+    const { site, bombs } = setUp();
     site.box(wood, [0, 10, 0]);
     expect(bombs.light({ x: 0, y: 10, z: 0 })).toBe(false);
-    site.box(tnt, [0, 10, 0]);
-    bombs.light({ x: 0, y: 10, z: 0 });
-    run(1);
-    site.box(air, [0, 10, 0]);
-    expect(run(4).blasts).toHaveLength(0);
+    expect(bombs.light({ x: 5, y: 10, z: 0 })).toBe(false);
     expect(bombs.fuses).toHaveLength(0);
   });
 });
@@ -148,14 +144,18 @@ describe('a blast', () => {
     expect(two.fell).toBeGreaterThan(200);
     expect(two.left).toBe(0);
   });
-  it('sets off TNT nearby in a wave', () => {
+  it('sets off TNT nearby a moment later, throws it first, and leaves the rest alone', () => {
     const { site, bombs, run } = setUp();
-    for (let i = 0; i < 5; i++) site.box(tnt, [i * 3, 10, 0]);
+    for (let i = 0; i < 5; i++) site.box(tnt, [i * 2, 10, 0]);
     site.box(tnt, [30, 10, 0]);
     bombs.light({ x: 0, y: 10, z: 0 });
-    const { blasts } = run(6);
-    expect(blasts.map((b) => b.at.x)).toEqual([0, 3, 6, 9, 12]);
-    for (let i = 1; i < 5; i++) expect(blasts[i]!.time).toBeGreaterThan(blasts[i - 1]!.time);
+    const { blasts } = run(8);
+    expect(blasts).toHaveLength(5);
+    const [soonest, latest] = tuning.tntCatches as [number, number];
+    expect(blasts[1]!.time - blasts[0]!.time).toBeGreaterThan(soonest - 0.05);
+    expect(blasts[2]!.time - blasts[0]!.time).toBeLessThan(latest + 0.05);
+    // They didn't go off where they were put.
+    expect(blasts.slice(1).some(({ at }) => at.x % 2 !== 0 || at.y !== 10 || at.z !== 0)).toBe(true);
     expect(site.get(30, 10, 0)).toBe(tnt);
   });
   /** The hole one charge leaves in the middle of a lot of one kind of land, as a list of blocks from its middle. */
@@ -165,7 +165,7 @@ describe('a blast', () => {
     const bombs = createTnt(site, createCollapses(site, tuning), tuning, undefined, seed);
     bombs.light(at);
     const gone: Cell[] = [];
-    for (let i = 0; i < 60 * (tuning.tntFuse + 1); i++) for (const blast of bombs.step(DT, { warned: [], fell: [], landed: [], broken: [] })) gone.push(...blast.gone);
+    for (let i = 0; i < 60 * (tuning.tntFuse + 1); i++) for (const blast of bombs.step(DT)) gone.push(...blast.gone);
     return gone.map(({ x, y, z }) => ({ x: x - at.x, y: y - at.y, z: z - at.z }));
   };
   const places = Array.from({ length: 40 }, (_, i) => ({ x: i * 7 - 90, y: 20 + (i % 9), z: i * 13 - 200 }));
@@ -239,22 +239,93 @@ describe('a blast', () => {
   });
 });
 
-describe('falling TNT', () => {
+describe('lit TNT', () => {
   const onPost = () => {
     const all = setUp();
     all.site.box(wood, [0, 10, 0], [0, 15, 0]);
     all.site.box(tnt, [0, 16, 0]);
     return all;
   };
-  it('goes off where it lands if it was lit', () => {
+  const middle = (bombs: ReturnType<typeof setUp>['bombs']) => bombs.fuses.map(({ x, y, z }) => ({ x: x + 0.5, y, z: z + 0.5 }))[0]!;
+  it('comes loose, so the block is gone at once and has to be redrawn', () => {
+    const { site, bombs } = onPost();
+    bombs.light({ x: 0, y: 16, z: 0 });
+    expect(site.get(0, 16, 0)).toBe(air);
+    expect(bombs.loosened()).toEqual([{ x: 0, y: 16, z: 0 }]);
+    expect(bombs.loosened()).toEqual([]);
+  });
+  it('falls when nothing holds it, and goes off when its fuse runs out, not when it lands', () => {
     const { site, collapses, bombs, run } = onPost();
     bombs.light({ x: 0, y: 16, z: 0 });
     collapses.changed(site.box(air, [0, 10, 0], [0, 15, 0]));
-    const { blasts } = run(3);
+    expect(run(tuning.tntFuse - 0.2).blasts).toHaveLength(0);
+    expect(middle(bombs).y).toBeCloseTo(10, 1);
+    const { blasts } = run(1);
     expect(blasts.map((b) => b.at)).toEqual([{ x: 0, y: 10, z: 0 }]);
-    expect(blasts[0]!.time).toBeLessThan(tuning.tntFuse);
   });
-  it('just breaks if it was not', () => {
+  it('lets go of what it was holding up', () => {
+    const { site, bombs, run } = setUp();
+    site.box(tnt, [0, 10, 0]);
+    site.box(wood, [0, 11, 0], [0, 13, 0]);
+    bombs.light({ x: 0, y: 10, z: 0 });
+    expect(run(tuning.tntFuse - 0.5)).toMatchObject({ fell: 3, blasts: [] });
+  });
+  it('is thrown by another blast, bounces off walls and never ends up inside one', () => {
+    for (let gap = 5; gap < 12; gap++) {
+      const { site, bombs, run } = setUp();
+      site.box(BLOCK.iron, [gap, 10, -12], [gap, 24, 12]);
+      site.box(tnt, [0, 10, 0]);
+      bombs.light({ x: 0, y: 10, z: 0 });
+      run(0.5);
+      site.box(tnt, [-2, 10, 0]);
+      site.box(tnt, [2, 10, 0]);
+      bombs.light({ x: 2, y: 10, z: 0 });
+      let furthest = 0;
+      for (let i = 0; i < 60 * 4; i++) {
+        bombs.step(DT);
+        for (const { x, y, z } of bombs.fuses) {
+          expect(site.get(Math.floor(x + 0.5), Math.floor(y + 0.5), Math.floor(z + 0.5))).toBe(air);
+          expect(x + 0.95).toBeLessThan(gap + 1e-3);
+          furthest = Math.max(furthest, Math.hypot(x - 2, z));
+        }
+      }
+      expect(furthest).toBeGreaterThan(1.5);
+    }
+  });
+  it('goes off if something heavy falls on it, but not under what was resting on it', () => {
+    const drop = (from: number) => {
+      const { site, collapses, bombs, run } = setUp();
+      site.box(tnt, [0, 10, 0]);
+      site.box(stone, [0, from, 0]);
+      bombs.light({ x: 0, y: 10, z: 0 });
+      collapses.changed([{ x: 0, y: from - 1, z: 0 }], 0);
+      return run(tuning.tntFuse - 1).blasts.length;
+    };
+    expect(drop(11)).toBe(0);
+    expect(drop(16)).toBe(1);
+  });
+  it('can be put out by hitting it, nearest first', () => {
+    const { site, bombs, run } = setUp();
+    site.box(tnt, [0, 10, 0]);
+    site.box(tnt, [3, 10, 0]);
+    for (const x of [0, 3]) bombs.light({ x, y: 10, z: 0 });
+    const eye = { x: -3, y: 10.5, z: 0.5 };
+    expect(bombs.douse(eye, { x: 0, y: 1, z: 0 }, 5)).toBeNull();
+    expect(bombs.douse(eye, { x: 1, y: 0, z: 0 }, 2)).toBeNull();
+    expect(bombs.douse(eye, { x: 1, y: 0, z: 0 }, 5)?.x).toBeCloseTo(0);
+    expect(run(4).blasts.map(({ at }) => at.x)).toEqual([3]);
+  });
+  it('does the same for everyone in the same world', () => {
+    const chain = () => {
+      const { site, bombs, run } = setUp();
+      site.box(tnt, [0, 10, 0], [3, 11, 2]);
+      bombs.light({ x: 0, y: 10, z: 0 });
+      return run(8).blasts.map(({ at, time }) => [at, time]);
+    };
+    expect(chain()).toEqual(chain());
+    expect(chain()).toHaveLength(24);
+  });
+  it('just breaks if it falls without being lit', () => {
     const { site, collapses, run } = onPost();
     collapses.changed(site.box(air, [0, 10, 0], [0, 15, 0]));
     expect(run(4).blasts).toHaveLength(0);
