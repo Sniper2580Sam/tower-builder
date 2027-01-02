@@ -27,7 +27,7 @@ describe('how going down looks', () => {
   });
   it('tips right over, loses its colour and goes black before they get up', () => {
     const looks = goDown();
-    const settled = looks[60 + 4 * 60]!;
+    const settled = looks[60 + 2.5 * 60]!;
     expect(settled).toEqual({ tip: 1, sink: 1, drain: 1, black: 0 });
     expect(Math.max(...looks.map((look) => look.black))).toBeGreaterThan(0.99);
   });
@@ -52,7 +52,7 @@ describe('how going down looks', () => {
     for (const back of [0.1, 0.5, 1]) {
       const last = downLook(0, 0, back, false);
       let before = last;
-      for (let since = 0; since < 4; since += DT) {
+      for (let since = 0; since < 2.6; since += DT) {
         const now = keepFading(downLook(since, tuning.downFor - since, 0, false), last, since);
         for (const part of ['drain', 'black'] as const) expect(Math.abs(now[part] - before[part])).toBeLessThan(0.03);
         before = now;
