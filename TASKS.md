@@ -22,6 +22,10 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+- **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number, as many as you like. Looks are Ben's area and blocks are Samuel's, so 3.13 needs both answers. Samuel's Claude suggests starting with 3 (round-topped door), 8 (portcullis), 11 (round-topped window) and 16 (curved windows cut their shape out of the wall you've built).
+- **Samuel:** The same for doors, gatehouses and windows (1.53): which do you want? His Claude asked him on 2 January 2027.
+- **Ben:** Which enemies do you want in raids? Please look at https://sniper2580sam.github.io/tower-builder/concepts/clans/ and pick by number, as many as you like: three clans, each with an attacker, a shooter and a wall breaker, and stronger versions of each. Looks are your area and how they behave is Samuel's, so both of you pick. Say what should change about how they look, too. Samuel's Claude suggests starting with 4 (archer), 2 (shield-bearer) and 8 (ram crew), because they finish the clan that's already in the game.
+- **Samuel:** The same for the enemy clans (2.30): which do you want? His Claude asked him on 2 January 2027.
 - **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
@@ -533,13 +537,14 @@ Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll 
 
 ### 1.53 Concepts: doors, windows and gatehouses
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the 18 ideas. Which doors, gatehouses and windows do you want, by number, and which way should curves fill in?
 
 Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
 
-This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13.
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13, which waits for their picks.
 
 ## Stage 1, step 2: raiders
 
@@ -753,15 +758,16 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.20
+- Try: Blow up TNT beside an iron wall, then mend it with the hammer. Then take a wall of yours down with it. Is it quick enough, and is T a good key?
 
 Ben's request, 2 January 2027: a way to take out a misplaced block without TNT once hard blocks can't be broken by hand, and a way to repair damage. One hammer does both: one button mends a cracked block, and the other takes down a block that players placed, quickly, whatever it's made of. It does nothing to the land, or to anything players didn't place, so it's no use for breaking into a fort. Free for now, until materials (3.1). This is the repair hammer under "Maintenance and repair" in DESIGN.md. Rebuilding from a blueprint comes later. *(details proposed)*
 
 ### 2.22 Bare hands are slow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.35, 2.21
 
@@ -831,11 +837,23 @@ Ben played on 2 January 2027. Sword swings, three hits and the walls all feel ri
 
 ### 2.29 Fix: the view sticks after looking too far up on a ballista
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.5
+- Try: Right click a ballista, look as far up as you can, then back down. It should move straight away. Then let go while looking up: the view shouldn't jump.
 
 Found while checking 2.5. On a ballista the view stops where the bow does, but the mouse keeps counting. After looking all the way up, you have to bring the mouse back a fair way before the view moves, and letting go makes the view jump. Stop the look itself at the bow's limit while someone is on one.
+
+### 2.30 Concepts: enemy clans, with stronger versions
+
+- Status: Ready to play, 2027-01-02
+- Area: Core
+- Needs: 1.21, 2.4, 2.6
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/clans/ and look through the 27 enemies. Which do you want, by number, and do raids grow at the right pace?
+
+Samuel's request, 2 January 2027: "I think to make the game interesting and fun there will need to be more variety in what you are facing." There could be more than one faction: other clans, a different civilisation, or even wildlife. Each clan has different units, but keeps an attack unit, a siege unit and a ranged one. Each of those has stronger versions: "rather than just spamming more units to scale difficulty, we add in more variety where there are stronger enemies with different attack patterns". Later the same day: numbers can go up too, "still keeping some of the weaker units in as well, then just slowly transition to having a mix".
+
+This item only makes concepts for both brothers to look at and choose from, in `concepts/clans/`. It doesn't change the game. Building waits for their picks.
 
 ## Stage 1, step 3: the loop
 
@@ -948,7 +966,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them.
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The designs to choose from, with gatehouses and curved windows, are in `concepts/doors/` (1.53). Don't build doors or windows until both brothers have picked: see "Questions for the brothers".
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 
@@ -1055,7 +1073,7 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 

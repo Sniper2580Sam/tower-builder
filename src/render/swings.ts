@@ -110,6 +110,20 @@ export const SPEAR: readonly Swing[] = [
   },
 ];
 
+/** How the hammer is held: upright on the right, with its flat face ahead. */
+export const HAMMER_REST = pose([0.56, -0.5, -0.95], [-0.16, 0.92, -0.28], [-0.25, -0.2, -0.9]);
+
+/** One short knock, straight down onto whatever's ahead. It stays on the right, out of the way of what's being mended. */
+export const HAMMER: readonly Swing[] = [{
+  cut: [
+    [0.06, pose([0.54, -0.36, -0.82], [0.02, 0.92, 0.38], [-0.12, 0.35, -0.93])],
+    [0.1, pose([0.46, -0.38, -0.98], [-0.14, 0.95, -0.2], [-0.16, -0.2, -0.95])],
+    [0.14, pose([0.33, -0.45, -1.16], [-0.3, 0.66, -0.69], [-0.2, -0.7, -0.68])],
+    [0.19, pose([0.33, -0.46, -1.16], [-0.3, 0.63, -0.71], [-0.2, -0.72, -0.66])],
+  ],
+  stay: 0.22, back: [pose([0.46, -0.47, -1.04], [-0.22, 0.82, -0.5], [-0.24, -0.45, -0.85])], backIn: 0.22, lean: 0,
+}];
+
 /** Seconds into a cut when the blade has just gone past straight ahead, and sticks for a moment in whatever it hit. */
 const MEETS = 0.145;
 

@@ -363,7 +363,7 @@ A few basic ready-made buildings come first, free to place until materials arriv
 - **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
 - **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
 - **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
-- The gate stands open until doors work (3.13).
+- The gate stands open until doors work (3.13). Ideas for doors, gatehouses and windows are in `concepts/doors/`, and nothing is chosen yet.
 
 ### Block shapes
 
@@ -398,7 +398,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
 - Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
-- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings. (Ben's request, and Samuel agreed on 2 January 2027.)
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings. (Ben's request, and Samuel agreed on 2 January 2027.) It's free for now, in the last place on the hotbar and on the T key. Left click takes down what players placed in one blow, whatever it's made of. Right click mends a quarter of the damage a blow, so four blows make any block as good as new. Land that players have moved is still land. *(numbers proposed, in `tuning.json`)*
 - Damage from blasts stays on built blocks and adds up, and tougher blocks take more of it (2.20). Samuel agreed on 2 January 2027, and that Ben's Claude builds it.
 
 ## 5. Gear and combat
@@ -692,6 +692,19 @@ These are the plain raiders from 2.3, and the sappers from 2.4. The other roles 
 | Archer | Picks off guards and players |
 
 No single base design should beat every type. Sappers also prevent players from sealing the Heartstone inside a solid cube.
+
+### Clans, and stronger raiders
+
+Samuel's request, 2 January 2027. Ben hasn't weighed in yet.
+
+- There's more than one clan, and each has its own kinds of raider. Every clan keeps one that attacks, one that shoots and one that breaks walls.
+- Each of those has stronger versions. A stronger one attacks in a different way, and isn't only tougher.
+- Raids get harder by mixing the stronger ones in. Numbers go up slowly too, and the weaker ones stay.
+
+The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until both have picked.
+
+- **Moats:** the sea clan swims fast and climbs out quickly, so a moat barely slows it. The wall behind still does, and their hooks reach across. A moat works as it does now against the other two. *(proposed)*
+- **Beasts** never go down into a ditch, and none of them digs the land. *(proposed)*
 
 After each raid, a short report shows where attackers broke through and what collapsed. *(proposed)*
 

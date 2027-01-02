@@ -1,4 +1,4 @@
-import { type Hands, PLACEABLE, shapesFor, WEAPONS } from '../players/build';
+import { type Hands, PLACEABLE, shapesFor, TOOLS, WEAPONS } from '../players/build';
 import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
 import type { ViewChoice } from '../players/view';
@@ -8,7 +8,7 @@ import { SHAPE } from '../world/shapes';
 import { createScroll } from './scroll';
 
 /** Every place on the hotbar. */
-const SLOTS = PLACEABLE.length + WEAPONS.length;
+const SLOTS = PLACEABLE.length + WEAPONS.length + TOOLS.length;
 const LOOK_LIMIT = Math.PI / 2 - 0.01;
 
 export interface Input {
@@ -17,6 +17,8 @@ export interface Input {
   /** The mouse buttons and the chosen block. Call once per step: it forgets clicks once they've been read. */
   hands(): Hands;
   look(): { yaw: number; pitch: number };
+  /** Call every step that something stops the player looking all the way up or down. It brings the look itself back, so the view never sticks or jumps. */
+  keepWithin(limit: (pitch: number) => number): void;
   /** The shape chosen for each block, apart from full ones, for a saved world. */
   shapes(): [block: number, shape: number][];
   playing(): boolean;
@@ -94,10 +96,10 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     if (number >= 0 && !building) slot = (number + 9) % 10;
     else if (number > 0 && number <= READY.length) kind = number - 1;
     if (key === settings.keys.ready && !e.repeat) building = !building;
-    const weapon = WEAPONS.findIndex((one) => settings.keys[one] === key);
-    if (weapon >= 0) slot = PLACEABLE.length + weapon;
+    const other = [...WEAPONS, ...TOOLS].findIndex((one) => settings.keys[one] === key);
+    if (other >= 0) slot = PLACEABLE.length + other;
     // Anything else to hold puts the building away.
-    if (weapon >= 0 || key === settings.keys.heart) building = false;
+    if (other >= 0 || key === settings.keys.heart) building = false;
   });
   addEventListener('keyup', (e) => {
     const key = keyOf(e.code);
@@ -132,6 +134,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
       return hands;
     },
     look: () => ({ yaw, pitch }),
+    keepWithin(limit) { pitch = limit(pitch); },
     shapes: () => PLACEABLE.flatMap((name, i): [number, number][] => (shapes[i] ? [[BLOCK[name], SHAPE[shapesFor(i)[shapes[i]]!]]] : [])),
     playing,
   };
