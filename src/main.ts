@@ -1,4 +1,5 @@
 import { createInput } from './core/input';
+import { createAhead } from './core/ahead';
 import { startLoop, STEP } from './core/loop';
 import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
@@ -17,6 +18,7 @@ import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './pla
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
+import { createCompass } from './render/compass';
 import { createDownView, LYING } from './render/down';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
@@ -30,7 +32,7 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
-import { HEIGHT } from './world/generate';
+import { CHUNK, HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
@@ -51,6 +53,7 @@ function refuse(opened: Opened, why: string, title: Title): void {
 function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
   const { save } = opened;
   const land = wildLand(save.seed);
+  const ahead = createAhead(save.seed, land.places);
   const world = new World(land);
   const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome, and ?time=night for another time of day.
@@ -106,6 +109,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const smokeView = createSmokeView(document);
   const downView = createDownView(document, canvas, effects);
   const breathView = createBreathView(document);
+  const compass = createCompass(document, settings.shows);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -185,8 +189,9 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
-      world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
-      light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
+      ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
+      world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
+      light.forgetFarFrom(player.x, player.z, settings.view.far + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
@@ -201,9 +206,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = steadyWords(life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time, look.tip);
-      healthView.draw(life.health);
+      healthView.draw(life.health, heart, raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);
+      compass.draw(player, yaw, heart.at);
       downView.draw(look, life.since, life.down, life.health.from);
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
