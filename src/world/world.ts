@@ -109,6 +109,14 @@ export class World {
     return edits;
   }
 
+  /** Everywhere this block has been placed. It looks through every change, so it's for when a world opens. */
+  placed(block: number): { x: number; y: number; z: number }[] {
+    return [...this.changes].flatMap(([key, changes]) => {
+      const { cx, cz } = placeOf(key);
+      return [...changes].filter(([, one]) => (one & 255) === block).map(([index]) => ({ x: cx * CHUNK + (index & 15), y: index >> 8, z: cz * CHUNK + ((index >> 4) & 15) }));
+    });
+  }
+
   /** Puts back the changes to one chunk from a saved world. Do this before anything reads the chunk. */
   restore(cx: number, cz: number, changes: Iterable<readonly [index: number, block: number]>): void {
     const key = keyOf(cx, cz);

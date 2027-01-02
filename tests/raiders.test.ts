@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import tuning from '../src/data/tuning.json';
+import { harm } from '../src/players/damage';
 import { createFight } from '../src/players/fight';
 import { type Body, healthy } from '../src/players/health';
 import { BIOME_NAMES } from '../src/world/biomes';
@@ -227,6 +228,11 @@ describe('fighting', () => {
     expect(raider.z).toBeLessThan(1);
     expect(walled.raider.z).toBe(0.5);
   });
+  it('turn up in a mix of leather, padding and mail', () => {
+    const one = raid(field(), { many: 5 });
+    for (let i = 0; i < 600 && !one.raiders.raiders.length; i++) one.step();
+    expect(one.raiders.raiders.map(({ wears }) => wears)).toEqual(['leather', 'padding', 'mail', 'leather', 'padding']);
+  });
   it('can be beaten with a sword, falls down and is gone a few seconds later', () => {
     const { one, raider } = alone([]);
     const fight = createFight(() => false, one.raiders.raiders, tuning);
@@ -236,8 +242,9 @@ describe('fighting', () => {
       if (fight.step({ x: raider.x + 2, y: raider.y + 1.5, z: raider.z, yaw: Math.PI / 2, pitch: 0 }, 'sword', { clicked: true, held: true }, DT).swung) swings++;
       one.step();
     }
-    expect(swings).toBe(Math.ceil(tuning.raiderHealth / tuning.swordHurt));
-    expect(swings).toBeLessThanOrEqual(3);
+    // This one wears mail, which the sword is worst against.
+    expect(swings).toBe(Math.ceil(tuning.raiderHealth / harm(tuning.swordHurt, 'cutting', 'mail', tuning)));
+    expect(swings).toBeLessThanOrEqual(4);
     expect(one.raiders.about).toBe(false);
     for (let i = 0; i < 240; i++) one.step();
     expect(one.raiders.raiders).toHaveLength(0);

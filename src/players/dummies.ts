@@ -32,7 +32,7 @@ export function createDummies(world: World, start: { x: number; y: number; z: nu
     const spot = findSpot(world, Math.floor(start.x) + right, Math.floor(start.y), Math.floor(start.z) - ahead);
     if (!spot) continue;
     const at = { x: spot.x + 0.5, y: spot.y, z: spot.z + 0.5 };
-    bodies.push({ foe: { ...at, wide: 0.7, tall: 1.9, health: healthy(t.health) }, fall: createPlayer(at), away: 0 });
+    bodies.push({ foe: { ...at, wide: 0.7, tall: 1.9, health: healthy(t.health), wears: 'padding' }, fall: createPlayer(at), away: 0 });
   }
   return {
     foes: bodies.map(({ foe }) => foe) as readonly Foe[],

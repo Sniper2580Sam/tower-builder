@@ -30,6 +30,8 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
+  // Only seen while it falls. Standing, it's drawn by itself: see ballista.ts.
+  ballista: same('oakWood'),
   glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
@@ -153,8 +155,8 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
       for (let x = 0; x < CHUNK; x++) {
         const here = at(x, y, z);
         const block = nearby[here]!;
-        // The Heartstone is drawn by itself: see heartstone.ts.
-        if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
+        // The Heartstone and ballistas are drawn by themselves: see heartstone.ts and ballista.ts.
+        if (block === BLOCK.air || block === BLOCK.heartstone || block === BLOCK.ballista || block >= THICK) continue;
         if (WET[block]) addWater(water, x, y, z, here);
         if (block === BLOCK.water) continue;
         if (block === BLOCK.shells) addFlat(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
@@ -436,8 +438,11 @@ export interface LandView {
   readonly group: Group;
   /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
   faces(block: number): MeshLambertMaterial[];
-  /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
-  follow(x: number, z: number, most: number): void;
+  /**
+   * Draws up to `most` missing chunks within `distance` chunks of this place, nearest first, and drops the ones left
+   * behind. Returns how far the land is complete from here, in blocks.
+   */
+  follow(x: number, z: number, distance: number, most: number): number;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
   /** Call with the chunks whose light has changed. They're redrawn over the next few frames, nearest first. */
@@ -447,7 +452,7 @@ export interface LandView {
 }
 
 /** Draws the chunks around the player. */
-export function createLandView(world: World, light: Light, distance: number): LandView {
+export function createLandView(world: World, light: Light): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
   const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
@@ -458,7 +463,7 @@ export function createLandView(world: World, light: Light, distance: number): La
   const singles = new Map<Picture, MeshLambertMaterial>();
   /** Falling TNT's pictures, for each way of showing it. */
   const fallingTnt = new Map<MeshLambertMaterial, Record<Calm, Texture>>();
-  const wanted = nearbyChunks(distance);
+  let wanted = { distance: 0, chunks: nearbyChunks(0), certain: 0 };
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
   const relit = new Set<string>();
@@ -513,7 +518,8 @@ export function createLandView(world: World, light: Light, distance: number): La
       pictures.value = stacks[how];
       for (const [material, looks] of fallingTnt) material.map = looks[how];
     },
-    follow(x, z, most) {
+    follow(x, z, distance, most) {
+      if (wanted.distance !== distance) wanted = { distance, chunks: nearbyChunks(distance), certain: certainDistance(distance) };
       // Straight away, so a broken block never lingers.
       for (const key of stale) {
         const old = drawn.get(key);
@@ -532,15 +538,21 @@ export function createLandView(world: World, light: Light, distance: number): La
         add(cx, cz);
       }
       let left = most;
-      for (const { dx, dz } of wanted) {
-        if (left === 0) return;
+      let ready = wanted.certain;
+      for (const { dx, dz } of wanted.chunks) {
         const cx = px + dx;
         const cz = pz + dz;
         // The sea carries on past the edge of the world, so there's no edge to see.
         if (drawn.has(`${cx},${cz}`)) continue;
-        add(cx, cz);
-        left--;
+        if (left > 0) {
+          add(cx, cz);
+          left--;
+        } else {
+          // How far it is to the nearest edge of this missing chunk.
+          ready = Math.min(ready, Math.hypot(Math.max(0, cx * CHUNK - x, x - (cx + 1) * CHUNK), Math.max(0, cz * CHUNK - z, z - (cz + 1) * CHUNK)));
+        }
       }
+      return ready;
     },
   };
 }

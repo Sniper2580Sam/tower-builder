@@ -2,6 +2,7 @@ import type { Piece } from '../world/falling';
 import { HEIGHT } from '../world/generate';
 import { MATERIAL } from '../world/materials';
 import type { IsSolid } from '../world/solid';
+import type { Wears } from './damage';
 import { createPlayer, type Player, type Tuning } from './player';
 import type { Blast } from './tnt';
 
@@ -11,8 +12,8 @@ export type Cause = 'fall' | 'blast' | 'crush' | 'raider' | 'drown';
 /** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit, and `from` is what it was, if known. Raiders can't hurt someone for their `safe` seconds. */
 export interface Health { now: number; readonly most: number; calm: number; from: Cause | null; safe?: number }
 
-/** Someone who can be hit. x, y and z are the middle of their feet. */
-export interface Body { x: number; y: number; z: number; wide: number; tall: number; health: Health }
+/** Someone who can be hit. x, y and z are the middle of their feet. `wears` decides which weapons hurt them most. */
+export interface Body { x: number; y: number; z: number; wide: number; tall: number; health: Health; wears?: Wears }
 
 /** Landings softer than this, such as leaves, don't hurt at all. */
 const SOFT = 1;

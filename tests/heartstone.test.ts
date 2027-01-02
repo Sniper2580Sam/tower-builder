@@ -316,9 +316,13 @@ describe('carrying and placing it', () => {
     heart.hit(tuning.heartHealth / 4);
     heart.step(asked(), 0.02);
     expect([heart.strength, heart.lost]).toEqual([0.75, false]);
-    expect(heart.words(null, 'H')).toContain('75% left');
+    expect(heart.state).toBe('attacked');
+    // It says it's damaged until it starts to mend, and it's whole again at the end.
+    const states = new Set<string>();
+    for (let i = 0; i < 60 * (tuning.healAfter + 2); i++) { heart.step(asked(), 1 / 60); states.add(heart.state); }
+    expect([...states]).toEqual(['attacked', 'hurt', 'mending']);
     for (let i = 0; i < 60 * (tuning.healAfter + 20); i++) heart.step(asked(), 1 / 60);
-    expect([heart.strength, heart.words(null, 'H')]).toEqual([1, '']);
+    expect([heart.strength, heart.state, heart.words(null, 'H')]).toEqual([1, 'whole', '']);
     heart.hit(tuning.heartHealth);
     expect(heart.step(asked(), 0.02)).toHaveLength(TALL);
     expect([heart.at, heart.lost, world.get(0, TOP, 0)]).toEqual([null, true, air]);
