@@ -383,9 +383,10 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 
 ### 1.39 Fix: tall open buildings flash as they fall
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
+- Try: Build something tall with open floors and bring it down with TNT. Does it still look like a proper collapse?
 
 Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
 
