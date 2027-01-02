@@ -15,6 +15,7 @@ import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
+import { createNudge } from './players/nudge';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
@@ -37,6 +38,7 @@ import { CHUNK, HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
+import { postOf } from './world/places';
 import { createRaiders } from './world/raiders';
 import { World } from './world/world';
 
@@ -63,7 +65,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
-  const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
+  const start = left && !biome ? left : { ...home, yaw: biome ? 0 : land.places.first(home), pitch: 0, slot: left?.slot ?? 0 };
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
@@ -74,12 +76,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
   const breath = createBreath(tuning);
-  const dummies = createDummies(world, home, tuning);
+  const dummies = createDummies(world, home, tuning, land.places.byRuin);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const ballistas = createBallistas(world, tuning, world.placed(BLOCK.ballista));
   const fight = createFight(world.isSolid, foes, tuning, world.boxes);
+  const post = land.places.ruin && postOf(land.places.ruin, land.places.made(land.places.ruin));
+  const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) === post.block, tuning);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
@@ -186,6 +190,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (struckBlock) sound.dig(struckBlock);
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         view.step(dt, happened, blasts);
+        if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
+          view.hint(post);
+          sound.creak(post);
+        }
         const loosened = tnt.loosened();
         loosened.forEach(view.changed);
         const different = [...changed, ...loosened, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];

@@ -262,15 +262,16 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 ### 1.25 A ruined tower at the start
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: Start a new world. Walk to the ruined tower, hit the post that holds up its floor until it breaks, and step back. Is it clear why the floor came down? Then start another world and just stand beside the tower for a while: after 15 seconds the post creaks and drops a little dust. If you can, watch someone who hasn't played before, and don't tell them anything.
 
-Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. The post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
-Where it's at: built on branch `1.25-ruined-tower`, on top of 1.22. Still needs its second agent and pictures. Merge 1.22 first.
+How it works: `src/world/kit/ruin.ts` is the design, and `places.ts` puts it 21 to 33 blocks from the start, on the most level ground that can be seen from there. If there's water all round, it stands on a bank of its own. New players start with it in view. The hint is `src/players/nudge.ts`, with its times in `tuning.json`, and a tick box in the settings turns it off. Practice dummies keep 8 blocks away from it. In worlds from before this, the tower appears over whatever was built there, and the blocks players placed stay. Standing under the floor costs up to 17 of 20 health, so nobody at full health dies of their first lesson.
 
 ### 1.26 Concepts: small landmarks
 
@@ -465,16 +466,17 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
+- Try: Look at the pictures. Is the slightly softer hill, the last one, how you want the land to look?
 
 Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so it feels less minecrafty - similar to enshrouded, still grid world but smoothed off terrain edges etc." Make pictures of two versions in the real game, for the brothers to choose from, without changing the game yet:
 
 1. **Soft edges.** The land is still steps, with its corners and lips rounded and worn. Only how it looks changes.
 2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
 
-What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
+What players build stays square in these pictures: softer buildings are 1.50. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
 
 ### 1.47 Smoke, turning sails and lit beacons
 
@@ -507,6 +509,14 @@ Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, place
 - Needs: 1.14
 
 Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a bit less minecrafty.. as with the rounded landscapes, just smoothing off this blocks so it feels more cohesive and genuinely unique not a minecraft knock off". Make before and after pictures of the designs in 1.14, without changing the game: worn, rounded edges on stone and timber, and roofs drawn as real slopes instead of steps. It would be for every block, because a prefab turns into ordinary blocks once it's placed. The grid, the shapes' names and the collapse rules stay as they are. Goes with 1.46, so the land and the buildings match.
+
+### 1.51 Softer edges on the land
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 1.46
+
+Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly softer edge without full slope": the last picture in `public/built/1.46/`, which used a roundness of 0.6 in the rough code on `1.46-mockup-code`. Only how the land is drawn changes. Walking, digging, water, raiders and collapses stay on the grid, and so does the outline round the block you point at. The rough code draws far too much to ship: only round what's close and has an edge, leave flat ground as it is, and measure the time and memory at each "See how far" setting. The edge mustn't crawl or pop as you walk up to it, and there must be no gaps between chunks or beside buildings.
 
 ## Stage 1, step 2: raiders
 

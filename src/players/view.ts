@@ -45,8 +45,10 @@ export interface ShowChoice {
   foes: boolean;
   /** The compass along the top. */
   compass: boolean;
+  /** Whether the world may give hints. */
+  hints: boolean;
 }
-export const USUAL_SHOWS: Readonly<ShowChoice> = { foes: true, compass: true };
+export const USUAL_SHOWS: Readonly<ShowChoice> = { foes: true, compass: true, hints: true };
 
 /** Reads what was saved earlier. Anything missing or broken goes back to the usual setting. */
 export function readShows(saved: string | null): ShowChoice {

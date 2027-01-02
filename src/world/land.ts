@@ -12,7 +12,7 @@ import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH }
  * changed, so if the land moves underneath it, parts of a base can end up buried or floating. Saves remember this
  * number, so the game can warn about it. tests/save.test.ts fails if the land changes and this doesn't.
  */
-export const LAND_VERSION = 3;
+export const LAND_VERSION = 4;
 /** What each version changed, if it couldn't bury or strand anything players have built. People opening an older world are told. */
 export const LAND_CHANGES: Readonly<Record<number, string>> = { 2: 'Plants, coral and rocks now grow under water.' };
 
@@ -298,19 +298,22 @@ export function wildLand(seed: number): WildLand {
       }
     }
     // Places go over the top of everything natural.
-    const place = places?.inSquareOf(left, back);
-    const own = place && inChunk(places!.made(place), cx, cz);
-    own?.at.forEach((at, i) => { cells[at] = own.block[i]!; });
+    for (const place of places?.inChunk(cx, cz) ?? []) {
+      const own = inChunk(places!.made(place), cx, cz);
+      own?.at.forEach((at, i) => { cells[at] = own.block[i]!; });
+    }
     return cells;
   }
 
   /** The shapes of the blocks in a chunk. Only places have any. */
   function forms(cx: number, cz: number): Uint8Array | undefined {
-    const place = places?.inSquareOf(cx * CHUNK, cz * CHUNK);
-    const own = place && inChunk(places!.made(place), cx, cz);
-    if (!own?.form.some(Boolean)) return undefined;
-    const found = new Uint8Array(CHUNK * CHUNK * HEIGHT);
-    own.at.forEach((at, i) => { found[at] = own.form[i]!; });
+    let found: Uint8Array | undefined;
+    for (const place of places?.inChunk(cx, cz) ?? []) {
+      const own = inChunk(places!.made(place), cx, cz);
+      if (!own?.form.some(Boolean)) continue;
+      const all = (found ??= new Uint8Array(CHUNK * CHUNK * HEIGHT));
+      own.at.forEach((at, i) => { all[at] = own.form[i]!; });
+    }
     return found;
   }
 
