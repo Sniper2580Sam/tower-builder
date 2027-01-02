@@ -71,6 +71,8 @@
   "raiderGang": 2,
   "raiderBreaks": 6,
   "raiderHitsHeart": 2,
+  "nudgeAfter": 15,
+  "nudgeEvery": 14,
   "mouseSensitivity": 0.0022,
   "viewDistance": 8,
   "cloudSpeed": 1.5,

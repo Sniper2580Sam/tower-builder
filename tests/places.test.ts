@@ -9,6 +9,7 @@ import { findFalling } from '../src/world/collapse';
 import { CHUNK, HALF, HEIGHT } from '../src/world/generate';
 import { stored } from '../src/world/kit/convert';
 import { landmark, LANDMARKS } from '../src/world/kit/landmarks';
+import { POST } from '../src/world/kit/ruin';
 import { type WildLand, wildLand } from '../src/world/land';
 import { makePlace, type Place } from '../src/world/places';
 import { formOf, SHAPE } from '../src/world/shapes';
@@ -22,7 +23,7 @@ let all: Place[];
 let one: Place[];
 beforeAll(() => {
   land = wildLand(1);
-  all = land.places.near(0, 0, HALF);
+  all = land.places.near(0, 0, HALF).filter(({ kind }) => kind !== 'ruin');
   one = KINDS.map((kind) => all.find((place) => place.kind === kind)!);
 });
 
@@ -65,6 +66,44 @@ describe('where landmarks stand', () => {
     const place = one[1]!;
     const sent = structuredClone(makePlace(structuredClone(place), wildLand(1).wild));
     expect(sent).toEqual(land.places.made(place));
+  });
+});
+
+describe('the ruined tower at the start', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 42, 99, 1234];
+  it('is in every world, close to where players start, without changing the ground they start on', () => {
+    for (const seed of seeds) {
+      const own = wildLand(seed);
+      const [start, ruin] = [own.start(), own.places.ruin!];
+      expect(ruin, `seed ${seed}`).toBeTruthy();
+      expect(Math.hypot(ruin.x - start.x, ruin.z - start.z)).toBeLessThan(36);
+      const [x, z] = [Math.floor(start.x), Math.floor(start.z)];
+      expect(own.places.at(x, z)).toBeNull();
+      expect(own.column(x, z).height).toBe(start.y);
+      expect(own.start()).toEqual(start);
+      // Players start with it in view.
+      const turn = Math.atan2(start.x - ruin.x - 0.5, start.z - ruin.z - 0.5) - own.places.first(start);
+      expect(Math.abs(turn), `seed ${seed}`).toBeLessThan(0.35);
+      for (const other of own.places.near(ruin.x, ruin.z, 60)) if (other !== ruin) expect(other.reach[0] > ruin.reach[2] || other.reach[2] < ruin.reach[0] || other.reach[1] > ruin.reach[3] || other.reach[3] < ruin.reach[1]).toBe(true);
+    }
+  });
+  it('has a floor that stands on its post and nothing else', () => {
+    for (const seed of seeds.slice(0, 5)) {
+      const own = wildLand(seed);
+      const ruin = own.places.ruin!;
+      for (const [, up] of POST) {
+        const world = new World(own);
+        const spot = [ruin.x, ruin.base + up, ruin.z] as const;
+        expect(world.get(...spot)).not.toBe(BLOCK.air);
+        expect(findFalling(world, [{ x: spot[0], y: spot[1], z: spot[2] }])).toEqual([]);
+        world.set(...spot, BLOCK.air);
+        const fell = findFalling(world, [{ x: spot[0], y: spot[1], z: spot[2] }]);
+        const floor = fell.filter(({ y }) => y === ruin.base + 4);
+        expect(floor.length, `seed ${seed}`).toBeGreaterThan(30);
+        // The walls stay.
+        expect(Math.max(...fell.map(({ x, z }) => Math.max(Math.abs(x - ruin.x), Math.abs(z - ruin.z))))).toBeLessThan(4);
+      }
+    }
   });
 });
 

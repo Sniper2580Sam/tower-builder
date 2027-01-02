@@ -13,6 +13,7 @@ import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
+import { createNudge } from './players/nudge';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
@@ -28,11 +29,13 @@ import { createSteady } from './render/steady';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
+import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
 import { HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
+import { postOf } from './world/places';
 import { createRaiders } from './world/raiders';
 import { World } from './world/world';
 
@@ -57,7 +60,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
-  const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
+  const start = left && !biome ? left : { ...home, yaw: biome ? 0 : land.places.first(home), pitch: 0, slot: left?.slot ?? 0 };
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
@@ -73,6 +76,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const fight = createFight(world.isSolid, foes, tuning, world.boxes);
+  const post = land.places.ruin && postOf(land.places.ruin);
+  const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) !== BLOCK.air, tuning);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
@@ -163,6 +168,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         view.dug(builder.struck, builder.dug);
         if (builder.struck) sound.dig(builder.struck);
         view.step(dt, happened, blasts);
+        if (post && settings.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
+          view.hint({ ...post, block: world.get(post.x, post.y, post.z) });
+          sound.creak(post);
+        }
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);

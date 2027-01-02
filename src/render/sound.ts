@@ -189,6 +189,8 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** Timber that's carrying too much. */
+    creak({ x, y, z }: { x: number; y: number; z: number }): void { groan(x, y, z, 0.9, 0.9); },
     /** The Heartstone settling into the ground: a thud, then a deep bell that fades slowly. */
     heart({ x, y, z }: { x: number; y: number; z: number }): void {
       burst(x, y, z, 1.2, 300, 0.5);

@@ -3,6 +3,7 @@ import { RANGES, readView, USUAL_VIEW, type ViewChoice, viewWords, within } from
 
 const SAVED = 'keys';
 const SAVED_VIEW = 'view';
+const SAVED_HINTS = 'hints';
 
 /** Remembers the chosen keys on this computer, and shows them wherever they're mentioned on the page. */
 function createKeys(page: Document) {
@@ -56,8 +57,15 @@ function createSliders(page: HTMLElement, usual: HTMLElement): ViewChoice {
   return view;
 }
 
+/** The tick box for hints, remembered on this computer. */
+function createHints(box: HTMLInputElement): HTMLInputElement {
+  try { box.checked = localStorage.getItem(SAVED_HINTS) !== 'no'; } catch { /* not remembered */ }
+  box.addEventListener('change', () => { try { localStorage.setItem(SAVED_HINTS, box.checked ? 'yes' : 'no'); } catch { /* not remembered */ } });
+  return box;
+}
+
 /** What the player has chosen. Read it live: it can change whenever the game is paused. */
-export interface Settings { readonly keys: Keys; readonly view: Readonly<ViewChoice> }
+export interface Settings { readonly keys: Keys; readonly view: Readonly<ViewChoice>; /** Whether the world may give hints. */ readonly hints: boolean }
 
 /** The settings page on the menu. */
 export function createSettings(menu: HTMLElement): Settings {
@@ -69,6 +77,7 @@ export function createSettings(menu: HTMLElement): Settings {
   const [open, page, list, note, usual, done] = [find('#open-settings'), find('#settings'), find('#keys'), find('#key-note'), find('#usual-keys'), find('#close-settings')];
   const keys = createKeys(document);
   const view = createSliders(page, find('#usual-view'));
+  const hints = createHints(find<HTMLInputElement>('#hints'));
   let changing: Action | null = null;
   /** Whether settings have opened or closed since the last click. */
   let turned = false;
@@ -152,5 +161,5 @@ export function createSettings(menu: HTMLElement): Settings {
 
   keys.show();
   draw();
-  return { get keys() { return keys.now; }, view };
+  return { get keys() { return keys.now; }, view, get hints() { return hints.checked; } };
 }

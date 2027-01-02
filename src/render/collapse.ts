@@ -208,6 +208,11 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       }
     },
 
+    /** A little dust that trickles from the top of a block, as a hint. */
+    trickle({ x, y, z, block }: { x: number; y: number; z: number; block: number }): void {
+      for (let i = 0; i < 7; i++) puff(x + 0.5 + random(-0.5, 0.5), y + 0.95, z + 0.5 + random(-0.5, 0.5), block, random(0.3, 0.6), 0.12).vy = -random(0.5, 1.6);
+    },
+
     /** A few chips from a block that someone hit, and more when it breaks. */
     chip({ cell, block, done, at }: Struck): void {
       const thin = Math.floor(at.x) === cell.x && Math.floor(at.y) === cell.y && Math.floor(at.z) === cell.z;
