@@ -61,7 +61,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
   const collapses = createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, save.heartstone);
-  const tnt = createTnt(world, collapses, tuning, heart.keeps);
+  const tnt = createTnt(world, collapses, tuning, heart.keeps, save.seed);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
   const life = createLife(tuning);

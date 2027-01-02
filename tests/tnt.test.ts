@@ -78,13 +78,21 @@ describe('a blast', () => {
     bombs.light({ x: 0, y: 10, z: 0 });
     run(4);
     const wall = Array.from({ length: 17 }, (_, i) => site.get(i - 8, 10, 1) === stone);
-    expect(wall).toEqual(Array.from({ length: 17 }, (_, i) => Math.hypot(i - 8, 1) > blastReach(stone, 0, tuning)));
-    expect([site.get(0, 8, 0), site.get(0, 7, 0)]).toEqual([air, rock]);
+    // The edges are ragged, so a block near the limit can go either way.
+    const [least, most] = [1 - tuning.blastRagged / 2, 1 + tuning.blastRagged / 2].map((share) => blastReach(stone, 0, tuning) * share);
+    wall.forEach((stands, i) => {
+      const far = Math.hypot(i - 8, 1);
+      if (far <= 1 || far < least!) expect(stands).toBe(false);
+      if (far > most!) expect(stands).toBe(true);
+    });
+    expect([site.get(0, 9, 0), site.get(0, 6, 0)]).toEqual([air, rock]);
   });
   it('reaches less far into tougher blocks, and never further than into wood', () => {
     const reach = (block: number, form = 0) => blastReach(block, form, tuning);
     expect([reach(wood), reach(tnt), reach(BLOCK.glass), reach(BLOCK.oakLog), reach(BLOCK.oakLeaves)]).toEqual(Array(5).fill(tuning.blastRadius));
-    expect(reach(rock)).toBe(tuning.blastDigs);
+    for (const soft of [BLOCK.grass, BLOCK.dirt, BLOCK.sand, BLOCK.snow]) expect(reach(soft)).toBe(tuning.blastDigs);
+    for (const hard of [rock, BLOCK.limestone, BLOCK.basalt]) expect(reach(hard)).toBe(tuning.blastDigsRock);
+    expect(reach(rock)).toBeLessThan(reach(BLOCK.dirt));
     expect(reach(stone)).toBeGreaterThan(2);
     expect(reach(stone)).toBeLessThan(2.5);
     // Only what touches the TNT.
@@ -150,6 +158,51 @@ describe('a blast', () => {
     for (let i = 1; i < 5; i++) expect(blasts[i]!.time).toBeGreaterThan(blasts[i - 1]!.time);
     expect(site.get(30, 10, 0)).toBe(tnt);
   });
+  /** The hole one charge leaves in the middle of a lot of one kind of land, as a list of blocks from its middle. */
+  const hole = (block: number, at: Cell, seed = 1) => {
+    const site = { get: (x: number, y: number, z: number) => cells.get(`${x},${y},${z}`) ?? block, set: (x: number, y: number, z: number, to: number) => { cells.set(`${x},${y},${z}`, to); return true; } };
+    const cells = new Map([[`${at.x},${at.y},${at.z}`, tnt as number]]);
+    const bombs = createTnt(site, createCollapses(site, tuning), tuning, undefined, seed);
+    bombs.light(at);
+    const gone: Cell[] = [];
+    for (let i = 0; i < 60 * (tuning.tntFuse + 1); i++) for (const blast of bombs.step(DT, { warned: [], fell: [], landed: [], broken: [] })) gone.push(...blast.gone);
+    return gone.map(({ x, y, z }) => ({ x: x - at.x, y: y - at.y, z: z - at.z }));
+  };
+  const places = Array.from({ length: 40 }, (_, i) => ({ x: i * 7 - 90, y: 20 + (i % 9), z: i * 13 - 200 }));
+  const words = (cells: Cell[]) => cells.map(({ x, y, z }) => `${x},${y},${z}`).sort().join(' ');
+  it('leaves a different hole every time, but the same one for everyone in that world', () => {
+    expect(new Set(places.map((at) => words(hole(BLOCK.dirt, at)))).size).toBe(places.length);
+    expect(words(hole(BLOCK.dirt, places[3]!))).toBe(words(hole(BLOCK.dirt, places[3]!)));
+    expect(words(hole(BLOCK.dirt, places[3]!, 2))).not.toBe(words(hole(BLOCK.dirt, places[3]!)));
+  });
+  it('leaves a lumpy hole, never a neat ball, and never far bigger or smaller than usual', () => {
+    for (const at of places) {
+      const cells = hole(BLOCK.dirt, at);
+      const ball = (4 / 3) * Math.PI * tuning.blastDigs ** 3;
+      expect(cells.length / ball).toBeGreaterThan(0.55);
+      expect(cells.length / ball).toBeLessThan(1.7);
+      // A ball reaches as far one way as the other.
+      const ways = [(c: Cell) => c.x, (c: Cell) => -c.x, (c: Cell) => c.y, (c: Cell) => -c.y, (c: Cell) => c.z, (c: Cell) => -c.z].map((along) => cells.reduce((sum, c) => sum + Math.max(0, along(c)), 0));
+      expect(Math.max(...ways) / Math.min(...ways)).toBeGreaterThan(1.15);
+    }
+  });
+  it('digs further into soil than into rock', () => {
+    const size = (block: number) => places.reduce((sum, at) => sum + hole(block, at).length, 0) / places.length;
+    expect(size(BLOCK.dirt) / size(rock)).toBeGreaterThan(2);
+  });
+  it('never leaves a speck of land hanging in the hole', () => {
+    for (const at of places) {
+      const gone = new Set(words(hole(BLOCK.dirt, at)).split(' '));
+      for (const one of gone) {
+        const [x, y, z] = one.split(',').map(Number) as [number, number, number];
+        for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+          const [a, b, c] = [x + dx, y + dy, z + dz];
+          if (gone.has(`${a},${b},${c}`)) continue;
+          expect([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([i, j, k]) => !gone.has(`${a + i!},${b + j!},${c + k!}`))).toBe(true);
+        }
+      }
+    }
+  });
   it('leaves water alone', () => {
     const { site, bombs, run } = setUp();
     const lake = site.box(BLOCK.water, [1, 8, -5], [5, 9, 5]);
@@ -172,7 +225,8 @@ describe('a blast', () => {
     for (let i = 0; i < charges; i++) bombs.light({ x: -1 - i, y: 10, z: 0 });
     run(8);
     const left = (leaves: Cell[]) => leaves.filter((c) => site.get(c.x, c.y, c.z) === BLOCK.oakLeaves).length;
-    expect(left(near)).toBe(0);
+    // A few at the corners can belong to the next tree now.
+    expect(left(near)).toBeLessThan(near.length * 0.04);
     expect(left(next)).toBeGreaterThan(next.length * 0.8);
     expect(site.get(9, 14, 0)).toBe(BLOCK.oakLog);
   });
