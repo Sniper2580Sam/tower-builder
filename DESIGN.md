@@ -398,7 +398,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
 - Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
-- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings. (Ben's request, and Samuel agreed on 2 January 2027.)
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings. (Ben's request, and Samuel agreed on 2 January 2027.) It's free for now, in the last place on the hotbar and on the T key. Left click takes down what players placed in one blow, whatever it's made of. Right click mends a quarter of the damage a blow, so four blows make any block as good as new. Land that players have moved is still land. *(numbers proposed, in `tuning.json`)*
 - Damage from blasts stays on built blocks and adds up, and tougher blocks take more of it (2.20). Samuel agreed on 2 January 2027, and that Ben's Claude builds it.
 
 ## 5. Gear and combat

@@ -24,12 +24,16 @@ export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABL
 export const WEAPONS = ['sword', 'bow', 'spear'] as const;
 /** The weapon in this slot, or null if it's a block. */
 export const weaponIn = (slot: number): (typeof WEAPONS)[number] | null => WEAPONS[slot - PLACEABLE.length] ?? null;
+/** Tools come last, so the numbers of everything else stay the same in saved worlds. */
+export const TOOLS = ['hammer'] as const;
+/** The tool in this slot, or null if it's anything else. */
+export const toolIn = (slot: number): (typeof TOOLS)[number] | null => TOOLS[slot - PLACEABLE.length - WEAPONS.length] ?? null;
 
 /** One mouse button: pressed since the last step, and still down. */
 export interface Button { clicked: boolean; held: boolean }
 
 /**
- * `slot` picks from PLACEABLE, and then from WEAPONS. `shape` is the shape to make a block in. `lighting` is true on the
+ * `slot` picks from PLACEABLE, then from WEAPONS, and then from TOOLS. `shape` is the shape to make a block in. `lighting` is true on the
  * step the key is pressed. `heart` is the key for the Heartstone. `ready` is the ready-made building they've chosen and how
  * many times they've turned it, or null if they aren't placing one: see ready.ts.
  */
@@ -142,7 +146,7 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
         if (!SOLID[world.get(plan.cell.x, plan.cell.y, plan.cell.z)]) return place(plan, player);
       }
       const kind = PLACEABLE[hands.slot];
-      // With a weapon out, the buttons are for fighting.
+      // With a weapon out, the buttons are for fighting. The hammer has rules of its own: see hammer.ts.
       if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       if (breaking) {
         wait = t.buildRepeat;

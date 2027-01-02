@@ -753,9 +753,10 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.20
+- Try: Blow up TNT beside an iron wall, then mend it with the hammer. Then take a wall of yours down with it. Is it quick enough, and is T a good key?
 
 Ben's request, 2 January 2027: a way to take out a misplaced block without TNT once hard blocks can't be broken by hand, and a way to repair damage. One hammer does both: one button mends a cracked block, and the other takes down a block that players placed, quickly, whatever it's made of. It does nothing to the land, or to anything players didn't place, so it's no use for breaking into a fort. Free for now, until materials (3.1). This is the repair hammer under "Maintenance and repair" in DESIGN.md. Rebuilding from a blueprint comes later. *(details proposed)*
 

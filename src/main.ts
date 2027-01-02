@@ -11,9 +11,10 @@ import tuning from './data/tuning.json';
 import { facing } from './players/aim';
 import { createBallistas } from './players/ballista';
 import { createBreath, isUnder } from './players/breath';
-import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
+import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, toolIn, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
+import { createHammer, isPlaced } from './players/hammer';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
 import { createNudge } from './players/nudge';
@@ -111,8 +112,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   // The land can change in an update. Never leave anyone stuck inside it.
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
-  const builder = createBuilder(world, tuning, heart.keeps, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
+  /** How close something else has brought a block to breaking, from 0 to 1. */
+  const crackedAt = ({ x, y, z }: { x: number; y: number; z: number }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0;
+  const builder = createBuilder(world, tuning, heart.keeps, crackedAt);
   const ready = createReadyMade(world, tuning, heart.keeps, (x, z) => BIOME_NAMES.find((name) => BIOMES[name] === land.column(x, z).biome)!);
+  const hammer = createHammer({ world, keeps: heart.keeps, mend: collapses.mend }, tuning);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
@@ -160,8 +164,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const up = life.down === 0;
         const moves = input.moves();
         hands = input.hands();
-        // While they're placing a whole building, the mouse buttons are only for that, unless they're on a ballista.
-        ballistas.hold(player, hands.placing.clicked && !hands.ready ? target()?.block ?? null : null, hands.placing, moves, up);
+        // While they're placing a whole building, or have the hammer out, the mouse buttons are only for that, unless they're on a ballista.
+        ballistas.hold(player, hands.placing.clicked && !hands.ready && !toolIn(hands.slot) ? target()?.block ?? null : null, hands.placing, moves, up);
         const gunning = ballistas.manned !== null;
         player = movePlayer(player, up && !gunning ? moves : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         const building = up && !gunning && !ballistas.busy ? hands.ready ?? null : null;
@@ -178,10 +182,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         else if (hands.raid && !siege.call()) heart.tell('This wave is already here');
         const built = builder.step(player, heart.busy || ballistas.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const weapon = up && !gunning && !building ? weaponIn(hands.slot) : null;
+        const tool = up && !gunning && !building ? toolIn(hands.slot) : null;
+        const hammered = hammer.step(tool === 'hammer' && !heart.busy, aimed, hands.breaking, hands.placing, dt, doused !== null);
+        if (hammered.refused && aimed && !heart.keeps(aimed.block)) heart.tell('The hammer only takes down what players built', 1.5);
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
         const { put, changed: whole } = ready.step(building, hands.placing.clicked, { eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, player: body, people: foes }, dt);
-        const changed = [...moved, ...whole, ...(built ? [built] : [])];
+        const changed = [...moved, ...whole, ...(built ? [built] : []), ...(hammered.took ? [hammered.took.cell] : [])];
         // Nobody can be hit by the ballista they're on.
         const friends = up ? [body] : [];
         const fire = hands.breaking.clicked || hands.breaking.held;
@@ -204,11 +211,12 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
-        const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : builder.struck;
+        const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : hammered.took ?? builder.struck;
         view.dug(struckBlock, builder.dug);
         if (struckBlock) sound.dig(struckBlock);
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         if (put) sound.readyMade(put);
+        if (hammered.mended) sound.mend(hammered.mended);
         view.step(dt, happened, blasts);
         if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
           view.hint(post);
@@ -225,7 +233,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         ballistas.changed(different, input.look().yaw);
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
-        view.fought(dt, weapon, blows, lost);
+        view.fought(dt, weapon ?? tool, hammered.swung ? { ...blows, swung: true } : blows, lost);
         healthView.step(dt, lost, life.health);
         smokeView.step(dt, blasts, { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z });
         sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
@@ -256,7 +264,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
       const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
-      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, siege.on || raid.about);

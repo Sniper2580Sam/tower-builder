@@ -7,7 +7,7 @@ import tuning from '../data/tuning.json';
 import type { Ballistas } from '../players/ballista';
 import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
-import { type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
+import { type Blows, type Fight, type Foe, isHandheld } from '../players/fight';
 import type { Spot } from '../players/ready';
 import type { Blast, Tnt } from '../players/tnt';
 import { RANGES } from '../players/view';
@@ -25,6 +25,7 @@ import { type Moment, momentAt } from './day';
 import { TIPPED } from './down';
 import type { Effects } from './effects';
 import { createFightView } from './fight';
+import type { Held } from './hands';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
 import { createReadyView } from './ready';
@@ -83,8 +84,8 @@ export interface View {
   hint(at: { x: number; y: number; z: number; block: number }): void;
   /** Call every step, with whether the player is sprinting. */
   running(dt: number, fast: boolean): void;
-  /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
-  fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
+  /** Call every step, with the weapon or tool that's out, what it did and how much the player was hurt. */
+  fought(dt: number, weapon: Held | null, blows: Blows, hurt: number): void;
 }
 
 export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
