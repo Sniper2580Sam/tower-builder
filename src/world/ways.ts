@@ -1,7 +1,7 @@
 import { BLOCK } from './blocks';
 import type { Blocks, Cell } from './collapse';
 import { HALF, HEIGHT } from './generate';
-import { isPlant, MATERIAL } from './materials';
+import { isPlant, MATERIAL, WET } from './materials';
 
 // How raiders find their way. From the Heartstone outwards, it works out the quickest way in from every place nearby,
 // in seconds: walking, swimming, breaking through what's been built, and scrambling up banks.
@@ -55,10 +55,10 @@ export function findWays(world: Blocks, goal: Cell, reach: number, t: WayTuning,
       column = { what: new Uint8Array(HEIGHT + 2), takes: new Float32Array(HEIGHT + 2) };
       for (let y = 0; y < HEIGHT; y++) {
         const block = world.get(x, y, z);
+        if (WET[block]) { column.what[y] = WATER; continue; }
         if (block === BLOCK.air || isPlant(block)) continue;
         const kind = MATERIAL[block]!.kind;
-        if (kind === 'water') column.what[y] = WATER;
-        else if (kind === 'built' || kind === 'leaves') {
+        if (kind === 'built' || kind === 'leaves') {
           column.what[y] = BUILT;
           column.takes[y] = kind === 'leaves' ? LEAVES : breakTime(toughness(x, y, z), t);
         } else column.what[y] = LAND;
