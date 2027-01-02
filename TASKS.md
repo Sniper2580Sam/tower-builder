@@ -454,9 +454,10 @@ Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra bi
 
 ### 1.45 A compass
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.1
+- Try: Place the Heartstone, walk well away from it, then use the compass to find your way home. Is it easy to read, and does it get in the way?
 
 Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
 
