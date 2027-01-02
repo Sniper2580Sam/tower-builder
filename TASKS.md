@@ -525,7 +525,7 @@ Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly
 
 ### 1.52 Softer buildings
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.50, 1.51
 
