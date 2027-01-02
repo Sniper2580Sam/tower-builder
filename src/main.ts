@@ -160,6 +160,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         dummies.step(dt);
         view.dug(builder.struck, builder.dug);
         if (builder.struck) sound.dig(builder.struck);
+        if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         view.step(dt, happened, blasts);
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
