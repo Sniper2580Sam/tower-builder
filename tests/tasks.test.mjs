@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { claimsOf, isGameFile } from '../scripts/claim-guard.mjs';
-import { parse, problems, setStatus, waitingOn } from '../scripts/tasks.mjs';
+import { parse, problems, questionsFor, setStatus, waitingOn } from '../scripts/tasks.mjs';
 
 const file = readFileSync(new URL('../TASKS.md', import.meta.url), 'utf8');
 const sample = (a, b) =>
@@ -46,6 +46,12 @@ describe('task rules', () => {
   });
   it('rejects a status it does not know', () => {
     expect(problems(parse(sample('Nearly', 'To do')))).toHaveLength(1);
+  });
+  it('finds the questions for each brother', () => {
+    const text = `# T\n\n## Questions for the brothers\n\nAsk.\n\n- **Samuel:** One?\n- **Ben:** Two?\n- **Samuel:** Three?\n\n## Step\n\n- **Samuel:** Not this\n`;
+    expect(questionsFor(text, 'Samuel')).toEqual(['Samuel: One?', 'Samuel: Three?']);
+    expect(questionsFor(text)).toHaveLength(3);
+    expect(questionsFor('# T\n')).toEqual([]);
   });
   it('changes only the chosen status', () => {
     expect(setStatus(sample('To do', 'To do'), '1.1', 'Done, 2027-01-01')).toBe(sample('Done, 2027-01-01', 'To do'));
