@@ -3,6 +3,8 @@ import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
 import type { ViewChoice } from '../players/view';
 import { READY } from '../world/kit/ready';
+import { BLOCK } from '../world/blocks';
+import { SHAPE } from '../world/shapes';
 import { createScroll } from './scroll';
 
 /** Every place on the hotbar. */
@@ -15,11 +17,13 @@ export interface Input {
   /** The mouse buttons and the chosen block. Call once per step: it forgets clicks once they've been read. */
   hands(): Hands;
   look(): { yaw: number; pitch: number };
+  /** The shape chosen for each block, apart from full ones, for a saved world. */
+  shapes(): [block: number, shape: number][];
   playing(): boolean;
 }
 
-/** The chosen keys, the number keys and the mouse. `settings` is read live. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off. */
-export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys; readonly view: Readonly<ViewChoice> }, onChange: (playing: boolean) => void, from = { yaw: 0, pitch: 0, slot: 0 }): Input {
+/** The chosen keys, the number keys and the mouse. `settings` is read live. Clicking `target` captures the mouse, and Esc lets it go. `from` is where a saved world left off, and `chosen` is what shapes() gave then. */
+export function createInput(target: HTMLElement, sensitivity: number, settings: { readonly keys: Keys; readonly view: Readonly<ViewChoice> }, onChange: (playing: boolean) => void, from: { yaw: number; pitch: number; slot: number } = { yaw: 0, pitch: 0, slot: 0 }, chosen: readonly (readonly [block: number, shape: number])[] = []): Input {
   const held = new Set<string>();
   const LEFT = 0;
   const RIGHT = 2;
@@ -30,7 +34,10 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   let heart = false;
   let raid = false;
   /** Which shape was last chosen for each block, as a place in its list. */
-  const shapes = PLACEABLE.map(() => 0);
+  const shapes = PLACEABLE.map((name, i) => {
+    const shape = chosen.find(([block]) => block === BLOCK[name])?.[1];
+    return Math.max(0, shapesFor(i).findIndex((one) => SHAPE[one] === shape));
+  });
   /** True once the wheel has been turned while the shape key is down, so letting go doesn't also go to the next one. */
   let turned = false;
   const nextShape = (by: number) => { const most = shapesFor(slot).length; if (most > 1) shapes[slot] = (shapes[slot]! + by + most) % most; };
@@ -125,6 +132,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
       return hands;
     },
     look: () => ({ yaw, pitch }),
+    shapes: () => PLACEABLE.flatMap((name, i): [number, number][] => (shapes[i] ? [[BLOCK[name], SHAPE[shapesFor(i)[shapes[i]]!]]] : [])),
     playing,
   };
 }

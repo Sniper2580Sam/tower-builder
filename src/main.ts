@@ -37,7 +37,7 @@ import { BIOME_NAMES, BIOMES } from './world/biomes';
 import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
 import { CHUNK, HEIGHT } from './world/generate';
-import { beside, createHeartstone } from './world/heartstone';
+import { beside, createHeartstone, LONG_AGO } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
 import { postOf } from './world/places';
@@ -67,19 +67,21 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
+  const moving = left && !biome ? save.motion : null;
   const start = left && !biome ? left : { ...home, yaw: biome ? 0 : land.places.first(home), pitch: 0, slot: left?.slot ?? 0 };
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
   const collapses = createCollapses(world, tuning);
-  const heart = createHeartstone(world, tuning, save.heartstone);
+  const heart = createHeartstone(world, tuning, save.heartstone, save.heart);
   const tnt = createTnt(world, collapses, tuning, heart.keeps, save.seed);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
-  const life = createLife(tuning);
-  const breath = createBreath(tuning);
+  const life = createLife(tuning, save.condition);
+  const breath = createBreath(tuning, tuning.air, save.condition?.air);
   const dummies = createDummies(world, home, tuning, land.places.byRuin);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
+  raid.resume(save.raid);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const ballistas = createBallistas(world, tuning, world.placed(BLOCK.ballista));
@@ -87,7 +89,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const post = land.places.ruin && postOf(land.places.ruin, land.places.made(land.places.ruin));
   const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) === post.block, tuning);
   const dangers = createDangers(tuning);
-  const falls = createFalls(tuning);
+  const falls = createFalls(tuning, moving?.top);
   const light = createLight(world);
   const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, effects, settings, start);
   const sound = createSound();
@@ -102,9 +104,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       void saver.now();
       if (opened.store) askToKeep();
     }
-  }, start);
+  }, start, save.shapes);
 
   let player = createPlayer(start);
+  if (moving) Object.assign(player, { vx: moving.vx, vy: moving.vy, vz: moving.vz, crouched: moving.crouched, low: moving.crouched ? 1 : 0 });
   // The land can change in an update. Never leave anyone stuck inside it.
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
@@ -128,9 +131,16 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
     player: () => ({ x: player.x, y: player.y, z: player.z, ...input.look(), slot: hands.slot }),
-    unsettled: () => ({ ...collapses.unsettled(), ...tnt.unsettled() }),
     heartstone: () => heart.at,
     time: () => time,
+    rest: () => ({
+      unsettled: { ...collapses.unsettled(), ...tnt.unsettled() },
+      heart: heart.wounds,
+      condition: life.health.now < tuning.health || life.health.safe || breath.share < 1 ? { health: life.health.now, calm: Math.min(life.health.calm, LONG_AGO), down: life.down, air: breath.share, safe: life.health.safe ?? 0 } : null,
+      motion: player.onGround && !player.crouched ? null : { vx: player.vx, vy: player.vy, vz: player.vz, top: falls.from ?? player.y, crouched: player.crouched },
+      raid: raid.saved(),
+      shapes: input.shapes(),
+    }),
     edits: () => world.takeEdits(),
   }, opened.store, opened.trouble, (trouble) => { warning.textContent = trouble; menu.show(trouble); });
   warning.textContent = opened.trouble;
@@ -245,7 +255,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
       const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
-      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? offered : aimed && toolIn(hands.slot) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, raid.about);

@@ -11,6 +11,8 @@ import { isPlant, MATERIAL, SOLID, WET } from './materials';
 //   players have built can be broken through, and a moat dug afterwards can be bridged.
 // - The ground right around it can't be dug, so nobody can turn it into a pillar later.
 
+/** Long enough ago not to matter, in seconds. Saves can't hold Infinity. */
+export const LONG_AGO = 9999;
 /** How many blocks high it stands. */
 export const TALL = 3;
 /** What this needs from src/data/tuning.json. */
@@ -192,8 +194,8 @@ export interface Asked {
   raid: boolean;
 }
 
-/** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. */
-export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: Cell | null) {
+/** One base's Heartstone: in the pack, in someone's hands, or standing. `at` is the space its foot fills. `from` is how much of it was left in a saved world. */
+export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: Cell | null, from: { health: number; calm: number } | null = null) {
   const stands = (cell: Cell | null) => !!cell && Array.from({ length: TALL }, (_, up) => world.get(cell.x, cell.y + up, cell.z)).every((block) => block === BLOCK.heartstone);
   let at = stands(placed) ? placed : null;
   let held = false;
@@ -205,8 +207,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
   /** What's wrong with the place last checked, apart from someone standing in it. */
   let problem: Refusal | null = null;
   /** How much more it can take, and seconds since it was last hit. */
-  let health = t.heartHealth;
-  let calm = Infinity;
+  let health = at && from ? Math.min(t.heartHealth, from.health) : t.heartHealth;
+  let calm = at && from ? from.calm : Infinity;
   let lost = false;
   /** Seconds since it was last taken out. Taking it out and putting it away over and over would make the copy of it flash. */
   let out = Infinity;
@@ -250,6 +252,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get refusal() { return refusal; },
     /** How much of it is left, from 1 down to 0. */
     get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
+    /** What a saved world needs to know about it, or null if it's whole. At 0, it breaks as soon as the world is opened. */
+    get wounds() { return at && health < t.heartHealth ? { health: Math.max(0, health), calm: Math.min(calm, LONG_AGO) } : null; },
     /** How it's doing: being hit, left alone but not mending yet, mending, or whole. */
     get state(): 'attacked' | 'hurt' | 'mending' | 'whole' {
       if (!at || (health >= t.heartHealth && calm >= 4)) return 'whole';
@@ -264,6 +268,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
+    /** Something that has just happened, if there's anything to say about it. */
+    get news(): string { return news.left > 0 ? news.words : ''; },
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
       // The bar at the top of the screen says so when it's being hit, and it can't be packed up then.

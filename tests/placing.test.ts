@@ -60,6 +60,41 @@ describe('putting down a ready-made building', () => {
     for (let x = mx; x <= mx + 15; x++) for (let z = mz - 12; z <= mz + 12; z++) for (let y = 1; y < 12; y++) cliff.set(x + 2, FLOOR - y, z, BLOCK.air);
     expect(at(cliff, 'house')!.why).toBe('steep');
   });
+  it('clears earth and leaves out of rooms and gateways, and refuses if anything else is in them', () => {
+    for (const [kind, x, z] of [['gate', 0, 0], ['gate', -2, 2], ['tower', 0, 0], ['tower', -1, -5], ['house', 1, 1]] as const) {
+      const fresh = () => { const world = new World(flat); const spot = at(world, kind)!; const [dx, dz] = spot.way === 1 ? [z, -x] : spot.way === 2 ? [-x, -z] : spot.way === 3 ? [-z, x] : [x, z]; return { world, spot, cell: { x: spot.x + dx, z: spot.z + dz } }; };
+      const { world, spot, cell } = fresh();
+      for (const up of [1, 2]) world.set(cell.x, FLOOR + up, cell.z, up === 1 ? BLOCK.dirt : BLOCK.oakLeaves);
+      expect(spotFor(world, kind, 0, looking(20), tuning)).toMatchObject({ x: spot.x, z: spot.z, why: null });
+      putDown(world, spot);
+      for (const up of [1, 2]) expect([kind, up, world.get(cell.x, FLOOR + up, cell.z)]).toEqual([kind, up, BLOCK.air]);
+      for (const [block, why] of [[BLOCK.stone, 'built'], [BLOCK.tnt, 'built'], [BLOCK.oakLog, 'tree']] as const) {
+        const again = fresh();
+        again.world.set(again.cell.x, FLOOR + 1, again.cell.z, block);
+        expect(spotFor(again.world, kind, 0, looking(20), tuning)!.why).toBe(why);
+      }
+    }
+  });
+  it('never buries anyone in its foundations', () => {
+    const world = new World(flat);
+    const spot = at(world, 'house')!;
+    const foot = kitFor('house', 'heartlands', spot.way).feet[0]!;
+    const [x, z] = [spot.x + foot.x, spot.z + foot.z];
+    for (let down = 1; down < 4; down++) world.set(x, FLOOR - down, z, BLOCK.air);
+    const low = { ...me, x: x + 0.5, y: FLOOR - 3, z: z + 0.5 };
+    expect(at(world, 'house')!.why).toBeNull();
+    expect(at(world, 'house', looking(20, 0, { people: [low] }))!.why).toBe('someone');
+    // In a dip just past the end of a wall, looking up at it to carry it on.
+    const dip = new World(flat);
+    const first = at(dip, 'wall')!;
+    putDown(dip, first);
+    for (let a = first.x + 7; a < first.x + 24; a++) for (let b = first.z - 6; b <= first.z + 6; b++) for (let down = 1; down < 5; down++) dip.set(a, FLOOR - down, b, BLOCK.air);
+    const [player, to] = [{ ...me, x: first.x + 9.5, y: FLOOR - 4, z: first.z + 0.5 }, { x: first.x + 5.5, y: FLOOR + 2 }];
+    const aim = looking(1, 0, { player, eye: { ...player, y: player.y + 1.6, yaw: Math.atan2(player.x - to.x, 0), pitch: Math.atan2(to.y - player.y - 1.6, player.x - to.x) } });
+    const next = [0, 1, 2, 3].flatMap((turns) => spotFor(dip, 'wall', turns, aim, tuning) ?? []).filter(({ joined }) => joined);
+    expect(next.length).toBeGreaterThan(0);
+    for (const { why } of next) expect(why).toBe('you');
+  });
   it('says what is in the way', () => {
     const fresh = () => { const world = new World(flat); return { world, spot: at(world, 'house')! }; };
     const withOne = (block: number, up = 0) => { const { world, spot } = fresh(); const foot = kitFor('house', 'heartlands', spot.way).feet[0]!; world.set(spot.x + foot.x, FLOOR + up, spot.z + foot.z, block); return spotFor(world, 'house', 0, looking(20), tuning)!.why; };
@@ -98,10 +133,11 @@ describe('putting down a ready-made building', () => {
       expect(falls(world, changed)).toBe(0);
     }
   });
-  it.each(['corner', 'gate', 'tower'] as const)('joins a %s on to a wall', (kind) => {
+  it.each(['corner', 'gate', 'tower'] as const)('joins a %s on to a wall, even with leaves over its end', (kind) => {
     const world = new World(flat);
     const first = at(world, 'wall')!;
     putDown(world, first);
+    for (let x = 6; x < 9; x++) for (let z = -3; z <= 3; z++) for (let y = 7; y < 10; y++) if (!world.get(first.x + x, FLOOR + y, first.z + z)) world.set(first.x + x, FLOOR + y, first.z + z, BLOCK.oakLeaves);
     const eye = { x: first.x + 22, y: FLOOR + 1.6, z: first.z + 16 };
     const aim = looking(1, 0, { eye: { ...eye, yaw: Math.atan2(eye.x - first.x - 7.5, eye.z - first.z - 0.5), pitch: -0.08 }, player: { ...me, ...eye, y: FLOOR } });
     const joins = [0, 1, 2, 3].map((turns) => spotFor(world, kind, turns, aim, tuning)!).filter(({ joined }) => joined);

@@ -22,7 +22,6 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Samuel:** Ben would like buildings softer too, so they match the land and the game looks less like Minecraft: sloped roofs, round towers and worn stone and timber. 1.50 has pictures of it as it is now, softer and softest: see https://sniper2580sam.github.io/tower-builder/built/. Ben chose softest, to see how it goes. Are you happy to try it? The grid, the blocks and the collapse rules stay the same. His Claude builds it in 1.52, after the land.
 - **Samuel and Ben:** Should undermined rock fall? Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
@@ -412,13 +411,12 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.15
+- Try: Place the Heartstone, press G, and let the raiders hurt you and it. Then reload the page. Your health, the Heartstone's and the raiders should all be as you left them. Try it again while you're down: does the wait carry on? Then jump off something high and reload before you land: the fall should still hurt.
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
-
-Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
@@ -493,6 +491,8 @@ Landmarks stand still for now. Add a thin line of smoke to campfires and chimney
 - Area: World
 - Needs: 1.22
 
+Raids come first: build 2.4, 2.6 and 2.7 before this. (Samuel's decision, 2 January 2027)
+
 Samuel's request, 2 January 2027: put all the buildings into the world now, with placeholders for what's missing. Camps, outposts, forts and citadels from `grow` in `src/world/kit/grow.ts`, placed by the rules under "Wild land and enemy bases" in DESIGN.md, with nobody in them. Landmarks keep clear of them. Doors stand open, and ladders, beds and banners are scenery. They must stand up under the collapse rule on real ground, and be made in the background, because a big one takes a few seconds. 3.6 adds the banner core and defenders, and the ground that can't be dug.
 
 ### 1.49 Villages in the world, empty for now
@@ -500,6 +500,8 @@ Samuel's request, 2 January 2027: put all the buildings into the world now, with
 - Status: To do
 - Area: World
 - Needs: 1.22
+
+Raids come first: build 2.4, 2.6 and 2.7 before this. (Samuel's decision, 2 January 2027)
 
 Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
 
@@ -526,7 +528,7 @@ Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly
 - Area: Art and sound
 - Needs: 1.50, 1.51
 
-Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". *(proposed, until Samuel has answered the question at the top)* Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
+Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 
 ## Stage 1, step 2: raiders
 
@@ -797,9 +799,10 @@ Found by the playtester in 2.19: raiders can hit you while the screen is still c
 
 ### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8, 2.24
+- Try: Hit and place some glass, iron, stone, wood and dirt, then fight raiders (G) with the sword. Is anything still ugly, or too loud?
 
 Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
 

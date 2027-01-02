@@ -40,6 +40,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Its edges and corners will be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027, and Ben agreed the same day. Ben wants it a little softer than the first pictures: the last one in 1.46. Coming in 1.51.)
+- **Buildings:** softer too, to match the land: sloped roofs, rounded towers and arches, and worn edges on stone and timber. It's the softest version in 1.50, and only a change of look: the grid, the blocks and the collapse rules stay the same. (Ben's choice, and Samuel agreed to try it on 2 January 2027. Coming in 1.52, after the land.)
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
@@ -252,6 +253,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
 - New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
 - A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Reloading the page changes nothing: a save also keeps the player's health, air and any wait to get back up, a fall that hasn't landed, how much of the Heartstone is left, and a raid that's going on. *(proposed)*
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*

@@ -72,6 +72,8 @@ const [GOOD, BAD] = [new Color(0.95, 1, 1.12), new Color(1.9, 0.55, 0.45)];
 const [SEEN, FAINT] = [0.78, 0.34];
 /** How long the colour takes to change, in seconds. It covers a lot of the screen, so it must never flash. */
 const CHANGE = 0.35;
+/** How long it takes to appear, in seconds. Going away takes it back just as slowly, so a key pressed over and over can't make it flash. */
+const APPEARS = 0.5;
 /** How quickly it catches up with where it's going. */
 const GLIDE = 0.06;
 
@@ -89,12 +91,13 @@ export function createReadyView(scene: Scene) {
   group.add(back, front);
   scene.add(group);
   const shapes = new Map<string, BufferGeometry>();
-  let [shown, bad, last] = ['', 0, 0];
+  let [shown, bad, last, here] = ['', 0, 0, 0];
   return {
     show(spot: Spot | null, time: number): void {
       const since = Math.min(0.1, Math.max(0, time - last));
       last = time;
       const fresh = spot !== null && !group.visible;
+      here = Math.min(1, Math.max(0, here + (spot ? since : -since) / APPEARS));
       group.visible = spot !== null;
       if (!spot) return;
       const { kind, biome, way, x, y, z, why } = spot;
@@ -108,7 +111,7 @@ export function createReadyView(scene: Scene) {
       const towards = why ? 1 : 0;
       bad = fresh ? towards : towards > bad ? Math.min(towards, bad + since / CHANGE) : Math.max(towards, bad - since / CHANGE);
       fill.color.lerpColors(GOOD, BAD, bad);
-      fill.opacity = SEEN + (FAINT - SEEN) * bad;
+      fill.opacity = (SEEN + (FAINT - SEEN) * bad) * here;
       const far = Math.hypot(x - group.position.x, y - group.position.y, z - group.position.z);
       // A hair up, so its floor doesn't shimmer against the ground.
       if (fresh || far > 30 || far < 0.02) group.position.set(x, y + 0.01, z);
