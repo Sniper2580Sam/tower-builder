@@ -706,9 +706,10 @@ The Heartstone needs the same. Ben asked for "a health status of the heartstone"
 
 ### 2.24 Fix: backwards axes, silent blocks and a jump that clips
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place a few different blocks and jump up onto them. Then press G and watch a raider swing. Do the blocks sound right, does the jump still clip, and do the axes look right?
 
 Three small things Ben found while playing, 2 January 2027:
 
