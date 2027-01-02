@@ -71,6 +71,8 @@
   "reach": 5,
   "buildRepeat": 0.22,
   "putBack": 0.35,
+  "hammerRepeat": 0.45,
+  "hammerMends": 0.25,
   "readyReach": 40,
   "readyRepeat": 0.5,
   "readyRests": 0.06,

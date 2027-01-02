@@ -38,6 +38,8 @@ export interface Collapses {
    * the damage stays, and adds to whatever comes next.
    */
   batter(cell: Cell, force: number): FallingBlock | null;
+  /** Mends this much of a block, from 0 to 1. Returns how damaged it still is, or null if it wasn't. */
+  mend(cell: Cell, share: number): number | null;
   /** How much force it takes to smash what's here, from new. 0 for anything that can't be smashed. */
   toughnessAt(x: number, y: number, z: number): number;
   /** Lowest first. */
@@ -149,6 +151,17 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     return { ...cell, block, form: form || undefined };
   }
 
+  function mend(cell: Cell, share: number): number | null {
+    const [key, block, form] = [keyOf(cell), world.get(cell.x, cell.y, cell.z), formAt(cell)];
+    const old = hurt.get(key);
+    if (!old || old.block !== block || old.form !== form) return null;
+    const toughness = toughnessOf(block, form);
+    old.force -= toughness * share;
+    if (old.force > toughness * 1e-6) return old.force / toughness;
+    hurt.delete(key);
+    return 0;
+  }
+
   function strike(cell: Cell, force: number): void {
     const block = world.get(cell.x, cell.y, cell.z);
     // Leaves are just pushed aside.
@@ -237,7 +250,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   return {
-    changed, step, damaged, resume, strike, batter: hit,
+    changed, step, damaged, resume, strike, mend, batter: hit,
     toughnessAt: (x, y, z) => toughnessOf(world.get(x, y, z), formAt({ x, y, z })),
     unsettled: () => ({
       air: pieces.map((piece) => ({ ...piece })),

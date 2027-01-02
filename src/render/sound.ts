@@ -1,6 +1,7 @@
 import type { Struck } from '../players/build';
 import type { Ballista } from '../players/ballista';
 import type { Blows } from '../players/fight';
+import type { Hammered } from '../players/hammer';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import type { RaidStep } from '../world/raiders';
@@ -261,6 +262,12 @@ export function createSound() {
       const size = 0.55 + 0.45 * shareOf(form);
       hit(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, RINGS[ringOf(block)], 0.82 / Math.sqrt(size), 0.55);
       burst(x + 0.5, y + 0.5, z + 0.5, 0.2 * size, 190 / size, 0.09, 0, 1.2);
+    },
+    /** The hammer on something cracked: a clean knock, higher the more whole it is, and brighter when it's as good as new. */
+    mend({ cell, block, left }: NonNullable<Hammered['mended']>): void {
+      const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
+      hit(x, y, z, 0.5, RINGS[ringOf(block)], 1.25 - left * 0.3, 0.8);
+      if (!left) hit(x, y, z, 0.3, RINGS[ringOf(block)], 1.6, 1, 0.09);
     },
     /** A whole building going down: a few heavy knocks, one after another, and a deep thump under them. */
     readyMade({ x, y, z }: { x: number; y: number; z: number }): void {
