@@ -378,9 +378,10 @@ Where it's at: built on branch `1.36-sea-bed`, with its recording. The second ag
 
 ### 1.37 Wilder TNT
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 1.33
+- Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
 
 Ben's request after playing 1.6, 2 January 2027, and Samuel agreed the same day. Two parts, and they can be two pull requests:
 
@@ -757,7 +758,7 @@ Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? 
 
 ### 2.27 Safe while you get back up
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.19
 

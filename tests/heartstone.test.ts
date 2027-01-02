@@ -405,7 +405,7 @@ describe('carrying and placing it', () => {
     const bombs = createTnt(world, collapses, tuning, heart.keeps);
     for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [4, 4]] as const) { world.set(x, TOP, z, tnt); bombs.light({ x, y: TOP, z }); }
     let gone = 0;
-    for (let i = 0; i < 300; i++) gone += bombs.step(1 / 60, collapses.step(1 / 60)).reduce((n, blast) => n + blast.gone.length, 0);
+    for (let i = 0; i < 300; i++) { collapses.step(1 / 60); gone += bombs.step(1 / 60).reduce((n, blast) => n + blast.gone.length, 0); }
     // The last one is further out, so it digs a hole there.
     expect(gone).toBeGreaterThan(8);
     for (let y = 0; y < TALL; y++) expect(world.get(0, TOP + y, 0)).toBe(heartstone);

@@ -6,6 +6,7 @@ import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
+import { facing } from './players/aim';
 import { createBreath, isUnder } from './players/breath';
 import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
@@ -28,6 +29,7 @@ import { createSteady } from './render/steady';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
+import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
 import { HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
@@ -62,7 +64,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
   const collapses = createCollapses(world, tuning);
   const heart = createHeartstone(world, tuning, save.heartstone);
-  const tnt = createTnt(world, collapses, tuning, heart.keeps);
+  const tnt = createTnt(world, collapses, tuning, heart.keeps, save.seed);
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
@@ -133,7 +135,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const up = life.down === 0;
         player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         hands = input.hands();
-        const aimed = up ? target() : null;
+        const pointing = up ? target() : null;
+        // Lit TNT isn't a block, so the builder can't see it. It's nearer than whatever is behind it.
+        const doused = up && hands.breaking.clicked && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
+        const aimed = doused ? null : pointing;
         if (hands.lighting && aimed) tnt.light(aimed.block);
         const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
@@ -149,7 +154,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
         const raided = raid.step(dt, heart.at, up ? [body] : []);
         const happened = collapses.step(dt);
-        const blasts = tnt.step(dt, happened);
+        const blasts = tnt.step(dt);
         const { x, y, z } = player;
         const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
         // Nobody breathes while they're down, so getting back up is the only thing that fills it.
@@ -160,11 +165,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
-        view.dug(builder.struck, builder.dug);
-        if (builder.struck) sound.dig(builder.struck);
+        const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : builder.struck;
+        view.dug(struckBlock, builder.dug);
+        if (struckBlock) sound.dig(struckBlock);
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         view.step(dt, happened, blasts);
-        const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
+        const loosened = tnt.loosened();
+        loosened.forEach(view.changed);
+        const different = [...changed, ...loosened, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
