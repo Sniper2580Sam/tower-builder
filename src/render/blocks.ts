@@ -1,4 +1,4 @@
-import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk, type Texture } from 'three';
+import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshDepthMaterial, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk, type Texture } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
@@ -8,6 +8,7 @@ import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
+import { blow, SWAYS } from './wind';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
 const same = (picture: Picture): Look => ({ side: picture, top: picture, bottom: picture });
@@ -59,6 +60,11 @@ for (const [name, look] of Object.entries(LOOKS)) {
 /** 1 for blocks that hide whatever is behind them. Glass is solid, but doesn't. */
 const HIDES = new Uint8Array(256);
 MATERIAL.forEach((m, block) => { HIDES[block] = SOLID[block] && !m?.clear ? 1 : 0; });
+/** 1 for leaves, and 1 for anything that can move in the wind or isn't there at all. */
+const LEAFY = new Uint8Array(256);
+for (const [name, block] of Object.entries(BLOCK)) if (name.endsWith('Leaves')) LEAFY[block] = 1;
+export const isLeafy = (block: number) => LEAFY[block] === 1;
+const LOOSE = LEAFY.map((leafy, block) => (leafy || block === BLOCK.air || isPlant(block) ? 1 : 0));
 /** Stands in for any block that isn't a full one, in the copy below: one that lets light past, and one that doesn't. */
 const THIN = 255;
 const THICK = 254;
@@ -98,7 +104,8 @@ const CROWDED = [1, 0.86, 0.72, 0.58] as const;
 
 /**
  * Triangles being gathered. `look` is where on the picture, which picture, and how crowded the corner is. `lit` is how
- * much daylight and lamplight reach it, from 0 to 1. Lamps themselves go over 1, so they glow.
+ * much daylight and lamplight reach it, from 0 to 1. Lamps themselves go over 1, so they glow. Last in `lit` is how much
+ * it sways in the wind: see wind.ts.
  */
 class Shape {
   private position: number[] = [];
@@ -107,11 +114,11 @@ class Shape {
   private lit: number[] = [];
   private index: number[] = [];
   /** Adds a corner, and returns its number. */
-  corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number, sky: number, lamp: number): number {
+  corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number, sky: number, lamp: number, sways = 0): number {
     this.position.push(x, y, z);
     this.normal.push(n[0], n[1], n[2]);
     this.look.push(u, v, layer, light);
-    this.lit.push(sky, lamp);
+    this.lit.push(sky, lamp, sways);
     return this.position.length / 3 - 1;
   }
   /** Joins four corners, anticlockwise from `a`. Splits them from a to c. */
@@ -124,7 +131,7 @@ class Shape {
     shape.setAttribute('position', new Float32BufferAttribute(this.position, 3));
     shape.setAttribute('normal', new Float32BufferAttribute(this.normal, 3));
     shape.setAttribute('look', new Float32BufferAttribute(this.look, 4));
-    shape.setAttribute('lit', new Float32BufferAttribute(this.lit, 2));
+    shape.setAttribute('lit', new Float32BufferAttribute(this.lit, 3));
     shape.setIndex(this.index);
     return shape;
   }
@@ -151,7 +158,8 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
         if (WET[block]) addWater(water, x, y, z, here);
         if (block === BLOCK.water) continue;
         if (block === BLOCK.shells) addFlat(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
-        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
+        // Mushrooms are too stiff for the wind, and it can't reach plants under water.
+        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms && !WET[block]);
         // Glass is cut out like plants, so the gaps can be seen through.
         else addSides(HIDES[block] ? solid : plants, x, y, z, here, block);
       }
@@ -202,11 +210,16 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
 const light = [0, 0, 0, 0];
 const DIM = new Uint8Array(256);
 for (let block = 0; block < 256; block++) DIM[block] = stopsLight(block) && block !== THIN ? 1 : 0;
+/** The eight blocks around the corner of a block nearest to 0. As steps in `nearby`. */
+const MEET = [0, STEP.x].flatMap((x) => [0, STEP.y].flatMap((y) => [0, STEP.z].map((z) => -x - y - z)));
+/** True if a corner can sway: only leaves, plants and air meet there. Anything else stands still, and would show a gap. */
+const swings = (corner: number) => MEET.every((step) => LOOSE[nearby[corner + step]!]);
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number): void {
   for (let side = 0; side < 6; side++) {
     const { to, corners } = SIDES[side]!;
     const front = here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z;
     if (HIDES[nearby[front]!] || (nearby[front] === block && !HIDES[block])) continue;
+    const leafy = LEAFY[block];
     const layer = LAYERS[block * 3 + (to[1] > 0 ? 1 : to[1] < 0 ? 2 : 0)]!;
     let first = 0;
     // A slab or a stair in front has no light of its own, so it takes the light from beside that.
@@ -228,7 +241,7 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
       }
       if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
       const [x1, y1, z1] = corners[i]!;
-      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL);
+      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
       if (i === 0) first = number;
     }
     // Split along the lighter diagonal, so the shading looks the same whichever way a corner faces.
@@ -301,14 +314,15 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
   }
 }
 
-/** Two upright pictures that cross in the middle. */
-function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, level: number): void {
+/** Two upright pictures that cross in the middle. Only the top sways, and only out in the open: there's no wind indoors. */
+function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, level: number, bends: boolean): void {
   const [sky, lamp] = [(level >> 4) / FULL, (level & 15) / FULL];
+  const sways = bends ? SWAYS.plant * sky : 0;
   for (const [x0, z0, x1, z1] of [[0.1, 0.1, 0.9, 0.9], [0.1, 0.9, 0.9, 0.1]] as const) {
     const a = shape.corner(x + x0, y, z + z0, UP, 0, 0, layer, 0.8, sky, lamp);
     const b = shape.corner(x + x1, y, z + z1, UP, 1, 0, layer, 0.8, sky, lamp);
-    const c = shape.corner(x + x1, y + 1, z + z1, UP, 1, 1, layer, 1, sky, lamp);
-    const d = shape.corner(x + x0, y + 1, z + z0, UP, 0, 1, layer, 1, sky, lamp);
+    const c = shape.corner(x + x1, y + 1, z + z1, UP, 1, 1, layer, 1, sky, lamp, sways);
+    const d = shape.corner(x + x0, y + 1, z + z0, UP, 0, 1, layer, 1, sky, lamp, sways);
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
   }
@@ -362,7 +376,8 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
         return code.replace(from, `${from}\n${to}`);
       };
       Object.assign(shader.uniforms, { pictures, darkest: OUTDOORS.darkest, washed: OUTDOORS.washed });
-      shader.vertexShader = `attribute vec4 look;\nattribute vec2 lit;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;\nvLit = lit;')}`;
+      shader.vertexShader = `attribute vec4 look;\nattribute vec3 lit;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;\nvLit = lit.xy;')}`;
+      blow(shader, 'lit.z');
       const painted = swap(shader.fragmentShader, '#include <map_fragment>', 'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;');
       // The sun only reaches where daylight does. Shadows handle that near the player, and this does it further away.
       const sunlit = ShaderChunk.lights_fragment_begin.replace(SUN, `${SUN}\ndirectLight.color *= smoothstep(0.05, 0.6, vLit.x);`);
@@ -376,6 +391,16 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
     plants: create({ alphaTest: 0.5 }),
     water: create({ transparent: true, opacity: 0.74, depthWrite: false }),
   };
+}
+
+/** Shadows of leaves sway with them. Otherwise leaves would move in and out of their own shadows, and flicker. */
+function swayingShadow(): MeshDepthMaterial {
+  const material = new MeshDepthMaterial();
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = `attribute vec3 lit;\n${shader.vertexShader}`;
+    blow(shader, 'lit.z');
+  };
+  return material;
 }
 
 /** The chunks within `distance` chunks of the middle one, nearest first. */
@@ -428,6 +453,7 @@ export function createLandView(world: World, light: Light, distance: number): La
   const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
   const stacks = { usual: pictures.value, chain: dull(DULL.chain), reduced: dull(DULL.reduced) };
   const materials = blockMaterials(pictures);
+  const shadow = swayingShadow();
   /** For blocks drawn on their own, made when they're first needed. */
   const singles = new Map<Picture, MeshLambertMaterial>();
   /** Falling TNT's pictures, for each way of showing it. */
@@ -447,6 +473,7 @@ export function createLandView(world: World, light: Light, distance: number): La
       mesh.position.set(cx * CHUNK, 0, cz * CHUNK);
       mesh.receiveShadow = true;
       mesh.castShadow = kind === 'solid';
+      mesh.customDepthMaterial = shadow;
       return [mesh];
     });
     if (meshes.length) group.add(...meshes);
