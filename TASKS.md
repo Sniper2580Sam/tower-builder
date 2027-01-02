@@ -27,6 +27,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
 - **Samuel:** May Ben's Claude build 2.20, damage that stays and tougher blocks? It's in your area. The builder's hammer (2.21) and slower bare hands (2.22) wait for it, and Ben asked for all three after playing the raids.
 - **Samuel:** Ben asked for smoother land, and has picked real slopes, where steps one block high become ramps, if you agree. Do you? The other choices are soft edges, or leaving it as it is. Real slopes are a big job, mostly in your area: walking, raiders, digging, water and building on a slope all change. There are pictures of all three at https://sniper2580sam.github.io/tower-builder/built/
+- **Samuel:** Ben would like buildings softer too, so they match the land and the game looks less like Minecraft: sloped roofs, round towers and worn stone and timber. 1.50 has pictures of it as it is now, softer and softest: see https://sniper2580sam.github.io/tower-builder/built/. Are you happy to go that way, and which do you like? The grid, the blocks and the collapse rules would stay the same. Drawn the way the pictures are, it's about 25 times more for the computer to draw, so the real thing needs a cheaper way.
 
 ## Stage 1, step 1: collapse
 
