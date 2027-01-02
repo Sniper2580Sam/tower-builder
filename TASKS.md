@@ -868,7 +868,7 @@ Ben's decision, 2 January 2027: "rock should fall more than 12 blocks. they need
 
 ### 2.32 Ready-made walls that fit the gap
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.26
 
