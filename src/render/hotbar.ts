@@ -6,7 +6,8 @@ import { blockPictures } from './blocks';
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
   wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone', ballista: 'Ballista',
 };
-const SHAPE_NAMES: Record<ShapeName, string> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
+/** Only the ones players can build. */
+const SHAPE_NAMES: Partial<Record<ShapeName, string>> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
 /** Twice the size it's shown at, so it stays sharp on fine screens. */
 const SIZE = 96;
 
@@ -131,7 +132,7 @@ export function createHotbar(box: HTMLElement) {
       // Beams are turned so that their length shows.
       if (kind === 'ballista') drawBallista(icon);
       else drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
-      made.name = `${NAMES[kind]}${SHAPE_NAMES[shape]}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
+      made.name = `${NAMES[kind]}${(SHAPE_NAMES[shape] ?? '')}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
     } });
   });
   for (const { draw } of blocks) draw('full', '');

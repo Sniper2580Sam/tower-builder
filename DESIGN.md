@@ -39,7 +39,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 From Ben's visual design, 1 January 2027. A first pass: adjust it after playing. His full document and a concept picture of each biome are in [docs/art](docs/art/README.md). The Heartlands picture is the main one to aim for.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
-- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid.
+- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Edges and corners may be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027. Ben had picked real slopes and hasn't agreed yet: see 1.46.)
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
@@ -100,7 +100,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **See how hurt they are.** A small bar over the head of anyone who's been hit shows how much health they have left, and fades after a few seconds. Walls hide it, so it never gives away who's behind one. A switch in the settings turns it off. (Ben's request, 2 January 2027)
 - **A compass.** A strip along the top of the screen slides as the player turns, with north, east, south and west. The sun rises in the east. A small heart on it shows the way back to the Heartstone and how many blocks away it is *(proposed)*. A switch in the settings turns it off. (Ben's request, 2 January 2027)
 - **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, how wide the view is, from 60 to 95 degrees top to bottom, and how far the land is drawn, from 96 blocks to 320. It starts at 192. Haze always hides where the land runs out, and rolls back as more of it gets ready. The game remembers them on that computer. (Ben's request, 2 January 2027)
-- **Tougher blocks take more hits.** By hand: one for soft ground and leaves, three for wood and logs, five for stone, seven for fortified stone and eight for iron. Thin shapes take fewer. Each hit makes a sound, throws off chips and grows the cracks, and holding the button keeps hitting. A block left alone for a few seconds heals. Tools will speed this up later. (Ben's request, 2 January 2027, and Samuel agreed the same day. Ben chose the numbers.)
+- **Tougher blocks take more hits.** By hand: one for soft ground and leaves, three for wood and logs, five for stone, seven for fortified stone and eight for iron. Thin shapes take fewer. Each hit makes a sound, throws off chips and grows the cracks, and holding the button keeps hitting. A block left alone for a few seconds heals. Tools will speed this up later. (Ben's request, 2 January 2027, and Samuel agreed the same day. Ben chose the numbers.) Coming in 2.22, and agreed by both: bare hands get much slower, with wood taking a couple of seconds and stone several, and iron can't be broken by hand at all. (Samuel agreed on 2 January 2027.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Every material has its own sound**, when it's hit, placed or broken: glass chimes, iron rings on, stone clacks, wood knocks, and earth thuds. Sand, snow, leaves and cloth only rustle or crunch. Placing is lower and shorter than hitting, and thin shapes are lighter. (Ben's request, 2 January 2027)
@@ -208,6 +208,14 @@ Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The de
 - **Animals:** made-up creatures of our own, apart from horses, different in each biome, so the game doesn't look copied. Most are calm and run from danger. A few defend themselves.
 - **Movement:** grass and leaves sway in the wind (1.38), with birds and insects around them.
 - **Farming:** more than wheat: other crops, and animals to keep. Farms are for building materials and for meals, which stay a bonus. Nobody has to farm to survive: see "Food" in section 5.
+
+### Water, saplings and giant trees
+
+Ben's requests, 2 January 2027, and Samuel agreed to all three the same day. The details are in their items in TASKS.md.
+
+- **Water that flows** (1.43), by the same rules as Minecraft.
+- **Saplings** that grow into new trees (3.18).
+- **Giant trees** and a thicker Ancient Forest (1.44).
 
 ### Under the sea
 
@@ -346,6 +354,8 @@ Prefabs snap into place, can be upgraded and obey gravity. Players can build the
 
 Lumber mills need trees nearby and mines need ore. *(proposed)*
 
+A few basic ready-made buildings come first, free to place until materials arrive: walls, a tower and a small house (2.26). (Ben's request, and Samuel agreed on 2 January 2027 that Ben's Claude builds it.)
+
 ### Block shapes
 
 Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
@@ -357,7 +367,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
-- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - Players can make and use every block that bases are made of.
 
 ### Furniture
@@ -379,7 +389,8 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
 - Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
-- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings.
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings. (Ben's request, and Samuel agreed on 2 January 2027.)
+- Damage from blasts stays on built blocks and adds up, and tougher blocks take more of it (2.20). Samuel agreed on 2 January 2027, and that Ben's Claude builds it.
 
 ## 5. Gear and combat
 
@@ -488,7 +499,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls and the open sides of falling buildings with four floors or more, pale and dark blocks all get dusty as they pick up speed in a big fall, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. When TNT goes off right beside you, smoke swallows you for about a second and then clears, so the fireballs don't flicker in front of your eyes. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: being inside a tall building as it falls, at up to 70%, or in its courtyard, at 25%, and buildings with nine or more open blocks between their floors, at up to 91%. Turning gently right up against thick plants on land is a little over it too: up to 32% in dry plants and 27% in tall grass. Under water that stays under, at up to 24%, because sea grass grows in full clumps, coral is soft-coloured without holes, and kelp grows on rock instead of pale sand. Turning quickly makes any plants flicker more. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls and the open sides of falling buildings with four floors or more, pale and dark blocks all get dusty as they pick up speed in a big fall, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. When TNT goes off right beside you, smoke swallows you for about a second and then clears, so the fireballs don't flicker in front of your eyes. The limit is 75% of the worst part of the screen *(proposed)*. It was 25%. Samuel raised it on 2 January 2027: neither brother gets seizures, and they'll say if flicker is annoying when they play. The live game is public, so look at the limit or a warning again before sharing it more widely. Under it: walls falling on snow about four blocks away (up to 21%), long rows of TNT on sand (21%), being inside a tall building as it falls (70%), and turning right up against thick plants (32%). Still over it: buildings with nine or more open blocks between their floors, at up to 91%. Turning quickly makes any plants flicker more.
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -566,7 +577,7 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 ### When defending *(proposed)*
 
-Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027. Samuel hasn't seen it yet.) Losing the Heartstone is the penalty.
+Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027, and Samuel agreed the same day.) Losing the Heartstone is the penalty.
 
 Raiders can't hurt anyone for two seconds after they get back up, while the screen clears. Their health bar is gold until it ends, and attacking ends it early. (Ben's decision, 2 January 2027.) Blasts, falls and falling blocks still hurt. *(proposed)*
 
