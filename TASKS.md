@@ -411,13 +411,12 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.15
+- Try: Place the Heartstone, press G, and let the raiders hurt you and it. Then reload the page. Your health, the Heartstone's and the raiders should all be as you left them. Try it again while you're down: does the wait carry on? Then jump off something high and reload before you land: the fall should still hurt.
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
-
-Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
@@ -492,6 +491,8 @@ Landmarks stand still for now. Add a thin line of smoke to campfires and chimney
 - Area: World
 - Needs: 1.22
 
+Raids come first: build 2.4, 2.6 and 2.7 before this. (Samuel's decision, 2 January 2027)
+
 Samuel's request, 2 January 2027: put all the buildings into the world now, with placeholders for what's missing. Camps, outposts, forts and citadels from `grow` in `src/world/kit/grow.ts`, placed by the rules under "Wild land and enemy bases" in DESIGN.md, with nobody in them. Landmarks keep clear of them. Doors stand open, and ladders, beds and banners are scenery. They must stand up under the collapse rule on real ground, and be made in the background, because a big one takes a few seconds. 3.6 adds the banner core and defenders, and the ground that can't be dug.
 
 ### 1.49 Villages in the world, empty for now
@@ -500,13 +501,16 @@ Samuel's request, 2 January 2027: put all the buildings into the world now, with
 - Area: World
 - Needs: 1.22
 
+Raids come first: build 2.4, 2.6 and 2.7 before this. (Samuel's decision, 2 January 2027)
+
 Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
 
 ### 1.50 Mock-ups: softer buildings
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.14
+- Try: Look at the third picture in each set. Are buildings this soft worth trying in the game?
 
 Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a bit less minecrafty.. as with the rounded landscapes, just smoothing off this blocks so it feels more cohesive and genuinely unique not a minecraft knock off". Make before and after pictures of the designs in 1.14, without changing the game: worn, rounded edges on stone and timber, and roofs drawn as real slopes instead of steps. It would be for every block, because a prefab turns into ordinary blocks once it's placed. The grid, the shapes' names and the collapse rules stay as they are. Goes with 1.46, so the land and the buildings match.
 
@@ -517,6 +521,14 @@ Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a 
 - Needs: 1.46
 
 Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly softer edge without full slope": the last picture in `public/built/1.46/`, which used a roundness of 0.6 in the rough code on `1.46-mockup-code`. Only how the land is drawn changes. Walking, digging, water, raiders and collapses stay on the grid, and so does the outline round the block you point at. The rough code draws far too much to ship: only round what's close and has an edge, leave flat ground as it is, and measure the time and memory at each "See how far" setting. The edge mustn't crawl or pop as you walk up to it, and there must be no gaps between chunks or beside buildings.
+
+### 1.52 Softer buildings
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.50, 1.51
+
+Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 
 ## Stage 1, step 2: raiders
 
@@ -708,9 +720,10 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
+- Try: On a stone floor, build a wall of stone, one of fortified stone and one of iron, then blow up TNT against each, one at a time. Do they feel tough enough?
 
 Ben's request after playing, 2 January 2027: "the durability of the more developed/harder blocks needs to be tougher too, its still a bit light. even if the blast radius is the same but blocks slowly deteriorate with each blast and instead of resetting they stay at that durability unless repaired". A blast now either destroys a block or leaves it untouched. Instead, every built block within the blast radius takes damage, more the closer it is, and the damage adds up and stays. Starting point: one TNT right beside it still breaks stone, fortified stone takes two and iron three. The cracks show how much is left. The damage is kept in `src/world/falling.ts` already, for landings and raiders' axes, and is saved. Check 1.7's collapses still feel the same, because toughness also decides what a landing smashes.
 
@@ -718,7 +731,7 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.20
 

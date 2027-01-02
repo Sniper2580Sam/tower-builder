@@ -40,6 +40,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
 - **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Its edges and corners will be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027, and Ben agreed the same day. Ben wants it a little softer than the first pictures: the last one in 1.46. Coming in 1.51.)
+- **Buildings:** softer too, to match the land: sloped roofs, rounded towers and arches, and worn edges on stone and timber. It's the softest version in 1.50, and only a change of look: the grid, the blocks and the collapse rules stay the same. (Ben's choice, and Samuel agreed to try it on 2 January 2027. Coming in 1.52, after the land.)
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
@@ -252,6 +253,7 @@ Samuel's answers, 1 January 2027, except where marked.
 - Players join with an **invite code**, and the owner approves each new person once. There's no shared password. After that, their browser keeps a private key of its own, so one person can be removed without affecting anyone else. *(last sentence proposed)*
 - New players can do everything straight away. Automatic **backups**, including one before each raid, let the owner roll back. *(how often is proposed)*
 - A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
+- Reloading the page changes nothing: a save also keeps the player's health, air and any wait to get back up, a fall that hasn't landed, how much of the Heartstone is left, and a raid that's going on. *(proposed)*
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
@@ -491,9 +493,11 @@ Samuel's answers, 1 January 2027, except where marked.
 How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and hitting the TNT puts it out.
-- It destroys wood and anything weaker within four blocks, stone within about two, and iron only where it touches the TNT. It also digs a hole in the ground: about three blocks out through soil, sand and snow, and two through rock. Whatever that leaves without support comes down at once.
+- It hits everything built within four blocks, harder the closer it is. Wood and anything weaker goes at once. Stone goes if it's right beside the TNT, fortified stone takes two blasts there and iron three. Further away they take more.
+- **Blast damage stays and adds up.** Cracks show how much a block has taken, and it never heals by itself: it has to be mended or replaced. (Ben's request, 2 January 2027, and Samuel agreed the same day. The numbers are proposed.) So a pile of TNT against one spot does more than it used to, and one at a time does less.
+- It also digs a hole in the ground: about three blocks out through soil, sand and snow, and two through rock. Whatever that leaves without support comes down at once.
 - So tougher walls take more of it: one for wood, two for stone three blocks thick, and four for solid iron that thick. Iron posts or rows in a stone wall about halve how much falls, unless the TNT is right against a post. Thin shapes, such as fences and bars, are weaker than full blocks. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027.)
-- Holes are lumpy, with ragged edges, and no two are alike. Walls break less raggedly than the land does, so players can still tell how much TNT they need. TNT always breaks what it touches if it can, and always sets off other TNT within four blocks. (Ben's request, 2 January 2027, and Samuel agreed the same day.)
+- Holes are lumpy, with ragged edges, and no two are alike. Walls break less raggedly than the land does, so players can still tell how much TNT they need. TNT always hits what it touches as hard as it can, and always sets off other TNT within four blocks. (Ben's request, 2 January 2027, and Samuel agreed the same day.)
 - Once lit, TNT comes loose. It falls, bounces a little, stops against walls, and is thrown by other blasts. Whatever it was holding up loses its support. It goes off when its fuse runs out, wherever it has got to, not when it lands. (Ben's request, 2 January 2027, and agreed. The details are proposed.)
 - A blast sets off other TNT within four blocks half a second to a second later, which is long enough to throw it somewhere else first. Something heavy falling on lit TNT sets it off at once. Unlit TNT that falls just breaks.
 - It throws nearby players back. How much it hurts comes with health.

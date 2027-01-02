@@ -41,15 +41,22 @@ export interface Tnt {
 }
 
 /**
- * How far away a blast destroys a block. Anything up to `blastBreaks` tough, such as wood, goes at the full
- * `blastRadius`. Something four times as tough has to be twice as close. Thin shapes are weaker than full blocks. Soil,
- * sand and snow are dug out further than rock. The edge of a blast is ragged, so this is only about right: see `raggedness`.
+ * How hard a blast hits something built, `far` blocks away: `blastBreaks` at the edge of its `blastRadius`, and harder
+ * the closer it is. `blastFades` is how quickly that drops off. It never hits harder than `blastMost`, so the toughest blocks always take more than one.
+ */
+export const blastForce = (far: number, t: Tuning): number => (far > t.blastRadius ? 0 : Math.min(t.blastMost, t.blastBreaks * (t.blastRadius / Math.max(far, 0.1)) ** t.blastFades));
+
+/**
+ * How far away one blast destroys a block that isn't damaged yet, or 0 if it can't. Thin shapes are weaker than full
+ * blocks. Soil, sand and snow are dug out further than rock. The edge of a blast is ragged, so this is only about right:
+ * see `raggedness`.
  */
 export function blastReach(block: number, form: number, t: Tuning): number {
   const material = MATERIAL[block];
   if (material?.kind === 'terrain') return (material.hits ?? 1) > 2 ? t.blastDigsRock : t.blastDigs;
   const tough = (material?.toughness ?? 0) * shareOf(form);
-  return tough > t.blastBreaks ? t.blastRadius * Math.sqrt(t.blastBreaks / tough) : t.blastRadius;
+  if (tough > t.blastMost) return 0;
+  return tough > t.blastBreaks ? t.blastRadius * (t.blastBreaks / tough) ** (1 / t.blastFades) : t.blastRadius;
 }
 
 /** How much smaller a blast's lumps are than a block is, when everything is one block from the middle. */
@@ -84,8 +91,8 @@ interface World extends EditableBlocks { boxes?: BoxesAt; isWater?: IsSolid }
 
 /**
  * Lit TNT comes loose from whatever it was part of. It falls, bounces a little, stops against walls, and goes off when its
- * fuse runs out, wherever that is. Hitting it puts it out. A blast destroys what was built within `blastRadius`, or closer
- * for tougher blocks, digs a smaller hole in the ground, and lights and throws other TNT. Unlit TNT is an ordinary block,
+ * fuse runs out, wherever that is. Hitting it puts it out. A blast damages what was built within `blastRadius`, more the
+ * closer it is, and destroys whatever has had all it can take. It digs a smaller hole in the ground, and lights and throws other TNT. Unlit TNT is an ordinary block,
  * and just shatters if it falls. `keeps` says which blocks nothing can destroy: see heartstone.ts. `seed` is the world's.
  */
 export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: (cell: Cell) => boolean = () => false, seed = 0): Tnt {
@@ -137,16 +144,19 @@ export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: 
           const block = world.get(x, y, z);
           if (block === BLOCK.air || block === BLOCK.water) continue;
           const far = Math.hypot(x - at.x, y - at.y, z - at.z);
-          const reach = blastReach(block, world.form?.(x, y, z) ?? 0, t);
-          // TNT always sets off TNT, and always breaks what it touches if it can, so that players can count on it.
-          const rough = block === BLOCK.tnt || far <= 1 ? 0 : MATERIAL[block]?.kind === 'terrain' ? 1 : BUILT;
-          if (far > reach * (1 + rough * (ragged(x, y, z) - 1))) continue;
+          const material = MATERIAL[block];
+          // TNT always sets off TNT, and always hits what it touches as hard as it can, so that players can count on it.
+          const rough = block === BLOCK.tnt || far <= 1 ? 0 : material?.kind === 'terrain' ? 1 : BUILT;
+          const feels = far / (1 + rough * (ragged(x, y, z) - 1));
+          if (feels > (material?.kind === 'terrain' ? blastReach(block, 0, t) : t.blastRadius)) continue;
           if (block === BLOCK.tnt) {
             // Long enough to be thrown somewhere else first, and a little different for each.
             const [soonest, latest] = t.tntCatches as [number, number];
             const caught = loosen({ x, y, z }, soonest + (latest - soonest) * (hash(hash(seed, x, z), y, 53) / 4294967296));
             if (caught) freed.push(caught);
-          } else if (canBreak({ x, y, z }) && !keeps({ x, y, z })) remove(x, y, z);
+          } else if (!canBreak({ x, y, z }) || keeps({ x, y, z })) continue;
+          else if (!material?.toughness) remove(x, y, z);
+          else if (collapses.batter({ x, y, z }, blastForce(feels, t))) gone.push({ x, y, z, block });
         }
       }
     }
