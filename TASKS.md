@@ -368,9 +368,10 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 ### 1.36 Life on the sea bed
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.8
+- Try: Swim to the bottom of the nearest lake, then look for a reef with `?start=coast` and under the ice with `?start=frostlands`. Cut some kelp halfway up. Does it feel alive, is anything too crowded or too empty, and does it run smoothly?
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
 
@@ -378,9 +379,10 @@ Where it's at: built on branch `1.36-sea-bed`, with its recording. The second ag
 
 ### 1.37 Wilder TNT
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 1.33
+- Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
 
 Ben's request after playing 1.6, 2 January 2027, and Samuel agreed the same day. Two parts, and they can be two pull requests:
 
@@ -473,7 +475,7 @@ Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so i
 1. **Soft edges.** The land is still steps, with its corners and lips rounded and worn. Only how it looks changes.
 2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
 
-What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
+What players build stays square in these pictures: softer buildings are 1.50. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
 
 ### 1.47 Smoke, turning sails and lit beacons
 

@@ -76,14 +76,14 @@ describe('light', () => {
     for (let y = 1; y < 10; y++) for (let x = 40; x < 60; x++) for (let z = 0; z < 20; z++) world.set(x, y, z, BLOCK.water);
     const { sky } = look(world);
     expect([sky(0, 20, 0), sky(0, 19, 0), sky(0, 10, 0)]).toEqual([12, 11, 2]);
-    expect([sky(50, 10, 10), sky(50, 9, 10), sky(50, 5, 10)]).toEqual([15, 13, 5]);
+    expect([sky(50, 10, 10), sky(50, 9, 10), sky(50, 5, 10)]).toEqual([15, 14, 10]);
   });
 
   /** The same rule done the slow, obvious way: keep going over everything until nothing changes. */
   function slowly(world: World, kind: 'sky' | 'lamp', size: number): Map<string, number> {
     const found = new Map<string, number>();
     const get = (x: number, y: number, z: number) => found.get(`${x},${y},${z}`) ?? 0;
-    const soaks = (block: number) => (stopsLight(block) ? FULL : block === BLOCK.water ? 2 : block === BLOCK.ice || block === BLOCK.oakLeaves || block === BLOCK.pineLeaves ? 1 : 0);
+    const soaks = (block: number) => (stopsLight(block) ? FULL : block === BLOCK.water || block === BLOCK.ice || block === BLOCK.oakLeaves || block === BLOCK.pineLeaves ? 1 : 0);
     for (let again = true; again;) {
       again = false;
       for (let y = 29; y >= 0; y--) for (let x = -size; x < size; x++) for (let z = -size; z < size; z++) {
