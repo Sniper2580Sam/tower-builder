@@ -159,7 +159,7 @@ const leafy = (code: string): SolidPaint => {
   return (x, y) => shade(colour, leavesAt(x, y));
 };
 /** Blades growing up from the ground, as [x at the bottom, x at the tip, height], from 0 to 16. */
-const blades = (code: string, list: readonly (readonly [number, number, number])[], tip?: string): Paint => {
+const blades = (code: string, list: readonly (readonly [number, number, number])[], tip?: string, root = 0.72, range = 0.4, wide = 1): Paint => {
   const colour = hex(code);
   const end = hex(tip ?? code);
   return (x, y) => {
@@ -170,7 +170,7 @@ const blades = (code: string, list: readonly (readonly [number, number, number])
       const off = x - (from + 0.7 + (to - from) * along ** 1.6);
       if (tip && up > tall - 4.5) {
         if (Math.abs(off) < 0.95) return shade(end, 1 - off * 0.12);
-      } else if (Math.abs(off) < 0.2 + 0.75 * (1 - along)) return shade(colour, 0.72 + along * 0.4 - off * 0.1);
+      } else if (Math.abs(off) < (0.2 + 0.75 * (1 - along)) * wide) return shade(colour, root + along * range - off * 0.1 / wide);
     }
     return null;
   };
@@ -302,9 +302,9 @@ const strand = (code: string, top: boolean): Paint => {
       const middle = 1.6 + along * 4.6 - along * along * 1.6;
       const off = Math.abs(at - middle);
       const wide = 1.15 * Math.sqrt(along + 0.05) * (1.05 - along) * 2;
-      if (off < wide) return shade(colour, 0.9 + along * 0.34 - 0.16 * ease(0.25, 0, off) + (cloud(x, y, 5, 5, 41) - 0.5) * 0.1);
+      if (off < wide) return shade(colour, 0.95 + along * 0.16 - 0.1 * ease(0.25, 0, off) + (cloud(x, y, 5, 5, 41) - 0.5) * 0.1);
     }
-    return Math.abs(x - stalk) < 0.55 * (0.4 + 0.6 * thin) ? shade(colour, 0.68) : null;
+    return Math.abs(x - stalk) < 0.55 * (0.4 + 0.6 * thin) ? shade(colour, 0.92) : null;
   };
 };
 /** Coral with round stubby branches, as [x, height, x at the top, height at the top, how thick]. */
@@ -399,8 +399,8 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  seaGrass: blades('#7fae76', [[2, 3, 10], [5, 3, 14], [7, 8, 15.5], [10, 12, 12.5], [13, 12, 9], [8, 6, 9], [11, 14, 7]]),
-  kelp: strand('#7f8f3c', false), kelpTop: strand('#8d9c42', true), redWeed: bushy('#a24b4e'),
+  seaGrass: blades('#98b77c', [[7.4, 7.8, 14], [4.4, 3.4, 12], [10.6, 11.8, 12.6], [1.6, 0.8, 9.5], [13.4, 14.4, 10]], undefined, 0.94, 0.08, 2.5),
+  kelp: strand('#8d9b52', false), kelpTop: strand('#949f56', true), redWeed: bushy('#a24b4e'),
   pinkCoral: branches('#e0647f', '#ffc2c4', BRANCHES), purpleCoral: fan('#a06bd0'), yellowCoral: branches('#e59a3c', '#ffe08a', TUBES),
   shells: scallops([[4.6, 5, 2.5, 0.5, '#f3ddc8'], [11.4, 10.6, 2.1, 2.6, '#e9b6a4'], [5.6, 12.6, 1.5, 4.4, '#cfc3d6']]),
   coralRock: rocky('#c99a8b', 0.1),
