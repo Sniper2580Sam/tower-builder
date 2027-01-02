@@ -31,41 +31,59 @@ export interface Swing {
 }
 
 /** How the sword is held when nothing is happening. */
-export const REST = pose([0.6, -0.43, -0.98], [-0.2, 0.9, -0.38], [-0.72, -0.1, -0.6]);
+export const REST = pose([0.57, -0.47, -1.0], [-0.3, 0.88, -0.3], [-0.6, -0.1, -0.8]);
 
 /**
- * Right to left, back from left to right, then an overhead chop. Each crosses the view once and comes back below it:
- * crossing both ways at every swing would flicker like a strobe light.
+ * A cut from right to left, a backhand from left to right, a steep chop down to the left, and a flatter backhand. In each,
+ * the arm swings the hand right across, and the blade trails behind and whips through. They always take turns, so that
+ * each starts where the last one ended. Two in a row from the same side would bring the arm back through the view in
+ * between, and over snow that flickers like a strobe light.
  */
 export const SWORD: readonly Swing[] = [
   {
     cut: [
-      [0.04, pose([0.5, -0.2, -0.95], [-0.12, 0.85, -0.5], [-0.95, -0.25, -0.1])],
-      [0.09, pose([0.16, -0.16, -1.05], [-0.48, 0.42, -0.77], [-0.8, -0.5, 0.2])],
-      [0.14, pose([-0.26, -0.34, -0.95], [-0.95, 0.02, -0.34], [-0.3, -0.4, 0.85])],
-      [0.26, pose([-0.42, -0.56, -0.8], [-0.93, -0.12, 0.05], [0.05, -0.4, 0.9])],
+      [0.05, pose([0.64, -0.26, -0.94], [0.46, 0.88, 0], [-0.8, 0.2, -0.55])],
+      [0.1, pose([0.46, -0.18, -1.02], [0.24, 0.92, -0.3], [-0.95, 0.1, -0.3])],
+      [0.14, pose([0.1, -0.22, -1.1], [-0.5, 0.78, -0.36], [-0.85, -0.5, 0.1])],
+      [0.18, pose([-0.28, -0.42, -0.98], [-0.95, 0.1, -0.3], [-0.2, -0.95, 0.2])],
+      [0.29, pose([-0.5, -0.7, -0.74], [-0.95, -0.3, 0.1], [0.2, -0.9, 0.35])],
     ],
     stay: 0.78, back: [pose([0, -1.9, -0.8], [0.1, 0.9, -0.4], [-0.5, 0, -0.8]), pose([0.5, -1.5, -0.9], [0, 0.95, -0.3], [-0.7, 0, -0.7])], backIn: 0.45, lean: 0.03,
   },
   {
     cut: [
-      [0.045, pose([-0.24, -0.36, -0.95], [-0.72, 0.34, -0.6], [0.65, 0.05, -0.75])],
-      [0.095, pose([0.14, -0.2, -1.05], [0.02, 0.42, -0.9], [1, 0.1, 0.05])],
-      [0.145, pose([0.56, -0.2, -0.95], [0.78, 0.42, -0.45], [0.5, 0, 0.87])],
-      [0.26, pose([0.74, -0.3, -0.84], [0.8, 0.6, 0.02], [0, 0, 1])],
+      [0.05, pose([-0.4, -0.38, -0.84], [-0.92, 0.38, 0], [0.4, 0.9, -0.2])],
+      [0.1, pose([-0.08, -0.24, -1.02], [-0.7, 0.68, -0.24], [0.7, 0.7, -0.1])],
+      [0.14, pose([0.32, -0.18, -1.08], [0.02, 0.95, -0.3], [1, 0, 0])],
+      [0.185, pose([0.6, -0.26, -1.0], [0.72, 0.66, -0.2], [0.65, -0.72, 0.2])],
+      [0.29, pose([0.66, -0.36, -0.95], [0.86, 0.5, 0], [0.4, -0.8, 0.3])],
     ],
-    stay: 0.78, back: [pose([0.74, -0.8, -0.86], [0.45, 0.85, -0.2], [-0.5, 0.2, -0.8])], backIn: 0.35, lean: -0.03,
+    stay: 0.78, back: [pose([0.8, -0.85, -0.8], [0.45, 0.85, -0.2], [-0.5, 0.2, -0.8])], backIn: 0.35, lean: -0.03,
   },
   {
     cut: [
-      [0.06, pose([0.3, 0.0, -0.85], [0.08, 0.98, 0.1], [-0.1, 0.1, -1])],
-      [0.12, pose([0.02, -0.06, -1.02], [-0.06, 0.62, -0.78], [-0.05, -0.78, -0.62])],
-      [0.17, pose([-0.1, -0.42, -1.0], [-0.08, -0.2, -0.97], [0, -0.97, 0.2])],
-      [0.27, pose([-0.1, -0.74, -0.85], [-0.1, -0.45, -0.88], [0, -0.88, 0.45])],
+      [0.05, pose([0.56, -0.22, -0.94], [0.3, 0.94, 0.12], [-0.4, 0.2, -0.9])],
+      [0.1, pose([0.42, -0.12, -1.02], [0.14, 0.95, -0.28], [-0.5, -0.1, -0.85])],
+      [0.14, pose([0.12, -0.24, -1.12], [-0.34, 0.84, -0.42], [-0.6, -0.5, -0.55])],
+      [0.18, pose([-0.14, -0.5, -1.04], [-0.88, 0.16, -0.44], [-0.2, -0.95, 0.1])],
+      [0.29, pose([-0.3, -0.8, -0.84], [-0.88, -0.35, -0.3], [0, -0.9, 0.4])],
     ],
-    stay: 0.3, back: [pose([0.45, -1.6, -0.85], [0.1, 0.9, -0.4], [-0.4, -0.3, -0.85])], backIn: 0.3, lean: 0.012,
+    stay: 0.78, back: [pose([0, -1.9, -0.8], [0.1, 0.9, -0.4], [-0.5, 0, -0.8]), pose([0.5, -1.5, -0.9], [0, 0.95, -0.3], [-0.7, 0, -0.7])], backIn: 0.45, lean: 0.022,
+  },
+  {
+    cut: [
+      [0.05, pose([-0.34, -0.44, -0.88], [-0.96, 0.16, -0.1], [0.2, 0.95, -0.3])],
+      [0.1, pose([-0.04, -0.34, -1.04], [-0.82, 0.42, -0.38], [0.5, 0.8, -0.3])],
+      [0.14, pose([0.34, -0.28, -1.08], [-0.1, 0.78, -0.6], [1, 0.1, 0])],
+      [0.185, pose([0.6, -0.27, -1.0], [0.78, 0.5, -0.35], [0.55, -0.8, 0.2])],
+      [0.29, pose([0.66, -0.36, -0.95], [0.9, 0.42, 0], [0.35, -0.8, 0.4])],
+    ],
+    stay: 0.78, back: [pose([0.8, -0.85, -0.8], [0.45, 0.85, -0.2], [-0.5, 0.2, -0.8])], backIn: 0.35, lean: -0.026,
   },
 ];
+
+/** Seconds into a cut when the blade has just gone past straight ahead, and sticks for a moment in whatever it hit. */
+const MEETS = 0.145;
 
 /** A click this long after the last one starts again from the first cut. */
 export const CHAIN = 0.85;
@@ -131,8 +149,7 @@ export function createSwings(swings: readonly Swing[], rest: Pose) {
         since = wait = 0;
       }
       if (landed) stuck = landed;
-      // Halfway through the cut, where it meets what it hit.
-      if (stuck > 0 && since >= 0.09) stuck -= dt;
+      if (stuck > 0 && since >= MEETS) stuck -= dt;
       else since += dt;
     },
     /** Puts it away, ready to start from the first cut. */
@@ -143,9 +160,11 @@ export function createSwings(swings: readonly Swing[], rest: Pose) {
     },
     /** Where the weapon is, `later` seconds after the last step. */
     now(later = 0): Pose {
-      at(since + (stuck > 0 ? 0 : later), now);
+      at(Math.max(0, since + (stuck > 0 ? Math.min(0, later) : later)), now);
       return now;
     },
+    /** True while it's on its way across, and just after. */
+    get cutting(): boolean { return which >= 0 && since < 0.32; },
     /** How far the view should be leaning, in radians. */
     get lean(): number { return which >= 0 && since < 0.24 ? swings[which]!.lean * Math.sin((Math.PI * since) / 0.24) : 0; },
     get which(): number { return which; },

@@ -412,7 +412,7 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **You can tell by looking.** What someone wears decides it, and Ben's people already wear cloth, padding, leather and mail. No labels or numbers on screen.
 - **A nudge, not a wall:** about half as much again for the right type, and a quarter less for the wrong one. Any weapon still works on anyone.
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
-- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's right to left, back from left to right, and then an overhead chop. Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
+- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's four cuts that always take turns: right to left, a backhand, a steep chop down to the left, and a flatter backhand. The whole arm swings, the blade leaves a faint streak, and the wrist never bends further than a real one can. Ben said the first version looked like stabbing with a dagger. (2 January 2027) Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
 - **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
 - New weapons add their swings in `src/render/swings.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
