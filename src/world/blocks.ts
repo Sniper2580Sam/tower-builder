@@ -25,6 +25,8 @@ export const BLOCK = {
   iron: 53,
   // Stone with iron clamps: a harder wall, but it reaches no further.
   fortified: 54,
+  // One block, with a great bow on top: see players/ballista.ts. Numbers up to here are left for what the world is made of.
+  ballista: 200,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

@@ -30,6 +30,8 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
+  // Only seen while it falls. Standing, it's drawn by itself: see ballista.ts.
+  ballista: same('oakWood'),
   glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
@@ -151,8 +153,8 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
       for (let x = 0; x < CHUNK; x++) {
         const here = at(x, y, z);
         const block = nearby[here]!;
-        // The Heartstone is drawn by itself: see heartstone.ts.
-        if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
+        // The Heartstone and ballistas are drawn by themselves: see heartstone.ts and ballista.ts.
+        if (block === BLOCK.air || block === BLOCK.heartstone || block === BLOCK.ballista || block >= THICK) continue;
         if (block === BLOCK.water) addWater(water, x, y, z, here);
         else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms);
         // Glass is cut out like plants, so the gaps can be seen through.
