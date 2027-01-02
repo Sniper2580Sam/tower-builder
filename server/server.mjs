@@ -9356,6 +9356,12 @@ var tuning_default = {
 	axeHurt: 11,
 	axeReach: 3.2,
 	axeRepeat: .8,
+	maulHurt: 14,
+	maulReach: 3.2,
+	maulRepeat: 1.2,
+	maulPush: 9,
+	maulLift: 5,
+	maulBreaks: 4.5,
 	spearHurt: 8,
 	spearReach: 4.6,
 	spearRepeat: .85,
@@ -9722,5 +9728,5 @@ async function run(env, game, build) {
 	process.exit(0);
 }
 // server/main.mjs
-await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "3bde25ec72d123c1482ebe2595a279109d5586fb");
+await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "aed0295a1017095e2566c315a64d65b01899d976");
 export {};
