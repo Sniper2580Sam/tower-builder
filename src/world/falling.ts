@@ -40,6 +40,8 @@ export interface Collapses {
   batter(cell: Cell, force: number): FallingBlock | null;
   /** How much force it takes to smash what's here, from new. 0 for anything that can't be smashed. */
   toughnessAt(x: number, y: number, z: number): number;
+  /** The same, less whatever damage it has had. */
+  leftAt(x: number, y: number, z: number): number;
   /** Lowest first. */
   readonly warnings: readonly Warning[];
   readonly pieces: readonly Piece[];
@@ -239,6 +241,10 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   return {
     changed, step, damaged, resume, strike, batter: hit,
     toughnessAt: (x, y, z) => toughnessOf(world.get(x, y, z), formAt({ x, y, z })),
+    leftAt(x, y, z) {
+      const [block, form, old] = [world.get(x, y, z), formAt({ x, y, z }), hurt.get(keyOf({ x, y, z }))];
+      return toughnessOf(block, form) - (old?.block === block && old.form === form ? old.force : 0);
+    },
     unsettled: () => ({
       air: pieces.map((piece) => ({ ...piece })),
       loose: [...waiting.values(), ...[...smashed.values()].flat()].map(({ x, y, z }) => ({ x, y, z })),
