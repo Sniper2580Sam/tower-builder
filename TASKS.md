@@ -239,7 +239,7 @@ Samuel's decision, 2 January 2027: build this before he plays 1.7. If that chang
 
 ### 1.23 Storms: how they look and sound
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.13, 1.17, 1.18
 
