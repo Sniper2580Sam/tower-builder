@@ -8,7 +8,7 @@ import { BLOCK } from './blocks';
  * - water and plants hold nothing up, and nothing stops players walking into them.
  *
  * toughness is how hard a landing it takes to smash a built block: the weight of what lands on it times how far that
- * fell, added up. hits is how many times someone has to hit a block to break it by hand, or one if it isn't given.
+ * fell, added up. hits is how many times someone has to hit a block to break it by hand, or one if it isn't given. 0 is never.
  *
  * wet plants grow under water, and the water is still there round them.
  *

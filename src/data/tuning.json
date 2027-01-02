@@ -70,6 +70,7 @@
   "eyeHeight": 1.62,
   "reach": 5,
   "buildRepeat": 0.22,
+  "digRepeat": 0.35,
   "putBack": 0.35,
   "hammerRepeat": 0.45,
   "hammerMends": 0.25,
