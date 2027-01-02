@@ -1,7 +1,7 @@
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT } from './generate';
 import { MATERIAL, WET } from './materials';
-import { joins, UP } from './shapes';
+import { FITTING, joins, UP } from './shapes';
 
 // The rule, from section 3 of DESIGN.md:
 // - A built block stands on whatever holds it up from below, or reaches out sideways from a neighbour.
@@ -17,6 +17,8 @@ import { joins, UP } from './shapes';
 // - When logs fall or are blown up, every leaf that's at least as close to them as to anything still standing falls
 //   too. Otherwise a crown would be left hanging from the next tree.
 // - Ice floats, so any piece of it with water underneath counts as ground.
+// - Fittings, such as ladders, lanterns and furniture, hang on to whatever they touch, even from below. They carry
+//   nothing but each other.
 
 export interface Cell { x: number; y: number; z: number }
 /** `form` is its shape, from shapes.ts, if it isn't a full block. */
@@ -53,6 +55,9 @@ const [TERRAIN, LOG, LEAVES] = [['terrain', 'log'], ['log'], ['leaves']].map((ki
 const isTerrain = (block: number) => TERRAIN[block] === 1;
 const isLog = (block: number) => LOG[block] === 1;
 const isLeaves = (block: number) => LEAVES[block] === 1;
+
+/** Fittings weigh so little that they reach as far as iron, whatever they're made of. */
+const FITTING_STEP = REACH / 8;
 
 /** One column of the world, copied so it's quick to search. */
 interface Column {
@@ -119,6 +124,9 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   /** True if these two neighbours touch, so that one could hold up the other. `side` is as in shapes.ts, going from a to b. */
   const touching = (a: Column, ay: number, b: Column, by: number, side: number) =>
     (!a.forms && !b.forms) || joins(a.forms?.[ay] ?? 0, b.forms?.[by] ?? 0, side);
+
+  const isFitting = (column: Column, y: number) => column.forms !== null && FITTING[column.forms[y]!] === 1;
+  const stepAt = (column: Column, y: number): number => { const step = STEP[column.blocks[y]!]!; return step && isFitting(column, y) ? Math.min(step, FITTING_STEP) : step; };
 
   const isFixed = (column: Column, y: number) =>
     y < column.groundTop || (column.blocks[y] === BLOCK.ice && WET[column.blocks[y - 1]!] === 1);
@@ -188,7 +196,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   for (let i = 0; i < queue.length; i++) {
     const column = queue[i]!;
     for (let y = column.groundTop; y < column.top; y++) {
-      const step = STEP[column.blocks[y]!]!;
+      const step = stepAt(column, y);
       if (!step) continue;
       if (step * span < REACH) {
         span = Math.ceil(REACH / step);
@@ -216,19 +224,21 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
     column.used[y] = used;
     waiting[used]!.push({ column, y });
   };
+  const canHang = (column: Column, y: number) => isLeaves(column.blocks[y]!) || isFitting(column, y);
   /** Passes support on from a block that stands: free to the block above, one step to each side. */
   const pass = (column: Column, y: number, used: number) => {
     const leaves = isLeaves(column.blocks[y]!);
-    if (y + 1 < HEIGHT && touching(column, y, column, y + 1, UP)) reach(column, y + 1, used, false, leaves);
+    const fitting = isFitting(column, y);
+    if (y + 1 < HEIGHT && (!fitting || isFitting(column, y + 1)) && touching(column, y, column, y + 1, UP)) reach(column, y + 1, used, false, leaves);
     for (let side = 0; side < 4; side++) {
       const next = beside(column, side);
-      if (touching(column, y, next, y, SIDE_NUMBER[side]!)) reach(next, y, used, true, leaves);
+      if ((!fitting || isFitting(next, y)) && touching(column, y, next, y, SIDE_NUMBER[side]!)) reach(next, y, used, true, leaves);
     }
-    if (y > 0 && isLeaves(column.blocks[y - 1]!)) reach(column, y - 1, used, true, leaves);
+    if (y > 0 && canHang(column, y - 1)) reach(column, y - 1, used, true, leaves);
   };
   const reach = (column: Column, y: number, used: number, takesStep: boolean, fromLeaves: boolean) => {
     const block = column.blocks[y]!;
-    if (STEP[block]) support(column, y, used + (takesStep ? STEP[block]! : 0));
+    if (STEP[block]) support(column, y, used + (takesStep ? stepAt(column, y) : 0));
     else if (isTerrain(block) && !fromLeaves) {
       const lump = lumpAt(column, y);
       if (!lump || lump.held) return;
@@ -241,12 +251,12 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   function spreadSupport(): void {
     for (const column of inReach) {
       for (let y = column.groundTop; y < column.top; y++) {
-        const step = STEP[column.blocks[y]!]!;
+        const step = stepAt(column, y);
         if (!step) continue;
         if (y === 0 || (isGround(column, y - 1) && touching(column, y - 1, column, y, UP))) support(column, y, 0);
         else {
           for (let side = 0; side < 4; side++) if (isGround(beside(column, side), y) && touching(column, y, beside(column, side), y, SIDE_NUMBER[side]!)) support(column, y, step);
-          if (y + 1 < HEIGHT && isLeaves(column.blocks[y]!) && isGround(column, y + 1)) support(column, y, step);
+          if (y + 1 < HEIGHT && canHang(column, y) && isGround(column, y + 1)) support(column, y, step);
         }
       }
     }

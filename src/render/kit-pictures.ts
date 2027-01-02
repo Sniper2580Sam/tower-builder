@@ -106,6 +106,16 @@ const timber = (code: string, salt: number): Paint => {
   const c = hex(code);
   return (x, y) => shade(c, bevel(x, 20, 63 - x, 20, 5) + soft(x, y, 4, 64, salt) * 0.1 + soft(x, y, 8, 32, salt + 1) * 0.07 + (Math.abs(x - 22 - soft(0, y, 64, 16, salt + 2) * 4) < 0.9 ? -0.2 : 0));
 };
+/** A beam with iron straps round both ends. */
+const strapped = (code: string, salt: number): Paint => {
+  const [beam, c] = [timber(code, salt), hex('#4a4f57')];
+  return (x, y) => {
+    const at = Math.min(Math.abs(y - 14), Math.abs(y - 49));
+    if (at > 5) return shade(beam(x, y)!, at < 7 ? 0.72 : 1);
+    const stud = Math.hypot(Math.abs(x - 31.5) - 18, at);
+    return shade(c, (stud < 2.6 ? 1.45 : at > 3.6 ? 0.82 : 1) + grain(x, y, salt + 9, 0.1));
+  };
+};
 const bark = (code: string, salt: number): Paint => {
   const c = hex(code);
   return (x, y) => {
@@ -264,7 +274,7 @@ const PAINTS: Record<string, Paint> = {
   glow: () => [255, 205, 120], flame, embers, window: glass('#ffce7a', 46), windowDark: glass('#6f93a3', 47),
   red: cloth('#a8342c', 50), blue: cloth('#34558f', 51), green: cloth('#3f6b41', 52), cream: cloth('#e5d6b4', 53), black: cloth('#33313a', 54), hide: cloth('#b0906a', 55), gold: cloth('#d6a53f', 56),
   hay: thatch('#d0ad55', 57), rope: cloth('#a58a5c', 58), arrowTarget: (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); return d < 6 ? [214, 165, 60] : d < 14 ? [170, 52, 44] : d < 22 ? [232, 222, 196] : d < 29 ? [170, 52, 44] : [205, 172, 92]; },
-  crate: crate('#a07a4a', 70), barrel: barrel('#8a623c', 71), barrelTop: rings('#9a7147', '#5a5d64', 72), crop: tufts('#d3b355', 73), cabbage: leaves('#7fa35a', 74),
+  strappedTimber: strapped('#60432b', 86), crate: crate('#a07a4a', 70), barrel: barrel('#8a623c', 71), barrelTop: rings('#9a7147', '#5a5d64', 72), crop: tufts('#d3b355', 73), cabbage: leaves('#7fa35a', 74),
   tallGrass: tufts('#7da04a', 75), flowers: tufts('#6f9646', 76, '#f0d264'), blueFlowers: tufts('#6f9646', 77, '#8f86d8'), redFlowers: tufts('#6f9646', 78, '#c9483c'), fern: tufts('#4f8a45', 79), dryTuft: tufts('#cdb25f', 80), winterGrass: tufts('#b3ab8c', 81), reeds: tufts('#8a9a4c', 82),
   ivy: leaves('#4d7a3c', 83), embersDark: metal('#3a3532', 47),
   books: (x, y) => { const row = y < 32 ? 0 : 1; const n = Math.floor(x / 7); const c = ([[120, 46, 38], [52, 74, 110], [70, 92, 58], [150, 112, 56], [96, 62, 88], [60, 48, 40]] as Colour[])[Math.floor(rand(n, row, 48) * 6)]!; const v = y % 32; return v < 3 + rand(n, row, 49) * 7 ? [38, 28, 22] : shade(c, x % 7 < 1 ? 0.6 : v > 9 && v < 12 ? 1.35 : 1); },
@@ -292,6 +302,27 @@ for (const [name, code, mark] of [['Red', '#a8342c', '#eadbb8'], ['Blue', '#3455
   PAINTS[`banner${name}`] = banner(code, mark, false);
   PAINTS[`banner${name}Tail`] = banner(code, mark, true);
 }
+
+/** The ones the game itself uses, by the game's name for each. */
+const IN_GAME = {
+  limestoneRough: 'limestoneRough', limestoneBrick: 'limestoneBrick', limestoneSmooth: 'limestoneSmooth', limestoneSmall: 'limestoneSmall', graniteRough: 'graniteRough',
+  graniteBrick: 'graniteBrick', graniteSmooth: 'graniteSmooth', graniteSmall: 'graniteSmall', paleRough: 'paleRough', paleBrick: 'paleBrick', paleSmooth: 'paleSmooth',
+  paleSmall: 'paleSmall', basaltRough: 'basaltRough', basaltBrick: 'basaltBrick', basaltSmooth: 'basaltSmooth', basaltSmall: 'basaltSmall',
+  sandstoneRough: 'sandstoneRough', sandstoneBrick: 'sandstoneBrick', sandstoneSmooth: 'sandstoneSmooth', sandstoneSmall: 'sandstoneSmall', mossRough: 'mossRough',
+  mossBrick: 'mossBrick', mossSmooth: 'mossSmooth', mossSmall: 'mossSmall', limestoneRoughMoss: 'limestoneRoughMoss', graniteRoughMoss: 'graniteRoughMoss',
+  mossRoughMoss: 'mossRoughMoss', oakBeam: 'oakBeam', oakBeamEnd: 'oakBeamEnd', oakPlankDark: 'oakPlankDark', pineBeam: 'pineBeam', pineBeamEnd: 'pineBeamEnd',
+  pinePlankDark: 'pinePlankDark', oliveBeam: 'oliveBeam', oliveBeamEnd: 'oliveBeamEnd', olivePlankDark: 'olivePlankDark', spruceBeam: 'spruceBeam',
+  spruceBeamEnd: 'spruceBeamEnd', sprucePlankDark: 'sprucePlankDark', acaciaBeam: 'acaciaBeam', acaciaBeamEnd: 'acaciaBeamEnd', acaciaPlankDark: 'acaciaPlankDark',
+  hardwoodBeam: 'hardwoodBeam', hardwoodBeamEnd: 'hardwoodBeamEnd', hardwoodPlankDark: 'hardwoodPlankDark', plasterCream: 'plasterCream', plasterWhite: 'plasterWhite',
+  plasterOchre: 'plasterOchre', plasterRose: 'plasterRose', thatch: 'thatch', slate: 'slate', terracotta: 'terracotta', shakes: 'shakes', clay: 'clay',
+  barkRoof: 'barkRoof', hideRoof: 'hideRoof', redCloth: 'red', blueCloth: 'blue', greenCloth: 'green', goldCloth: 'gold', blackCloth: 'black', creamCloth: 'cream',
+  hide: 'hide', lane: 'lane', lanePale: 'lanePale', laneSnow: 'laneSnow', gravel: 'gravel', mud: 'mud', hay: 'hay', brass: 'brass', coal: 'coal', embers: 'embers',
+  crate: 'crate', barrel: 'barrel', barrelTop: 'barrelTop', snowCover: 'snowTop', lantern: 'glow', strappedTimber: 'strappedTimber', crop: 'crop',
+  redFlowers: 'redFlowers', books: 'books', kitIron: 'iron',
+} as const;
+export type KitPicture = keyof typeof IN_GAME;
+/** Painters for the game's own pictures, where x and y run from 0 to 16. */
+export const kitPictures = Object.fromEntries(Object.entries(IN_GAME).map(([name, paint]) => [name, (x: number, y: number) => PAINTS[paint]!(Math.floor(x * 4), Math.floor(y * 4))])) as Record<KitPicture, (x: number, y: number) => Colour | null>;
 
 const NAMES = Object.keys(PAINTS);
 const LAYER = new Map(NAMES.map((name, i) => [name, i]));

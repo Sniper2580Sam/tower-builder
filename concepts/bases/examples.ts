@@ -1,11 +1,11 @@
 // The concept bases: the kit put together. Every base can be drawn in any region.
-import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
-import { Build, type Way } from './kit/grid';
-import { palisade, roundTower } from './kit/parts';
-import { ease, hills, ledges, outside, Site } from './kit/site';
-import type { Shot } from './kit/stage';
-import { type Region, styleFor, type Tier } from './kit/style';
-import * as yard from './kit/yard';
+import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from '../../src/world/kit/buildings';
+import { Build, type Way } from '../../src/world/kit/grid';
+import { palisade, roundTower } from '../../src/world/kit/parts';
+import { ease, hills, ledges, outside, Site } from '../../src/world/kit/site';
+import type { Shot } from '../../src/world/kit/grid';
+import { type Region, styleFor, type Tier } from '../../src/world/kit/style';
+import * as yard from '../../src/world/kit/yard';
 
 export interface Base { name: string; tier: Tier; region: Region; size: string; about: string; shot: Shot; build(region: Region): Build }
 const round = (from: (b: Build) => void) => { const b = new Build(); from(b); return b; };

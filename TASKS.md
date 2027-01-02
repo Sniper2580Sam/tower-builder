@@ -228,17 +228,18 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.12, 1.26
+- Try: Start a new world, pick a direction and walk. There's a landmark every few minutes. Go up to one, walk in through the door, and knock a wall out. Would you change direction to go and look at one? Do any look out of place where they stand? Ladders, beds, chests and banners don't do anything yet.
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
-Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: use `landmark` from `concepts/bases/landmarks.ts`. They come with level ground round their buildings, so blend that into the land. Add smoke to the campfires and chimneys, turn the windmill's sails, and light the lighthouse and the beacon at night.
+Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: `landmark` in `src/world/kit/landmarks.ts`. Smoke, turning sails and big lights come in 1.47.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
-Where it's at: built on branch `1.22-landmarks`, with 1.36 merged in. All 602 tests passed. Its second agent was stopped partway on 2 January 2027, so it still needs that check, then pictures in `public/built/1.22/`. Merge 1.36 first.
+How it works: `src/world/places.ts` chooses where each one goes from the seed and makes it, `src/world/kit/` has the designs, and `convert.ts` in there turns a design into game blocks, with something similar standing in for what isn't built yet. They're made in the background before anyone can see them. Enemy bases (1.48) and villages (1.49) use the same parts.
 
 ### 1.23 Storms: how they look and sound
 
@@ -822,7 +823,7 @@ Carried as a kit, built on site, used on gates and walls.
 - Area: World
 - Needs: 1.14, 2.7, 3.13
 
-A fort with a banner core and defenders. Build it with `grow` from `concepts/bases/`, so every one is different, following "What enemy bases look like" in DESIGN.md. Move the parts it needs into `src/world`. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
+A fort with a banner core and defenders. 1.48 puts the buildings in the world, built with `grow` from `src/world/kit/`, following "What enemy bases look like" in DESIGN.md. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
 ### 3.7 Raid camp and respawns
 
@@ -881,7 +882,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `concepts/bases/kit/shapes.ts` has each one as boxes. Raiders should open or break doors, and villagers only open them.
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them.
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 

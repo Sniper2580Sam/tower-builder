@@ -182,8 +182,10 @@ Ben's request, 1 January 2027. The details are *(proposed)*.
 
 - Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
-- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- To place them, split the map into squares of 256 blocks. About three in four get one where there is land that suits it, which makes roughly 250. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 190 blocks away at the usual setting, and a player can turn that down to 96, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- A landmark shapes the land under it a little, and eases back into it at the edges. It only goes where the ground suits it, at least 90 blocks from the start. (Built in 1.22.)
+- Doors stand open, and ladders, beds, chests, banners and lights are scenery until the items that make them work. *(proposed)*
 - Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
 - They're quiet places. Trading itself comes with villages.
 - They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
@@ -366,7 +368,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
-- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - Players can make and use every block that bases are made of.
 
 ### Furniture
