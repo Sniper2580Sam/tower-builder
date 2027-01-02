@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
+import { pipeline } from "node:stream";
 import { extname, join, normalize, sep } from "node:path";
 import { createHash } from "node:crypto";
 // src/world/blocks.ts
@@ -8851,6 +8852,14 @@ var [OFTEN, BURST, WHOLE] = [
 	120,
 	15
 ];
+/**
+* How far someone can go in a second, and how far at once after a pause, in blocks along the ground. It's far more than
+* running, falling or being blown about needs. Making new land is the slowest thing the server does, so nobody can make it
+* do that all over the map at once.
+*/
+var [FAST, LEAP] = [30, 120];
+/** How many hits on tough blocks can arrive at once, if a slow connection has held them up. */
+var BLOWS = 8;
 /** Land more than this many chunks from everyone is forgotten, and how often to look, in seconds. It's made again if it's needed. */
 var [NEAR, TIDY] = [6, 15];
 var keyOf = ({ x, y, z }) => `${x},${y},${z}`;
@@ -8975,6 +8984,10 @@ function createRoom({ land, seed, time = 0 }, t) {
 				const hits = (old?.value === here ? old.hits : 0) + 1;
 				const hurt = collapses.toughnessAt(cell.x, cell.y, cell.z) ? 1 - collapses.leftAt(cell.x, cell.y, cell.z) / collapses.toughnessAt(cell.x, cell.y, cell.z) : 0;
 				const needs = hitsFor(here & 255, here >> 8);
+				if (needs > 1) {
+					if (person.blows < 1) return;
+					person.blows--;
+				}
 				const done = needs === 1e400 ? 0 : Math.min(1, hits / needs + hurt);
 				if (act.do === "hit" || done < .998) {
 					if (person.hits.size > 500) person.hits.clear();
@@ -9123,15 +9136,15 @@ function createRoom({ land, seed, time = 0 }, t) {
 			if (people.size >= 8) return null;
 			tell();
 			const who = ++count;
-			const at = land.start();
+			const home = land.start();
 			const person = {
 				who,
 				name,
 				send,
 				pose: [
-					at.x,
-					at.y,
-					at.z,
+					home.x,
+					home.y,
+					home.z,
 					0,
 					0,
 					0
@@ -9139,12 +9152,20 @@ function createRoom({ land, seed, time = 0 }, t) {
 				moved: true,
 				ack: 0,
 				spare: BURST,
+				leap: LEAP,
+				blows: BLOWS,
 				hits: /* @__PURE__ */ new Map(),
 				hear(said) {
 					if (!people.has(who)) return;
 					if (isPose(said.me)) {
-						person.pose = [...said.me];
-						person.moved = true;
+						const [x, , z] = said.me;
+						const far = Math.hypot(x - person.pose[0], z - person.pose[2]);
+						const back = Math.hypot(x - home.x, z - home.z) < 2;
+						if (back || far <= person.leap) {
+							if (!back) person.leap -= far;
+							person.pose = [...said.me];
+							person.moved = true;
+						}
 					}
 					if (!Array.isArray(said.acts)) return;
 					for (const one of said.acts) {
@@ -9171,7 +9192,11 @@ function createRoom({ land, seed, time = 0 }, t) {
 			if (!people.size) return;
 			time += dt;
 			steps++;
-			for (const person of people.values()) person.spare = Math.min(BURST, person.spare + OFTEN * dt);
+			for (const person of people.values()) {
+				person.spare = Math.min(BURST, person.spare + OFTEN * dt);
+				person.leap = Math.min(LEAP, person.leap + FAST * dt);
+				person.blows = Math.min(BLOWS, person.blows + dt / t.digRepeat);
+			}
 			const happened = collapses.step(dt);
 			warned.push(...happened.warned);
 			fell.push(...happened.fell);
@@ -9422,6 +9447,15 @@ var [MORE, TEXT, CLOSE, PING, PONG] = [
 var CHECK = 2e4;
 /** Someone this many bytes behind isn't keeping up, and would fill the computer's memory. */
 var BEHIND = 8e6;
+/** The most pieces one message can come in. Browsers hardly ever use more than one. */
+var PIECES = 64;
+/** How long someone gets to hang up at their end, in milliseconds. Some never do. */
+var PATIENCE = 2e3;
+/** Says one last thing and hangs up, whether or not the other end does. */
+function hangUp(socket, last) {
+	socket.end(last);
+	setTimeout(() => socket.destroy(), PATIENCE).unref();
+}
 /** One message, or part of one, ready to send. Servers never scramble theirs. */
 function frame(kind, body = Buffer.alloc(0)) {
 	const long = body.length > 65535 ? 8 : body.length > 125 ? 2 : 0;
@@ -9439,7 +9473,7 @@ function frame(kind, body = Buffer.alloc(0)) {
 function accept(request, socket, first, { longest, onText, onEnd }) {
 	const key = request.headers["sec-websocket-key"];
 	if (request.method !== "GET" || !/^websocket$/i.test(request.headers.upgrade ?? "") || request.headers["sec-websocket-version"] !== "13" || !/^[A-Za-z0-9+/]{22}==$/.test(key ?? "")) {
-		socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+		hangUp(socket, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
 		return null;
 	}
 	socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash("sha1").update(key + MAGIC).digest("base64")}\r\n\r\n`);
@@ -9450,6 +9484,7 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 	/** What has arrived and hasn't been read yet, and the parts so far of a message sent in several. */
 	let waiting = Buffer.alloc(0);
 	let parts = null;
+	let size = 0;
 	const end = (code) => {
 		if (over) return;
 		over = true;
@@ -9457,10 +9492,18 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 		if (code && socket.writable) {
 			const body = Buffer.alloc(2);
 			body.writeUInt16BE(code);
-			socket.end(frame(CLOSE, body));
-			setTimeout(() => socket.destroy(), 2e3).unref();
+			hangUp(socket, frame(CLOSE, body));
 		} else socket.destroy();
 		onEnd();
+	};
+	/** Everything goes out through here, so nobody can make the server hold on to more than this. */
+	const write = (bytes) => {
+		if (over) return;
+		if (socket.writableLength > BEHIND) {
+			end();
+			return;
+		}
+		socket.write(bytes);
 	};
 	const timer = setInterval(() => {
 		if (!heard) {
@@ -9468,7 +9511,7 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 			return;
 		}
 		heard = false;
-		socket.write(frame(PING));
+		write(frame(PING));
 	}, CHECK);
 	timer.unref();
 	/** Reads one frame off the front of what's waiting. Returns false if it hasn't all arrived. */
@@ -9493,7 +9536,7 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 			length = Number(waiting.readBigUInt64BE(2));
 			at = 10;
 		}
-		if (length + (parts?.length ?? 0) > longest * 4) {
+		if (length + size > longest * 4) {
 			end(1009);
 			return false;
 		}
@@ -9503,16 +9546,21 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 		for (let i = 0; i < length; i++) body[i] ^= mask[i & 3];
 		waiting = waiting.subarray(at + 4 + length);
 		if (kind === CLOSE) end(1e3);
-		else if (kind === PING) socket.write(frame(PONG, body));
+		else if (kind === PING) write(frame(PONG, body));
 		else if (kind === TEXT || kind === MORE) {
 			if (kind === TEXT === (parts !== null)) {
 				end(1002);
 				return false;
 			}
-			parts = parts ? Buffer.concat([parts, body]) : body;
+			(parts ??= []).push(body);
+			size += length;
+			if (parts.length > PIECES) {
+				end(1009);
+				return false;
+			}
 			if (last) {
-				const text = parts.toString("utf8");
-				parts = null;
+				const text = Buffer.concat(parts).toString("utf8");
+				[parts, size] = [null, 0];
 				onText(text);
 			}
 		} else if (kind !== PONG) end(1003);
@@ -9530,14 +9578,7 @@ function accept(request, socket, first, { longest, onText, onEnd }) {
 	socket.on("end", () => end());
 	if (first.length) queueMicrotask(() => take(first));
 	return {
-		send(text) {
-			if (over) return;
-			if (socket.writableLength > BEHIND) {
-				end();
-				return;
-			}
-			socket.write(frame(TEXT, Buffer.from(text)));
-		},
+		send: (text) => write(frame(TEXT, Buffer.from(text))),
 		close: () => end(1e3)
 	};
 }
@@ -9561,6 +9602,8 @@ var HELLO = 1e4;
 async function start({ port = 8787, address = "127.0.0.1", seed = 1, pages = [], game = null, log = console.log } = {}) {
 	const host = createHost(tuning_default, seed, log);
 	const open = /* @__PURE__ */ new Set();
+	/** Every connection, whatever it's for. */
+	const sockets = /* @__PURE__ */ new Set();
 	const server = createServer(async (request, response) => {
 		const answer = (code, words) => {
 			response.writeHead(code, { "content-type": "text/plain; charset=utf-8" }).end(words);
@@ -9576,7 +9619,7 @@ async function start({ port = 8787, address = "127.0.0.1", seed = 1, pages = [],
 				return;
 			}
 			const file = game && join(game, normalize(path.endsWith("/") ? `${path}index.html` : path));
-			if (!file || /\0|[\\/]\./.test(path) || !file.startsWith(game + sep) || !(await stat(file).catch(() => null))?.isFile()) {
+			if (!file || /\0|~|[\\/]\./.test(path) || !file.startsWith(game + sep) || !(await stat(file).catch(() => null))?.isFile()) {
 				answer(404, "Nothing here");
 				return;
 			}
@@ -9588,17 +9631,21 @@ async function start({ port = 8787, address = "127.0.0.1", seed = 1, pages = [],
 				response.end();
 				return;
 			}
-			createReadStream(file).on("error", () => response.destroy()).pipe(response);
+			pipeline(createReadStream(file), response, () => {});
 		} catch {
 			answer(400, "No");
 		}
+	});
+	server.on("connection", (socket) => {
+		sockets.add(socket);
+		socket.once("close", () => sockets.delete(socket));
 	});
 	server.on("upgrade", (request, socket, first) => {
 		socket.on("error", () => {});
 		const from = request.headers.origin;
 		const own = from && URL.canParse(from) && new URL(from).host === request.headers.host;
 		if (from && !own && !pages.includes(from) || open.size >= MOST) {
-			socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+			hangUp(socket, "HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
 			return;
 		}
 		let visitor = null;
@@ -9632,8 +9679,10 @@ async function start({ port = 8787, address = "127.0.0.1", seed = 1, pages = [],
 		async stop() {
 			for (const line of open) line.close();
 			host.stop();
-			server.closeAllConnections();
-			await new Promise((done) => server.close(done));
+			const closed = new Promise((done) => server.close(done));
+			await Promise.race([closed, new Promise((done) => setTimeout(done, 500))]);
+			for (const socket of sockets) socket.destroy();
+			await closed;
 		}
 	};
 }
@@ -9670,5 +9719,5 @@ async function run(env, game, build) {
 	process.exit(0);
 }
 // server/main.mjs
-await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "631d49575cc45c4d9b6f36565662e9488b68869e");
+await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "d765131e70b46f1c6708d56a99f1cab1983db73a");
 export {};
