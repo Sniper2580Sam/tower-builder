@@ -7,6 +7,7 @@ import { type Heartstone, landAt } from '../world/heartstone';
 import type { World } from '../world/world';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
+import { createSteady } from './steady';
 
 /** The colours of the heart on the title screen. */
 const FACETS = ['#f3a27c', '#d9694f', '#e07d5d', '#a9443a', '#c9573f'].map((code) => new Color(code));
@@ -14,6 +15,12 @@ const FACETS = ['#f3a27c', '#d9694f', '#e07d5d', '#a9443a', '#c9573f'].map((code
 const PLAIN = ['#ffffff', '#b4b4b4', '#cbcbcb', '#7f7f7f', '#a0a0a0'].map((code) => new Color(code));
 /** Seconds between one beat of its glow and the next. It brightens and fades gently, never like a flash. */
 const BEAT = 4;
+/** The see-through copy stays put for at least this many seconds, so sweeping across the edge of a block can't make it strobe. */
+const STAYS = 0.2;
+
+/** Where the see-through copy is, if it shows at all, and whether it could go there. */
+interface Copy { at: { x: number; y: number; z: number } | null; allowed: boolean }
+const alike = (a: Copy, b: Copy) => a.allowed === b.allowed && a.at?.x === b.at?.x && a.at?.y === b.at?.y && a.at?.z === b.at?.z;
 
 /** Gives each flat side its own shade, so it looks cut instead of moulded. */
 function facet(shape: BufferGeometry, seed: number, facets: Color[]): BufferGeometry {
@@ -105,6 +112,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
   const [good, bad] = [new Color('#4fa6ff'), new Color('#4a4b50')];
   const [blue, grey] = [new Color('#1f6fe0'), new Color('#a3a7ad')];
   let look = 0;
+  const steady = createSteady(STAYS, alike);
 
   function put({ all, markers }: Model, at: { x: number; y: number; z: number } | null, again: boolean): void {
     all.visible = at !== null;
@@ -131,7 +139,9 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       const again = near && (time > look || time < look - 1 || !real.all.visible);
       if (again) look = time + 0.4;
       put(real, heart.at, again);
-      put(ghost, heart.held ? heart.spot : null, true);
+      const copy = steady({ at: heart.held ? heart.spot : null, allowed: heart.refusal === null }, time);
+      // Gone at once when it's placed or put away, or there would be two of them.
+      put(ghost, heart.held ? copy.at : null, true);
       const calm = effects.reduced ? 0 : 1;
       // Two soft swells close together, like a heartbeat, and then a rest.
       const beat = (time % BEAT) / BEAT;
@@ -142,8 +152,17 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       }
       // Sinks into itself while it's being packed up.
       real.all.scale.setScalar(1 - 0.55 * Math.min(1, heart.packing));
-      real.material.emissiveIntensity = 0.55 + swell * 0.12;
-      const allowed = heart.refusal === null;
+      // As it's damaged it comes apart and goes dull, so it's plain from across the base how it's doing.
+      const hurt = 1 - heart.strength;
+      real.turning.children.forEach((part, i) => {
+        const way = [1, -1, 0.6][i]!;
+        part.position.x = way * hurt * 0.1;
+        part.position.z = -way * hurt * 0.07;
+        part.rotation.z = way * hurt * 0.3;
+      });
+      real.material.color.setScalar(1 - hurt * 0.5);
+      real.material.emissiveIntensity = (0.55 + swell * 0.12) * (1 - hurt * 0.8);
+      const { allowed } = copy;
       for (const material of [ghost.material, ghost.rock]) { material.color.copy(allowed ? good : bad); material.opacity = allowed ? 0.62 : 0.5; }
       ghost.rock.color.multiplyScalar(0.45);
       ghost.material.emissive.copy(allowed ? blue : grey);
@@ -152,7 +171,7 @@ export function createHeartView(scene: Scene, world: World, ground: number, haze
       if (heart.at) {
         glow.position.set(heart.at.x + 0.5, heart.at.y + 1.5, heart.at.z + 0.5);
         const far = glow.position.distanceTo(eye);
-        glow.material.opacity = (0.34 + swell * 0.06) * (1 - Math.min(1, Math.max(0, (far - haze.near) / (haze.far - haze.near)))) * Math.min(1, far / 3);
+        glow.material.opacity = (0.34 + swell * 0.06) * (1 - hurt * 0.85) * (1 - Math.min(1, Math.max(0, (far - haze.near) / (haze.far - haze.near)))) * Math.min(1, far / 3);
       }
     },
   };

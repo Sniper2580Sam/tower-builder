@@ -83,7 +83,8 @@ export function growOn(seed: number, biome: Biome, x: number, z: number, depth: 
   }
 
   const meadow = isCold(biome) ? 0 : ramp(-0.1, 0.3, noise(seed + 373, x, z, 17));
-  if (roll < 0.03 + meadow * 0.42 && !isCold(biome)) return bed === stoneOf(biome) ? [] : [BLOCK.seaGrass];
+  // No thicker than this: turning quickly in a dense meadow makes the whole view flicker.
+  if (roll < 0.02 + meadow * 0.24 && !isCold(biome)) return bed === stoneOf(biome) ? [] : [BLOCK.seaGrass];
   if (bed === BLOCK.sand && roll > 1 - (isWarm(biome) ? 0.05 : 0.03)) return [BLOCK.shells];
   return [];
 }

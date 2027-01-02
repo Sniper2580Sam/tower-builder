@@ -43,7 +43,7 @@ export interface Person {
 const TOWER = [[-0.5, -0.6], [0.5, -0.6], [0.42, 0.1], [0.62, 0.22], [0.62, 0.6], [0.34, 0.6], [0.34, 0.4], [0.15, 0.4], [0.15, 0.6], [-0.15, 0.6], [-0.15, 0.4], [-0.34, 0.4], [-0.34, 0.6], [-0.62, 0.6], [-0.62, 0.22], [-0.42, 0.1]] as const;
 const sized = (points: readonly (readonly [number, number])[], by: number) => points.map(([x, y]) => [x * by, y * by] as const);
 
-/** One person, standing with their feet at 0 and facing +z. */
+/** One person, standing with their feet at 0 and facing +z. Their arms and legs are groups called `right arm`, `left leg` and so on, so they can be moved. */
 export function person(style: Style, who: Person): Group {
   const make = new Maker(style);
   const { bulk } = style;
@@ -62,6 +62,7 @@ export function person(style: Style, who: Person): Group {
   // Legs: thigh, knee, shin and a boot with a sole. Weight on one leg, the other a little out.
   for (const way of [-1, 1]) {
     const thigh = new Group();
+    thigh.name = way < 0 ? 'right leg' : 'left leg';
     thigh.position.set(way * wide * 0.17, leg, 0);
     thigh.rotation.set(way > 0 ? -0.2 : 0.02, way * 0.28, way * 0.085);
     const half = leg * 0.47;
@@ -157,6 +158,7 @@ export function person(style: Style, who: Person): Group {
   const padded = who.body === 'quilt' ? coat : who.body === 'mail' || who.body === 'surcoat' ? MAIL : who.body === 'leather' ? sleeve : LINEN;
   const limb = (way: number, lift: number, bend: number, out: number, holds: boolean): Group => {
     const upper = new Group();
+    upper.name = way < 0 ? 'right arm' : 'left arm';
     upper.position.set(way * wide * 0.42, torso * 0.83, 0);
     upper.rotation.set(-lift, 0, way * out);
     trunk.add(upper);

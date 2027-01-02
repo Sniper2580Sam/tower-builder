@@ -23,8 +23,10 @@ export const BLOCK = {
   // The Heartstone fills three of these, one above the other.
   heartstone: 52,
   iron: 53,
+  // Stone with iron clamps: a harder wall, but it reaches no further.
+  fortified: 54,
   // Under water. All but the coral rock are plants, with water round them.
-  seaGrass: 54, kelp: 55, kelpTop: 56, redWeed: 57, pinkCoral: 58, purpleCoral: 59, yellowCoral: 60, shells: 61, coralRock: 62,
+  seaGrass: 55, kelp: 56, kelpTop: 57, redWeed: 58, pinkCoral: 59, purpleCoral: 60, yellowCoral: 61, shells: 62, coralRock: 63,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

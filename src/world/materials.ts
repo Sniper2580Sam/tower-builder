@@ -8,13 +8,13 @@ import { BLOCK } from './blocks';
  * - water and plants hold nothing up, and nothing stops players walking into them.
  *
  * toughness is how hard a landing it takes to smash a built block: the weight of what lands on it times how far that
- * fell, added up.
+ * fell, added up. hits is how many times someone has to hit a block to break it by hand, or one if it isn't given.
  *
  * wet plants grow under water, and the water is still there round them.
  *
  * clear blocks let light straight through. shines is how brightly a block glows, from 1 to 15.
  */
-export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number; wet?: boolean; clear?: boolean; shines?: number }
+export interface Material { kind: 'terrain' | 'log' | 'leaves' | 'built' | 'water' | 'plant'; weight: number; span?: number; toughness?: number; hits?: number; wet?: boolean; clear?: boolean; shines?: number }
 
 /** What each block is made of, by block number. Air has no entry. */
 export const MATERIAL: (Material | undefined)[] = [];

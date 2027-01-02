@@ -353,6 +353,20 @@ const scallops = (list: readonly (readonly [number, number, number, number, stri
   }
   return null;
 };
+/** Darker cut stone than usual, with an iron clamp across each upright joint, so it's easy to tell from stone and iron. */
+const clampedStone: SolidPaint = (() => {
+  const stones = masonry('#7c7e88');
+  return (x, y) => {
+    const row = Math.floor(y / 8);
+    // How far along from the nearest upright joint, and how far down from the middle of the row.
+    const along = wrap(x + (row ? 4 : 0) + 4, 8) - 4;
+    const down = y - row * 8 - 4;
+    const clamp = Math.min(ease(2.75, 2.45, Math.abs(along)), ease(1.15, 0.85, Math.abs(down)));
+    const shadow = Math.min(ease(3, 2.5, Math.abs(along)), ease(1.9, 1, Math.abs(down - 0.35)));
+    const pin = ease(0.72, 0.42, Math.hypot(Math.abs(along) - 1.75, down));
+    return mix(shade(stones(x, y), 1 - 0.25 * shadow), mix(shade(hex('#43444b'), 1.12 - down * 0.12), hex('#a5a7ae'), pin), clamp);
+  };
+})();
 
 /** Every picture a block can show, by name. Colours are from "Biomes" in DESIGN.md. */
 const PICTURES = {
@@ -385,13 +399,13 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  seaGrass: blades('#5fa363', [[2, 3, 10], [5, 3, 14], [7, 8, 15.5], [10, 12, 12.5], [13, 12, 9], [8, 6, 9], [11, 14, 7]]),
+  seaGrass: blades('#7fae76', [[2, 3, 10], [5, 3, 14], [7, 8, 15.5], [10, 12, 12.5], [13, 12, 9], [8, 6, 9], [11, 14, 7]]),
   kelp: strand('#7f8f3c', false), kelpTop: strand('#8d9c42', true), redWeed: bushy('#a24b4e'),
   pinkCoral: branches('#e0647f', '#ffc2c4', BRANCHES), purpleCoral: fan('#a06bd0'), yellowCoral: branches('#e59a3c', '#ffe08a', TUBES),
   shells: scallops([[4.6, 5, 2.5, 0.5, '#f3ddc8'], [11.4, 10.6, 2.1, 2.6, '#e9b6a4'], [5.6, 12.6, 1.5, 4.4, '#cfc3d6']]),
   coralRock: rocky('#c99a8b', 0.1),
   tntSide, tntTop, tntCalm, tntDull,
-  glass: pane, lampSide, lampTop, iron: ironPlate,
+  glass: pane, lampSide, lampTop, iron: ironPlate, fortified: clampedStone,
 } satisfies Record<string, Paint>;
 
 export type Picture = keyof typeof PICTURES;

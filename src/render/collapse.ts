@@ -2,13 +2,14 @@ import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial,
   type MeshLambertMaterial, MeshLambertMaterial as Lambert, NormalBlending, Points, Quaternion, type Scene, ShaderMaterial, Vector3,
 } from 'three';
+import type { Struck } from '../players/build';
 import type { Blast } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { MATERIAL } from '../world/materials';
 import type { Collapses, Happenings } from '../world/falling';
 import { SHAPE, shapeOf } from '../world/shapes';
 import type { IsSolid } from '../world/solid';
-import { FILLED_AT, fillWindows, joinColumns, type Windows } from './columns';
+import { FILLED_AT, fallingShade, fillWindows, joinColumns, type Windows } from './columns';
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
@@ -33,7 +34,8 @@ const TURNS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new Quaternion().setFromEuler(
   new Euler((i & 3) * Math.PI / 2, ((i * 3) & 3) * Math.PI / 2, (i >> 2) * Math.PI / 2),
 ));
 
-interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; spin: number; turn: number; age: number; colour: Color }
+/** `off` is a thin block it was chipped from, if any. The bit starts inside that block's space, so it can fall through it. */
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; spin: number; turn: number; age: number; colour: Color; off?: { x: number; y: number; z: number } }
 interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; age: number; life: number; colour: Color }
 
 /** The six faces of a falling block, in the order of Three.js's box: right, left, top, bottom, front, back. */
@@ -94,6 +96,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   // light and dark sides, still stream past like a strobe light when it falls right beside you.
   const plain = instances(fadeIntoSky(new MeshBasicMaterial({ color: PLAIN })), MOST.pieces, false);
   const colours = new Map<number, Color>();
+  const paleOf = ({ r, g, b }: Color) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const paleness = (block: number) => paleOf(colourOf(block));
   const colourOf = (block: number) => {
     let colour = colours.get(block);
     if (!colour) colours.set(block, (colour = MATERIAL[block]?.clear ? SHARDS : averageColour(faces(block)[0]!)));
@@ -110,6 +114,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   const bits: Bit[] = [];
   const puffs: Puff[] = [];
   let windows: Windows = new Map();
+  /** The most blocks that have been in the air at once since the last time there were none. */
+  let most = 0;
 
   const cloud = new BufferGeometry();
   const spot = (size: number) => new BufferAttribute(new Float32Array(MOST.dust * size), size).setUsage(DynamicDrawUsage);
@@ -140,11 +146,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   dust.frustumCulled = false;
   group.add(dust);
 
-  function puff(x: number, y: number, z: number, block: number, size: number, push: number): void {
+  function puff(x: number, y: number, z: number, block: number, size: number, push: number): Puff {
     if (puffs.length >= MOST.dust) puffs.shift();
     // Greyer than the block it came from. Not pale: blocks falling through pale dust flicker like a strobe light.
     const tint = colourOf(block).clone().lerp(new Color('#8f887d'), 0.6);
-    puffs.push({ x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint });
+    const made = { x, y, z, vx: random(-push, push), vy: random(0.1, 0.9), vz: random(-push, push), size, age: 0, life: random(1.2, 3), colour: tint };
+    puffs.push(made);
+    return made;
   }
 
   function shatter(x: number, y: number, z: number, block: number, pieces: number, speed: number, small = shatters(block)): Bit[] {
@@ -164,6 +172,9 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     return made;
   }
 
+  /** True if a bit can't go here. */
+  const blocked = ({ off }: Bit, x: number, y: number, z: number) => isSolid(x, y, z) && !(off && off.x === x && off.y === y && off.z === z);
+
   return {
     /** Starts the effects for what has just happened. */
     show({ fell, landed, broken }: Happenings): void {
@@ -172,12 +183,15 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       for (const { x, y, z, block, form, force } of landed) {
         if (shatters(block, form)) continue;
         const speed = Math.min(3.2, 1 + force * 0.085);
-        shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed);
-        if (Math.random() < share) puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2);
+        // As dusty as the blocks it came from, when there's a lot coming down.
+        const dusty = (colour: Color) => colour.multiplyScalar(fallingShade(paleOf(colour), FILLED_AT, most));
+        for (const bit of shatter(x, y, z, block, Math.max(1, Math.round(5 * share)), speed)) dusty(bit.colour);
+        if (Math.random() < share) dusty(puff(x + 0.5, y + 0.2, z + 0.5, block, random(1.4, 2.4) + Math.min(2, force / 20), 2.2).colour);
         // Hides the ground at the foot of a falling wall: rubble bouncing over white snow flickers.
         if (Math.random() < share) {
-          puff(x + 0.5 + random(-0.6, 0.6), y + 0.3, z + 0.5 + random(-0.6, 0.6), block, 2.6, 1);
-          puffs.at(-1)!.vy = random(0, 0.2);
+          const low = puff(x + 0.5 + random(-0.6, 0.6), y + 0.3, z + 0.5 + random(-0.6, 0.6), block, 2.6, 1);
+          low.vy = random(0, 0.2);
+          dusty(low.colour);
         }
       }
       for (const { x, y, z, block } of broken) {
@@ -188,6 +202,17 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         // Only a few shards, however big the wall: hundreds of specks falling against a bright sky flicker too.
         if (shatters(block, form)) { if (Math.random() < 40 / fell.length) shatter(x, y, z, block, 3, 1.2, true); }
         else if (Math.random() < Math.min(0.5, 60 / fell.length)) puff(x + 0.5, y + 0.5, z + 0.5, block, 1.3, 0.5);
+      }
+    },
+
+    /** A few chips from a block that someone hit, and more when it breaks. */
+    chip({ cell, block, done, at }: Struck): void {
+      const thin = Math.floor(at.x) === cell.x && Math.floor(at.y) === cell.y && Math.floor(at.z) === cell.z;
+      for (const bit of shatter(at.x - 0.5, at.y - 0.5, at.z - 0.5, block, done < 1 ? 2 : 6, 1.6, true)) {
+        for (const way of ['x', 'y', 'z'] as const) bit[way] = at[way] + (bit[way] - at[way]) * 0.35;
+        if (thin) bit.off = cell;
+        // Away from the middle of the block, so they don't pour down through it.
+        for (const [way, speed] of [['x', 'vx'], ['z', 'vz']] as const) bit[speed] += (at[way] - cell[way] - 0.5) * 2.5;
       }
     },
 
@@ -215,6 +240,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     },
 
     step(dt: number, collapses: Collapses): void {
+      most = collapses.pieces.length ? Math.max(most, collapses.pieces.length) : 0;
       // A trickle of dust from under blocks that are about to go.
       const doomed = collapses.warnings;
       for (let i = 0; i < Math.min(3, doomed.length); i++) {
@@ -229,7 +255,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         bit.age += dt;
         if (bit.vy === 0 && bit.vx === 0) {
           // Lying still, unless what it's on has gone.
-          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y - bit.size / 2 - 0.02), Math.floor(bit.z))) bit.vy = -0.1;
+          if (!blocked(bit, Math.floor(bit.x), Math.floor(bit.y - bit.size / 2 - 0.02), Math.floor(bit.z))) bit.vy = -0.1;
           continue;
         }
         bit.vy -= 22 * dt;
@@ -238,13 +264,13 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
           const speed = way === 'x' ? 'vx' : 'vz';
           const old = bit[way];
           bit[way] += bit[speed] * dt;
-          if (!isSolid(Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))) continue;
+          if (!blocked(bit, Math.floor(bit.x), Math.floor(bit.y), Math.floor(bit.z))) continue;
           bit[way] = old;
           bit[speed] *= -0.3;
         }
         bit.y += bit.vy * dt;
         const under = Math.floor(bit.y - bit.size / 2);
-        if (bit.vy < 0 && isSolid(Math.floor(bit.x), under, Math.floor(bit.z))) {
+        if (bit.vy < 0 && blocked(bit, Math.floor(bit.x), under, Math.floor(bit.z))) {
           bit.y = under + 1 + bit.size / 2;
           if (bit.vy > -2.5) bit.vx = bit.vy = bit.vz = bit.spin = 0;
           else {
@@ -268,7 +294,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     },
 
     /** `ahead` is how far we are towards the next step, in seconds. `tall` is the height of the picture in pixels, and `outdoors` how light it is outside, from 0 to 1. */
-    draw(collapses: Collapses, ahead: number, tall: number, outdoors: number): void {
+    draw(collapses: Collapses, dug: readonly Struck[], ahead: number, tall: number, outdoors: number): void {
       for (const mesh of [...falling.values(), ...cracks.values(), plain]) mesh.count = 0;
       (plain.material as MeshBasicMaterial).color.set(PLAIN).multiplyScalar(outdoors);
       if (effects.reduced) {
@@ -286,10 +312,10 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       const lumps = solid.length + filled.filling.length + shaped.length;
       [...solid, ...filled.filling, ...shaped, ...shaped.map((piece) => ({ ...piece, form: 0 }))].forEach(({ x, y, z, block, form = 0, speed, from }, i) => {
         const kind = block | (form << 8);
-        const most = form ? MOST.shaped : MOST.pieces;
+        const room = form ? MOST.shaped : MOST.pieces;
         let mesh = falling.get(kind);
-        if (!mesh) falling.set(kind, (mesh = instances(faces(block), most, true, form)));
-        if (mesh.count >= most) return;
+        if (!mesh) falling.set(kind, (mesh = instances(faces(block), room, true, form)));
+        if (mesh.count >= room) return;
         const now = y - speed * ahead;
         // Most of a wall comes down in one piece, hardly tipping, while loose blocks here and there tumble freely. If
         // they all tumbled, or several in a row going down, light and dark rows would stream past like a strobe light when
@@ -302,7 +328,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
         axis.set(roll, 0.2, Math.cos(x * 39.425 + z * 11.135 + from * 83.155)).normalize();
         turned.setFromAxisAngle(axis, tilt);
         // As light as whatever it's falling past.
-        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z)));
+        mesh.setColorAt(mesh.count, shade.setScalar(brightAt(x, Math.floor(now + 0.5), z) * fallingShade(paleness(block), speed, most, filled.filling[i - solid.length]?.storey)));
         mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, now + 0.5, z + 0.5), turned, scale.setScalar(i >= lumps ? Math.min(1, speed / FILLED_AT) : loose ? 0.98 : 1)));
       });
       const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {
@@ -315,7 +341,12 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       };
       // Blasts give no warning, so their cracks would only flicker for an instant.
       for (const { x, y, z, form, left, warning } of collapses.warnings) if (warning) crack(x, y, z, 1 - left / warning, form);
-      for (const { x, y, z, form, hurt } of collapses.damaged()) crack(x, y, z, hurt, form);
+      const hitByHand = new Set<string>();
+      for (const { cell: { x, y, z }, form, done } of dug) {
+        hitByHand.add(`${x},${y},${z}`);
+        crack(x, y, z, done, form);
+      }
+      for (const { x, y, z, form, hurt } of collapses.damaged()) if (!hitByHand.has(`${x},${y},${z}`)) crack(x, y, z, hurt, form);
 
       rubble.count = bits.length;
       bits.forEach((bit, i) => {

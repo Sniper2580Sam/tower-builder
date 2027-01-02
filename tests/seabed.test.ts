@@ -9,6 +9,7 @@ import { landAt, whyNot } from '../src/world/heartstone';
 import { LAND_CHANGES, LAND_VERSION, wildLand } from '../src/world/land';
 import { createLight } from '../src/world/light';
 import { isPlant, SOLID, WET } from '../src/world/materials';
+import { findWays } from '../src/world/ways';
 import { World } from '../src/world/world';
 
 const { air, water, ice, grass, rock, sand, kelp, kelpTop, seaGrass, redWeed, pinkCoral, purpleCoral, yellowCoral, coralRock, shells } = BLOCK;
@@ -83,6 +84,17 @@ describe('plants with water round them', () => {
       return player.y;
     };
     expect(swim(4.5)).toBe(swim(9.5));
+  });
+  it('are swum through by raiders just like water', () => {
+    const away = (plants: boolean) => {
+      const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(rock, 0, CHUNK * CHUNK * 20), start: () => ({ x: 0, y: 20, z: 0 }) });
+      for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) for (let y = 14; y < 20; y++) if (Math.max(Math.abs(x), Math.abs(z)) >= 5 && Math.max(Math.abs(x), Math.abs(z)) <= 9) world.set(x, y, z, plants && y < 19 ? kelp : water);
+      const ways = findWays(world, { x: 0, y: 20, z: 0 }, 16, tuning, () => 0);
+      while (!ways.work(1000));
+      return ways.next(12, 20, 0)?.left;
+    };
+    expect(away(true)).toBe(away(false));
+    expect(away(true)).toBeGreaterThan(0);
   });
   it('dim the light as much as water does', () => {
     const light = createLight(pool());
