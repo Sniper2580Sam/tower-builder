@@ -147,6 +147,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const weapon = up ? weaponIn(hands.slot) : null;
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
+        if (blows.swung || blows.shot !== null) life.attacked();
         changed.forEach(view.changed);
         collapses.changed(changed);
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };

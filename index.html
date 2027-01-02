@@ -52,7 +52,8 @@
       #health { position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); display: none; align-items: center; gap: 7px; }
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
-      #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; transition: background-color 0.3s; }
+      #health i.safe { background: #efb04c; }
       #air { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); display: none; gap: 4px; }
       #air i { width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #d5efff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgb(120 190 235 / 75%) 24%); box-shadow: 0 0 3px rgb(0 0 0 / 60%); transition: transform .18s, opacity .18s; }
       #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }

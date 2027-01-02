@@ -35,6 +35,7 @@
   "healAfter": 6,
   "healSpeed": 1,
   "downFor": 4,
+  "safeFor": 2,
   "air": 15,
   "airBack": 2,
   "drownEvery": 1,

@@ -23,6 +23,8 @@ export function createHealthView(page: Document, effects: Effects) {
       shown += (dark - shown) * (1 - Math.exp(-9 * dt));
     },
     draw(health: Health): void {
+      // Gold while raiders can't hurt them.
+      bar.classList.toggle('safe', !!health.safe);
       bar.style.width = `${(health.now / health.most) * 100}%`;
       edges.style.opacity = (shown * (effects.reduced ? 0.5 : 1)).toFixed(2);
     },

@@ -563,6 +563,8 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027. Samuel hasn't seen it yet.) Losing the Heartstone is the penalty.
 
+Raiders can't hurt anyone for two seconds after they get back up, while the screen clears. Their health bar is gold until it ends, and attacking ends it early. (Ben's decision, 2 January 2027.) Blasts, falls and falling blocks still hurt. *(proposed)*
+
 ## 8. Defending the base
 
 ### Random raids
