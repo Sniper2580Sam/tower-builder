@@ -373,10 +373,13 @@ A few basic ready-made buildings come first, free to place until materials arriv
 - **The first five:** a length of wall with a walkway, a corner with steps, a gate, a tower and a house. Each is built in the biome's own stone and timber.
 - **Placing:** B swaps the hotbar to the buildings. A see-through copy shows where one will go, up to 40 blocks away. R turns it, and right click puts it down. The copy turns red, with the reason in words, if it can't go there. *(details proposed)*
 - **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
-- **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
+- **Walls join up:** point near the end of a wall, and the next piece turns and moves over by itself to carry it on at the same height. Words say when it will. *(turning proposed)*
 - **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
 - The gate stands open until doors work (3.13). The five gatehouses in `concepts/doors/` (6 to 10) will be ready-made buildings as well. (Samuel and Ben, 2 January 2027. Ben especially likes the early wooden one, 6.)
-- **Walls that fit the gap** (2.32): when a length of wall is longer than the space left for it, it gets shorter to fit. It never gets longer. Ben asked for this after playing, 2 January 2027, because walls and corners were hard to close into a full square, and for buildings that are easier to put in the right place. *(details proposed)*
+- **Walls that fit the gap:** when a wall or either side of a corner is longer than the space left for it, it gets shorter to fit. It never gets longer. Ben asked for this after playing, 2 January 2027, because walls and corners were hard to close into a full square, and for buildings that are easier to put in the right place. The rest is *(proposed)*:
+  - A wall can be 1 to 12 long, and each side of a corner 4 to 12. A corner needs one side of at least 11 to have room for its steps. Gates and towers stay 12, and say so if a gap is too short.
+  - A wall that joins another one leaves enough room for the last corner. If two walls were put down too close together for a corner, it takes the place of their ends. R makes it shorter still, because there's only one way round that fits there.
+  - A building only turns with the player once they've clearly turned, and the next one is offered as soon as they look away or walk on.
 
 ### Block shapes
 

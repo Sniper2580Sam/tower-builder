@@ -19,7 +19,7 @@ import { comeBack, createDangers, createFalls, createLife, hurt } from './player
 import { nameOf } from './players/keys';
 import { createNudge } from './players/nudge';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
-import { createReadyMade, whyWords } from './players/ready';
+import { createReadyMade, spotWords } from './players/ready';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
@@ -278,7 +278,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
-      const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
+      const offered = spot ? spotWords(spot, nameOf(settings.keys.shape)) : ready.resting ? '' : 'Point at the ground';
       heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);

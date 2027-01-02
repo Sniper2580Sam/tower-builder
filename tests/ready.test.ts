@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { READY, readyMade, WALK, WAY_UP } from '../src/world/kit/ready';
+import { READY, readyMade, type Size, WALK, WAY_UP } from '../src/world/kit/ready';
 import { floating, steady } from '../src/world/kit/stands';
 import { type Region, REGIONS } from '../src/world/kit/style';
 import { shutOut } from './walk';
@@ -25,5 +25,20 @@ describe('ready-made buildings', () => {
       expect(build.get(x, WALK - 1, z), `${x},${z}`).toBeDefined();
       expect(build.get(x, WALK, z), `${x},${z}`).toBeUndefined();
     }
+  });
+  // Every length of wall, and corners that are short on one side, on the other and on both.
+  const sizes: ['wall' | 'corner', Size][] = [...Array.from({ length: 12 }, (_, i) => ['wall', [i + 1, 12]] as ['wall', Size]), ...([[4, 12], [12, 4], [11, 7], [7, 11], [4, 4], [8, 5]] as const).map((size) => ['corner', size] as ['corner', Size])];
+  it.each(sizes.flatMap(([kind, size]) => (['heartlands', 'badlands'] as const).map((region) => [kind, size, region] as const)))('a %s made %j long in the %s stands up, with nothing floating', (kind, size, region) => {
+    const build = readyMade(kind, region, size);
+    build.land = () => 0;
+    const { falls, trimmed } = steady(build);
+    expect(falls).toBe(0);
+    expect(trimmed).toBe(0);
+    expect(floating(build)).toEqual([]);
+    const [a, b] = size;
+    const ends = kind === 'wall' ? [[-6, -1], [a - 7, -1]] : [[6 - a, 4], [4, 6 - b]];
+    for (const [x, z] of ends) { expect(build.get(x!, WALK - 1, z!)).toBeDefined(); expect(build.get(x!, WALK, z!)).toBeUndefined(); }
+    // Where there's room for steps, they lead to both ends.
+    if (kind === 'corner' && Math.max(a, b) >= 11) expect(shutOut({ build, road: [-5, 0, -5], inside: ends.map(([x, z]) => ({ name: 'end', at: [x!, WALK, z!] })) } as unknown as Parameters<typeof shutOut>[0])).toEqual([]);
   });
 });

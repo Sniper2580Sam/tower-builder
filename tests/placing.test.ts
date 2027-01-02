@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
-import { type Aim, createReadyMade, kitFor, putDown, type Spot, spotFor } from '../src/players/ready';
+import { type Aim, aheadOf, createReadyMade, kitFor, putDown, type Spot, spotFor, spotWords } from '../src/players/ready';
 import { BIOME_NAMES } from '../src/world/biomes';
 import { BLOCK } from '../src/world/blocks';
 import { createCollapses } from '../src/world/falling';
@@ -21,6 +21,11 @@ const me = { x: 0.5, y: FLOOR, z: 0.5, wide: 0.6, tall: 1.8 };
 /** Looking at the ground about `far` blocks away. Yaw 0 is towards -z. */
 const looking = (far: number, yaw = 0, more: Partial<Aim> = {}): Aim => ({ eye: { x: 0.5, y: FLOOR + 1.6, z: 0.5, yaw, pitch: -Math.atan2(1.6, far) }, player: me, people: [], keeps: () => false, biomeAt: () => 'heartlands', ...more });
 const at = (world: World, kind: Ready, aim = looking(20), turns = 0) => spotFor(world, kind, turns, aim, tuning);
+/** Looking almost straight down at the ground at x, z from high above it. */
+const towards = (x: number, z: number): Aim => {
+  const eye = { x: x + 0.5, y: FLOOR + 31, z: z + 2.5 };
+  return looking(1, 0, { eye: { ...eye, yaw: 0, pitch: -Math.atan2(31, 2) }, player: { ...me, ...eye, y: FLOOR + 29.4 } });
+};
 /** Everything that falls over the next ten seconds. */
 function falls(world: World, changed: Parameters<ReturnType<typeof createCollapses>['changed']>[0]): number {
   const collapses = createCollapses(world, tuning);
@@ -34,7 +39,7 @@ describe('putting down a ready-made building', () => {
   it.each(READY.flatMap((kind) => BIOME_NAMES.map((biome) => [kind, biome] as const)))('a %s in the %s goes down whole and stays up', (kind, biome) => {
     const world = new World(flat);
     const spot = at(world, kind, looking(20, 0.3, { biomeAt: () => biome }), 1)!;
-    expect(spot).toMatchObject({ kind, biome, y: FLOOR, why: null, joined: false });
+    expect(spot).toMatchObject({ kind, biome, y: FLOOR, why: null, joined: null });
     const changed = putDown(world, spot);
     const { cells } = kitFor(kind, biome, spot.way);
     expect(changed.length).toBeGreaterThanOrEqual(cells.length);
@@ -128,7 +133,7 @@ describe('putting down a ready-made building', () => {
       const [dx, dy, dz] = [to.x - eye.x, to.y - eye.y, to.z - eye.z];
       const aim = looking(1, 0, { eye: { ...eye, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }, player: { ...me, ...eye, y: FLOOR + step } });
       const next = [0, 1, 2, 3].map((turns) => spotFor(world, 'wall', turns, aim, tuning)!).find((one) => one.way === first.way)!;
-      expect(next).toMatchObject({ joined: true, why: null, y: FLOOR, z: first.z, x: first.x + side * 12 });
+      expect(next).toMatchObject({ why: null, y: FLOOR, z: first.z, x: first.x + side * 12 });
       const changed = putDown(world, next);
       expect(falls(world, changed)).toBe(0);
     }
@@ -158,5 +163,135 @@ describe('putting down a ready-made building', () => {
     expect(ready.resting).toBe(false);
     for (let i = 0; i < 31; i++) ready.step({ kind: 'tower', turns: 0 }, false, looking(20, 1.5), 1 / 60);
     expect(ready.step({ kind: 'tower', turns: 0 }, true, looking(20, 1.5), 1 / 60).put).not.toBeNull();
+  });
+  it('turns itself to join the end of a wall, whichever way the player has turned it', () => {
+    for (const kind of ['wall', 'corner', 'gate', 'tower'] as const) for (const turns of [0, 1, 2, 3]) {
+      const world = new World(flat);
+      const first = at(world, 'wall')!;
+      putDown(world, first);
+      const next = spotFor(world, kind, turns, towards(first.x + 8, first.z), tuning)!;
+      expect(next.joined, `${kind} ${turns}`).not.toBeNull();
+      expect(next.why).toBeNull();
+    }
+  });
+  it.each([1, 2, 5, 7, 11, 12])('makes a wall %i long to fit a gap that size, and nobody can get through', (gap) => {
+    const world = new World(flat);
+    const first = at(world, 'wall')!;
+    putDown(world, first);
+    const second = { ...first, x: first.x + 12 + gap };
+    putDown(world, second);
+    const next = spotFor(world, 'wall', 0, towards(first.x + 6 + gap / 2, first.z), tuning)!;
+    expect(next).toMatchObject({ size: [gap, 12], closes: true, why: null });
+    const changed = putDown(world, next);
+    expect(falls(world, changed)).toBe(0);
+    // The first wall faces away from the player, so it runs from 5 before its middle to 6 after.
+    for (let x = first.x - 5; x <= second.x + 6; x++) {
+      expect(world.get(x, FLOOR, first.z), `${x}`).not.toBe(BLOCK.air);
+      expect(world.get(x, FLOOR + 6, first.z), `${x}`).not.toBe(BLOCK.air);
+      for (const z of [0, 1]) expect(world.get(x, FLOOR + 7, first.z + z), `${x}`).toBe(BLOCK.air);
+    }
+  });
+  it('says when a gap is too short for a gate, and never makes anything longer', () => {
+    const world = new World(flat);
+    const first = at(world, 'wall')!;
+    putDown(world, first);
+    putDown(world, { ...first, x: first.x + 19 });
+    expect(spotFor(world, 'gate', 0, towards(first.x + 9, first.z), tuning)!.why).toBe('narrow');
+    const wide = new World(flat);
+    putDown(wide, first);
+    putDown(wide, { ...first, x: first.x + 27 });
+    expect(spotFor(wide, 'wall', 0, towards(first.x + 7, first.z), tuning)).toMatchObject({ size: [12, 12], closes: false, why: null });
+  });
+  it('stops a wall short of anything else that has been built', () => {
+    const world = new World(flat);
+    const first = at(world, 'wall')!;
+    putDown(world, first);
+    for (let y = 0; y < 4; y++) for (let z = -4; z <= 4; z++) world.set(first.x + 16, FLOOR + y, first.z + z, BLOCK.stone);
+    const next = spotFor(world, 'wall', 0, towards(first.x + 8, first.z), tuning)!;
+    expect(next).toMatchObject({ size: [9, 12], closes: false, why: null });
+    putDown(world, next);
+    expect(world.get(first.x + 15, FLOOR, first.z)).not.toBe(BLOCK.air);
+  });
+  it.each([[12, 12], [7, 12], [4, 9], [11, 5], [4, 4], [6, 11]])('closes a corner %i by %i', (a, b) => {
+    // Two walls that would meet at a corner, and the corner that joins them.
+    for (const way of [0, 1, 2, 3]) {
+      const world = new World(flat);
+      const middle = { x: 30, y: FLOOR, z: -30 };
+      const corner = { kind: 'corner', biome: 'heartlands', way, size: [a, b], ...middle, joined: null, closes: false, why: null } satisfies Spot;
+      const spin = (x: number, z: number): [number, number] => (way === 1 ? [z, -x] : way === 2 ? [-x, -z] : way === 3 ? [-z, x] : [x, z]);
+      // One carries on to the west of it, and the other to the north.
+      for (const [x, z, by] of [[6 - a - 6, 5, 0], [5, 6 - b - 7, 1]] as const) { const [dx, dz] = spin(x, z); putDown(world, { ...corner, kind: 'wall', size: [12, 12], way: (way + by) & 3, x: middle.x + dx, z: middle.z + dz }); }
+      const [ex, ez] = spin(6 - a, 5);
+      const next = spotFor(world, 'corner', 0, towards(middle.x + ex, middle.z + ez), tuning)!;
+      expect(next, `${way}`).toMatchObject({ way, size: [a, b], x: middle.x, z: middle.z, closes: true, why: null });
+      const changed = putDown(world, next);
+      expect(falls(world, changed)).toBe(0);
+    }
+  });
+  it('R makes a wall that joins another one shorter, and the next one starts at full length', () => {
+    const world = new World(flat);
+    const first = at(world, 'wall')!;
+    putDown(world, first);
+    const ready = createReadyMade(world, tuning, () => false, () => 'heartlands');
+    const aim = towards(first.x + 8, first.z);
+    const long = (turns: number, kind: Ready = 'wall', from = aim) => { ready.step({ kind, turns }, false, from, 1 / 60); return ready.spot?.size[0]; };
+    expect([long(0), long(1), long(2), long(2), long(1)]).toEqual([12, 11, 10, 10, 11]);
+    // All the way down to one, and round again.
+    let turns = 1;
+    for (let i = 0; i < 10; i++) long(turns = (turns + 1) & 3);
+    expect(long(turns)).toBe(1);
+    expect(long((turns + 1) & 3)).toBe(12);
+    long((turns + 2) & 3);
+    expect(ready.step({ kind: 'wall', turns: (turns + 2) & 3 }, true, aim, 1 / 60).put).toMatchObject({ size: [11, 12] });
+    const on = towards(first.x + 20, first.z);
+    expect(long((turns + 2) & 3, 'wall', on)).toBe(12);
+  });
+  // Two walls at right angles, put down by eye: one ends `a` short of where the corner's outside line is, and the other `b`.
+  it.each([[1, 9], [3, 4], [0, 12], [2, 7], [9, 1], [4, 12], [12, 4], [12, 2], [1, 3], [3, 1], [2, 2], [0, 3]])('closes a corner even where the walls end only %i and %i from it', (a, b) => {
+    const world = new World(flat);
+    const middle = { x: 30, y: FLOOR, z: -30 };
+    const wall = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null } as const;
+    putDown(world, { ...wall, way: 0, x: middle.x - a, z: middle.z + 5 });
+    putDown(world, { ...wall, way: 1, x: middle.x + 5, z: middle.z - b - 1 });
+    const next = spotFor(world, 'corner', 0, towards(middle.x + 6, middle.z + 7), tuning)!;
+    expect(next).toMatchObject({ x: middle.x, z: middle.z, closes: true, why: null, size: [Math.max(4, a), Math.max(4, b)] });
+    expect(falls(world, putDown(world, next))).toBe(0);
+    // You can walk right round the top, and there's no way through below.
+    for (let i = -6; i <= 4; i++) for (const [x, z] of [[i, 4], [4, i]] as const) {
+      const at = [middle.x + x, middle.z + z] as const;
+      expect([x, z, world.get(at[0], FLOOR + 6, at[1]) !== BLOCK.air, world.get(at[0], FLOOR + 7, at[1]), world.get(at[0], FLOOR + 8, at[1])]).toEqual([x, z, true, BLOCK.air, BLOCK.air]);
+      for (let y = 0; y < 6; y++) expect(world.get(at[0], FLOOR + y, at[1])).not.toBe(BLOCK.air);
+    }
+  });
+  it.each([3, 8, 13, 14, 18, 30])('a wall and then a corner always close up with another wall that is %i away', (away) => {
+    const world = new World(flat);
+    const first = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null, way: 0, x: 30, z: -30 } as const;
+    putDown(world, first);
+    // It runs north from nine blocks up, along a line this far past the end of the first.
+    putDown(world, { ...first, way: 1, x: 35 + away, z: -30 - 9 - 6 });
+    let end = 36;
+    for (let i = 0; i < 4; i++) {
+      const corner = spotFor(world, 'corner', 0, towards(end, -30), tuning)!;
+      if (corner.closes) { expect(corner.why).toBeNull(); expect(falls(world, putDown(world, corner))).toBe(0); return; }
+      const wall = spotFor(world, 'wall', 0, towards(end, -30), tuning)!;
+      expect(wall.why).toBeNull();
+      putDown(world, wall);
+      end += wall.size[0];
+    }
+    throw new Error('It never closed');
+  });
+  it('says what it will do', () => {
+    const spot: Spot = { kind: 'wall', biome: 'heartlands', way: 0, size: [7, 12], x: 0, y: FLOOR, z: 0, joined: 'here', closes: true, why: null };
+    expect(spotWords(spot, 'R')).toBe('Fits the gap, 7 long');
+    expect(spotWords({ ...spot, closes: false }, 'R')).toBe('Joins the end of the wall, 7 long. R makes it shorter');
+    expect(spotWords({ ...spot, kind: 'corner' }, 'R')).toBe('Closes the corner. Too short for steps');
+    expect(spotWords({ ...spot, kind: 'corner', size: [7, 11] }, 'R')).toBe('Closes the corner');
+    expect(spotWords({ ...spot, joined: null, closes: false }, 'R')).toBe('');
+  });
+  it('only turns a building once the player has clearly turned', () => {
+    const quarter = Math.PI / 4;
+    expect(aheadOf(quarter + 0.05, aheadOf(0))).toBe(aheadOf(0));
+    expect(aheadOf(quarter + 0.3, aheadOf(0))).toBe(aheadOf(Math.PI / 2));
+    expect(aheadOf(quarter - 0.05, aheadOf(Math.PI / 2))).toBe(aheadOf(Math.PI / 2));
   });
 });

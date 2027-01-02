@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, type Scene } from 'three';
-import { kitFor, READY_NAMES, type Spot } from '../players/ready';
+import { kitFor, kitKey, READY_NAMES, type Spot } from '../players/ready';
 import type { FallingBlock } from '../world/collapse';
 import { READY, type Ready } from '../world/kit/ready';
 import { SOLID } from '../world/materials';
@@ -101,10 +101,10 @@ export function createReadyView(scene: Scene) {
       group.visible = here > 0;
       // It fades out where it last was.
       if (!spot) { fill.opacity = (SEEN + (FAINT - SEEN) * bad) * here; return; }
-      const { kind, biome, way, x, y, z, why } = spot;
-      const key = `${kind} ${biome} ${way}`;
+      const { kind, biome, way, size, x, y, z, why } = spot;
+      const key = kitKey(kind, biome, way, size);
       if (key !== shown) {
-        const shape = shapes.get(key) ?? shapeOf(kitFor(kind, biome, way).cells);
+        const shape = shapes.get(key) ?? shapeOf(kitFor(kind, biome, way, size).cells);
         shapes.set(key, shape);
         back.geometry = front.geometry = shape;
         shown = key;

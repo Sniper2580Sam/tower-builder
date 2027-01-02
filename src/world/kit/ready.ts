@@ -2,8 +2,8 @@
 // everything else, in the stone and timber of the biome they stand in, but small enough to place one after another.
 // The front faces south (+z), the middle is near 0, 0, and y 0 is the first layer above the ground.
 //
-// Every length of wall is exactly 12 long, along x from -6 to 5, with its walkway 7 up and its front at z 1. So any of them
-// join on to any other, and a ring of them always closes.
+// Every length of wall is 12 long, along x from -6 to 5, with its walkway 7 up and its front at z 1, so any of them join on
+// to any other. A plain wall or either side of a corner can be made shorter, so that a ring of them always closes.
 import { Build, turn } from './grid';
 import { framed } from './buildings';
 import { bracket, curtain, facing, hang, window } from './parts';
@@ -16,12 +16,13 @@ export type Ready = (typeof READY)[number];
 export const WALK = 7;
 /** Where a wall goes on to the next: the last place on its front line, and the way it was going. `out` is the way its front faces. */
 export interface End { x: number; z: number; way: number; out: number }
-const STRAIGHT: readonly End[] = [{ x: -6, z: 0, way: 3, out: 0 }, { x: 5, z: 0, way: 1, out: 0 }];
-export const ENDS: Record<Ready, readonly End[]> = {
-  wall: STRAIGHT, gate: STRAIGHT, tower: STRAIGHT, house: [],
-  // Twelve along each side, counting the corner in both.
-  corner: [{ x: -6, z: 5, way: 3, out: 0 }, { x: 5, z: -6, way: 2, out: 1 }],
-};
+/** How long each side is. Only a corner has two, and both of them count the corner itself. */
+export type Size = readonly [number, number];
+export const FULL: Size = [12, 12];
+/** The shortest a wall can be, and the shortest side of a corner. */
+export const LEAST = { wall: 1, corner: 4 } as const;
+export const endsOf = (kind: Ready, [a, b]: Size = FULL): readonly End[] =>
+  kind === 'house' ? [] : kind === 'corner' ? [{ x: 6 - a, z: 5, way: 3, out: 0 }, { x: 5, z: 6 - b, way: 2, out: 1 }] : [{ x: -6, z: 0, way: 3, out: 0 }, { x: a - 7, z: 0, way: 1, out: 0 }];
 /** The ground its stairs or its door lead to, and everywhere they should lead. The tests walk it. */
 export const WAY_UP: Record<Ready, { from: [number, number, number]; to: [number, number, number][] }> = {
   wall: { from: [0, 7, 0], to: [[-6, 7, -1], [5, 7, -1]] },
@@ -56,14 +57,18 @@ function length(b: Build, from: [number, number], to: [number, number], out: num
   }
 }
 
-function wall(b: Build, s: Style): void {
-  curtain(b, [-6, 0], [5, 0], 0, WALK, 0, s, { deep: 0, lamps: false });
-  b.put(0, WALK, -2, s.smooth).put(0, WALK + 1, -2, 'iron', 'lamp');
+function wall(b: Build, s: Style, [long]: Size): void {
+  curtain(b, [-6, 0], [long - 7, 0], 0, WALK, 0, s, { deep: 0, lamps: false });
+  // No arrow slit right at the end, where the next piece joins on.
+  if (long === 7) { for (const y of [2, 3]) b.put(0, y, 0, s.wall(0, y, 0, y, WALK)); b.clear(0, 1, 1).put(0, 1, 1, s.wall(0, 1, 1, 1, WALK)); }
+  if (long > 7) b.put(0, WALK, -2, s.smooth).put(0, WALK + 1, -2, 'iron', 'lamp');
 }
 
-function corner(b: Build, s: Style): void {
-  length(b, [-6, 5], [5, 5], 0, s);
-  length(b, [5, -6], [5, 5], 1, s);
+/** How long a side of a corner has to be to have room for the steps. */
+export const CLIMB = 11;
+function corner(b: Build, s: Style, [a, c]: Size): void {
+  length(b, [6 - a, 5], [5, 5], 0, s);
+  length(b, [5, 6 - c], [5, 5], 1, s);
   // The two walkways meet, and the parapet turns the corner.
   for (const x of [3, 4, 5]) for (const z of [3, 4, 5]) for (let y = 0; y < WALK + 4; y++) { if (y < WALK) b.put(x, y, z, y === WALK - 1 ? s.smooth : s.wall(x, y, z, y, WALK)); else b.clear(x, y, z); }
   for (let i = 3; i <= 6; i++) for (const [x, z] of [[i, 6], [6, i]] as const) {
@@ -71,11 +76,16 @@ function corner(b: Build, s: Style): void {
     if (i !== 4) b.put(x, WALK + 2, z, s.smooth, 'slab');
   }
   b.put(6, WALK + 2, 6, s.smooth).put(6, WALK + 3, 6, 'iron', 'lamp');
-  // Steps in the sheltered side.
-  steps(b, -5, 2, 1, 2, s);
-  for (const z of [1, 2]) { for (let y = 0; y < WALK; y++) b.put(2, y, z, y === WALK - 1 ? s.smooth : s.wall(2, y, z, y, WALK)); b.clear(3, WALK, z); }
-  for (let z = 1; z <= 2; z++) for (let y = WALK; y < WALK + 4; y++) b.clear(2, y, z);
-  for (const x of [1, 2]) b.clear(x, WALK, 3);
+  // Steps in the sheltered side, along whichever wall is long enough for them.
+  if (a < CLIMB && c < CLIMB) return;
+  const spot = (along: number, beside: number): [number, number] => (a >= CLIMB ? [along, beside] : [beside, along]);
+  if (a >= CLIMB) steps(b, -5, 2, 1, 2, s); else steps(b, 2, -5, 0, 3, s);
+  for (const i of [1, 2]) {
+    const [x, z] = spot(2, i);
+    for (let y = 0; y < WALK; y++) b.put(x, y, z, y === WALK - 1 ? s.smooth : s.wall(x, y, z, y, WALK));
+    for (let y = WALK; y < WALK + 4; y++) b.clear(x, y, z);
+    for (const [along, beside] of [[3, i], [i, 3]] as const) { const [cx, cz] = spot(along, beside); b.clear(cx, WALK, cz); }
+  }
 }
 
 function gate(b: Build, s: Style): void {
@@ -163,12 +173,12 @@ function house(b: Build, s: Style): void {
 }
 
 const MAKE = { wall, corner, gate, tower, house };
-/** Makes one in the style of a biome. The same one always comes out the same. */
-export function readyMade(kind: Ready, region: Region): Build {
+/** Makes one in the style of a biome. The same one always comes out the same. Only walls and corners come in other sizes. */
+export function readyMade(kind: Ready, region: Region, size: Size = FULL): Build {
   const b = new Build();
   // Keeps a note of every space that has to be empty, so the ground and trees are cleared out of rooms and gateways.
   b.cut = new Set();
-  MAKE[kind](b, styleFor(region, 3));
+  MAKE[kind](b, styleFor(region, 3), size);
   // Foundations are added to suit the ground it stands on.
   for (const key of [...b.cells.keys()]) if (Build.place(key)[1] < 0) b.cells.delete(key);
   return b;
