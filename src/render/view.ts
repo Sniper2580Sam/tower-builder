@@ -18,7 +18,7 @@ import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { createBallistaView } from './ballista';
-import { brightness, createLandView, formShape, isLeafy, setOutdoors } from './blocks';
+import { brightness, createLandView, formShape, isLand, isLeafy, landSides, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
 import { TIPPED } from './down';
@@ -180,7 +180,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     const at = world.isSolid(x, y, z) ? y + 1 : y;
     return at < 0 || at >= HEIGHT ? 1 : brightness(light.chunk(x >> 4, z >> 4)[blockIndex(x & 15, at, z & 15)]!);
   };
-  const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, (x, y, z) => isLeafy(world.get(x, y, z)), brightAt, air, effects);
+  const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, (x, y, z) => isLeafy(world.get(x, y, z)), brightAt, { has: (x, y, z) => isLand(world.get(x, y, z)), sides: (cells) => landSides(world, cells), changes: () => land.changes }, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects, land.faces(BLOCK.tnt), brightAt);
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);

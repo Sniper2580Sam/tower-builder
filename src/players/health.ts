@@ -77,10 +77,12 @@ export function createDangers(t: Tuning) {
 /**
  * How much a player's own falls hurt. Anything under `fallFrom` blocks is free, and each block from there on hurts more.
  * Jumping off an edge is no worse than stepping off it, and landing in water never hurts.
+ * `from` is how high they had fallen from in a saved world.
  */
-export function createFalls(t: Tuning) {
-  let from: number | null = null;
+export function createFalls(t: Tuning, from: number | null = null) {
   return {
+    /** How high they've fallen from so far, or null if they've just been moved. */
+    get from(): number | null { return from; },
     /** Call every step after moving. Returns how much the landing hurts, which is almost always 0. */
     step({ y, onGround }: Player, inWater: boolean): number {
       const fell = from === null ? 0 : from - y;
@@ -94,10 +96,11 @@ export function createFalls(t: Tuning) {
   };
 }
 
-/** A player's health, and the wait before they're back on their feet after losing it all. */
-export function createLife(t: Tuning) {
+/** A player's health, and the wait before they're back on their feet after losing it all. `from` is how they were doing in a saved world. */
+export function createLife(t: Tuning, from: { health: number; calm: number; down: number; safe: number } | null = null) {
   let health = healthy(t.health);
-  let left = t.downFor;
+  if (from) Object.assign(health, { now: from.down > 0 ? 0 : Math.min(t.health, from.health), calm: from.calm, safe: Math.min(t.safeFor, from.safe) });
+  let left = from && from.down > 0 ? Math.min(t.downFor, from.down) : t.downFor;
   let back = Infinity;
   return {
     get health(): Health { return health; },

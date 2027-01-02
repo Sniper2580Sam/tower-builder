@@ -1,6 +1,6 @@
-import { Box3, Ray, Triangle, Vector3 } from 'three';
+import { Box3, type BufferGeometry, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { chunkShapes } from '../src/render/blocks';
+import { chunkShapes, landSides } from '../src/render/blocks';
 import { bendFor, bitFor, CUTS, fillFor, MOST } from '../src/render/soften';
 import { BLOCK } from '../src/world/blocks';
 import { blockIndex, CHUNK, HEIGHT, type Land } from '../src/world/generate';
@@ -102,6 +102,20 @@ describe('the softened land', () => {
     expect([...open].filter(([key, left]) => left !== 0 && inside(key)).map(([key]) => key).slice(0, 5)).toEqual([]);
   });
 
+  it('puts cracks exactly on the rounded land', () => {
+    const world = new World(bumpy);
+    const places = (shape: BufferGeometry, x0: number) => {
+      const [at, soft] = [shape.getAttribute('position').array, shape.getAttribute('soft').array];
+      return Array.from({ length: at.length / 3 }, (_, i) => [0, 1, 2].map((axis) => (at[i * 3 + axis]! - (axis === 0 ? x0 : 0) + soft[i * 4 + axis]! / 127 * MOST).toFixed(3)).join());
+    };
+    const land = new Set(places(chunkShapes(world, 1, 0, undefined, true).solid!, 0));
+    const cells = Array.from({ length: 60 }, (_, i) => { const [x, z] = [CHUNK + 1 + (i % 14), 1 + Math.floor(i / 5)]; let y = HEIGHT - 1; while (world.get(x, y, z) !== BLOCK.grass && y > 0) y--; return { x, y, z }; });
+    const sides = landSides(world, cells)!;
+    const cracks = places(sides, CHUNK);
+    expect(cracks.length).toBeGreaterThan(500);
+    expect(cracks.filter((at) => !land.has(at))).toEqual([]);
+    expect(sides.getAttribute('uv').count).toBe(cracks.length);
+  });
   it('never comes near anyone\'s eyes, however tightly they dig', () => {
     // A lump of rock, full of small holes, tunnels and shafts.
     const holes: Land = {

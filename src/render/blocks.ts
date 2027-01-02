@@ -143,10 +143,13 @@ class Shape {
   private lit: number[] = [];
   private soft: number[] = [];
   private index: number[] = [];
+  /** How many quarter turns to give the pictures that corners are added with. */
+  turn = 0;
   /** Adds a corner, and returns its number. */
   corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number, sky: number, lamp: number, sways = 0): number {
     this.position.push(x, y, z);
     this.normal.push(n[0], n[1], n[2]);
+    for (let i = 0; i < this.turn; i++) [u, v] = [v, 1 - u];
     this.look.push(u, v, layer, light);
     this.lit.push(sky, lamp, sways);
     this.soft.push(0, 0, 0, 0);
@@ -300,6 +303,29 @@ function sinkOn(here: number): number {
   return bent ? bent.bend.middle : 0;
 }
 
+const ANYWHERE = { x: 0, z: 0 };
+/** Just the sides of some blocks of land that can be seen, rounded off like the rest of it, with a picture to put on them: cracks. Places are in the world. */
+export function landSides(world: Pick<World, 'get' | 'form'>, cells: readonly { x: number; y: number; z: number }[]): BufferGeometry | null {
+  const shape = new Shape();
+  const here = at(1, 1, 1);
+  for (const { x, y, z } of cells) {
+    for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) {
+      const [bx, by, bz] = [x + dx, y + dy, z + dz];
+      const form = world.form(bx, by, bz);
+      nearby[at(1 + dx, 1 + dy, 1 + dz)] = by < 0 ? BLOCK.rock : by >= HEIGHT ? BLOCK.air : form ? (formStopsLight(form) ? THICK : THIN) : world.get(bx, by, bz);
+    }
+    if (!LAND[nearby[here]!]) continue;
+    shape.turn = (x * 7 + y * 13 + z * 5) & 3;
+    addSides(shape, x, y, z, here, nearby[here]!, ANYWHERE);
+  }
+  const sides = shape.finish();
+  // Where on the picture comes first in `look`.
+  if (sides) sides.setAttribute('uv', new Float32BufferAttribute([...sides.getAttribute('look').array].filter((_, i) => i % 4 < 2), 2));
+  return sides;
+}
+
+/** True for blocks whose edges are rounded. */
+export const isLand = (block: number): boolean => LAND[block] === 1;
 /** `origin` is where the chunk is in the world, for land whose edges should be rounded. */
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number, origin: { x: number; z: number } | null): void {
   for (let side = 0; side < 6; side++) {
@@ -582,6 +608,8 @@ const DULL = { chain: 'tntDull', reduced: 'tntCalm' } as const;
 
 export interface LandView {
   readonly group: Group;
+  /** Goes up whenever a block changes. */
+  readonly changes: number;
   /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
   faces(block: number): MeshLambertMaterial[];
   /**
@@ -615,6 +643,7 @@ export function createLandView(world: World, light: Light): LandView {
   const stale = new Set<string>();
   const relit = new Set<string>();
 
+  let changes = 0;
   function add(cx: number, cz: number): void {
     // A chunk that's rounded stays that way as the player walks off, since by then it looks no different.
     const soft = isNearEnough(eye.x, eye.z, cx, cz, CHUNK);
@@ -643,6 +672,7 @@ export function createLandView(world: World, light: Light): LandView {
 
   return {
     group,
+    get changes() { return changes; },
     faces(block) {
       const { side, top, bottom } = FALLING_LOOKS[block] ?? lookOf(block);
       return [side, side, top, bottom, side, side].map((name) => {
@@ -655,6 +685,7 @@ export function createLandView(world: World, light: Light): LandView {
       });
     },
     changed(x, z) {
+      changes++;
       // A block on the edge of a chunk also changes the sides and shading of its neighbours, corners included.
       for (let nx = x - 1; nx <= x + 1; nx++) {
         for (let nz = z - 1; nz <= z + 1; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);

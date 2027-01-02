@@ -7,6 +7,7 @@ import type { RaidStep } from '../world/raiders';
 import { MATERIAL } from '../world/materials';
 import { shareOf } from '../world/shapes';
 import { BUBBLES, bubblesFor } from './breath';
+import { CLINK, type Ring, ringOf, RINGS, STRAW, strike, SWISH, THWACK } from './ring';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
 
@@ -73,6 +74,15 @@ export function createSound() {
     source.connect(filter).connect(shape).connect(spot.to);
     source.start(start, Math.random() * 1.5, length + 0.05);
     track(source);
+  }
+
+  /** Something being struck: see ring.ts. It's never quite the same twice. */
+  function hit(x: number, y: number, z: number, loudness: number, ring: Ring, high = 1, dead = 1, delay = 0): void {
+    const spot = place(x, y, z, loudness);
+    if (!spot) return;
+    const sources = strike(spot.audio, spot.to, noise, spot.now + delay, ring, high * (0.94 + Math.random() * 0.12), dead);
+    // However many parts it has, it's one sound.
+    track(sources.at(-1)!);
   }
 
   /** Wood groaning under strain: a low note that wobbles as it slides. */
@@ -162,14 +172,6 @@ export function createSound() {
   };
   const weigh = (block: number) => MATERIAL[block]?.weight ?? 1;
 
-  /** How a block sounds: a knock for wood, a tick for stone and glass, and a soft thump for the ground. */
-  function ringOf(block: number): { wooden: boolean; hard: boolean; pitch: number } {
-    const { kind = 'terrain', weight = 1, clear, hits = 1 } = MATERIAL[block] ?? {};
-    const wooden = kind === 'log' || (kind === 'built' && weight < 2 && hits > 1);
-    const hard = !wooden && (!!clear || hits > 1);
-    return { wooden, hard, pitch: (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16) };
-  }
-
   return {
     /** Browsers only allow sound after a click, so call this when the game starts. */
     wake(): void {
@@ -243,21 +245,22 @@ export function createSound() {
       bubblesLeft = bubbles;
       lastShare = share;
     },
-    /** A block the player has just hit: a knock for wood, a tick for stone and a soft thump for the ground. Breaking it is deeper. */
+    /** A block the player has just hit. It sounds like what it's made of, and a little lower each time it's closer to breaking. */
     dig({ cell, block, done }: Struck): void {
       const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
-      const last = done >= 1;
-      const { wooden, hard, pitch } = ringOf(block);
-      burst(x, y, z, 0.45 + done * 0.15, pitch, wooden ? 0.08 : hard ? 0.05 : 0.11, 0, hard ? 4 : 2);
-      if (last) burst(x, y, z, 0.5, pitch * 0.45, 0.16);
+      const name = ringOf(block);
+      hit(x, y, z, 0.36 + done * 0.14, RINGS[name], 1.08 - done * 0.12);
+      if (done < 1) return;
+      // Breaking: glass comes down in pieces, and everything else gives way with a crunch.
+      if (name === 'glass' || name === 'ice') for (let i = 0; i < 5; i++) hit(x, y, z, 0.34, RINGS[name], 0.9 + Math.random() * 0.9, 0.7, 0.03 + i * 0.045 + Math.random() * 0.02);
+      else hit(x, y, z, 0.5, RINGS[name], 0.72, 0.8, 0.045);
     },
-    /** A block the player has just put down: a solid knock, lower and rounder than hitting one, with a little of what it's made of on top. Thin shapes are lighter. Nothing sounds if the block was taken away. */
+    /** A block the player has just put down: lower than hitting one, and it doesn't ring for as long, with a soft thump under it. Thin shapes are lighter and higher. Nothing sounds if the block was taken away. */
     build({ x, y, z }: { x: number; y: number; z: number }, block: number, form: number): void {
       if (!block) return;
-      const { wooden, hard, pitch } = ringOf(block);
       const size = 0.55 + 0.45 * shareOf(form);
-      burst(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, (wooden ? 320 : hard ? 260 : 210) / size, 0.11, 0, 1.6);
-      burst(x + 0.5, y + 0.5, z + 0.5, (wooden ? 0.4 : hard ? 0.28 : 0.3) * size, pitch * 0.7, wooden ? 0.06 : 0.04, 0.012, hard ? 4 : 2);
+      hit(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, RINGS[ringOf(block)], 0.82 / Math.sqrt(size), 0.55);
+      burst(x + 0.5, y + 0.5, z + 0.5, 0.2 * size, 190 / size, 0.09, 0, 1.2);
     },
     /** Raiders are coming: two long notes on a horn. */
     horn({ x, y, z }: { x: number; y: number; z: number }): void {
@@ -291,19 +294,17 @@ export function createSound() {
     },
     /** Call every step, with how far the bow is drawn and how much the player was hurt. */
     fight({ swung, shot, hits, struck }: Blows, drawn: number, hurt: number): void {
-      if (swung) burst(ear.x, ear.y, ear.z, 0.3, 2400, 0.16, 0.02, 1.5);
+      if (swung) hit(ear.x, ear.y, ear.z, 0.34, SWISH);
       if (drawn > 0 && !drawing) groan(ear.x, ear.y, ear.z, 0.35, 0.5);
       drawing = drawn > 0;
       if (shot) {
         pluck(0.35 * shot, 190);
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }
-      // A dull thud with a crack on top.
       for (const { x, y, z, by, foe } of hits.slice(0, 4)) {
-        burst(x, y, z, 0.5 + by * 0.06, 260, 0.2);
-        burst(x, y, z, 0.4, 1700, 0.06, 0, 2);
-        // Mail and plate ring.
-        if (foe.wears === 'mail' || foe.wears === 'plate') burst(x, y, z, 0.35, 4200, 0.22, 0, 9);
+        hit(x, y, z, 0.26 + by * 0.012, THWACK);
+        if (foe.wears === 'mail' || foe.wears === 'plate') hit(x, y, z, 0.4, CLINK);
+        else if (foe.wears === 'padding') hit(x, y, z, 0.4, STRAW);
       }
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
@@ -340,7 +341,10 @@ export function createSound() {
         burst(x, y, z, size, heavy < 2 ? 1100 : 520, 0.22 + size * 0.25);
         burst(x, y, z, size, 190, 0.3 + size * 0.3);
       }
-      for (const { x, y, z, block } of broken.slice(0, 4)) burst(x, y, z, 0.7, weigh(block) < 2 ? 2200 : 1500, 0.16, 0, 2);
+      for (const { x, y, z, block } of broken.slice(0, 4)) {
+        hit(x, y, z, 0.6, RINGS[ringOf(block)], 0.8);
+        hit(x, y, z, 0.4, RINGS[ringOf(block)], 0.62, 0.8, 0.05);
+      }
     },
   };
 }
