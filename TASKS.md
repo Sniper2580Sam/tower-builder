@@ -543,7 +543,7 @@ Carry TNT to supports and bring walls down.
 
 ### 2.5 Ballista
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
