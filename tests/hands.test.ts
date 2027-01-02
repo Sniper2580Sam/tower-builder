@@ -1,7 +1,7 @@
 import { type Group, Line3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import type { Weapon } from '../src/players/fight';
-import { AXE_EDGE, AXE_TOP, BLADE, createHands, handDepth, SPEAR_BUTT, SPEAR_TIP } from '../src/render/hands';
+import { MAUL_LANDS, type Weapon } from '../src/players/fight';
+import { AXE_EDGE, AXE_TOP, BLADE, createHands, handDepth, MAUL_LEFT, MAUL_TOP, SPEAR_BUTT, SPEAR_TIP } from '../src/render/hands';
 import { CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
 import tuning from '../src/data/tuning.json';
 
@@ -194,6 +194,45 @@ describe('the battle axe', () => {
     }
     expect(crossed.length).toBeGreaterThan(2);
     for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1 - STEP / 2).length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('the war hammer', () => {
+  const rate = Math.round(tuning.maulRepeat / STEP);
+  const lands = Math.round(MAUL_LANDS / STEP);
+  const smashing = (_: number, step: number) => ({ swung: step >= 30 && (step - 30) % rate === 0, landed: step === 30 + rate + lands ? tuning.hitPause * 2 : 0 });
+  const bent = (arm: { fist: Object3D; fore: Object3D }, side: number) => {
+    const way = new Vector3(0, 0, 1).applyQuaternion(arm.fore.quaternion).applyQuaternion(arm.fist.quaternion.clone().invert());
+    return (way.angleTo(new Vector3(0.056 * side, 0, 0.126).normalize()) * 180) / Math.PI;
+  };
+  const most = { right: 0, left: 0 };
+  let [least, apart] = [Infinity, Infinity];
+  const heads: { time: number; x: number; y: number; z: number }[] = [];
+  play('maul', 6, smashing, ({ parts: { maul, right, left } }, time) => {
+    // Once it's out. On its way up from below the view it can't be seen.
+    if (time < 0.45) return;
+    most.right = Math.max(most.right, bent(right, 1));
+    most.left = Math.max(most.left, bent(left, -1));
+    const shaft = line(maul, [0, 0.16, 0], [0, MAUL_TOP, 0]);
+    least = Math.min(least, room(shaft, right.fore) - 0.03, room(shaft, left.fore) - 0.03, room(line(maul, [0, -MAUL_LEFT - 0.12, 0], [0, -MAUL_LEFT - 0.17, 0]), left.fore) - 0.03);
+    apart = Math.min(apart, right.fist.position.distanceTo(left.fist.position));
+    heads.push({ time, ...at(maul, 0, 0.7, -0.24) });
+  });
+  it('is held in both hands, and never goes through an arm', () => {
+    expect(least).toBeGreaterThan(0);
+    expect(apart).toBeGreaterThan(0.25);
+  });
+  it('never bends a wrist further than a real one goes', () => {
+    expect(most.right).toBeLessThan(50);
+    expect(most.left).toBeLessThan(50);
+  });
+  it('comes down from above the view, just as it lands', () => {
+    const blow = heads.filter(({ time }) => time >= 0.5 && time < 0.5 + MAUL_LANDS + 0.1);
+    expect(Math.max(...blow.map(({ y }) => y)) - Math.min(...blow.map(({ y }) => y))).toBeGreaterThan(1.2);
+    const landed = heads.find(({ time }) => time >= 0.5 + MAUL_LANDS - STEP / 2)!;
+    // In the middle of the view from side to side.
+    expect(Math.abs(landed.x / landed.z)).toBeLessThan(0.16);
+    expect(Math.abs(landed.y / landed.z)).toBeLessThan(0.6);
   });
 });
 

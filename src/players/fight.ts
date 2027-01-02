@@ -9,12 +9,15 @@ interface Place { x: number; y: number; z: number }
 /** Anyone who can be fought. Weapons pass through teammates, so they're never in this list. */
 export type Foe = Body;
 
-export type Weapon = 'sword' | 'bow' | 'spear' | 'axe';
+/** The war hammer is called a maul here, because the builder's hammer got the name first. */
+export type Weapon = 'sword' | 'bow' | 'spear' | 'axe' | 'maul';
 /** Anything that hits people. */
 export type Hitter = Weapon | 'ballista';
-export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', axe: 'cutting', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
+export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', axe: 'cutting', maul: 'blunt', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
 /** Weapons that hit someone within reach, straight away. The rest shoot something. */
-export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'axe' || weapon === 'spear';
+export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'axe' || weapon === 'spear' || weapon === 'maul';
+/** Seconds from the start of a war hammer's swing until it lands. It goes up and over first. The swing in render/swings.ts has to match. */
+export const MAUL_LANDS = 0.25;
 
 /**
  * `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. A ballista's bolt
@@ -22,8 +25,8 @@ export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword'
  */
 export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null; with: 'bow' | 'ballista'; out: Place | null }
 
-/** Someone was hit here, by this much. */
-export interface Hit extends Place { foe: Foe; by: number; with: Hitter }
+/** Someone was hit here, by this much. `push` is how hard it throws them, and which way. */
+export interface Hit extends Place { foe: Foe; by: number; with: Hitter; push?: Place }
 
 /** What happened in one step, for the graphics and sound. */
 export interface Blows {
@@ -33,6 +36,8 @@ export interface Blows {
   hits: Hit[];
   /** Arrows that have just hit a block. */
   struck: Arrow[];
+  /** The block a war hammer has just come down on, and where. */
+  smashed: { cell: Place; at: Place } | null;
 }
 
 export interface Fight {
@@ -43,7 +48,7 @@ export interface Fight {
   step(from: Place & { yaw: number; pitch: number }, weapon: Weapon | null, button: { clicked: boolean; held: boolean }, dt: number, friends?: readonly Foe[]): Blows;
   /** Sends off something that wasn't shot by hand. */
   loose(arrow: Arrow): void;
-  /** Eases the bow without shooting. Call when the game is paused or the player goes down. */
+  /** Eases the bow without shooting, and forgets a swing that hasn't landed. Call when the game is paused or the player goes down. */
   ease(): void;
   /** How far the bow is drawn, from 0 to 1. */
   readonly drawn: number;
@@ -86,13 +91,15 @@ export function firstAlong(from: Place, way: Place, reach: number, foes: readonl
 const AROUND = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 
 /**
- * One player's weapons. Holding the button keeps swinging the sword or the axe, or thrusting the spear. With the bow, holding draws
+ * One player's weapons. Holding the button keeps swinging, smashing or thrusting. With the bow, holding draws
  * it and letting go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
  */
 export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, boxes: BoxesAt = allFull(isSolid)): Fight {
   let arrows: Arrow[] = [];
   let wait = 0;
   let drawing = 0;
+  /** Seconds until the war hammer comes down, or null. */
+  let falling: number | null = null;
   const along = (from: Place, way: Place, far: number): Place => ({ x: from.x + way.x * far, y: from.y + way.y * far, z: from.z + way.z * far });
 
   /** Hits someone, and returns how much they really lost. */
@@ -147,7 +154,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
   return {
     loose: add,
     step(from, weapon, button, dt, friends = []) {
-      const blows: Blows = { swung: false, shot: null, hits: [], struck: [] };
+      const blows: Blows = { swung: false, shot: null, hits: [], struck: [], smashed: null };
       const way = facing(from.yaw, from.pitch);
       wait = Math.max(0, wait - dt);
       if ((weapon === 'sword' || weapon === 'axe') && wait === 0 && (button.clicked || button.held)) {
@@ -162,6 +169,18 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
         blows.swung = true;
         const met = thrust(from, way);
         if (met) blows.hits.push({ ...met.at, foe: met.foe, by: strike(met.foe, t.spearHurt, 'spear'), with: 'spear' });
+      }
+      if (weapon !== 'maul') falling = null;
+      else if (falling === null && wait === 0 && (button.clicked || button.held)) {
+        [wait, falling] = [t.maulRepeat, MAUL_LANDS];
+        blows.swung = true;
+      } else if (falling !== null && (falling -= dt) <= 0) {
+        falling = null;
+        const { far, foe, block } = firstAlong(from, way, t.maulReach, foes, boxes);
+        const at = along(from, way, far);
+        // Straight ahead however steeply it came down, and up a little, so that it can send someone over an edge.
+        if (foe) blows.hits.push({ ...at, foe, by: strike(foe, t.maulHurt, 'maul'), with: 'maul', push: { x: -Math.sin(from.yaw) * t.maulPush, y: t.maulLift, z: -Math.cos(from.yaw) * t.maulPush } });
+        else if (block) blows.smashed = { cell: block, at };
       }
       if (weapon !== 'bow') drawing = 0;
       else if (button.held) drawing = Math.min(t.bowDraw, drawing + dt);
@@ -178,7 +197,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
       arrows = arrows.filter((arrow) => fly(arrow, dt, blows, friends));
       return blows;
     },
-    ease() { drawing = 0; },
+    ease() { drawing = 0; falling = null; },
     get drawn() { return drawing / t.bowDraw; },
     get arrows() { return arrows; },
   };

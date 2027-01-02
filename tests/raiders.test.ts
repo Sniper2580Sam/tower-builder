@@ -323,3 +323,46 @@ describe('breaking blocks', () => {
     expect([world.get(0, TOP - 1, 0), collapses.toughnessAt(0, TOP - 1, 0)]).toEqual([grass, 0]);
   });
 });
+
+describe('being knocked back', () => {
+  /** One raider on flat ground, or on top of a wall along x = 0, and how far it's been thrown a second later. */
+  const knock = (tall: number) => {
+    const world = field();
+    for (let z = -20; z <= 20; z++) for (let y = 0; y < tall; y++) world.set(0, TOP + y, z, stone);
+    const one = raid(world, { heart: { x: 0, y: TOP, z: 25 }, many: 0 });
+    one.step();
+    const raider = one.raiders.add({ x: 0.5, y: TOP + tall, z: 0.5 }, 'mail');
+    for (let i = 0; i < 20; i++) one.step();
+    const before = { x: raider.x, y: raider.y, now: raider.health.now };
+    one.raiders.knocked(raider, { x: tuning.maulPush, y: tuning.maulLift, z: 0 });
+    let far = 0;
+    for (let i = 0; i < 80; i++) { one.step(); far = Math.max(far, raider.x - before.x); }
+    return { raider, far, before, one };
+  };
+  it('throws a raider a couple of blocks, and then it comes back', () => {
+    const { raider, far, before, one } = knock(0);
+    expect(far).toBeGreaterThan(1.5);
+    expect(far).toBeLessThan(5);
+    expect(raider.health.now).toBe(before.now);
+    const at = raider.z;
+    for (let i = 0; i < 60; i++) one.step();
+    expect(raider.z).toBeGreaterThan(at + 1);
+  });
+  it('sends one off a wall, and the fall hurts', () => {
+    const { raider, before } = knock(9);
+    expect(raider.y).toBeLessThan(before.y - 8);
+    expect(raider.health.now).toBeLessThan(before.now);
+  });
+  it('makes it start its swing again, and leaves everyone else alone', () => {
+    const world = field();
+    const one = raid(world, { many: 2, until: Infinity });
+    while (!one.raiders.raiders.some(({ swing }) => swing !== null) && one.time() < 60) one.step();
+    const raider = one.raiders.raiders.find(({ swing }) => swing !== null)!;
+    const other = one.raiders.raiders.find((each) => each !== raider)!;
+    const { x, z } = other;
+    one.raiders.knocked(raider, { x: tuning.maulPush, y: tuning.maulLift, z: 0 });
+    expect(raider.swing).toBeNull();
+    expect([other.x, other.z]).toEqual([x, z]);
+    one.raiders.knocked({ x: 0, y: 0, z: 0, wide: 1, tall: 1, health: healthy(1) }, { x: 5, y: 5, z: 0 });
+  });
+});

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { type Damage, harm, type Wears } from '../src/players/damage';
-import { createFight, DAMAGE, type Foe } from '../src/players/fight';
+import { type Blows, createFight, DAMAGE, type Foe, MAUL_LANDS } from '../src/players/fight';
 import { healthy } from '../src/players/health';
+import { isStonework, smash } from '../src/players/smash';
 import { BLOCK } from '../src/world/blocks';
+import { createCollapses } from '../src/world/falling';
 import { CHUNK, HEIGHT } from '../src/world/generate';
 import { formOf, SHAPE } from '../src/world/shapes';
 import type { IsSolid } from '../src/world/solid';
@@ -127,5 +129,85 @@ describe('the battle axe', () => {
     const on = (wears: Foe['wears']) => { const one = { ...foe(2), wears }; createFight(ground, [one], tuning).step(eye, 'axe', click, DT); return 1000 - one.health.now; };
     expect(on('leather')).toBeCloseTo(tuning.axeHurt * tuning.rightWeapon);
     expect(on('mail')).toBeCloseTo(tuning.axeHurt * tuning.wrongWeapon);
+  });
+});
+
+describe('the war hammer', () => {
+  /** Holds the button down, or clicks once, and says what landed when. */
+  const swing = (one: Foe | null, { seconds = 1, held = false, isSolid = ground, from = eye, putAway = Infinity } = {}) => {
+    const fight = createFight(isSolid, one ? [one] : [], tuning);
+    const landed: { time: number; blows: Blows }[] = [];
+    let swings = 0;
+    for (let i = 0; i < Math.round(seconds / DT); i++) {
+      const blows = fight.step(from, i * DT >= putAway ? 'sword' : 'maul', { clicked: i === 0, held }, DT);
+      swings += Number(blows.swung);
+      if (blows.hits.length || blows.smashed) landed.push({ time: i * DT, blows });
+    }
+    return { swings, landed };
+  };
+  it('comes down a moment after the click, harder and less often than anything else', () => {
+    const one = foe(2);
+    const { swings, landed } = swing(one);
+    expect(swings).toBe(1);
+    expect(landed).toHaveLength(1);
+    expect(landed[0]!.time).toBeCloseTo(MAUL_LANDS, 1);
+    expect(1000 - one.health.now).toBe(tuning.maulHurt);
+    for (const other of [tuning.swordHurt, tuning.spearHurt, tuning.axeHurt]) expect(tuning.maulHurt).toBeGreaterThan(other);
+    expect(swing(foe(2), { seconds: tuning.maulRepeat * 3 - 0.1, held: true }).landed).toHaveLength(3);
+  });
+  it('is made for mail and plate, and padding takes the sting out of it', () => {
+    const on = (wears: Wears) => { const one = foe(2, wears); swing(one); return 1000 - one.health.now; };
+    expect(on('mail')).toBeCloseTo(tuning.maulHurt * tuning.rightWeapon);
+    expect(on('plate')).toBeCloseTo(tuning.maulHurt * tuning.rightWeapon);
+    expect(on('padding')).toBeCloseTo(tuning.maulHurt * tuning.wrongWeapon);
+  });
+  it('pushes people the way the player is facing, and up a little, however steeply it comes down', () => {
+    for (const pitch of [0, -0.6]) {
+      const { push } = swing(foe(1.5), { from: { ...eye, pitch } }).landed[0]!.blows.hits[0]!;
+      expect(push!.x).toBeCloseTo(0);
+      expect(push!.z).toBeCloseTo(-tuning.maulPush);
+      expect(push!.y).toBe(tuning.maulLift);
+    }
+  });
+  it('does nothing if it is put away before it lands', () => {
+    const one = foe(2);
+    expect(swing(one, { putAway: 0.1 }).landed).toEqual([]);
+    expect(one.health.now).toBe(1000);
+  });
+  it('hits whatever is in front, so a wall saves the person behind it', () => {
+    const one = foe(2.5);
+    const { landed } = swing(one, { isSolid: (_x, y, z) => y < 0 || z === -2 });
+    expect(one.health.now).toBe(1000);
+    expect(landed[0]!.blows.smashed!.cell).toEqual({ x: 0, y: 1, z: -2 });
+  });
+
+  const wall = (block: number) => {
+    const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(BLOCK.rock, 0, CHUNK * CHUNK), start: () => ({ x: 0, y: 1, z: 0 }) });
+    world.set(0, 1, -2, block);
+    const collapses = createCollapses(world, tuning);
+    const blow = { cell: { x: 0, y: 1, z: -2 }, at: { x: 0.5, y: 1.6, z: -1 } };
+    return { world, hit: (keeps = false) => { const done = smash({ world, collapses, keeps: () => keeps }, blow, tuning.maulBreaks, eye); collapses.step(DT); return done; } };
+  };
+  it('cracks stone a bit more each time until it breaks, and fortified stone for longer', () => {
+    for (const [block, many] of [[BLOCK.stone, 4], [BLOCK.fortified, 8]] as const) {
+      const { world, hit } = wall(block);
+      const done: number[] = [];
+      for (let i = 1; i < many; i++) done.push(hit()!.done);
+      expect(done).toEqual(done.map((_, i) => expect.closeTo((i + 1) / many)));
+      expect(world.get(0, 1, -2)).toBe(block);
+      hit();
+      expect(world.get(0, 1, -2)).toBe(BLOCK.air);
+    }
+  });
+  it('only ever shakes wood, iron, glass and land, and ground the Heartstone protects', () => {
+    for (const block of [BLOCK.wood, BLOCK.iron, BLOCK.glass, BLOCK.rock, BLOCK.dirt, BLOCK.tnt, BLOCK.heartstone, BLOCK.ballista]) {
+      const { world, hit } = wall(block);
+      for (let i = 0; i < 20; i++) expect(hit()!.done).toBe(0);
+      expect(world.get(0, 1, -2)).toBe(block);
+      expect(isStonework(block)).toBe(false);
+    }
+    const { world, hit } = wall(BLOCK.stone);
+    for (let i = 0; i < 20; i++) hit(true);
+    expect(world.get(0, 1, -2)).toBe(BLOCK.stone);
   });
 });

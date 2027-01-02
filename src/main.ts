@@ -20,6 +20,7 @@ import { nameOf } from './players/keys';
 import { createNudge } from './players/nudge';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createReadyMade, whyWords } from './players/ready';
+import { smash } from './players/smash';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
@@ -205,6 +206,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const volley = ballistas.step(raid.raiders, friends, foes, { ...input.look(), fire }, dt);
         volley.shots.forEach(fight.loose);
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt, gunning ? [] : friends);
+        for (const { foe, push } of blows.hits) if (push) raid.knocked(foe, push);
+        const smashed = smash({ world, keeps: heart.keeps, collapses }, blows.smashed, tuning.maulBreaks, { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z });
         if (blows.swung || blows.shot !== null || (gunning && fire)) life.attacked();
         changed.forEach(view.changed);
         collapses.changed(changed);
@@ -221,7 +224,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
-        const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : hammered.took ?? builder.struck;
+        const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : hammered.took ?? builder.struck ?? smashed;
         view.dug(struckBlock, builder.dug);
         if (struckBlock) sound.dig(struckBlock);
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
@@ -251,7 +254,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.down(dt, life.down > 0);
         sound.breathe(breath.share);
         sound.play(happened);
-        sound.fight(blows, fight.drawn, lost, weapon === 'axe');
+        sound.fight(blows, fight.drawn, lost, weapon === 'axe' || weapon === 'maul');
         sound.ballistas(volley);
         sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
