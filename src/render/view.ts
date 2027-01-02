@@ -75,6 +75,8 @@ export interface View {
   step(dt: number, happened: Happenings, blasts: readonly Blast[]): void;
   /** Call every step, with the block the player has just hit, if any, and every block that's cracked from being hit. */
   dug(struck: Struck | null, dug: readonly Struck[]): void;
+  /** A little dust from the top of a block, as a hint. */
+  hint(at: { x: number; y: number; z: number; block: number }): void;
   /** Call every step, with whether the player is sprinting. */
   running(dt: number, fast: boolean): void;
   /** Call every step, with the weapon that's out, what it did and how much the player was hurt. */
@@ -217,6 +219,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       // Cracks are drawn on a block's sides, and a ballista hasn't any.
       cracked = all.filter(({ block }) => block !== BLOCK.ballista);
     },
+    hint: (at) => falls.trickle(at),
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
       falls.show(happened);
