@@ -27,6 +27,12 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Ben:** Which enemies do you want in raids? Please look at https://sniper2580sam.github.io/tower-builder/concepts/clans/ and pick by number, as many as you like: three clans, each with an attacker, a shooter and a wall breaker, and stronger versions of each. Looks are your area and how they behave is Samuel's, so both of you pick. Say what should change about how they look, too. Samuel's Claude suggests starting with 4 (archer), 2 (shield-bearer) and 8 (ram crew), because they finish the clan that's already in the game.
 - **Samuel:** The same for the enemy clans (2.30): which do you want? His Claude asked him on 2 January 2027.
 - **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
+- **Ben:** Should gear come in four tiers: rough, iron, steel and diamond? Samuel chose four on 2 January 2027. His Claude suggests it too, because each of the four sizes of enemy base then gives one clear upgrade. Three would leave out steel, and two sizes of base would pay for the same gear. With five, about half the upgrades near the top wouldn't save a single hit. See "Gear tiers" in DESIGN.md for this and the next five.
+- **Ben:** Are these good numbers to start from? A sword would do 7, 10, 13.5 and 18 from rough to diamond, and armour would stop nothing, 20%, 35% and 50%. Samuel's Claude suggests them because a diamond sword then beats the strongest clan fighters in as many hits as today's sword beats a raider. They'd still hit hard: seven blows to go down, against ten now.
+- **Ben:** How big should raids get? Samuel's Claude suggests four levels, with about 10 raiders in the biggest wave for one player and 15 for two, then stronger ones instead of more. Only two fight any one player and the rest go for the Heartstone, so in a simple test one player lost to 12 at once. The other way is the five levels in `concepts/clans/`, up to 12 in a wave.
+- **Ben:** Should looted weapons have random perks, such as a spin, a fan of three arrows or a long-range shot? It's Samuel's idea. His Claude suggests yes, one on each weapon, and each with a cost, so that it's a new way to fight and not only more damage. The forge could put a perk you've found on your other weapons. Which ones would you want first?
+- **Ben:** Should armour have perks too, so that you can specialise as an archer, a front line fighter, a berserker or an engineer? It's also Samuel's idea. His Claude suggests yes, but after weapon perks have been played, and with each extra copy adding less, so that mixing is still good enough.
+- **Ben:** Should there be special arrows: fire with iron gear, frost with steel and lightning with diamond? Samuel likes magic but wasn't sure it fits, and hasn't chosen yet. His Claude suggests arrows, because they use a bow you already have. Full spells would be a second set of weapons that competes with TNT. A rare magic staff could still come much later.
 
 ## Stage 1, step 1: collapse
 
@@ -1026,6 +1032,30 @@ Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped
 
 Samuel's request, 2 January 2027: all five gatehouses in `concepts/doors/` (6 to 10), which "should also be prefabs". Players choose one with B, like the buildings in 2.26, and its walls join on at the same height. Their gates work: a log gate, oak gates with a small door, a portcullis, a drawbridge and a double gate trap. Each is a fair amount of work, so split this into one item for each gate when it's started. Enemy bases can use them too. Raiders should treat a shut gate as something to break, and go through an open one. Don't start until Ben has picked: see "Questions for the brothers".
 
+### 3.21 Iron weapons and mail
+
+- Status: To do
+- Area: Players
+- Needs: 2.14, 3.1, 3.3, 3.6, 3.9
+
+Samuel's request, 2 January 2027, for weapons that grow with the enemies. Wait for Ben's answers under "Questions for the brothers". The second of the four tiers under "Gear tiers" in DESIGN.md: iron versions of every weapon built by then, and the first armour that players can wear. There's no iron ore in the game yet, so the iron and the recipe come from the enemy fort (3.6). Put the numbers for each tier in `src/data/`, so that steel and diamond only add to them. Ask both brothers about the numbers after they've played it.
+
+### 3.22 The first weapon perks
+
+- Status: To do
+- Area: Players
+- Needs: 3.21
+
+Samuel's idea, 2 January 2027: random perks on looted weapons. Wait for Ben's answer and his picks. Two or three to start, such as Spin, Multishot and Snipe. Follow "Perks" under "Gear tiers" in DESIGN.md.
+
+### 3.23 Fire arrows
+
+- Status: To do
+- Area: Players
+- Needs: 2.11, 3.21
+
+The first special arrow. Wait for both brothers to say yes to special arrows. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
+
 ## Stage 1, step 4: villages
 
 Follow "Villages" in DESIGN.md. Both brothers have agreed to this step, as long as it comes after raids work.
@@ -1090,11 +1120,11 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, steel gear and frost arrows ("Gear tiers" in DESIGN.md), the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
-**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
+**Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, diamond gear, lightning arrows and perks on armour ("Gear tiers" in DESIGN.md), food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 
 **After stage 3, a PvP mode:** a build time, then attack and defend stages. Samuel's idea, 2 January 2027; Ben hasn't weighed in yet. See "A PvP mode, later" in DESIGN.md. It needs online play first. Claude: don't design or build it yet. Questions for both brothers, for when they want to work it out:
 
@@ -1116,5 +1146,5 @@ Nothing at the moment.
 
 Claude: ask the brothers about these, don't choose for them. Once decided, write the answer in DESIGN.md and remove the question here.
 
-1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
+1. What order is everything crafted in? "Gear tiers" in DESIGN.md has a suggested order. Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.

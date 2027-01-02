@@ -416,7 +416,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so it takes ten hits to go down. How many it takes to beat one depends on what it wears: see "Weapons". Ben found them too strong at first. (2 January 2027)
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
-- **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
+- **Armour:** material tiers (see "Gear tiers" below), and it decides which weapons work best against whoever wears it.
 - **Enchanting:** applies to weapons and armour.
 - **Wear:** gear wears with use, but its maximum durability never drops.
 - **Repair:** done at a forge with the matching material. Enchantments are kept. Worn gear weakens gradually instead of suddenly breaking. *(proposed)*
@@ -449,6 +449,61 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **The numbers for now** *(proposed)*: the right weapon does half as much again, and the wrong one a quarter less. The sword does 7 and the spear 8, and a raider has 20 health. So the sword beats one in leather in 2 hits, padding in 3 and mail in 4, and the spear takes 3, 3 and 2.
 - New weapons add their swings in `src/render/swings.ts`, and the kind of damage they do in `src/players/fight.ts`. What suits what is in `src/players/damage.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
+
+### Gear tiers
+
+Samuel chose four tiers, 2 January 2027: **rough, iron, steel and diamond**, for weapons, bows and armour. Ben hasn't answered yet.
+
+The rest of this part is *(proposed)*, from a review on the same day. Samuel asked for it, and for perks and arrow types, but hasn't agreed to the details. The numbers come from a simple test with no walls, before any raid had been playtested, so they're starting points.
+
+**One ladder.** A tier of gear, a size of enemy base, a Heartstone level and a level of raid all go up together. War Beacon tiers and the defence cap use the same four steps.
+
+| Gear | Made from | Won from | Biggest wave for one player |
+|---|---|---|---|
+| Rough | Wood, stone, everyday clothes | Near home | 6 regulars |
+| Iron | Iron and wood | 3 Frontier bases | 5 regulars, 2 veterans |
+| Steel | Iron and charcoal | 3 Strongholds, 800 blocks out or more | 4 regulars, 3 veterans, 1 champion |
+| Diamond | Steel and diamond | 3 Citadels, 1,400 blocks out or more | 4 regulars, 4 veterans, 2 champions |
+
+- **Cost:** a player needs a main weapon, a ranged weapon and a suit of armour for each tier. A beaten base pays for one of those for each player who took part, so everything takes about nine bases, whether one person plays or eight. Dominions pay the best enchanting materials.
+- **Steel** is iron worked at the forge, with a recipe from the first Stronghold the team beats. There's no new ore. The first base of each size gives the whole team its recipe.
+- **Gear first:** raising the Heartstone is what makes raids harder, so players choose when they're ready.
+- **Four levels of raid, not the five in `concepts/clans/`,** so that each step up comes with new gear to win. Biggest waves of about 10 for one player and 15 for two, because only two raiders fight any one player and the rest go for the Heartstone. In the test, one player with today's sword lost to 12 at once. The fifth level there, with 12 in its last wave, suits two players.
+- **To keep up,** the Heartstone has 200, 250, 325 and 400 health by level, and an aimed ballista bolt does 20, 27, 35 and 45.
+- **The order everything is crafted in:** wooden pickaxe, rough weapons, stone pickaxe, forge, iron weapons and armour, iron pickaxe, fortified stone, steel, then diamond.
+
+| | Rough | Iron | Steel | Diamond |
+|---|---|---|---|---|
+| Sword | 7 | 10 | 13.5 | 18 |
+| Spear | 8 | 11.5 | 15.5 | 20.5 |
+| Battle axe, every 0.8 seconds | 11 | 15 | 21 | 28 |
+| War hammer, every 1.2 seconds | 14 | 19 | 25 | 32 |
+| Bow | 10 | 12 | 14.5 | 17 |
+| Seconds to draw it | 0.8 | 0.72 | 0.64 | 0.55 |
+| Crossbow | 18 | 24 | 28 | 32 |
+| Seconds to reload it | 2 | 1.8 | 1.6 | 1.45 |
+| Armour stops | Nothing | 20% | 35% | 50% |
+
+- **A step has to save a hit,** or nobody feels it. A sword a quarter stronger beats a raider in leather in the same two hits. That's why there are a few big steps.
+- **Better handling comes too.** The sword catches two at once from iron (only one at a time in the game so far), the bow shoots flatter, the axe splits shields and the hammer knocks people down.
+- **The right weapon still matters:** a rough sword on leather does as much as a steel one on mail.
+
+**Perks** are Samuel's idea, 2 January 2027: random ones on looted weapons and armour. The details are *(proposed)*.
+
+- Each item holds one. The first time it's found on a looted item, and then the forge can put it on other gear of the same kind, for materials. The whole team learns it.
+- **On weapons,** a perk is a new attack with a cost, such as Spin (hits everyone around you, for half damage), Multishot (three arrows at 40% each, drawn slower) or Snipe (half as much again from 30 blocks, drawn slower). No hand weapon should beat a clan chief in one hit, even with one.
+- **On armour,** a perk is a speciality: archer, front line, berserker or engineer. Each extra copy adds less than the last: 10%, 5%, 3% and 2%. Armour and perks together never stop more than 60%.
+- **How rare:** 10% at Frontier bases, 25% at Strongholds, 40% at Citadels and always at Dominions, with "Luck evens out" from section 6. Players pick one of two.
+- **Enchanting** stays separate: it's made, not found, and gives quiet, lasting things instead of damage.
+
+**Special arrows** *(proposed)*, instead of magic spells: one kind for each upgrade, ten carried at most.
+
+- **Fire** with iron, once blocks burn (2.11). It burns a few blocks and goes out, and never burns loot, because Frontier bases are all logs.
+- **Frost** with steel: slows one enemy for three seconds, and doesn't add up.
+- **Lightning** with diamond: jumps to two more enemies for half damage, as a thin, dim arc that follows "No strobing".
+- **Not one that cracks blocks.** Cracks stay, so a few from far off would open any wall, and TNT should keep that job.
+
+In a PvP mode, both teams would need the same tier, with perks off or the same for both.
 
 ### Inventory and weight
 
