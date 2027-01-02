@@ -72,7 +72,7 @@ const [GOOD, BAD] = [new Color(0.95, 1, 1.12), new Color(1.9, 0.55, 0.45)];
 const [SEEN, FAINT] = [0.78, 0.34];
 /** How long the colour takes to change, in seconds. It covers a lot of the screen, so it must never flash. */
 const CHANGE = 0.35;
-/** How long it takes to appear, in seconds. Going away takes it back just as slowly, so a key pressed over and over can't make it flash. */
+/** How long it takes to appear, and to go away again, in seconds. So a key pressed over and over can't make it flash. */
 const APPEARS = 0.5;
 /** How quickly it catches up with where it's going. */
 const GLIDE = 0.06;
@@ -96,10 +96,11 @@ export function createReadyView(scene: Scene) {
     show(spot: Spot | null, time: number): void {
       const since = Math.min(0.1, Math.max(0, time - last));
       last = time;
-      const fresh = spot !== null && !group.visible;
+      const fresh = spot !== null && here === 0;
       here = Math.min(1, Math.max(0, here + (spot ? since : -since) / APPEARS));
-      group.visible = spot !== null;
-      if (!spot) return;
+      group.visible = here > 0;
+      // It fades out where it last was.
+      if (!spot) { fill.opacity = (SEEN + (FAINT - SEEN) * bad) * here; return; }
       const { kind, biome, way, x, y, z, why } = spot;
       const key = `${kind} ${biome} ${way}`;
       if (key !== shown) {
