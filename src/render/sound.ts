@@ -296,9 +296,11 @@ export function createSound() {
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }
       // A dull thud with a crack on top.
-      for (const { x, y, z, by } of hits.slice(0, 4)) {
+      for (const { x, y, z, by, foe } of hits.slice(0, 4)) {
         burst(x, y, z, 0.5 + by * 0.06, 260, 0.2);
         burst(x, y, z, 0.4, 1700, 0.06, 0, 2);
+        // Mail and plate ring.
+        if (foe.wears === 'mail' || foe.wears === 'plate') burst(x, y, z, 0.35, 4200, 0.22, 0, 9);
       }
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
