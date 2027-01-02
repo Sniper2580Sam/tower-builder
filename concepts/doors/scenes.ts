@@ -13,7 +13,7 @@ import { circle, type Flat, grille, heightOn, hinge, type Hole, leaf, Pieces, po
 
 export interface Panel { label: string; shot: Shot; make(): Pieces }
 /** Pictures side by side in rows. */
-export interface Concept { name: string; rows: Panel[][] }
+export interface Concept { /** Kept for good, so a number the brothers have talked about never changes. 14 and 15 were dropped. */ number: number; name: string; rows: Panel[][] }
 
 const HALF = 9 / 16;
 const GROUND = { grass: 'grassTop', alpineGrass: 'alpineTop', dryGrass: 'dryTop', snow: 'snowTop', forestGrass: 'forestTop' } as const;
@@ -441,61 +441,29 @@ function roseWindow(w: Wall): Pieces {
     }
   }, roomOf(w));
 }
-function bayWindow(w: Wall): Pieces {
+/** A window with straight sides, `across` lights wide and `up` high, with a flat stone or beam over it. */
+function squareWindow(w: Wall, [x0, y0, x1, y1]: [number, number, number, number], across: number, up: number, shutters = false): Pieces {
   const b = house(w, -1);
-  for (let x = -1; x <= 1; x++) for (let y = 1; y <= 3; y++) b.clear(x, y, 0);
-  const wood = w.kind === 'timber' ? w.s.timber : w.s.smooth;
+  for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) b.clear(x, y, 0);
   return finish(b, (p) => {
     const f = front(w);
-    // Seen from above: straight sides that curve round to the front.
-    const plan = round(0.5, f - 0.1, 1.5, 1.25, 6);
-    const flat = (points: readonly Flat[], y0: number, y1: number, block: string, options = {}) => p.plate(points.map(([x, z]) => [x, -z] as const), y0, y1, block, { m: new Matrix4().makeRotationX(-Math.PI / 2), ...options });
-    const grown = (by: number) => round(0.5, f - 0.1, 1.5 + by, 1.25 + by, 6);
-    flat(grown(0.1), 0.85, 1.05, wood); flat(grown(0), 1.05, 1.75, w.kind === 'timber' ? w.s.fill : w.s.brick); flat(grown(0.08), 1.75, 1.87, wood); flat(grown(0.08), 3.6, 3.8, wood);
-    // It narrows to nothing underneath, so it looks held up.
-    for (let i = 0; i < 6; i++) flat(round(0.5, f - 0.1, 1.5 * (1 - (i + 1) / 7) ** 0.7, 1.25 * (1 - (i + 1) / 7) ** 0.7, 6), 0.85 - (i + 1) * 0.13, 0.85 - i * 0.13, wood, { tone: 1 - i * 0.03 });
-    for (let i = 0; i < 6; i++) {
-      const [[ax, az], [bx, bz]] = [plan[i]!, plan[i + 1]!];
-      const long = Math.hypot(bx - ax, bz - az);
-      const m = new Matrix4().makeTranslation(ax, 0, az).multiply(new Matrix4().makeRotationY(-Math.atan2(bz - az, bx - ax)));
-      p.plate([[0.05, 1.87], [long - 0.05, 1.87], [long - 0.05, 3.6], [0.05, 3.6]], -0.03, 0.01, 'leadedLit', { m, glow: 0.5 });
-      p.box([-0.06, 1.87, -0.08], [0.06, 3.6, 0.07], wood, { m }); p.box([long - 0.06, 1.87, -0.08], [long + 0.06, 3.6, 0.07], wood, { m });
-      p.box([0, 2.95, -0.05], [long, 3.03, 0.05], wood, { m, across: true });
-      // A little tiled roof, leaning back to the wall.
-      for (let k = 0; k < 4; k++) {
-        const size = (t: number) => round(0.5, f - 0.1, 1.72 * (1 - t) + 0.25 * t, 1.47 * (1 - t) + 0.05 * t, 6);
-        const [low, high] = [size(k / 4), size((k + 1) / 4 + 0.03)];
-        const [y0, y1] = [3.8 + k * 0.26, 3.8 + (k + 1) * 0.26];
-        const q = [[low[i]![0], y0 + 0.06, low[i]![1]], [low[i + 1]![0], y0 + 0.06, low[i + 1]![1]], [high[i + 1]![0], y1 + 0.02, high[i + 1]![1]], [high[i]![0], y1 + 0.02, high[i]![1]]] as const;
-        const n = new Vector3().crossVectors(new Vector3(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]), new Vector3(q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2])).normalize();
-        if (n.y < 0) n.negate();
-        p.quad(q, [[n.x, n.y, n.z]], [[i * 0.5, k * 0.5], [i * 0.5 + 0.5, k * 0.5], [i * 0.5 + 0.5, k * 0.5 + 0.5], [i * 0.5, k * 0.5 + 0.5]], w.s.roof);
-      }
+    const [a, z] = [f * 0.4, f * 0.75];
+    glaze(p, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], f * 0.5);
+    jambs(p, x0, x1, y0, y1, f * 0.3, f + 0.1, 0.26, trim(w));
+    p.box([x0 - 0.4, y1 - 0.015, f * 0.3], [x1 + 0.4, y1 + 0.34, f + 0.14], trim(w), { across: true });
+    p.box([x0 - 0.48, y1 + 0.34, f * 0.3], [x1 + 0.48, y1 + 0.44, f + 0.22], trim(w), { across: true, tone: 0.92 });
+    for (const x of [x0 + 0.05, x1 - 0.05]) p.box([x - 0.05, y0, a], [x + 0.05, y1, z], w.s.timber);
+    for (const y of [y0 + 0.05, y1 - 0.05]) p.box([x0, y - 0.05, a], [x1, y + 0.05, z], w.s.timber, { across: true });
+    // The uprights are stone or timber like the wall, and the bars across are thinner.
+    for (let i = 1; i < across; i++) { const x = x0 + ((x1 - x0) * i) / across; p.box([x - 0.07, y0, a], [x + 0.07, y1, z + 0.02], trim(w)); }
+    for (let i = 1; i < up; i++) { const y = y0 + ((y1 - y0) * (i === 1 && up === 2 && y1 - y0 > 2 ? 1.25 : i)) / up; p.box([x0 + 0.01, y - 0.05, a], [x1 - 0.01, y + 0.05, z + 0.01], trim(w), { across: true }); }
+    if (shutters) for (const side of [0, 1]) {
+      const wide = (x1 - x0) / 2 - 0.02;
+      // Folded right back against the wall.
+      leaf(p, hinge(side ? x1 + 0.27 : x0 - 0.27, y0 + 0.02, f + 0.2, side ? 8 : -8, side === 0), { wide, top: () => y1 - y0 - 0.06, block: w.s.board, straps: [0.35, y1 - y0 - 0.4], planks: 4, thick: 0.08 });
     }
-    flat(grown(0.22), 3.8, 3.86, w.s.edge);
+    sill(p, w, x0, x1, y0);
   }, roomOf(w));
-}
-function slit(inside: boolean): Pieces {
-  const s = styleFor('heartlands', 3);
-  const w: Wall = { s, kind: 'stone', n: 4, tall: 5, use: 'lookout' };
-  const b = house(w, -1);
-  for (let y = 1; y <= 3; y++) b.clear(0, y, 0);
-  if (inside) for (const key of [...b.cells.keys()]) { const [x, y, z] = Build.place(key); if (z < -2 && y > -1 && Math.abs(x) < 9) b.cells.delete(key); }
-  return finish(b, (p) => {
-    // Narrow outside and wide inside, so a defender can aim to either side.
-    const cross: Flat[] = [[0.43, 1.35], [0.57, 1.35], [0.57, 2.2], [0.8, 2.2], [0.8, 2.34], [0.57, 2.34], [0.57, 3.15], [0.43, 3.15], [0.43, 2.34], [0.2, 2.34], [0.2, 2.2], [0.43, 2.2]];
-    for (let y = 1; y <= 3; y++) {
-      const part = (low: number, high: number) => cross.length && p.plate([[0, low], [1, low], [1, high], [0, high]], 0.8, 1, s.wall(0, y, 0, y, 5), { shift: [0, -y] });
-      if (y === 1) { part(1, 1.35); p.box([0, 1.35, 0.8], [0.43, 2, 1], s.smooth); p.box([0.57, 1.35, 0.8], [1, 2, 1], s.smooth); }
-      if (y === 2) { for (const [x0, x1] of [[0, 0.43], [0.57, 1]] as const) { p.box([x0, 2, 0.8], [x1, 2.2, 1], s.smooth); p.box([x0, 2.34, 0.8], [x1, 3, 1], s.smooth); } p.box([0, 2.2, 0.8], [0.2, 2.34, 1], s.smooth); p.box([0.8, 2.2, 0.8], [1, 2.34, 1], s.smooth); }
-      if (y === 3) { p.box([0, 3, 0.8], [0.43, 3.15, 1], s.smooth); p.box([0.57, 3, 0.8], [1, 3.15, 1], s.smooth); p.box([0, 3.15, 0.8], [1, 4, 1], s.smooth); }
-      p.quad([[0, y, 0], [0, y + 1, 0], [0.4, y + 1, 0.8], [0.4, y, 0.8]], [[0.89, 0, -0.45]], [[0, 0], [0, 1], [0.9, 1], [0.9, 0]], s.smooth, { tone: 0.9 });
-      p.quad([[1, y, 0], [1, y + 1, 0], [0.6, y + 1, 0.8], [0.6, y, 0.8]], [[-0.89, 0, -0.45]], [[0, 0], [0, 1], [0.9, 1], [0.9, 0]], s.smooth, { tone: 0.9 });
-    }
-    p.box([-0.12, 0.86, 0.95], [1.12, 1.02, 1.14], s.smooth);
-    if (inside) stand(p, 'archer', -0.35, -1.5, 0.25);
-    else stand(p, 'raider', 2.1, 3, 2.7);
-  }, inside ? [] : roomOf(w));
 }
 const both = (make: (w: Wall) => Pieces, n: number, tall: number, shot: Shot, posts: number[] = []): Panel[][] => [walls(n, tall, posts).map(({ label, w }) => ({ label, shot, make: () => make(w) }))];
 
@@ -558,22 +526,23 @@ const fills = (now: (w: Wall) => Pieces, label: string, later: () => Pieces): Pa
 const LATER = 'Later: darker stone on the left, and a block broken on the right';
 
 export const CONCEPTS: Concept[] = [
-  { name: 'Plank door', rows: pair(plankDoor, doorShot) },
-  { name: 'Iron-bound door', rows: pair(ironDoor, doorShot) },
-  { name: 'Round-topped door', rows: pair(roundDoor, look(16, 7, 9.8, [0.45, 2, 0.5])) },
-  { name: 'Great double doors', rows: pair(greatDoor, look(14, 6, 12.6, [0.2, 2.7, 0.5])) },
-  { name: 'Barred door', rows: pair(barsDoor, doorShot) },
-  { name: 'Log gate', rows: gate(logs, look(22, 9, 30, [0.5, 4.6, 0]), look(16, 7, 15, [0.5, 3.1, 1]), ['Shut', 'Open']) },
-  { name: 'Oak gates with a small door', rows: gate(oak, wholeShot, gateShot, ['Shut, with the small door open', 'Open']) },
-  { name: 'Portcullis', rows: gate(portcullis, wholeShot, gateShot, ['Down', 'Up']) },
-  { name: 'Drawbridge', rows: gate((open) => drawbridge(1 - open), look(26, 10, 56, [0.5, 10.4, 4]), look(26, 13, 23, [0.5, 2.6, 8]), ['Up', 'Down']) },
-  { name: 'Double gate trap', rows: [[{ label: 'The whole gatehouse', shot: look(24, 7, 78, [0.5, 17, 2]), make: trapFront }], [{ label: 'Cut in half, to see inside', shot: look(76, 9, 19, [0, 5.4, 0.8]), make: trapInside }]] },
-  { name: 'Round-topped window', rows: both(roundTopped, 4, 5, look(16, 3, 8, [1, 2.45, 0.6]), [-2, 3]) },
-  { name: 'Pointed window', rows: both(pointedWindow, 5, 7, look(16, 3, 10.4, [0.5, 3.3, 0.6]), [-3, 3]) },
-  { name: 'Round window', rows: both(roseWindow, 5, 5, look(16, 3, 8.8, [0.5, 2.45, 0.6]), [-3, 3]) },
-  { name: 'Bay window', rows: both(bayWindow, 5, 5, look(30, 5, 9.6, [0.6, 2.5, 1]), [-3, 3]) },
-  { name: 'Arrow slit', rows: [[{ label: 'From outside', shot: look(14, 3, 8, [0.5, 2.2, 0.6]), make: () => slit(false) }, { label: 'From inside', shot: look(196, 12, 5.6, [0.3, 1.9, 0]), make: () => slit(true) }]] },
-  { name: 'Cut into your wall', rows: fills((w) => fillIn(w, {}), LATER, () => fillIn(brick, { changed: true })) },
-  { name: 'Copies the blocks beside it', rows: fills((w) => fillIn(w, { copies: true }), LATER, () => fillIn(brick, { copies: true, changed: true })) },
-  { name: 'Curved blocks you place yourself', rows: fills((w) => byHand(w), 'Later: made wider, with one corner broken', () => byHand(brick, { x0: -2, x1: 1, broken: true })) },
+  { number: 1, name: 'Plank door', rows: pair(plankDoor, doorShot) },
+  { number: 2, name: 'Iron-bound door', rows: pair(ironDoor, doorShot) },
+  { number: 3, name: 'Round-topped door', rows: pair(roundDoor, look(16, 7, 9.8, [0.45, 2, 0.5])) },
+  { number: 4, name: 'Great double doors', rows: pair(greatDoor, look(14, 6, 12.6, [0.2, 2.7, 0.5])) },
+  { number: 5, name: 'Barred door', rows: pair(barsDoor, doorShot) },
+  { number: 6, name: 'Log gate', rows: gate(logs, look(22, 9, 30, [0.5, 4.6, 0]), look(16, 7, 15, [0.5, 3.1, 1]), ['Shut', 'Open']) },
+  { number: 7, name: 'Oak gates with a small door', rows: gate(oak, wholeShot, gateShot, ['Shut, with the small door open', 'Open']) },
+  { number: 8, name: 'Portcullis', rows: gate(portcullis, wholeShot, gateShot, ['Down', 'Up']) },
+  { number: 9, name: 'Drawbridge', rows: gate((open) => drawbridge(1 - open), look(26, 10, 56, [0.5, 10.4, 4]), look(26, 13, 23, [0.5, 2.6, 8]), ['Up', 'Down']) },
+  { number: 10, name: 'Double gate trap', rows: [[{ label: 'The whole gatehouse', shot: look(24, 7, 78, [0.5, 17, 2]), make: trapFront }], [{ label: 'Cut in half, to see inside', shot: look(76, 9, 19, [0, 5.4, 0.8]), make: trapInside }]] },
+  { number: 11, name: 'Round-topped window', rows: both(roundTopped, 4, 5, look(16, 3, 8, [1, 2.45, 0.6]), [-2, 3]) },
+  { number: 12, name: 'Pointed window', rows: both(pointedWindow, 5, 7, look(16, 3, 10.4, [0.5, 3.3, 0.6]), [-3, 3]) },
+  { number: 13, name: 'Round window', rows: both(roseWindow, 5, 5, look(16, 3, 8.8, [0.5, 2.45, 0.6]), [-3, 3]) },
+  { number: 19, name: 'Square window', rows: both((w) => squareWindow(w, [0, 1, 2, 3], 2, 2, true), 5, 5, look(16, 3, 9.8, [1, 2.2, 0.6]), [-3, 4]) },
+  { number: 20, name: 'Tall window', rows: both((w) => squareWindow(w, [0, 1, 2, 4], 2, 2), 5, 5, look(16, 3, 8.4, [1, 2.5, 0.6]), [-2, 3]) },
+  { number: 21, name: 'Wide window', rows: both((w) => squareWindow(w, [-1, 1, 3, 3], 4, 1), 5, 5, look(16, 3, 9.6, [1, 2.2, 0.6]), [-3, 4]) },
+  { number: 16, name: 'Cut into your wall', rows: fills((w) => fillIn(w, {}), LATER, () => fillIn(brick, { changed: true })) },
+  { number: 17, name: 'Copies the blocks beside it', rows: fills((w) => fillIn(w, { copies: true }), LATER, () => fillIn(brick, { copies: true, changed: true })) },
+  { number: 18, name: 'Curved blocks you place yourself', rows: fills((w) => byHand(w), 'Later: made wider, with one corner broken', () => byHand(brick, { x0: -2, x1: 1, broken: true })) },
 ];
