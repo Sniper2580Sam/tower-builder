@@ -29,10 +29,10 @@ const UNSEEN = 26;
 
 interface Place { x: number; y: number; z: number }
 
-/** What a raider is swinging at. People are known by their health, because everything else about them is new every step. */
 /** What raiders turn up in, taking turns, so that every raid has a mix. */
 export const DRESSED = ['leather', 'padding', 'mail'] as const satisfies readonly Wears[];
 
+/** What a raider is swinging at. People are known by their health, because everything else about them is new every step. */
 export type Mark = { what: 'block'; cell: Cell } | { what: 'heart' } | { what: 'player'; who: Health };
 
 export interface Raider extends Body {
