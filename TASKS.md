@@ -431,9 +431,10 @@ While there: in a small window, the words under the Heartstone wrap onto two lin
 
 ### 1.42 See further, with a slider
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.34
+- Try: Climb a hill and move the 'See how far' slider in the settings. Is the usual distance right? Does the game stay smooth at the furthest?
 
 Ben's request after playing, 2 January 2027: "Can we extend the fog a bit further out when on land so we can see a bit further, can we get this on an adjustable slider". Everything fades into the sky at 128 blocks now (`viewDistance` in `src/data/tuning.json`, in chunks). Add a slider beside the other two in the settings, remembered on that computer, and make the usual distance a bit further if the game stays smooth. Measure how long frames take and how much memory it uses at each end of the slider. Under water stays as it is.
 
@@ -695,7 +696,7 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
 

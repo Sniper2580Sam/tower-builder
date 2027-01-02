@@ -32,7 +32,7 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
-import { HEIGHT } from './world/generate';
+import { CHUNK, HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
@@ -189,9 +189,9 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
-      ahead.look(Math.floor(player.x), Math.floor(player.z));
-      world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
-      light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
+      ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
+      world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
+      light.forgetFarFrom(player.x, player.z, settings.view.far + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
