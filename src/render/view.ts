@@ -23,6 +23,7 @@ import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
+import { createBars } from './bars';
 import { createHeartView } from './heartstone';
 import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
@@ -167,6 +168,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  const bars = createBars(scene, settings.shows);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
@@ -224,6 +226,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
       crowd.step(dt);
+      bars.step(dt, [...dummies, ...raiders]);
       if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
@@ -267,6 +270,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees);
       crowd.draw(ahead / STEP);
+      bars.draw(ahead / STEP, camera);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);

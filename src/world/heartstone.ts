@@ -250,6 +250,11 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get refusal() { return refusal; },
     /** How much of it is left, from 1 down to 0. */
     get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
+    /** How it's doing: being hit, left alone but not mending yet, mending, or whole. */
+    get state(): 'attacked' | 'hurt' | 'mending' | 'whole' {
+      if (!at || (health >= t.heartHealth && calm >= 4)) return 'whole';
+      return calm < 4 ? 'attacked' : calm <= t.healAfter ? 'hurt' : 'mending';
+    },
     /** True on the step it breaks or falls, but not when it's packed up. */
     get lost() { return lost; },
     /** Raiders are hitting it. It breaks at the next step() if that's too much. */
@@ -261,8 +266,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
-      if (at && calm < 4) return `The Heartstone is under attack: ${Math.ceil((health / t.heartHealth) * 100)}% left`;
-      if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
+      // The bar at the top of the screen says so when it's being hit, and it can't be packed up then.
+      if (at) return calm >= 4 && aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
       if (!held) return `${key}: take out the Heartstone`;
       if (!spot) return 'Point at the ground nearby to place the Heartstone';
       return refusal ? REFUSALS[refusal] : 'Right click to place the Heartstone';
