@@ -512,7 +512,7 @@ Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a 
 
 ### 1.51 Softer edges on the land
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.46
 
