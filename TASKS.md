@@ -722,7 +722,7 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. The slowest: an o
 
 ### 2.17 Crossbow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.14
 
