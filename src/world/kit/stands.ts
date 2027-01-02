@@ -1,12 +1,12 @@
 // Checks a concept build against the game's own collapse rule.
-import { BLOCK } from '../../src/world/blocks';
-import { findFalling } from '../../src/world/collapse';
-import { Build, type Kind, type Shape } from './kit/grid';
-import { type Box, boxesAt, isFull } from './kit/shapes';
+import { BLOCK } from '../blocks';
+import { findFalling } from '../collapse';
+import { Build, type Kind, type Shape } from './grid';
+import { type Box, boxesAt, isFull } from './shapes';
 
 const UP = 50;
 /** Lamps, flags, banners, glass and so on hang on to what they're fixed to, and carry nothing. */
-const FIXTURES = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'pane', 'panel', 'sill', 'layer', 'pole', 'finial', 'ladder', 'small', 'tip', 'pyramid', 'rod', 'bedHead', 'bedFoot', 'chair', 'throne', 'bench', 'shelf', 'chest', 'rug', 'candle', 'desk', 'keg', 'armour', 'arms', 'stool', 'pot', 'table', 'branch', 'sconce', 'box', 'cauldron', 'sail']);
+const FIXTURES = new Set<Shape>(['plant', 'cloth', 'flag', 'lamp', 'hanging', 'torch', 'pane', 'panel', 'door', 'sill', 'layer', 'pole', 'finial', 'ladder', 'small', 'tip', 'pyramid', 'rod', 'bedHead', 'bedFoot', 'chair', 'throne', 'bench', 'shelf', 'chest', 'rug', 'candle', 'desk', 'keg', 'armour', 'arms', 'stool', 'pot', 'table', 'branch', 'sconce', 'box', 'cauldron', 'sail']);
 const GROUND = /(Rock|Side|Top)$|^(grass|forestGrass|alpineGrass|snow|dryGrass|dirt|rock|sand|gravel|mud|lane|laneSnow|lanePale|iceBlock|water)$/;
 const STONE = /^(limestone|granite|pale|basalt|sandstone|moss)[A-Z]|^brass|^embers|^coal/;
 

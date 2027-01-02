@@ -37,6 +37,24 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
   seaGrass: same('seaGrass'), kelp: same('kelp'), kelpTop: same('kelpTop'), redWeed: same('redWeed'), shells: same('shells'),
   pinkCoral: same('pinkCoral'), purpleCoral: same('purpleCoral'), yellowCoral: same('yellowCoral'), coralRock: same('coralRock'),
+  // Everything that only comes in places the world makes. Their pictures are in kit-pictures.ts.
+  limestoneRough: same('limestoneRough'), limestoneBrick: same('limestoneBrick'), limestoneSmooth: same('limestoneSmooth'), limestoneSmall: same('limestoneSmall'),
+  graniteRough: same('graniteRough'), graniteBrick: same('graniteBrick'), graniteSmooth: same('graniteSmooth'), graniteSmall: same('graniteSmall'),
+  paleRough: same('paleRough'), paleBrick: same('paleBrick'), paleSmooth: same('paleSmooth'), paleSmall: same('paleSmall'), basaltRough: same('basaltRough'),
+  basaltBrick: same('basaltBrick'), basaltSmooth: same('basaltSmooth'), basaltSmall: same('basaltSmall'), sandstoneRough: same('sandstoneRough'),
+  sandstoneBrick: same('sandstoneBrick'), sandstoneSmooth: same('sandstoneSmooth'), sandstoneSmall: same('sandstoneSmall'), mossRough: same('mossRough'),
+  mossBrick: same('mossBrick'), mossSmooth: same('mossSmooth'), mossSmall: same('mossSmall'), limestoneRoughMoss: same('limestoneRoughMoss'),
+  graniteRoughMoss: same('graniteRoughMoss'), mossRoughMoss: same('mossRoughMoss'), oakTimber: log('oakBeam', 'oakBeamEnd'), oakPlankDark: same('oakPlankDark'),
+  pineTimber: log('pineBeam', 'pineBeamEnd'), pinePlankDark: same('pinePlankDark'), oliveTimber: log('oliveBeam', 'oliveBeamEnd'),
+  olivePlankDark: same('olivePlankDark'), spruceTimber: log('spruceBeam', 'spruceBeamEnd'), sprucePlankDark: same('sprucePlankDark'),
+  acaciaTimber: log('acaciaBeam', 'acaciaBeamEnd'), acaciaPlankDark: same('acaciaPlankDark'), hardwoodTimber: log('hardwoodBeam', 'hardwoodBeamEnd'),
+  hardwoodPlankDark: same('hardwoodPlankDark'), plasterCream: same('plasterCream'), plasterWhite: same('plasterWhite'), plasterOchre: same('plasterOchre'),
+  plasterRose: same('plasterRose'), thatch: same('thatch'), slate: same('slate'), terracotta: same('terracotta'), shakes: same('shakes'), clay: same('clay'),
+  barkRoof: same('barkRoof'), hideRoof: same('hideRoof'), redCloth: same('redCloth'), blueCloth: same('blueCloth'), greenCloth: same('greenCloth'),
+  goldCloth: same('goldCloth'), blackCloth: same('blackCloth'), creamCloth: same('creamCloth'), hide: same('hide'), lane: same('lane'), lanePale: same('lanePale'),
+  laneSnow: same('laneSnow'), gravel: same('gravel'), mud: same('mud'), hay: same('hay'), brass: same('brass'), coal: same('coal'), embers: same('embers'),
+  crate: same('crate'), barrel: log('barrel', 'barrelTop'), snowCover: same('snowCover'), lantern: same('lantern'), strappedTimber: same('strappedTimber'),
+  strappedStone: same('fortified'), crop: same('crop'), redFlowers: same('redFlowers'),
 };
 /**
  * Blocks that look different while they fall. Bands of snow streaming past would flash like a strobe light, so spruce
@@ -255,10 +273,16 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
 /** Where a point on one side of a block is on its picture. Goes with CORNER_UV. */
 const onPicture = (side: number, x: number, y: number, z: number): [number, number] =>
   (side === 0 ? [1 - z, y] : side === 1 ? [z, y] : side === 2 ? [x, 1 - z] : side === 3 ? [x, z] : side === 4 ? [x, y] : [1 - x, y]);
+/** Which of a block's pictures shows on a side: 0 for the sides, 1 for the top and 2 for the bottom. A log on its side has its ends at the front and back. */
+function faceOf(form: number, side: number): number {
+  if (shapeOf(form) === SHAPE.lying) return side >> 1 === (wayOf(form) & 1 ? 0 : 2) ? 1 : 0;
+  return side === 2 ? 1 : side === 3 ? 2 : 0;
+}
 /** The corners of one side of a box, as places in the block and on its picture. Wood grain runs along posts and beams. */
 function corners(box: Box, side: number, form: number): { x: number; y: number; z: number; u: number; v: number }[] {
   const shape = shapeOf(form);
-  const turned = (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
+  // The bark of a log on its side runs along it.
+  const turned = (shape === SHAPE.lying && faceOf(form, side) === 0 && !((side === 2 || side === 3) && !(wayOf(form) & 1))) || (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
   return SIDES[side]!.corners.map(([cx, cy, cz]) => {
     const [x, y, z] = [box[cx ? 3 : 0]! / 16, box[cy ? 4 : 1]! / 16, box[cz ? 5 : 2]! / 16];
     const [u, v] = onPicture(side, x, y, z);
@@ -266,18 +290,25 @@ function corners(box: Box, side: number, form: number): { x: number; y: number; 
   });
 }
 
+/** Shapes made of two materials: what each part after the first is made of, whatever the block is. */
+const PARTS: Partial<Record<number, (part: number) => Picture | null>> = {
+  ...Object.fromEntries([SHAPE.braceLeft, SHAPE.braceRight, SHAPE.cross, SHAPE.stud].map((shape) => [shape, (part: number) => (part ? 'oakBeam' : null)])),
+  [SHAPE.lantern]: (part) => (part ? 'kitIron' : null), [SHAPE.shelf]: (part) => (part > 5 ? 'books' : null), [SHAPE.bed]: (part) => (part ? 'redCloth' : null), [SHAPE.chest]: (part) => (part ? 'kitIron' : null),
+};
 /** A block that isn't a full one. */
 function addBoxes(shape: Shape, x: number, y: number, z: number, here: number, block: number, form: number, boxes: readonly Box[]): void {
   const fronts = SIDES.map(({ to }) => here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z);
   // The brightest place around it, for a side with no lit space in front.
   const nearest = Math.max(0, ...[here, ...fronts].filter((place) => !DIM[nearby[place]!]).map((place) => ((bright[place]! >> 4) << 8) | bright[place]!)) & 255;
-  for (const box of boxes) for (let side = 0; side < 6; side++) {
+  const parts = PARTS[shapeOf(form)];
+  for (const [part, box] of boxes.entries()) for (let side = 0; side < 6; side++) {
     const [axis, front] = [side >> 1, fronts[side]!];
     const atEdge = side & 1 ? box[axis]! <= 0 : box[axis + 3]! >= 16;
     if (atEdge && HIDES[nearby[front]!]) continue;
     const level = !atEdge && nearby[here] === THIN ? bright[here]! : DIM[nearby[front]!] ? nearest : bright[front]!;
-    const layer = LAYERS[block * 3 + (side === 2 ? 1 : side === 3 ? 2 : 0)]!;
-    const [a, b, c, d] = corners(box, side, form).map((at) => shape.corner(x + at.x, y + at.y, z + at.z, SIDES[side]!.to, at.u, at.v, layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+    const other = parts?.(part);
+    const layer = other ? LAYER[other] : LAYERS[block * 3 + faceOf(form, side)]!;
+    const [a, b, c, d] = corners(box, side, form).map((at) => shape.corner(x + at.x, y + at.y, z + at.z, SIDES[side]!.to, at.u, at.v, layer, 1, (level >> 4) / FULL, SHINES[block] && !other ? 2 : (level & 15) / FULL)) as [number, number, number, number];
     shape.join(a, b, c, d);
   }
 }

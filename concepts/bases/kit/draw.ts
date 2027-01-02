@@ -1,8 +1,8 @@
 // Turns a build into something Three.js can draw.
 import { BufferGeometry, Float32BufferAttribute, type Material, MeshLambertMaterial, type MeshLambertMaterialParameters, Uint32BufferAttribute, Vector3 } from 'three';
-import { type Build, Build as B, chance, type Kind, type Shape } from './grid';
-import { facesOf, glowOf, isCutOut, pictureStack } from './pictures';
-import { type Box, boxesAt, isFull } from './shapes';
+import { type Build, Build as B, chance, type Kind, type Shape } from '../../../src/world/kit/grid';
+import { facesOf, glowOf, isCutOut, pictureStack } from '../../../src/render/kit-pictures';
+import { type Box, boxesAt, isFull } from '../../../src/world/kit/shapes';
 
 export interface Drawn { solid: BufferGeometry; cutOut: BufferGeometry | null; water: BufferGeometry | null; lamps: Vector3[] }
 

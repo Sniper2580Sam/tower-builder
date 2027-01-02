@@ -3,7 +3,7 @@ import {
   ACESFilmicToneMapping, AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Points, PointsMaterial, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer,
 } from 'three';
-import type { Build } from './grid';
+import type { Build, Shot } from '../../../src/world/kit/grid';
 import { draw, materials } from './draw';
 
 export type Mood = 'day' | 'evening' | 'plain' | 'inside';
@@ -14,7 +14,6 @@ const MOODS = {
   plain: { top: '#e9e4d8', low: '#e9e4d8', sun: '#fff0d8', strength: 3.1, above: '#eef3ff', below: '#a89c84', fill: 1.9, lamp: 0.55, height: 0.95, way: 0.7, fog: '#e9e4d8' },
 };
 
-export interface Shot { /** Where to look, in blocks. */ at: [number, number, number]; /** Degrees round from the south, and up from level. */ turn: number; up: number; far: number; wide?: number }
 
 export function createStage(canvas: HTMLCanvasElement, { shadows = 4096 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
