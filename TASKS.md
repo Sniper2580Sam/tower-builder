@@ -22,17 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number. Samuel wants every door (1 to 5), every gatehouse (6 to 10), as ready-made buildings too, the windows 11 to 13 and 19 to 21, and 16 for how a window goes into a wall. He dropped the bay window and the arrow slit. Looks are your area, so 3.13, 3.19 and 3.20 wait for your answer. Is there anything you'd leave out or change?
-- **Ben:** Samuel would like your review of all 27 enemy designs before anything goes ahead, because this is mostly your area (2 January 2027). Please look through https://sniper2580sam.github.io/tower-builder/concepts/clans/ and say what you think: 1. Do the three clans (hill, sea and forest) suit the game, or would you change, swap or drop one? 2. Which of the 27 do you like, which don't you, and what would you change about how they look or fight? Answer by number. 3. Do raids grow at the right pace? 4. Should clans hold the enemy bases too, so attacking them varies as well? That's Samuel's idea: see "Clans in enemy bases" in DESIGN.md. 5. What would you build first? Samuel's Claude suggests 4 (archer), 2 (shield-bearer) and 8 (ram crew), but Samuel hasn't picked any. Nothing gets built until you've answered.
-- **Samuel:** The enemy clans (2.30): which do you want? He's waiting for Ben's review first (2 January 2027), so ask him once Ben has answered.
-- **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
-- **Ben:** Should gear come in four tiers: rough, iron, steel and diamond? Samuel chose four on 2 January 2027. His Claude suggests it too, because each of the four sizes of enemy base then gives one clear upgrade. Three would leave out steel, and two sizes of base would pay for the same gear. With five, about half the upgrades near the top wouldn't save a single hit. See "Gear tiers" in DESIGN.md for this and the next five.
-- **Ben:** Are these good numbers to start from? A sword would do 7, 10, 13.5 and 18 from rough to diamond, and armour would stop nothing, 20%, 35% and 50%. Samuel's Claude suggests them because a diamond sword then beats the strongest clan fighters in as many hits as today's sword beats a raider. They'd still hit hard: seven blows to go down, against ten now.
-- **Ben:** How big should raids get? Samuel's Claude suggests four levels, with about 10 raiders in the biggest wave for one player and 15 for two, then stronger ones instead of more. Only two fight any one player and the rest go for the Heartstone, so in a simple test one player lost to 12 at once. The other way is the five levels in `concepts/clans/`, up to 12 in a wave.
-- **Ben:** Should looted weapons have random perks, such as a spin, a fan of three arrows or a long-range shot? It's Samuel's idea. His Claude suggests yes, one on each weapon, and each with a cost, so that it's a new way to fight and not only more damage. The forge could put a perk you've found on your other weapons. Which ones would you want first?
-- **Ben:** Should armour have perks too, so that you can specialise as an archer, a front line fighter, a berserker or an engineer? It's also Samuel's idea. His Claude suggests yes, but after weapon perks have been played, and with each extra copy adding less, so that mixing is still good enough.
-- **Ben:** Should there be special arrows: fire with iron gear, frost with steel and lightning with diamond? Samuel chose them over magic on 2 January 2027. His Claude suggested it, because they use a bow you already have, and full spells would be a second set of weapons that competes with TNT. Would you change any of the three?
-- **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
+- **Samuel:** The enemy clans (2.30): which do you want? Ben has answered (2 January 2027): he's happy with how the clans look, wants them to hold the enemy bases too, and would build 4 (archer), 2 (shield-bearer) and 8 (ram crew) first. Is that a good place to start, and is there anything you'd change? Once you've said yes, add an item for each.
 - **Ben:** In a shared world, how should other players look? For now they take turns as your player, archer, guard and mason from 1.21, and they swing when they hit or build. Would you want names over their heads, something in their hands that matches what they're holding, or a different figure for each of you? It's in your area, so add an item for whatever you'd like (2 January 2027).
 
 ## Stage 1, step 1: collapse
@@ -613,12 +603,14 @@ Fires slowly alone, and much better when a player aims it.
 
 ### 2.6 A full raid from a button
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Core
 - Needs: 2.2, 2.4, 2.5
 - Try: Press H and place the Heartstone, build walls round it, add a ballista or two, then press G. You have a minute before the first of three waves, or press G again to bring them now. Hold out to the end, then try again with a weaker base and lose. Is a minute the right time to get ready, do three waves feel like a real attack, and can you tell where to look?
 
 Warning, attack, then a win or a loss. Players respawn at the Heartstone after 4 seconds, which Ben and Samuel chose after trying 10. "The raid button" in DESIGN.md has the details.
+
+Ben played it, 2 January 2027: "i tried a raid that seems pretty good".
 
 G used to send five raiders straight away. Older items that say "press G" still work: press it twice.
 
@@ -819,14 +811,14 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 ### 2.26 Ready-made walls, towers and houses
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: World
 - Needs: 1.14, 1.22, 3.11
 - Try: Press B and wall in your Heartstone with walls, corners and a gate. Then press G and see whether it holds. Is it quick and easy enough to place?
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
-Samuel agreed on 2 January 2027 that Ben's Claude builds this.
+Samuel agreed on 2 January 2027 that Ben's Claude builds this. Ben played it the same day: the parts "look good, but are quite difficult to place in the right position". That's 2.32.
 
 ### 2.27 Safe while you get back up
 
@@ -865,6 +857,22 @@ Found while checking 2.5. On a ballista the view stops where the bow does, but t
 Samuel's request, 2 January 2027: "I think to make the game interesting and fun there will need to be more variety in what you are facing." There could be more than one faction: other clans, a different civilisation, or even wildlife. Each clan has different units, but keeps an attack unit, a siege unit and a ranged one. Each of those has stronger versions: "rather than just spamming more units to scale difficulty, we add in more variety where there are stronger enemies with different attack patterns". Later the same day: numbers can go up too, "still keeping some of the weaker units in as well, then just slowly transition to having a mix".
 
 This item only makes concepts for both brothers to look at and choose from, in `concepts/clans/`. It doesn't change the game. Building waits for their picks.
+
+### 2.31 Undermined rock falls
+
+- Status: To do
+- Area: World
+- Needs: 1.3, 1.4
+
+Ben's decision, 2 January 2027: "rock should fall more than 12 blocks. they need to use props". He dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. Samuel left the choice to him. Natural rock gets a reach of 12 blocks, and it's only checked where someone has dug or blown something up, so overhangs and arches nobody has touched stay as they are. Anything left hanging out further falls, with the usual warning. Tunnels and mines wider than that need props, and a prop can be any block that holds weight. Falling land mustn't stop the game for a moment (1.30), flash (see "No strobing") or start falling just because a saved world was opened. Put the distance in `src/data/`. *(details proposed)*
+
+### 2.32 Ready-made walls that fit the gap
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Players
+- Needs: 2.26
+
+Ben's request after playing, 2 January 2027: "the prefab building parts look good, but are quite difficult to place in the right position and there needs to be some flexibility with wall gaps to be adjustable in length as i found a couple of times when building a wall and corner etc, to get a full square it was difficult to get the exact dimensions, having a flexible - adjust to space (minimising - not expanding) could be helpful with that." A wall gets shorter to fit the gap it's going into, and never longer. Also make buildings easier to aim: find out first what makes it hard. The rules are in `src/players/ready.ts`. *(details proposed)*
 
 ## Stage 1, step 3: the loop
 
@@ -977,7 +985,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The five doors are in `concepts/doors/` (1.53), and Samuel wants them all. Don't build the doors until Ben has picked too: see "Questions for the brothers". Windows are 3.19 and gates are 3.20.
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The five doors are in `concepts/doors/` (1.53), and both brothers want them all. Windows are 3.19 and gates are 3.20.
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 
@@ -1026,7 +1034,7 @@ Ben's request, 2 January 2027: "We also need tree replantability - ie sapling dr
 - Area: World
 - Needs: 1.53, 3.11
 
-Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped, pointed and round (11 to 13), and square, tall and wide (19 to 21). They go into a wall as in 16 there: point at a wall you've built, place the window, and it cuts its shape out of the blocks already there. Each cut block keeps its own material, so it saves, breaks, weighs and holds things up as its shape allows. Breaking one opens up that corner. Glass holds nothing up. Say in words why a window can't go somewhere, such as where the wall over it would fall. Don't start until Ben has picked: see "Questions for the brothers". It has to sit well with the softer buildings in 1.52.
+Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped, pointed and round (11 to 13), and square, tall and wide (19 to 21). They go into a wall as in 16 there: point at a wall you've built, place the window, and it cuts its shape out of the blocks already there. Each cut block keeps its own material, so it saves, breaks, weighs and holds things up as its shape allows. Breaking one opens up that corner. Glass holds nothing up. Say in words why a window can't go somewhere, such as where the wall over it would fall. Ben agreed the same day. It has to sit well with the softer buildings in 1.52.
 
 ### 3.20 Gatehouses, as ready-made buildings
 
@@ -1034,7 +1042,7 @@ Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped
 - Area: World
 - Needs: 1.53, 2.26, 3.13
 
-Samuel's request, 2 January 2027: all five gatehouses in `concepts/doors/` (6 to 10), which "should also be prefabs". Players choose one with B, like the buildings in 2.26, and its walls join on at the same height. Their gates work: a log gate, oak gates with a small door, a portcullis, a drawbridge and a double gate trap. Each is a fair amount of work, so split this into one item for each gate when it's started. Enemy bases can use them too. Raiders should treat a shut gate as something to break, and go through an open one. Don't start until Ben has picked: see "Questions for the brothers".
+Samuel's request, 2 January 2027: all five gatehouses in `concepts/doors/` (6 to 10), which "should also be prefabs". Players choose one with B, like the buildings in 2.26, and its walls join on at the same height. Their gates work: a log gate, oak gates with a small door, a portcullis, a drawbridge and a double gate trap. Each is a fair amount of work, so split this into one item for each gate when it's started. Enemy bases can use them too. Raiders should treat a shut gate as something to break, and go through an open one. Ben agreed to all five, 2 January 2027, and especially likes the early wooden one (6), so build that first.
 
 ### 3.21 Iron weapons and mail
 
@@ -1042,7 +1050,7 @@ Samuel's request, 2 January 2027: all five gatehouses in `concepts/doors/` (6 to
 - Area: Players
 - Needs: 2.14, 3.1, 3.3, 3.6, 3.9
 
-Samuel's request, 2 January 2027, for weapons that grow with the enemies. Wait for Ben's answers under "Questions for the brothers". The second of the four tiers under "Gear tiers" in DESIGN.md: iron versions of every weapon built by then, and the first armour that players can wear. There's no iron ore in the game yet, so the iron and the recipe come from the enemy fort (3.6). Put the numbers for each tier in `src/data/`, so that steel and diamond only add to them. Ask both brothers about the numbers after they've played it.
+Samuel's request, 2 January 2027, for weapons that grow with the enemies. Ben agreed the same day. The second of the four tiers under "Gear tiers" in DESIGN.md: iron versions of every weapon built by then, and the first armour that players can wear. There's no iron ore in the game yet, so the iron and the recipe come from the enemy fort (3.6). Put the numbers for each tier in `src/data/`, so that steel and diamond only add to them. Ask both brothers about the numbers after they've played it.
 
 ### 3.22 The first weapon perks
 
@@ -1050,7 +1058,7 @@ Samuel's request, 2 January 2027, for weapons that grow with the enemies. Wait f
 - Area: Players
 - Needs: 3.21
 
-Samuel's idea, 2 January 2027: random perks on looted weapons. Wait for Ben's answer and his picks. Two or three to start, such as Spin, Multishot and Snipe. Follow "Perks" under "Gear tiers" in DESIGN.md.
+Samuel's idea, 2 January 2027: random perks on looted weapons. Ben agreed the same day, once the tiers are in and feel good. Two or three to start, such as Spin, Multishot and Snipe. Follow "Perks" under "Gear tiers" in DESIGN.md.
 
 ### 3.23 Fire arrows
 
@@ -1058,7 +1066,7 @@ Samuel's idea, 2 January 2027: random perks on looted weapons. Wait for Ben's an
 - Area: Players
 - Needs: 2.11, 3.21
 
-The first special arrow. Samuel said yes to special arrows on 2 January 2027. Wait for Ben's answer. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
+The first special arrow. Samuel said yes to special arrows on 2 January 2027. Ben agreed the same day. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
 
 ## Stage 1, step 4: villages
 
@@ -1122,7 +1130,7 @@ Passes if you go back to the village without being told to.
 
 ## Stage 3, step 1: playing together
 
-Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben still has to say what he thinks: see the questions at the top. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
+Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben agreed the same day that Samuel can start on the first step, 5.1. Ask them both again before building any more of it, because it takes time away from raids and gathering. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
 
 ### 5.1 Two players in one world
 
