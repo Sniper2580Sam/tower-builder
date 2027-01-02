@@ -569,7 +569,7 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.4 Sappers
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.3
 - Try: Press H and place the Heartstone, wall it in completely with stone, then press G. Watch for the short one with the red crate on its back. First let it get on with it and see what comes down. Then build again and try to stop it: shoot it while it kneels, or run up and hit the TNT to put it out. Is that exciting or too hard, and is three lots of TNT too many?
