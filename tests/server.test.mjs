@@ -4,7 +4,7 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { start } from '../server/start.mjs';
+import { outOfDate, start } from '../server/start.mjs';
 import { createGuest } from '../src/core/online/guest';
 import { enter, overSocket } from '../src/core/online/line';
 import { helloFrom, LONGEST } from '../src/core/online/messages';
@@ -25,6 +25,9 @@ beforeAll(async () => {
   mkdirSync(join(game, 'assets'), { recursive: true });
   writeFileSync(join(game, 'index.html'), '<title>Keepfall</title>');
   writeFileSync(join(folder, 'secret.txt'), 'secret');
+  mkdirSync(join(game, '.git'));
+  writeFileSync(join(game, '.git', 'config'), 'secret');
+  writeFileSync(join(game, 'version.txt'), `${'b'.repeat(40)}\n`);
   server = await start({ port: 0, game, pages: ['https://example.com'], log: () => {} });
   address = `127.0.0.1:${server.port}`;
 });
@@ -75,7 +78,7 @@ describe('the server', () => {
     expect((await get('/')).text).toContain('Keepfall');
     expect((await get('/?shared=server')).text).toContain('Keepfall');
     expect((await get('/status')).text).toContain('0 playing');
-    for (const path of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/..%5csecret.txt', '/assets/../../secret.txt', '/assets', '/%00', '/%']) {
+    for (const path of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/..%5csecret.txt', '/assets/../../secret.txt', '/.git/config', '/assets/..%2f.git/config', '/%2egit/config', '/assets', '/%00', '/%']) {
       const { code, text } = await get(path);
       expect([400, 404], path).toContain(code);
       expect(text).not.toContain('secret');
@@ -125,6 +128,21 @@ describe('the server', () => {
     expect((await open('Origin: null\r\n')).length).toBe(0);
     expect(code(await open('Origin: https://example.com\r\n'))).toBe(1000);
     expect(code(await open(`Origin: http://${address}\r\n`))).toBe(1000);
+  });
+  it("stops for a newer build, but not while anyone is playing or if it can't tell", async () => {
+    let playing = 1;
+    let stopped = null;
+    const latest = `http://${address}/version.txt`;
+    void outOfDate('a'.repeat(40), latest, () => playing, 20).then((build) => { stopped = build; });
+    let same = false;
+    void outOfDate('b'.repeat(40), latest, () => 0, 20).then(() => { same = true; });
+    void outOfDate('a'.repeat(40), `http://${address}/`, () => 0, 20).then(() => { same = true; });
+    await wait(200);
+    expect(stopped).toBeNull();
+    playing = 0;
+    await until(() => stopped !== null);
+    expect(stopped).toBe('b'.repeat(40));
+    expect(same).toBe(false);
   });
   it('survives everything above', async () => {
     expect((await get('/status')).text).toContain('0 playing');
