@@ -1,19 +1,20 @@
 import { BLOCK } from '../world/blocks';
 import { HALF } from '../world/generate';
-import { isPlant, SOLID } from '../world/materials';
-import { type Box, boxesAt, DOWN, formOf, isFlipped, SHAPE, type ShapeName, shapeOf, SIDE, UP, WAYS } from '../world/shapes';
+import { isPlant, MATERIAL, SOLID } from '../world/materials';
+import { type Box, boxesAt, DOWN, formOf, isFlipped, SHAPE, type ShapeName, shapeOf, shareOf, SIDE, UP, WAYS } from '../world/shapes';
 import { allFull } from '../world/solid';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
 import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
-/** What players can place, in the order of the number keys. Iron has no key, so it's reached by scrolling. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron'] as const;
+/** What players can place, in the order of the number keys. There are only ten keys, so the rest are reached by scrolling. */
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron', 'fortified'] as const;
 const WOODEN: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'fence'];
+const STONY: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'];
 /** The shapes each can be made in, in the order the shape key goes through them. Anything not listed is always a full block. */
 const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> = {
   wood: WOODEN, pineWood: WOODEN, oliveWood: WOODEN, spruceWood: WOODEN, acaciaWood: WOODEN, hardwood: WOODEN,
-  stone: ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'], glass: ['full', 'pane'], iron: ['full', 'bars', 'post', 'beam'],
+  stone: STONY, fortified: STONY, glass: ['full', 'pane'], iron: ['full', 'bars', 'post', 'beam'],
 };
 /** The shapes the block in this slot can be made in. */
 export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];
@@ -30,7 +31,7 @@ export interface Button { clicked: boolean; held: boolean }
  * `slot` picks from PLACEABLE, and then from WEAPONS. `shape` is the shape to make a block in. `lighting` is true on the
  * step the key is pressed. `heart` is the key for the Heartstone.
  */
-export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button }
+export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button; raid: boolean }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + eyeOf(player, t), z: player.z };
@@ -86,17 +87,27 @@ export function planFor(world: World, target: Target, slot: number, shape: Shape
 /** True if there's room for it, with nobody standing there. */
 export const fits = (world: World, { cell, form }: Plan, player: Player, t: Tuning) => !touchesPlayer(cell, player, t, boxesAt(world, cell.x, cell.y, cell.z, form));
 
+/** A block the player has just hit. `done` is how close it is to breaking, up to 1, and `at` is just in front of the spot that was hit. */
+export interface Struck { cell: Target['block']; block: number; form: number; done: number; at: Target['at'] }
+
+/** How many hits it takes to break something by hand. Thin shapes take fewer, and nothing takes less than one. */
+export const hitsFor = (block: number, form = 0): number => Math.max(1, Math.ceil((MATERIAL[block]?.hits ?? 1) * shareOf(form)));
+
 /**
- * Breaks and places blocks for one player. Every click counts, and holding a button repeats.
+ * Breaks and places blocks for one player. Tougher blocks take more hits, and a block that's left alone for a while heals.
+ * Every click counts, and holding a button repeats.
  * step() changes the world and returns the block that changed, if any. `keeps` says which blocks nobody can break: see
- * heartstone.ts.
+ * heartstone.ts. `cracked` is how close something else has already brought a block to breaking, from 0 to 1.
  *
  * After breaking a block, there's a short wait before one can go back in the same space, or before a lamp can go
  * anywhere. Otherwise breaking and placing a lamp, or the block in the only window, over and over would make a dark room
  * flash like a strobe light. A click during the wait isn't lost: the same block goes in the
  * same place at the end of it, whatever the player has moved on to.
  */
-export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false) {
+export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['block']) => boolean = () => false, cracked: (cell: Target['block']) => number = () => 0) {
+  /** Blocks that have been hit but haven't broken, by their place. */
+  const dug = new Map<string, Struck & { hits: number; ago: number }>();
+  let struck: Struck | null = null;
   let wait = 0;
   let broke: { at: Target['block']; ago: number } | null = null;
   /** What was asked for during the wait. */
@@ -106,8 +117,17 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
     return fits(world, plan, player, t) && world.set(plan.cell.x, plan.cell.y, plan.cell.z, plan.block, plan.form) ? plan.cell : null;
   };
   return {
+    /** What was hit in the last step, or null. */
+    get struck(): Struck | null { return struck; },
+    /** Everything that's cracked from being hit. */
+    get dug(): readonly Struck[] { return [...dug.values()]; },
     step(player: Player, target: Target | null, hands: Hands, dt: number, yaw = 0): Target['block'] | null {
       wait = Math.max(0, wait - dt);
+      struck = null;
+      for (const [key, one] of dug) {
+        const { x, y, z } = one.cell;
+        if ((one.ago += dt) > t.cracksHeal || world.get(x, y, z) !== one.block || world.form(x, y, z) !== one.form) dug.delete(key);
+      }
       if (broke && (broke.ago += dt) >= t.putBack) broke = null;
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const breaking = wants(hands.breaking);
@@ -122,9 +142,21 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       if (breaking) {
         wait = t.buildRepeat;
-        if (!canBreak(target.block) || keeps(target.block) || !world.set(target.block.x, target.block.y, target.block.z, BLOCK.air)) return null;
-        broke = { at: target.block, ago: 0 };
-        return target.block;
+        const { block: cell, front, at: spot } = target;
+        if (!canBreak(cell) || keeps(cell)) return null;
+        const [block, form, key] = [world.get(cell.x, cell.y, cell.z), world.form(cell.x, cell.y, cell.z), `${cell.x},${cell.y},${cell.z}`];
+        const hits = (dug.get(key)?.hits ?? 0) + 1;
+        const done = Math.min(1, hits / hitsFor(block, form) + cracked(cell));
+        const out = (way: 'x' | 'y' | 'z') => spot[way] + (front[way] - cell[way]) * 0.15;
+        struck = { cell, block, form, done, at: { x: out('x'), y: out('y'), z: out('z') } };
+        if (done < 1 - 1e-9) {
+          dug.set(key, { ...struck, hits, ago: 0 });
+          return null;
+        }
+        dug.delete(key);
+        if (!world.set(cell.x, cell.y, cell.z, BLOCK.air)) return null;
+        broke = { at: cell, ago: 0 };
+        return cell;
       }
       const plan = planFor(world, target, hands.slot, hands.shape, yaw);
       if (broke && (kind === 'lamp' || (plan && plan.cell.x === broke.at.x && plan.cell.y === broke.at.y && plan.cell.z === broke.at.z))) { late = plan; return null; }

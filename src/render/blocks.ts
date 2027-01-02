@@ -4,6 +4,7 @@ import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
 import { isPlant, MATERIAL, SOLID } from '../world/materials';
 import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
+import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
@@ -28,7 +29,7 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
-  glass: same('glass'), iron: same('iron'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
+  glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
 };
@@ -128,8 +129,6 @@ class Shape {
 }
 
 const UP = [0, 1, 0] as const;
-/** The top of still water sits a little below the banks. */
-export const WATER_TOP = 0.875;
 
 export type ChunkShapes = Record<'solid' | 'plants' | 'water', BufferGeometry | null>;
 

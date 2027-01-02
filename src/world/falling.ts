@@ -31,6 +31,10 @@ export interface Collapses {
   changed(cells: readonly Changed[], warning?: number): void;
   /** Blocks that left the world are in `fell` and `broken`. Redraw both. */
   step(dt: number): Happenings;
+  /** Hits a block with something other than a falling block, such as an axe. If that smashes it, the next step says so. */
+  strike(cell: Cell, force: number): void;
+  /** How much force it takes to smash what's here, from new. 0 for anything that can't be smashed. */
+  toughnessAt(x: number, y: number, z: number): number;
   /** Lowest first. */
   readonly warnings: readonly Warning[];
   readonly pieces: readonly Piece[];
@@ -69,6 +73,8 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   const formAt = ({ x, y, z }: Cell) => world.form?.(x, y, z) ?? 0;
   /** How hard something is to smash. Thin shapes break more easily. */
   const toughnessOf = (block: number, form = 0) => (MATERIAL[block]?.toughness ?? 0) * shareOf(form);
+  /** Blocks smashed by a strike, to be shown in the next step. */
+  let struck: FallingBlock[] = [];
 
   function changed(cells: readonly Changed[], warning = t.collapseWarning): void {
     if (!cells.length) return;
@@ -136,6 +142,18 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     return { ...cell, block, form: form || undefined };
   }
 
+  function strike(cell: Cell, force: number): void {
+    const block = world.get(cell.x, cell.y, cell.z);
+    // Leaves are just pushed aside.
+    if (MATERIAL[block]?.kind === 'leaves') {
+      world.set(cell.x, cell.y, cell.z, BLOCK.air);
+      struck.push({ ...cell, block });
+      return;
+    }
+    const smashed = hit(cell, force);
+    if (smashed) struck.push(smashed);
+  }
+
   function step(dt: number): Happenings {
     const fell: FallingBlock[] = [];
     for (const [key, one] of waiting) {
@@ -158,7 +176,8 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     else felled = [];
 
     const landed: Landing[] = [];
-    const broken: FallingBlock[] = [];
+    const broken = struck;
+    struck = [];
     const still: Piece[] = [];
     for (const piece of pieces) {
       piece.speed = Math.min(piece.speed + t.gravity * dt, t.maxFallSpeed);
@@ -210,7 +229,8 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   return {
-    changed, step, damaged, resume,
+    changed, step, damaged, resume, strike,
+    toughnessAt: (x, y, z) => toughnessOf(world.get(x, y, z), formAt({ x, y, z })),
     unsettled: () => ({
       air: pieces.map((piece) => ({ ...piece })),
       loose: [...waiting.values(), ...[...smashed.values()].flat()].map(({ x, y, z }) => ({ x, y, z })),

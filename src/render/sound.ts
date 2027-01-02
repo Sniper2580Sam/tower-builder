@@ -1,12 +1,19 @@
+import type { Struck } from '../players/build';
 import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
+import type { RaidStep } from '../world/raiders';
 import { MATERIAL } from '../world/materials';
+import { BUBBLES, bubblesFor } from './breath';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
 
 /** Beyond this many blocks, nothing is heard. */
 const EARSHOT = 70;
+
+/** The highest pitch let through, usually and while the player is down. */
+const CLEAR = 20000;
+const DULL = 420;
 
 /** Creaks, cracks and crashes, all made by the computer, so there are no sound files. */
 export function createSound() {
@@ -32,6 +39,12 @@ export function createSound() {
     volume.connect(side).connect(out);
     return { to: volume, now: audio.currentTime, audio };
   }
+
+  let dull: BiquadFilterNode | null = null;
+  let wasDown = false;
+  let [bubblesLeft, lastShare, gasping] = [BUBBLES, 1, false];
+  /** Seconds until the next heartbeat. */
+  let beat = 0;
 
   function track(source: AudioScheduledSourceNode): void {
     playing++;
@@ -101,6 +114,46 @@ export function createSound() {
     track(string);
   }
 
+  /** A soft note that fades away, right where the player is. */
+  function note(pitch: number, loudness: number, length: number, delay: number, rise = 0.25): void {
+    const spot = place(ear.x, ear.y, ear.z, loudness);
+    if (!spot) return;
+    const start = spot.now + delay;
+    const voice = spot.audio.createOscillator();
+    voice.frequency.value = pitch;
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.0001, start);
+    shape.gain.exponentialRampToValueAtTime(1, start + rise);
+    shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    voice.connect(shape).connect(spot.to);
+    voice.start(start);
+    voice.stop(start + length);
+    track(voice);
+  }
+
+  /** A rough voice or a horn: a buzz that slides from one pitch to another. */
+  function voice(x: number, y: number, z: number, loudness: number, from: number, to: number, length: number, delay = 0, bright = 5): void {
+    const spot = place(x, y, z, loudness);
+    if (!spot) return;
+    const start = spot.now + delay;
+    const buzz = spot.audio.createOscillator();
+    buzz.type = 'sawtooth';
+    buzz.frequency.setValueAtTime(from, start);
+    buzz.frequency.exponentialRampToValueAtTime(to, start + length);
+    const filter = spot.audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = from * bright;
+    const shape = spot.audio.createGain();
+    shape.gain.setValueAtTime(0.0001, start);
+    shape.gain.exponentialRampToValueAtTime(0.8, start + Math.min(0.06, length * 0.3));
+    shape.gain.setValueAtTime(0.8, start + length * 0.6);
+    shape.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    buzz.connect(filter).connect(shape).connect(spot.to);
+    buzz.start(start);
+    buzz.stop(start + length);
+    track(buzz);
+  }
+
   const middle = (cells: readonly { x: number; y: number; z: number }[]) => {
     const sum = cells.reduce((a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z }), { x: 0, y: 0, z: 0 });
     return [sum.x / cells.length + 0.5, sum.y / cells.length + 0.5, sum.z / cells.length + 0.5] as const;
@@ -123,7 +176,11 @@ export function createSound() {
         quieter.gain.value = 0.25;
         const ceiling = audio.createWaveShaper();
         ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.9 * Math.tanh(((i - 1024) / 1024) * (4 / 0.9)));
-        volume.connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
+        // Everything sounds far away while the player is down.
+        dull = audio.createBiquadFilter();
+        dull.type = 'lowpass';
+        dull.frequency.value = CLEAR;
+        volume.connect(dull).connect(limit).connect(quieter).connect(ceiling).connect(audio.destination);
         out = volume;
         noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
         const data = noise.getChannelData(0);
@@ -149,6 +206,56 @@ export function createSound() {
         voice.stop(spot.now + length);
         track(voice);
       }
+    },
+    /** Call every step. The world goes dull and a slow heartbeat takes over while the player is down, then it all opens up again. */
+    down(dt: number, isDown: boolean): void {
+      if (isDown !== wasDown) {
+        wasDown = isDown;
+        if (audio && dull) dull.frequency.setTargetAtTime(isDown ? DULL : CLEAR, audio.currentTime, isDown ? 0.25 : 0.7);
+        if (isDown) burst(ear.x, ear.y, ear.z, 1.1, 170, 0.7);
+        // Waking up: three soft notes, going up.
+        else for (const [i, pitch] of [196, 294, 392].entries()) note(pitch, 0.16, 2.4, i * 0.22);
+        beat = 1.2;
+      }
+      if (!isDown || (beat -= dt) > 0) return;
+      beat = 1.25;
+      burst(ear.x, ear.y, ear.z, 0.55, 95, 0.16);
+      burst(ear.x, ear.y, ear.z, 0.4, 80, 0.18, 0.24);
+    },
+    /** Call every step, with how much air is left from 0 to 1. Each bubble pops, and coming up after a while is a gasp. */
+    breathe(share: number): void {
+      const bubbles = bubblesFor(share);
+      if (bubbles < bubblesLeft) note(620 + Math.random() * 120, 0.1, 0.12, 0, 0.01);
+      if (share > lastShare && lastShare < 0.5 && !gasping) burst(ear.x, ear.y, ear.z, 0.35, 2600, 0.45, 0, 0.7);
+      gasping = share > lastShare;
+      bubblesLeft = bubbles;
+      lastShare = share;
+    },
+    /** A block the player has just hit: a knock for wood, a tick for stone and a soft thump for the ground. Breaking it is deeper. */
+    dig({ cell, block, done }: Struck): void {
+      const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
+      const { kind = 'terrain', weight = 1, clear } = MATERIAL[block] ?? {};
+      const last = done >= 1;
+      const wooden = kind === 'log' || (kind === 'built' && weight < 2 && (MATERIAL[block]?.hits ?? 1) > 1);
+      const hard = !wooden && (clear || (MATERIAL[block]?.hits ?? 1) > 1);
+      const pitch = (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16);
+      burst(x, y, z, 0.45 + done * 0.15, pitch, wooden ? 0.08 : hard ? 0.05 : 0.11, 0, hard ? 4 : 2);
+      if (last) burst(x, y, z, 0.5, pitch * 0.45, 0.16);
+    },
+    /** Raiders are coming: two long notes on a horn. */
+    horn({ x, y, z }: { x: number; y: number; z: number }): void {
+      voice(x, y + 20, z, 0.9, 98, 98, 0.9);
+      voice(x, y + 20, z, 1, 131, 128, 1.8, 0.8);
+    },
+    /** Call every step, with what the raiders did. They always grunt before they swing. */
+    raid({ grunts, blows, beaten }: RaidStep): void {
+      for (const { x, y, z } of grunts.slice(0, 4)) voice(x, y, z, 0.5, 105 + Math.random() * 45, 75, 0.24, 0, 7);
+      for (const { x, y, z, on } of blows.slice(0, 4)) {
+        if (on === 'heart') for (const pitch of [620, 930]) voice(x, y, z, 0.16, pitch, pitch * 0.97, 0.7, 0, 1.5);
+        burst(x, y, z, 0.8, on === 'block' ? 1500 : 700, 0.12, 0, 2);
+        burst(x, y, z, 0.7, 240, 0.2);
+      }
+      for (const { x, y, z } of beaten.slice(0, 3)) voice(x, y, z, 0.5, 140, 55, 0.5, 0, 6);
     },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {

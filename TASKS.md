@@ -17,6 +17,12 @@ Everything still to build, and who is building what. This is the only list: don'
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
 
+## Questions for the brothers
+
+One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
+
+- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+
 ## Stage 1, step 1: collapse
 
 ### 1.1 3D view and first-person movement
@@ -223,11 +229,13 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 - Status: To do
 - Area: World
-- Needs: 1.7, 1.12, 1.26
+- Needs: 1.12, 1.26
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
 Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: use `landmark` from `concepts/bases/landmarks.ts`. They come with level ground round their buildings, so blend that into the land. Add smoke to the campfires and chimneys, turn the windmill's sails, and light the lighthouse and the beacon at night.
+
+Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
 ### 1.23 Storms: how they look and sound
 
@@ -250,9 +258,11 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 - Status: To do
 - Area: World
-- Needs: 1.7, 1.14
+- Needs: 1.14
 
 Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+
+Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
 ### 1.26 Concepts: small landmarks
 
@@ -338,9 +348,10 @@ Ben's request, 2 January 2027. Two sliders in Settings: how fast the mouse turns
 
 ### 1.35 Tougher blocks take longer to break
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 1.4
+- Try: Chop down a tree, then dig into a hill, clicking and holding. Do the numbers feel right, or does stone get boring?
 
 Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of trees is a bit meh, the tougher the block the more hits it should take". Everything breaks in one click now. Soft ground goes quickly, then wood and logs, then stone, then iron. Show cracks growing on the block, with a sound and some chips for each hit. Holding the button keeps hitting. Use a separate number for digging in `src/data/materials.json`, which is in Samuel's area. Don't give ground or logs a `toughness`: `src/world/falling.ts` uses it, so falling blocks would start smashing them. Raiders (2.3) also break blocks bit by bit, with cracks, so share that once it's merged. Samuel agreed on 2 January 2027. Keep big digs bearable: nobody has better tools yet. Leave room for tools to speed it up, but don't add any, because which tool is for what is still under "To decide". The wait before putting a block back must still stop strobing.
 
@@ -367,7 +378,7 @@ Work out the differences from the place and the world's seed, not `Math.random`,
 
 ### 1.38 Grass and trees that move in the wind
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
 
@@ -375,19 +386,31 @@ Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flower
 
 ### 1.39 Fix: tall open buildings flash as they fall
 
-- Status: To do
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
+- Try: Build something tall with open floors and bring it down with TNT. Does it still look like a proper collapse?
 
 Found by the playtester in 1.31, and on `main` before it. A tall building with open storeys, such as oak floors with three open blocks between them and posts every eight blocks, flickers far too much when it falls about 4 blocks away: 82 to 91% of the worst part of the screen on grass, when it's 20 or more blocks tall and 5 deep. 16 tall measured 10%, posts every five blocks 8%, and effects reduced 0%. It gets through every rule in `fillWindows` in `src/render/columns.ts`: the gap is over `LOW`, the posts are further apart than `WIDEST`, and the building is thicker than `THIN`. Stone walls three or more blocks thick with gaps three high are just over too, at about 26%. Filling real storeys with wood could look wrong, so look at other ways as well, such as calming only the edges of the floors facing the player. The limit is 25%: see "No strobing" in DESIGN.md. Measure it on snow and sand too. It matters more once players raid tall bases.
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.15
 
-Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. That matters once there are raiders. Save the player's health and any wait that's left, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+
+### 1.41 Fix: TNT at your feet on snow flashes too much
+
+- Status: Ready to play, 2027-01-01
+- Area: Art and sound
+- Needs: 1.31
+- Try: Stand beside some TNT when it goes off. Does the smoke feel right, or does it hide too much?
+
+Found by the playtester in 2.13, and on `main` before it. Three TNT going off beside the player on snow by day measured 27 to 78% of the worst part of the screen, depending on which way they were thrown. At night it was 13 to 14%. The player is thrown about, so white snow, dark dirt and sky swap places quickly. The limit is 25%: see "No strobing" in DESIGN.md. Try one TNT as well, and sand. Letting the view follow gently, as it already does for longer chains, may be enough.
+
+While there: in a small window, the words under the Heartstone wrap onto two lines and change with every waggle of the mouse. Steady them the way `src/render/steady.ts` steadies the see-through copy.
 
 ## Stage 1, step 2: raiders
 
@@ -415,11 +438,16 @@ Minecraft-simple combat, kept separate so blocking and dodging can be added late
 
 ### 2.3 Raiders that reach the base
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H and place the Heartstone, build something round it, then press G to send five raiders. First watch how they get in, then build again and fight them with the sword (Q) and bow (E). Can you see and hear each swing coming in time to step back? Did they get in where you expected, and did your walls buy you enough time?
 
 Enemies walk to the Heartstone and break through whatever blocks the way. They never dig terrain. Test them against unusual bases. They wind up for about half a second before each swing, shown by movement and sound.
+
+"How raiders behave" in DESIGN.md has the details. `src/world/ways.ts` finds the way, and `src/world/raiders.ts` does the rest. Ben's figures moved from `concepts/people/` to `src/render/people/` so the game and the designs share them.
+
+Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the playtest changes how collapsing works, check this again afterwards.
 
 ### 2.4 Sappers
 
@@ -455,9 +483,10 @@ Passes if attackers can reach and break into a base built anywhere reasonable.
 
 ### 2.8 Better hands, sword and bow
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Hold the left button with the sword against a dummy, then shoot the far one with the bow. Do the swings feel like one fight instead of the same cut over and over, and do the hands look right?
 
 Found by Ben playing 2.2, 2 January 2027. The sword and bow look like toys: make them bigger on screen and more realistic in shape. The hand looks awful: it's a row of round lumps, so give it a proper fist with fingers and a thumb that grips. The bowstring goes through the hand and arm: nothing may pass through anything else, at rest or drawn. The sword swing needs more movement, so it looks like a real cut. Keep what 2.2 worked out: the blade sticks for a moment when it lands, and the sword doesn't cross the view both ways, because that flickers. Measure it against "No strobing", don't let it hide what the player is aiming at, and check it at both ends of the field of view if 1.34 is in. Everything is in `src/render/fight.ts`.
 
@@ -482,11 +511,14 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H on hilly land and point at the edge of a step. The see-through copy should move to level ground close by. Does it go where you'd want it, and does the base look better for it?
 
 Ben's request after playing 2.1, 2 January 2027, and Samuel agreed the same day. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
+
+Measured in three worlds, 2 January 2027: refusing every uneven place would have turned away over half the Highlands and about two fifths of the Coast, Frostlands and Badlands. Moving to the nearest level place brings that down to 26% of the Highlands, and 4 to 12% elsewhere, if the player is standing where they can see it.
 
 ### 2.11 Blocks that burn and blocks that don't
 
@@ -498,17 +530,19 @@ Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "bur
 
 ### 2.12 Holding your breath
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 2.2
+- Try: Swim down to the sea bed and stay there. Is 15 seconds long enough to look around, and do you notice the bubbles before it's too late?
 
 Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bubbles shows above the health bar while the player's head is under water. They pop one by one, then health drains until the player comes up. Air comes back quickly at the surface. Starting point: 15 seconds of air. Put the numbers in `src/data/tuning.json`, and make the most air a player can have something that gear can raise later.
 
 ### 2.13 A death that feels like something
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.2
+- Try: Jump off something tall, then stand by some TNT, then let a raider win. Does going down feel like something, and is ten seconds too long now?
 
 Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimactic". Now the view drops to the ground at once, the hands vanish and the edges darken, with a small box that says "You're down. Back up in 7". Make going down a moment: for example, the view tips over and sinks, the colour drains away, the sound goes dull, and larger words say what got you, such as a fall, TNT or falling stone. Coming back should feel like something too. Keep the 10 seconds and the countdown. The game doesn't record what hurt the player yet: `createDangers` in `src/players/health.ts` adds blasts and falling blocks into one number, so that needs a small change to the rules, with a test. Fade gently, with no red flash: see "No strobing" in DESIGN.md. "Reduce effects" keeps the view still.
 
@@ -518,7 +552,7 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 - Area: Players
 - Needs: 2.3, 2.8
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
+Samuel's request, 2 January 2027, and Ben agreed the same day. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
 
 ### 2.15 Battle axe
 
@@ -526,7 +560,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. Follow "Weapons" in DE
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
+Samuel's request, 2 January 2027, and Ben agreed the same day. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
 
 ### 2.16 War hammer
 
@@ -534,7 +568,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. Slower than the sword,
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, so agree with 1.35 and 3.15 on how that fits with pickaxes.
+Samuel's request, 2 January 2027, and Ben agreed the same day. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, but much more slowly than a pickaxe (Ben's decision, 2 January 2027). See 1.35 and 3.15.
 
 ### 2.17 Crossbow
 
@@ -542,13 +576,14 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. The slowest: an overhe
 - Area: Players
 - Needs: 2.14
 
-Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, then a slow reload that players can see and hear.
+Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot, then a slow reload that players can see and hear.
 
 ### 2.18 Fix: the see-through Heartstone can flash
 
-- Status: To do
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 2.9
+- Try: Take out the Heartstone and move it around. Does it still keep up with you?
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
@@ -578,7 +613,7 @@ Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
 - Area: World
 - Needs: 3.1
 
-Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store. The forge makes fortified stone (3.17) from stone and a little iron.
 
 ### 3.4 Death and dropped items
 
@@ -689,9 +724,10 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 
 ### 3.17 Fortified stone
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.33, 3.11
+- Try: Build a wall two thick from stone and one from fortified stone, and set off one TNT against each. Is it worth having, and can you tell the two apart at a glance?
 
 Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
