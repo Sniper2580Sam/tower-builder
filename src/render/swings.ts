@@ -82,6 +82,40 @@ export const SWORD: readonly Swing[] = [
   },
 ];
 
+/** How the battle axe is held: upright on the right, with its edge ahead. */
+export const AXE_REST = pose([0.58, -0.6, -1.0], [-0.24, 0.9, -0.32], [-0.5, -0.15, -0.85]);
+
+/**
+ * Two heavy chops that take turns: one across from high on the right, and one almost straight down. The axe goes up a
+ * little first, over in a moment, and right through. Then it comes back to the right below the view.
+ */
+export const AXE: readonly Swing[] = [
+  {
+    cut: [
+      [0.06, pose([0.62, -0.18, -0.86], [0.42, 0.88, 0.2], [-0.6, 0.3, -0.75])],
+      [0.105, pose([0.5, -0.1, -0.98], [0.22, 0.94, -0.24], [-0.8, 0.05, -0.6])],
+      [0.13, pose([0.34, -0.22, -1.1], [-0.04, 0.86, -0.5], [-0.75, -0.55, -0.35])],
+      [0.155, pose([0.22, -0.4, -1.1], [-0.36, 0.48, -0.8], [-0.6, -0.75, -0.25])],
+      [0.19, pose([-0.2, -0.56, -1.0], [-0.92, 0.05, -0.38], [-0.1, -0.98, 0.1])],
+      [0.32, pose([-0.38, -0.98, -0.78], [-0.9, -0.35, -0.2], [0.1, -0.9, 0.4])],
+    ],
+    stay: 0.42, back: [pose([0, -1.95, -0.8], [0.1, 0.9, -0.4], [-0.5, 0, -0.8]), pose([0.52, -1.5, -0.95], [-0.05, 0.95, -0.3], [-0.6, 0, -0.8])], backIn: 0.36, lean: 0.034,
+  },
+  {
+    cut: [
+      [0.06, pose([0.56, -0.16, -0.84], [0.12, 0.93, 0.34], [-0.2, 0.35, -0.9])],
+      [0.105, pose([0.48, -0.06, -0.96], [0.0, 0.98, -0.18], [-0.2, -0.15, -0.95])],
+      [0.13, pose([0.3, -0.2, -1.14], [-0.1, 0.8, -0.58], [-0.2, -0.7, -0.68])],
+      [0.155, pose([0.2, -0.38, -1.16], [-0.34, 0.44, -0.83], [-0.1, -0.85, -0.35])],
+      [0.19, pose([0.26, -0.56, -1.12], [-0.3, 0.12, -0.94], [-0.1, -0.98, -0.1])],
+      [0.32, pose([0.22, -0.98, -0.92], [-0.3, -0.3, -0.9], [0, -0.94, 0.3])],
+    ],
+    stay: 0.42, back: [pose([0.46, -1.5, -0.95], [-0.1, 0.8, -0.58], [-0.3, -0.4, -0.85])], backIn: 0.34, lean: 0.012,
+  },
+];
+/** When the axe reaches what it hits. That's later than with the sword, because it's lifted first. */
+export const AXE_MEETS = 0.145;
+
 /** How the spear is carried: low on the right, with its point up and ahead, clear of the middle of the view. */
 export const SPEAR_REST = pose([0.66, -0.62, -0.5], [-0.2, 0.42, -0.88], [1, 0, 0]);
 
@@ -163,7 +197,7 @@ function copy(from: Pose, to: Pose): void {
 const blank = (): Pose => pose([0, 0, 0], [0, 1, 0], [0, 0, -1]);
 
 /** One weapon's swings. */
-export function createSwings(swings: readonly Swing[], rest: Pose) {
+export function createSwings(swings: readonly Swing[], rest: Pose, meets = MEETS) {
   let which = -1;
   /** Seconds since the last swing began, not counting time stuck in something. */
   let since = Infinity;
@@ -191,7 +225,7 @@ export function createSwings(swings: readonly Swing[], rest: Pose) {
         since = wait = 0;
       }
       if (landed) stuck = landed;
-      if (stuck > 0 && since >= MEETS) stuck -= dt;
+      if (stuck > 0 && since >= meets) stuck -= dt;
       else since += dt;
     },
     /** Puts it away, ready to start from the first cut. */

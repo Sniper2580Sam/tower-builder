@@ -104,7 +104,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     step(dt: number, weapon: Held | null, { swung, shot, hits }: Pick<Blows, 'swung' | 'shot' | 'hits'>): void {
       glow += (brightOn(camera.position) - glow) * (1 - Math.exp(-8 * dt));
       // The blade sticks for a moment when it lands, which is what makes a hit feel heavy. Nothing else stops.
-      const landed = hits.some((hit) => isHandheld(hit.with)) ? tuning.hitPause : 0;
+      const landed = hits.some((hit) => isHandheld(hit.with)) ? tuning.hitPause * (weapon === 'axe' ? 1.5 : 1) : 0;
       hands.step(dt, weapon, { swung, landed, drawn: fight.drawn, shot: shot !== null });
       const { x: pitch, y: yaw } = camera.rotation;
       if (last) {

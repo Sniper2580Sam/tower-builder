@@ -251,7 +251,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.down(dt, life.down > 0);
         sound.breathe(breath.share);
         sound.play(happened);
-        sound.fight(blows, fight.drawn, lost);
+        sound.fight(blows, fight.drawn, lost, weapon === 'axe');
         sound.ballistas(volley);
         sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
