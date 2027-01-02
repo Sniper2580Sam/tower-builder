@@ -262,15 +262,16 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 ### 1.25 A ruined tower at the start
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: Start a new world. Walk to the ruined tower, hit the post that holds up its floor until it breaks, and step back. Is it clear why the floor came down? Then start another world and just stand beside the tower for a while: after 15 seconds the post creaks and drops a little dust. If you can, watch someone who hasn't played before, and don't tell them anything.
 
-Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. The post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
-Where it's at: built on branch `1.25-ruined-tower`, on top of 1.22. Still needs its second agent and pictures. Merge 1.22 first.
+How it works: `src/world/kit/ruin.ts` is the design, and `places.ts` puts it 21 to 33 blocks from the start, on the most level ground that can be seen from there. If there's water all round, it stands on a bank of its own. New players start with it in view. The hint is `src/players/nudge.ts`, with its times in `tuning.json`, and a tick box in the settings turns it off. Practice dummies keep 8 blocks away from it. In worlds from before this, the tower appears over whatever was built there, and the blocks players placed stay. Standing under the floor costs up to 17 of 20 health, so nobody at full health dies of their first lesson.
 
 ### 1.26 Concepts: small landmarks
 

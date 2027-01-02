@@ -5,6 +5,7 @@ import { chimney, hip, house } from './buildings';
 import { Build, turn, WAYS } from './grid';
 import { disc, facing, hang, pennant, props, rim, roof } from './parts';
 import { climb, furnish } from './rooms';
+import { ruin } from './ruin';
 import { ease, type Ground, hills, ledges, Site } from './site';
 import type { Shot } from './grid';
 import { type Region, REGIONS, styleFor, type Style, type Tier } from './style';
@@ -14,7 +15,7 @@ type Random = () => number;
 type Spot = [number, number, number];
 /** What a landmark needs while it's being made. */
 interface Making { site: Site; s: Style; random: Random; /** 1 or -1, so half of them are the other way round. */ flip: number; /** Whether its door is round the side. */ side: boolean; rooms: { name: string; at: Spot }[] }
-interface Plan {
+export interface Plan {
   name: string;
   /** The biome it belongs to, or null for anywhere. */
   home: Region | null;
@@ -604,7 +605,7 @@ export const landmarkNames = Object.fromEntries(Object.entries(LANDMARKS).map(([
 /** Makes one. The same seed always gives the same one. Landmarks that belong to a biome are always made from its materials. */
 /** `real` is the height of the game's own land, measured from where this stands: see Site. */
 export function landmark(kind: string, seed: number, region: Region, real?: Ground): Landmark {
-  const plan = LANDMARKS[kind]!;
+  const plan = kind === 'ruin' ? ruin : LANDMARKS[kind]!;
   const where = plan.home ?? region;
   const random = randomFrom(seed * 7919 + kind.length * 104729 + kind.charCodeAt(0));
   const { cloth } = REGIONS[where];

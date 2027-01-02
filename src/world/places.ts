@@ -1,9 +1,10 @@
 import { BIOMES, type Biome, type BiomeName, SEA } from './biomes';
 import { BLOCK } from './blocks';
-import { blockIndex, HALF, HEIGHT } from './generate';
+import { blockIndex, CHUNK, HALF, HEIGHT } from './generate';
 import { stored } from './kit/convert';
 import { Build } from './kit/grid';
 import { landmark, LANDMARKS } from './kit/landmarks';
+import { POST } from './kit/ruin';
 import { type Cell, settle } from './kit/settle';
 import { steady } from './kit/stands';
 import { hash } from './noise';
@@ -20,6 +21,19 @@ const MOST = 38;
 /** How far they keep from where players start, and from the edge of the world. */
 const FROM_START = 90;
 const FROM_EDGE = 60;
+/** The ruined tower players start beside: how far away it is, and which way from where they're looking, in turn until the land suits it. */
+const RUIN_FAR = [21, 24, 28, 33];
+const RUIN_WAYS = [0.5, -0.5, 0.75, -0.75, 0.3, -0.3, 1, -1, 1.4, -1.4, 2, -2, 2.6, -2.6, 3.1];
+const RUIN_REACH = 17;
+/** How far from its middle to keep clear of anything that isn't part of it. */
+const RUIN_CLEAR = 8;
+/** What counts against a spot for it, in blocks of rough ground. Water is worst, then not being seen from the start. */
+const RUIN_WET = 100;
+const RUIN_HIDDEN = 4;
+/** The roughest spot that's taken without looking any further. */
+const RUIN_GOOD = 4;
+/** How high a player's eyes are. */
+const EYES = 1.6;
 /** How many spots to try in a square before leaving it wild. */
 const TRIES = 48;
 /** The most the land can rise and fall across a place, unless it suits rougher ground. */
@@ -47,6 +61,7 @@ const chunkKey = (cx: number, cz: number) => (cx + 4096) * 8192 + cz + 4096;
 const BIOME_NAME = new Map(Object.entries(BIOMES).map(([name, biome]) => [biome as Biome, name as BiomeName]));
 /** Turns a place on a plan by quarter turns, as Build.join does. */
 const turned = (x: number, z: number, way: number): [number, number] => (way === 1 ? [z, -x] : way === 2 ? [-x, -z] : way === 3 ? [-z, x] : [x, z]);
+const covers = ({ reach }: Place, x: number, z: number) => x >= reach[0] && z >= reach[1] && x <= reach[2] && z <= reach[3];
 const middleOf = (list: number[]): number => list.sort((a, b) => a - b)[list.length >> 1]!;
 
 /** Makes a place. The same one always comes out the same. `wild` is the land as it would be without it. */
@@ -97,7 +112,7 @@ export function makePlace({ kind, seed, x: px, z: pz, base, way, biome, reach }:
 }
 
 /** The world's places. `start` is where players begin. */
-export function createPlaces(seed: number, wild: (x: number, z: number) => Wild, start: { x: number; z: number }) {
+export function createPlaces(seed: number, wild: (x: number, z: number) => Wild, start: { x: number; y: number; z: number }) {
   const squares = new Map<number, Place | null>();
   const finished = new Map<Place, Made>();
 
@@ -151,6 +166,41 @@ export function createPlaces(seed: number, wild: (x: number, z: number) => Wild,
     return null;
   }
 
+  /** The ruined tower everyone starts beside. It goes on the most level ground that can be seen from there, and never goes without. */
+  function ruined(): Place | null {
+    const [sx, sz] = [Math.floor(start.x), Math.floor(start.z)];
+    let best: { place: Place; cost: number } | null = null;
+    /** How many blocks of land rise above a straight look from the start to the middle of its post. */
+    const hidden = (x: number, z: number, up: number, far: number) => {
+      let most = 0;
+      for (let d = 2; d < far - 6; d += 2) {
+        const at = d / far;
+        most = Math.max(most, wild(Math.round(sx + (x - sx) * at), Math.round(sz + (z - sz) * at)).height - (start.y + EYES + (up - start.y - EYES) * at));
+      }
+      return most;
+    };
+    for (const far of RUIN_FAR) for (const by of RUIN_WAYS) {
+      // Players start looking north, towards -z.
+      const [x, z] = [sx + Math.round(Math.sin(by) * far), sz - Math.round(Math.cos(by) * far)];
+      // Where players stand mustn't change.
+      if (Math.max(Math.abs(x - sx), Math.abs(z - sz)) <= RUIN_REACH) continue;
+      const heights: number[] = [];
+      for (let i = -12; i <= 12; i += 4) for (let k = -12; k <= 12; k += 4) heights.push(wild(x + i, z + k).height);
+      const low = Math.min(...heights);
+      // If there's water everywhere, it stands on a bank of its own.
+      const base = Math.max(SEA + 1, middleOf(heights));
+      const cost = Math.max(...heights) - low + Math.abs(base - start.y) / 2 + hidden(x, z, base + 1.5, far) * RUIN_HIDDEN + (low <= SEA ? RUIN_WET + SEA - low : 0);
+      if (best && cost >= best.cost) continue;
+      // Its open corner, to the south east on the plan, faces whoever has just started.
+      const away = (way: number) => { const [dx, dz] = turned(1, 1, way); return Math.hypot(x + dx * 5 - sx, z + dz * 5 - sz); };
+      const way = [0, 1, 2, 3].reduce((a, b) => (away(b) < away(a) ? b : a));
+      best = { cost, place: { kind: 'ruin', name: 'Ruined tower', seed: 1, x, z, base, way, biome: BIOME_NAME.get(wild(x, z).biome)!, reach: [x - RUIN_REACH, z - RUIN_REACH, x + RUIN_REACH, z + RUIN_REACH] } };
+      if (cost <= RUIN_GOOD) return best.place;
+    }
+    return best?.place ?? null;
+  }
+  const ruin = ruined();
+
   function inSquare(sx: number, sz: number): Place | null {
     const key = chunkKey(sx, sz);
     let place = squares.get(key);
@@ -161,14 +211,25 @@ export function createPlaces(seed: number, wild: (x: number, z: number) => Wild,
   return {
     /** The place whose ground covers this spot, if there is one. */
     at(x: number, z: number): Place | null {
+      if (ruin && covers(ruin, x, z)) return ruin;
       const place = inSquare(Math.floor(x / SQUARE), Math.floor(z / SQUARE));
-      return place && x >= place.reach[0] && z >= place.reach[1] && x <= place.reach[2] && z <= place.reach[3] ? place : null;
+      return place && covers(place, x, z) ? place : null;
     },
-    /** The place in the same square as this spot, wherever it is. */
-    inSquareOf: (x: number, z: number) => inSquare(Math.floor(x / SQUARE), Math.floor(z / SQUARE)),
+    /** The ruined tower beside where players start. */
+    ruin,
+    /** Whether this spot is in the ruined tower, or right beside it. */
+    byRuin: (x: number, z: number) => !!ruin && Math.max(Math.abs(x - ruin.x), Math.abs(z - ruin.z)) <= RUIN_CLEAR,
+    /** Which way to look at first, so that the ruined tower is in view, a little off to one side. */
+    first({ x, z }: { x: number; z: number }): number {
+      if (!ruin) return 0;
+      const at = Math.atan2(x - ruin.x - 0.5, z - ruin.z - 0.5);
+      return Math.abs(at) < 0.3 ? 0 : at - Math.sign(at) * 0.3;
+    },
+    /** Every place that could have blocks in this chunk. */
+    inChunk: (cx: number, cz: number) => [inSquare(Math.floor((cx * CHUNK) / SQUARE), Math.floor((cz * CHUNK) / SQUARE)), ruin].filter((place): place is Place => !!place && place.reach[0] < (cx + 1) * CHUNK && place.reach[2] >= cx * CHUNK && place.reach[1] < (cz + 1) * CHUNK && place.reach[3] >= cz * CHUNK),
     /** Every place within about this far of a spot. */
     near(x: number, z: number, far: number): Place[] {
-      const found: Place[] = [];
+      const found: Place[] = ruin && Math.max(Math.abs(ruin.x - x), Math.abs(ruin.z - z)) <= far + MOST ? [ruin] : [];
       for (let sx = Math.floor((x - far) / SQUARE); sx <= Math.floor((x + far) / SQUARE); sx++) for (let sz = Math.floor((z - far) / SQUARE); sz <= Math.floor((z + far) / SQUARE); sz++) {
         const place = inSquare(sx, sz);
         if (place && Math.max(Math.abs(place.x - x), Math.abs(place.z - z)) <= far + MOST) found.push(place);
@@ -190,3 +251,10 @@ export function createPlaces(seed: number, wild: (x: number, z: number) => Wild,
 export type Places = ReturnType<typeof createPlaces>;
 /** The blocks of a place in one chunk, if there are any. */
 export const inChunk = (made: Made, cx: number, cz: number) => made.chunks.get(chunkKey(cx, cz));
+
+/** The top of the post that holds up the ruined tower's floor, and the block it's made of. */
+export function postOf({ x, z, base }: Place, made: Made) {
+  const y = base + POST.length - 1;
+  const own = inChunk(made, x >> 4, z >> 4)!;
+  return { x, y, z, block: own.block[own.at.lastIndexOf(blockIndex(x & 15, y, z & 15))]! };
+}
