@@ -1126,7 +1126,7 @@ Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its 
 
 ### 5.1 Two players in one world
 
-- Status: Ready to play, 2027-01-02
+- Status: In progress, Samuel, 2027-01-02
 - Area: Core
 - Needs: 1.3, 1.4, 1.6, 2.20, 2.21, 2.26
 - Try: Open https://sniper2580sam.github.io/tower-builder/?shared=here&name=Ben in two windows side by side in the same browser. Build a tower in one and knock its legs out in the other. The same blocks should fall in both, and each window should show the other player. Press Esc to let go of the mouse and move to the other window.
