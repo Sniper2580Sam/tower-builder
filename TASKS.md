@@ -663,7 +663,7 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
 
