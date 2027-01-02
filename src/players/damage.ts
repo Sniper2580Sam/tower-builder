@@ -3,7 +3,8 @@ import type { Tuning } from './player';
 /** How a weapon hurts. */
 export type Damage = 'cutting' | 'piercing' | 'blunt';
 /** What someone has on. It's what they look like they're wearing, so players can choose a weapon by looking. */
-export type Wears = 'cloth' | 'leather' | 'padding' | 'mail' | 'plate';
+export const WEARS = ['cloth', 'leather', 'padding', 'mail', 'plate'] as const;
+export type Wears = (typeof WEARS)[number];
 
 /** What each kind of damage is right and wrong for. It's as good as usual against anything else. */
 const SUITS: Record<Damage, { right: readonly Wears[]; wrong: readonly Wears[] }> = {
