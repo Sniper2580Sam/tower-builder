@@ -1,6 +1,6 @@
 import { Box3, type BufferGeometry, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { chunkShapes, landSides } from '../src/render/blocks';
+import { chunkShapes, roundSides } from '../src/render/blocks';
 import { bendFor, bitFor, CUTS, fillFor, MOST } from '../src/render/soften';
 import { BLOCK } from '../src/world/blocks';
 import { blockIndex, CHUNK, HEIGHT, type Land } from '../src/world/generate';
@@ -110,7 +110,7 @@ describe('the softened land', () => {
     };
     const land = new Set(places(chunkShapes(world, 1, 0, undefined, true).solid!, 0));
     const cells = Array.from({ length: 60 }, (_, i) => { const [x, z] = [CHUNK + 1 + (i % 14), 1 + Math.floor(i / 5)]; let y = HEIGHT - 1; while (world.get(x, y, z) !== BLOCK.grass && y > 0) y--; return { x, y, z }; });
-    const sides = landSides(world, cells)!;
+    const sides = roundSides(world, cells)!;
     const cracks = places(sides, CHUNK);
     expect(cracks.length).toBeGreaterThan(500);
     expect(cracks.filter((at) => !land.has(at))).toEqual([]);
