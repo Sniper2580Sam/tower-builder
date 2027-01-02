@@ -45,6 +45,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
 - **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **Wind:** slow gusts roll across the land. Grass and flowers lean with them, and leaves shift a little. It's only for show: blocks are broken and placed where they really are. There's no wind in a closed room, and "Reduce effects" stops it. Its strength is `wind` in `src/data/tuning.json`, which storms can turn up later. *(proposed)*
 - **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions: stout bodies with slightly oversized, rounded heads, for a laugh, and each kind of person a different height and build. See `concepts/people/`. (Ben's decision, 1 January 2027. Samuel hasn't seen the designs yet.)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.

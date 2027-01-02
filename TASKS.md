@@ -245,6 +245,8 @@ Samuel's decision, 2 January 2027: build this before he plays 1.7. If that chang
 
 Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
+From 1.38: turn up `wind` in `src/data/tuning.json`, or pass a higher number to `setWind`, for the gusts. Cap how far leaves move, or someone beside a tree sees inside them: at 3, they move about as far as the player's eye is from the block.
+
 ### 1.24 Forgiving jumps
 
 - Status: Done, 2027-01-01
@@ -375,9 +377,10 @@ Work out the differences from the place and the world's seed, not `Math.random`,
 
 ### 1.38 Grass and trees that move in the wind
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.11
+- Try: Stand in a field near some trees for a bit. Does it make the map feel more alive, and should the wind be stronger or calmer?
 
 Ben's request, 2 January 2027: the map "feels like it needs life". Grass, flowers and leaves sway gently, in slow gusts that roll across the land. Looks only: nothing about the rules changes, and blocks are still broken and placed where they really are. "Reduce effects" stops it. Measure it against "No strobing", and keep it running smoothly in a forest. Make the wind's strength something storms (1.23) can turn up later.
 

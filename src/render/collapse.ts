@@ -13,6 +13,7 @@ import { FILLED_AT, fallingShade, fillWindows, joinColumns, type Windows } from 
 import type { Effects } from './effects';
 import { fadeIntoSky } from './sky';
 import { crackTexture } from './textures';
+import { clearOfLeaves } from './wind';
 
 /** The most of each drawn at once, so that a huge collapse stays smooth. */
 const MOST = { pieces: 6000, shaped: 1500, cracks: 4000, rubble: 1600, dust: 900 };
@@ -60,7 +61,7 @@ function averageColour(material: MeshLambertMaterial): Color {
 }
 
 /** Falling blocks, cracks, rubble and dust. It only shows what the rules in src/world/falling.ts decide. */
-export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape: FormShape, isSolid: IsSolid, brightAt: (x: number, y: number, z: number) => number, haze: { near: number; far: number }, effects: Effects) {
+export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape: FormShape, isSolid: IsSolid, isLeafy: (x: number, y: number, z: number) => boolean, brightAt: (x: number, y: number, z: number) => number, haze: { near: number; far: number }, effects: Effects) {
   const group = new Group();
   scene.add(group);
   const cube = new BoxGeometry(1, 1, 1);
@@ -104,10 +105,12 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
     return colour;
   };
 
-  const crackLooks = [1, 2, 3].map((stage) => fadeIntoSky(new MeshBasicMaterial({
+  const crackLook = (stage: number) => new MeshBasicMaterial({
     map: crackTexture(stage), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  })));
-  /** One for each stage of cracking, and each form. */
+  });
+  const crackLooks = [1, 2, 3].map((stage) => fadeIntoSky(crackLook(stage)));
+  const leafCracks = [1, 2, 3].map((stage) => fadeIntoSky(clearOfLeaves(crackLook(stage))));
+  /** One for each stage of cracking, each form, and leaves. */
   const cracks = new Map<number, InstancedMesh>();
 
   const rubble = instances(fadeIntoSky(new Lambert()), MOST.rubble, true);
@@ -333,8 +336,10 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       });
       const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {
         const stage = Math.min(2, Math.floor(hurt * 3));
-        let mesh = cracks.get(stage | (form << 2));
-        if (!mesh) cracks.set(stage | (form << 2), (mesh = instances(crackLooks[stage]!, form ? MOST.shaped : MOST.cracks, false, form)));
+        const leafy = isLeafy(x, y, z);
+        const kind = stage | (Number(leafy) << 2) | (form << 3);
+        let mesh = cracks.get(kind);
+        if (!mesh) cracks.set(kind, (mesh = instances((leafy ? leafCracks : crackLooks)[stage]!, form ? MOST.shaped : MOST.cracks, false, form)));
         // Turned a different way on each block, so a cracked wall doesn't look like wallpaper.
         turned.copy(TURNS[form ? 0 : ((x * 7 + y * 13 + z * 5) ^ (y * x)) & 7]!);
         if (mesh.count < (form ? MOST.shaped : MOST.cracks)) mesh.setMatrixAt(mesh.count++, matrix.compose(at.set(x + 0.5, y + 0.5, z + 0.5), turned, scale.setScalar(1.002)));
