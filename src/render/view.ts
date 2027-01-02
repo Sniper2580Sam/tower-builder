@@ -8,6 +8,7 @@ import type { Ballistas } from '../players/ballista';
 import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
 import { type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
+import type { Spot } from '../players/ready';
 import type { Blast, Tnt } from '../players/tnt';
 import { RANGES } from '../players/view';
 import { BLOCK } from '../world/blocks';
@@ -26,6 +27,7 @@ import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
+import { createReadyView } from './ready';
 import { createBars } from './bars';
 import { createHeartView } from './heartstone';
 import { createRaidersView } from './raiders';
@@ -67,6 +69,8 @@ export interface View {
    * `time` is in seconds since the first sunrise: see day.ts. `tip` is how far the view has tipped onto its side, from 0 to 1.
    */
   draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number, tip: number): void;
+  /** Call every frame, before `draw`, with the ready-made building they're about to put down, if any. */
+  offer(spot: Spot | null, time: number): void;
   /** Call after a block changes. */
   changed(block: Place): void;
   /** Call with the chunks whose light has changed: see Light. */
@@ -183,6 +187,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, (x, y, z) => isLeafy(world.get(x, y, z)), brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects, land.faces(BLOCK.tnt), brightAt);
   const ghost = createGhost(scene, world);
+  const readyView = createReadyView(scene);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
@@ -252,6 +257,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
     },
+    offer: readyView.show,
     draw(eye, yaw, pitch, target, plan, ahead, up, time, tip) {
       setTime(time);
       ghost.show(plan);
