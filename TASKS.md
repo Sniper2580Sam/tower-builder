@@ -245,9 +245,10 @@ How it works: `src/world/places.ts` chooses where each one goes from the seed an
 
 ### 1.23 Storms: how they look and sound
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.13, 1.17, 1.18
+- Try: Play for 20 minutes or so and wait for one. Is it dark and wild enough, and does it come too often or not often enough?
 
 Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
