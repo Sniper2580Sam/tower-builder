@@ -1,10 +1,11 @@
+import tuning from '../data/tuning.json';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MAUL_LANDS, type Weapon } from '../players/fight';
 import type { TOOLS } from '../players/build';
 import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
-import { AXE, AXE_MEETS, AXE_REST, createSwings, HAMMER, HAMMER_REST, MAUL, MAUL_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
+import { AXE, AXE_REST, createSwings, HAMMER, HAMMER_REST, MAUL, MAUL_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -372,11 +373,11 @@ export function createHands() {
   const { bow, arrow, strings, pull } = makeBow();
   const [right, left] = [makeArm(1), makeArm(-1)];
   all.add(sword, axe, maul, spear, hammer, bow, right.all, left.all, streak.mesh);
-  const swings = createSwings(SWORD, REST);
-  const chops = createSwings(AXE, AXE_REST, AXE_MEETS);
-  const smashes = createSwings(MAUL, MAUL_REST, MAUL_LANDS);
-  const thrusts = createSwings(SPEAR, SPEAR_REST);
-  const taps = createSwings(HAMMER, HAMMER_REST);
+  const swings = createSwings(SWORD, REST, tuning.swordRepeat);
+  const chops = createSwings(AXE, AXE_REST, tuning.axeRepeat);
+  const smashes = createSwings(MAUL, MAUL_REST, tuning.maulRepeat, MAUL_LANDS);
+  const thrusts = createSwings(SPEAR, SPEAR_REST, tuning.spearRepeat);
+  const taps = createSwings(HAMMER, HAMMER_REST, tuning.hammerRepeat);
   let held: Held | null = null;
   /** How far the weapon has come out, how far the bow is raised to aim, and how far the right hand is on its way to the string, from 0 to 1. */
   let [out, aim, grab] = [0, 0, 0];
