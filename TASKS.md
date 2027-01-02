@@ -529,9 +529,10 @@ Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly
 
 ### 1.52 Softer buildings
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.50, 1.51
+- Try: Put down a ready-made house and a tower, and build a small hut with a stair roof by hand. Does it look right, and can you still tell where each block will go?
 
 Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 

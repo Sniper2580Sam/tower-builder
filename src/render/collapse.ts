@@ -61,10 +61,10 @@ function averageColour(material: MeshLambertMaterial): Color {
   return new Color().setRGB(r, g, b, 'srgb');
 }
 
-/** The rounded land, for cracks to lie on. */
+/** Everything with rounded edges, for cracks to lie on. */
 export interface Ground {
-  /** True if this is a block of it. */
-  has(x: number, y: number, z: number): boolean;
+  /** True if this block is rounded. */
+  has(x: number, y: number, z: number, form: number): boolean;
   /** The sides of some of its blocks that can be seen. */
   sides(cells: readonly { x: number; y: number; z: number }[]): BufferGeometry | null;
   /** Goes up whenever a block changes. */
@@ -119,7 +119,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
   const crackLook = (stage: number) => new MeshBasicMaterial({
     map: crackTexture(stage), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
-  /** Cracked land is one shape for each stage, made again only when something about it changes. */
+  /** Cracks in anything rounded are one shape for each stage, made again only when something about it changes. */
   const grounds = [1, 2, 3].map((stage) => {
     const look = crackLook(stage);
     look.onBeforeCompile = roundOff;
@@ -369,7 +369,7 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       });
       const crack = (x: number, y: number, z: number, hurt: number, form = 0) => {
         const stage = Math.min(2, Math.floor(hurt * 3));
-        if (!form && land.has(x, y, z)) { grounds[stage]!.cells.push({ x, y, z }); return; }
+        if (land.has(x, y, z, form)) { grounds[stage]!.cells.push({ x, y, z }); return; }
         const leafy = isLeafy(x, y, z);
         const kind = stage | (Number(leafy) << 2) | (form << 3);
         let mesh = cracks.get(kind);
