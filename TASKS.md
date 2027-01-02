@@ -835,11 +835,22 @@ Ben played on 2 January 2027. Sword swings, three hits and the walls all feel ri
 
 ### 2.29 Fix: the view sticks after looking too far up on a ballista
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.5
+- Try: Right click a ballista, look as far up as you can, then back down. It should move straight away. Then let go while looking up: the view shouldn't jump.
 
 Found while checking 2.5. On a ballista the view stops where the bow does, but the mouse keeps counting. After looking all the way up, you have to bring the mouse back a fair way before the view moves, and letting go makes the view jump. Stop the look itself at the bow's limit while someone is on one.
+
+### 2.30 Concepts: enemy clans, with stronger versions
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: Core
+- Needs: 1.21, 2.4, 2.6
+
+Samuel's request, 2 January 2027: "I think to make the game interesting and fun there will need to be more variety in what you are facing." There could be more than one faction: other clans, a different civilisation, or even wildlife. Each clan has different units, but keeps an attack unit, a siege unit and a ranged one. Each of those has stronger versions: "rather than just spamming more units to scale difficulty, we add in more variety where there are stronger enemies with different attack patterns".
+
+This item only makes concepts for both brothers to look at and choose from, in `concepts/clans/`. It doesn't change the game. Building waits for their picks.
 
 ## Stage 1, step 3: the loop
 

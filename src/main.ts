@@ -167,6 +167,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         // While they're placing a whole building, or have the hammer out, the mouse buttons are only for that, unless they're on a ballista.
         ballistas.hold(player, hands.placing.clicked && !hands.ready && !toolIn(hands.slot) ? target()?.block ?? null : null, hands.placing, moves, up);
         const gunning = ballistas.manned !== null;
+        if (gunning) input.keepWithin(ballistas.tilt);
         player = movePlayer(player, up && !gunning ? moves : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         const building = up && !gunning && !ballistas.busy ? hands.ready ?? null : null;
         const pointing = up && !gunning && !building ? target() : null;
