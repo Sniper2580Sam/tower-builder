@@ -419,7 +419,7 @@ While there: in a small window, the words under the Heartstone wrap onto two lin
 
 ### 1.42 See further, with a slider
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.34
 
