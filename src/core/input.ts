@@ -16,6 +16,8 @@ export interface Input {
   /** The mouse buttons and the chosen block. Call once per step: it forgets clicks once they've been read. */
   hands(): Hands;
   look(): { yaw: number; pitch: number };
+  /** Call every step that something stops the player looking all the way up or down. It brings the look itself back, so the view never sticks or jumps. */
+  keepWithin(limit: (pitch: number) => number): void;
   /** The shape chosen for each block, apart from full ones, for a saved world. */
   shapes(): [block: number, shape: number][];
   playing(): boolean;
@@ -124,6 +126,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
       return hands;
     },
     look: () => ({ yaw, pitch }),
+    keepWithin(limit) { pitch = limit(pitch); },
     shapes: () => PLACEABLE.flatMap((name, i): [number, number][] => (shapes[i] ? [[BLOCK[name], SHAPE[shapesFor(i)[shapes[i]]!]]] : [])),
     playing,
   };

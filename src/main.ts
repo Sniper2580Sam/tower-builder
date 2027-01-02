@@ -157,6 +157,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         hands = input.hands();
         ballistas.hold(player, hands.placing.clicked ? target()?.block ?? null : null, hands.placing, moves, up);
         const gunning = ballistas.manned !== null;
+        if (gunning) input.keepWithin(ballistas.tilt);
         player = movePlayer(player, up && !gunning ? moves : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
         const pointing = up && !gunning ? target() : null;
         // Lit TNT isn't a block, so the builder can't see it. It's nearer than whatever is behind it.
