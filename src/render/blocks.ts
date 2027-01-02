@@ -9,7 +9,7 @@ import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { type Bend, bendFor, bitFor, CUTS, fillFor, isNearEnough, MOST, roughAt, roundOff, softenFrom } from './soften';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
-import { blow, SWAYS } from './wind';
+import { blow, heave, SWAYS } from './wind';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
 const same = (picture: Picture): Look => ({ side: picture, top: picture, bottom: picture });
@@ -134,7 +134,7 @@ const CROWDED = [1, 0.86, 0.72, 0.58] as const;
 /**
  * Triangles being gathered. `look` is where on the picture, which picture, and how crowded the corner is. `lit` is how
  * much daylight and lamplight reach it, from 0 to 1. Lamps themselves go over 1, so they glow. Last in `lit` is how much
- * it sways in the wind: see wind.ts.
+ * it sways in the wind, or how much the sea lifts it: see wind.ts.
  */
 class Shape {
   private position: number[] = [];
@@ -356,7 +356,7 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
       if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
       if (bent) { [skies[i], lamps[i]] = [sky / open / FULL, lamp / open / FULL]; continue; }
       const [x1, y1, z1] = corners[i]!;
-      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
+      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? -SWAYS.leaves : 0);
       if (i === 0) first = number;
     }
     if (bent) { addBent(shape, x, y, z, side, layer, bent, origin); continue; }
@@ -459,7 +459,7 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
     if (WET[next] || (HIDES[next] && to[1] <= 0)) continue;
     const level = bright[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     const [a, b, c, d] = corners.map(([x1, y1, z1], i) =>
-      shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+      shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL, y1 && top < 1 ? 1 : 0)) as [number, number, number, number];
     shape.join(a, b, c, d);
     // The other way round as well, to be seen from under the water.
     shape.join(d, c, b, a);
@@ -474,7 +474,8 @@ function addShore(shape: Shape, x: number, y: number, z: number, here: number): 
     const level = bright[beside + STEP.y]!;
     const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz]) => {
       const [px, pz] = [(cx + Number(dx > 0)) / 2, (cz + Number(dz > 0)) / 2];
-      return shape.corner(x + px, y + WATER_TOP, z + pz, UP, px, 1 - pz, LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL);
+      // It rises and falls with the water beside it.
+      return shape.corner(x + px, y + WATER_TOP, z + pz, UP, px, 1 - pz, LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL, 1);
     }) as [number, number, number, number];
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
@@ -540,7 +541,7 @@ const LIT = `
 
 /** The materials for the three shapes in a chunk. They all draw from one stack of pictures, which can be swapped for another. */
 export function blockMaterials(pictures: { value: DataArrayTexture }): Record<keyof ChunkShapes, Material> {
-  const create = (options: MeshLambertMaterialParameters) => {
+  const create = (options: MeshLambertMaterialParameters, moves: 'sways' | 'heaves' = 'sways') => {
     const material = new MeshLambertMaterial(options);
     material.onBeforeCompile = (shader) => {
       const swap = (code: string, from: string, to: string) => {
@@ -549,7 +550,8 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
       };
       Object.assign(shader.uniforms, { pictures, darkest: OUTDOORS.darkest, washed: OUTDOORS.washed });
       shader.vertexShader = `attribute vec4 look;\nattribute vec3 lit;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(shader.vertexShader, '#include <uv_vertex>', 'vLook = look;\nvLit = lit.xy;')}`;
-      blow(shader, 'lit.z');
+      if (moves === 'heaves') heave(shader);
+      else blow(shader, 'lit.z');
       roundOff(shader);
       const painted = swap(shader.fragmentShader, '#include <map_fragment>', 'diffuseColor *= texture(pictures, vec3(vLook.xy, floor(vLook.z + 0.5)));\ndiffuseColor.rgb *= vLook.w;');
       // The sun only reaches where daylight does. Shadows handle that near the player, and this does it further away.
@@ -557,12 +559,15 @@ export function blockMaterials(pictures: { value: DataArrayTexture }): Record<ke
       if (sunlit === ShaderChunk.lights_fragment_begin) throw new Error('Three.js changed how it works out sunlight: check blockMaterials');
       shader.fragmentShader = `uniform sampler2DArray pictures;\nuniform float darkest;\nuniform float washed;\nvarying vec4 vLook;\nvarying vec2 vLit;\n${swap(painted.replace('#include <lights_fragment_begin>', sunlit), '#include <lights_fragment_end>', LIT)}`;
     };
-    return fadeIntoSky(material);
+    fadeIntoSky(material);
+    const key = material.customProgramCacheKey();
+    material.customProgramCacheKey = () => `${moves} ${key}`;
+    return material;
   };
   return {
     solid: create({}),
     plants: create({ alphaTest: 0.5 }),
-    water: create({ transparent: true, opacity: 0.74, depthWrite: false }),
+    water: create({ transparent: true, opacity: 0.74, depthWrite: false }, 'heaves'),
   };
 }
 

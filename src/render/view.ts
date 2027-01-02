@@ -14,6 +14,7 @@ import { RANGES } from '../players/view';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
+import { isPlant } from '../world/materials';
 import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
@@ -34,7 +35,9 @@ import { createHeartView } from './heartstone';
 import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
+import { stormAir, stormy, type Weather } from './storms';
 import { createTntView } from './tnt';
+import { createWeatherView } from './weather';
 import { clearOfLeaves, setWind } from './wind';
 
 /** How many degrees wider the view gets when sprinting. */
@@ -88,7 +91,7 @@ export interface View {
   fought(dt: number, weapon: Held | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], weather: Weather, effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -97,14 +100,15 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const sky = createSky(renderer);
   // Solid haze before the land runs out, so new land is never seen arriving. It rolls back as the land behind it gets ready.
   const air = { colour: NOW.low, near: HAZE * 0.5, far: HAZE };
+  /** Where the haze ends on a fine day. */
+  let clearTo = HAZE;
   let hazeAt = -Infinity;
   const spread = (land: number, time: number) => {
     const ready = Math.max(HAZE, land - 1);
     // Steadily outwards, and quickly inwards if the land can't keep up.
     const passed = Math.min(0.1, Math.max(0, time - hazeAt));
     hazeAt = time;
-    air.far = ready > air.far ? Math.min(ready, air.far + passed * ROLLS) : ready;
-    air.near = air.far * 0.5;
+    clearTo = ready > clearTo ? Math.min(ready, clearTo + passed * ROLLS) : ready;
   };
   const underwater = { colour: new Color(WATERY), near: 0, far: 18 };
   const fog = new Fog(NOW.low, air.near, air.far);
@@ -143,7 +147,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   };
   let moment: Moment;
   const setTime = (time: number) => {
-    moment = momentAt(time, tuning);
+    moment = stormy(momentAt(time, tuning), weather.storm, weather.shares);
     const { colours, bright } = moment;
     sky.set(moment);
     ambient.color.setRGB(...colours.above, SRGBColorSpace);
@@ -192,6 +196,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  const storm = createWeatherView(scene, sky.add, (x, z) => {
+    const cells = world.chunk(x >> 4, z >> 4);
+    for (let y = HEIGHT - 1; y >= 0; y--) { const block = cells[blockIndex(x & 15, y, z & 15)]!; if (block !== BLOCK.air && !isPlant(block)) return y + 1; }
+    return 0;
+  }, weather);
   const bows = createBallistaView(scene, ballistas, brightAt, air);
   const bars = createBars(scene, settings.shows, world.boxes);
   let cracked: readonly Struck[] = [];
@@ -246,6 +255,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
+      storm.step(dt);
     },
     running(dt, fast) {
       rush += (Number(fast) - rush) * (1 - Math.exp(-8 * dt));
@@ -281,10 +291,14 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       // Bright red blocks would flash in and out behind the smoke.
       land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       spread(land.follow(eye.x, eye.z, settings.view.far, CHUNKS_PER_FRAME), performance.now() / 1000);
-      setWind(effects.reduced ? 0 : tuning.wind, clock + ahead);
+      const gale = stormAir(weather.storm, weather.shares, clearTo);
+      [air.near, air.far] = [gale.near, gale.far];
+      setWind(effects.reduced ? 0 : tuning.wind * gale.wind, effects.reduced ? 0 : weather.storm.fall * weather.shares.sea, clock + ahead);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
-      lookThrough(isUnder(from.x, from.y, from.z, world.isWater) ? underwater : air);
+      const under = isUnder(from.x, from.y, from.z, world.isWater);
+      lookThrough(under ? underwater : air);
+      storm.draw(seen, time, moment.bright, effects.reduced, under);
       camera.position.set(from.x, from.y, from.z);
       // Shaking or jolting the view over and over makes the edge between white snow and dark trees flicker.
       const still = effects.reduced || clock < calmUntil;

@@ -46,7 +46,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
 - **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
-- **Wind:** slow gusts roll across the land. Grass and flowers lean with them, and leaves shift a little. It's only for show: blocks are broken and placed where they really are. There's no wind in a closed room, and "Reduce effects" stops it. Its strength is `wind` in `src/data/tuning.json`, which storms can turn up later. *(proposed)*
+- **Wind:** slow gusts roll across the land. Grass and flowers lean with them, and leaves shift a little. It's only for show: blocks are broken and placed where they really are. There's no wind in a closed room, and "Reduce effects" stops it. Its strength is `wind` in `src/data/tuning.json`, and storms turn it up. *(proposed)*
 - **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions: stout bodies with slightly oversized, rounded heads, for a laugh, and each kind of person a different height and build. See `concepts/people/`. (Ben's decision, 1 January 2027. Samuel hasn't seen the designs yet.)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
@@ -75,10 +75,12 @@ Ben's request, 1 January 2027, in two stages. Samuel agreed on 2 January 2027 th
 
 **Stage 1: how storms look and sound.** They change nothing about the rules.
 
-- Short and occasional. The sky darkens first, as a warning.
+- Short and occasional: about three minutes, and a place gets one about every 20 minutes of play. The sky darkens for 40 seconds first, as a warning, and clears again slowly. How often and how long are `stormEvery`, `stormMinutes` and `stormChance` in `src/data/tuning.json`.
+- Storms are places on the map, about 800 blocks across, so it can be raining here and fine further on.
+- Rain, snow and dust don't come indoors, under trees or into water. Grass and leaves blow harder, the sea gets rougher, and there's less to see through the haze.
 - Each biome has its own: rain and mist in the Heartlands and Ancient Forest, sea storms and rough water on the Southern Coast, blizzards in the Frostlands and Highlands, dust storms in the Badlands.
 - When and where they come is worked out from the world's seed and its clock, so everyone in a world sees the same storm.
-- Lightning is a distant bolt with a soft glow, never a flash of the whole screen, and it's left out when effects are reduced. Rain, snow and dust follow "No strobing" in section 5.
+- Lightning is a distant bolt with a soft glow that swells and fades once, never a flash of the whole screen, with thunder a moment later. It's left out when effects are reduced, which also thins the rain, snow and dust. Rain, snow and dust follow "No strobing" in section 5.
 
 **Stage 2: how storms change a fight.** This comes with full raids.
 
@@ -692,6 +694,19 @@ These are the plain raiders from 2.3, and the sappers from 2.4. The other roles 
 | Archer | Picks off guards and players |
 
 No single base design should beat every type. Sappers also prevent players from sealing the Heartstone inside a solid cube.
+
+### Clans, and stronger raiders
+
+Samuel's request, 2 January 2027. Ben hasn't weighed in yet.
+
+- There's more than one clan, and each has its own kinds of raider. Every clan keeps one that attacks, one that shoots and one that breaks walls.
+- Each of those has stronger versions. A stronger one attacks in a different way, and isn't only tougher.
+- Raids get harder by mixing the stronger ones in. Numbers go up slowly too, and the weaker ones stay.
+
+The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until both have picked.
+
+- **Moats:** the sea clan swims fast and climbs out quickly, so a moat barely slows it. The wall behind still does, and their hooks reach across. A moat works as it does now against the other two. *(proposed)*
+- **Beasts** never go down into a ditch, and none of them digs the land. *(proposed)*
 
 After each raid, a short report shows where attackers broke through and what collapsed. *(proposed)*
 

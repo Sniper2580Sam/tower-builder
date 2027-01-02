@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keepfall concepts: enemy clans</title>
+    <style>
+      :root { color-scheme: light dark; --line: light-dark(#d8d0c4, #43382f); --quiet: light-dark(#5f564c, #b5a999); --pick: light-dark(#8a4b12, #f0b36b); }
+      body { margin: 0 auto; max-width: 760px; padding: 24px 16px 56px; font: 17px/1.5 system-ui, sans-serif; background: light-dark(#fbf8f3, #1c1713); color: light-dark(#2b221c, #f2ece2); }
+      h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+      h2 { margin: 44px 0 4px; padding-top: 20px; border-top: 2px solid var(--line); font-size: 24px; line-height: 1.25; }
+      h3 { margin: 30px 0 8px; font-size: 21px; line-height: 1.3; }
+      h4 { margin: 22px 0 4px; font-size: 18px; line-height: 1.3; }
+      h3 span, h4 span { font-weight: 400; font-size: 16px; }
+      p { margin: 8px 0; }
+      h4 + p { margin: 4px 0; }
+      ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+      a { color: inherit; }
+      img { display: block; width: 100%; height: auto; border-radius: 6px; }
+      nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+      .quiet { color: var(--quiet); }
+      .pick { color: var(--pick); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Enemy clans</h1>
+    <p>Ideas for Samuel and Ben to choose from. None of it is in the game yet, apart from 1 and 7. Say which you want by number, and what should change.</p>
+    <p>Each raid is one clan. Every clan has someone who attacks you, someone who shoots and someone who breaks walls. Each of those has a veteran and a champion, and each step up brings a new move, not only more health.</p>
+    <p class="pick">Suggested first: 4, then 2, then 8. They finish the clan you already have. 4 gives it someone who shoots, and 2 is the quickest test of whether a stronger raider is more fun.</p>
+    <nav><a href="#hill">Hill clan, 1 to 9</a><a href="#sea">Sea clan, 10 to 18</a><a href="#forest">Forest clan, 19 to 27</a><a href="#raids">How raids grow</a><a href="#far">From far off</a><a href="#first">What to build first</a></nav>
+    <p class="quiet">Strengths are a first guess. For comparison, you have 20 health, a sword hits for 7 and a full arrow for 10.</p>
+
+    <h2 id="hill">Hill clan</h2>
+    <p class="quiet">Red, leather and iron.</p>
+    <p><strong>Hard on tall castles that stand on a few posts, and on wooden gates.</strong></p>
+    <p><strong>What works against them:</strong> a moat right up against a thick wall. TNT has to stay dry, and rams and barrels need flat ground.</p>
+    <h3>Attack <span class="quiet">Goes for you.</span></h3>
+    <a href="./hill-attack.jpg"><img src="./hill-attack.jpg" alt="A raider with an axe and round shield, one behind a shield as tall as themselves, and a horned chief with a huge two-sided axe" width="1306" height="636" /></a>
+    <h4>1. Raider <span class="quiet">regular</span></h4>
+    <p>It's in the game now. It goes for the Heartstone, chops through what's in the way and fights anyone close.</p>
+    <ul><li><b>Warning:</b> Pulls back and grunts for half a second.</li><li><b>To beat it:</b> Step back so it misses, then hit it.</li><li><b>Strength:</b> 20 health, in leather, padding or mail. Hits for 2.</li></ul>
+    <h4>2. Shield-bearer <span class="quiet">veteran</span></h4>
+    <p>Walks in front with the shield up, covering whoever is right behind it. Up close, it shoves you back a few steps.</p>
+    <ul><li><b>Warning:</b> Bangs its axe on the shield, then leans back.</li><li><b>To beat it:</b> Get round the side, or hit it when the shield swings away for a chop. A battle axe splits the shield.</li><li><b>Strength:</b> 25 health, in mail. Hits for 2. From the front, the shield stops arrows and swords, but not ballista bolts.</li></ul>
+    <h4>3. Clan chief <span class="quiet">champion</span></h4>
+    <p>Leaps up to five blocks, even over a ditch, and lands with a slam that knocks back everyone close.</p>
+    <ul><li><b>Warning:</b> Crouches with the axe over its head for a full second.</li><li><b>To beat it:</b> Step aside. The axe sticks in the ground for two seconds.</li><li><b>Strength:</b> 50 health, in mail. Hits for 6.</li></ul>
+    <h3>Ranged <span class="quiet">Keeps back and shoots.</span></h3>
+    <a href="./hill-ranged.jpg"><img src="./hill-ranged.jpg" alt="An archer with feathers and a tall bow, a crossbow raider with a wooden wall on their back, and an archer with a fire basket on a pole" width="1306" height="636" loading="lazy" /></a>
+    <h4>4. Archer <span class="quiet">regular</span></h4>
+    <p>Stops about 20 blocks away and shoots at where you're standing.</p>
+    <ul><li><b>Warning:</b> Draws for a second, and the bow creaks.</li><li><b>To beat it:</b> Keep moving, or get behind a battlement. Up close, it backs off instead of fighting.</li><li><b>Strength:</b> 15 health, in padding. Hits for 2.</li></ul>
+    <h4>5. Crossbow and wall <span class="quiet">veteran</span></h4>
+    <p>Plants its own wall, hides behind it to wind the crossbow, then stands up to shoot a hard, flat bolt.</p>
+    <ul><li><b>Warning:</b> The winding clicks stop just before it stands up.</li><li><b>To beat it:</b> Shoot as it stands, or go round. A ballista bolt knocks the wall flat.</li><li><b>Strength:</b> 20 health, in padding. Hits for 4. The wall stops arrows from the front.</li></ul>
+    <h4>6. Fire archer <span class="quiet">champion</span></h4>
+    <p>Shoots three burning arrows in a row at wood and thatch. It needs blocks that burn (2.11) to be built first.</p>
+    <ul><li><b>Warning:</b> Dips an arrow in the basket, which flares for a second and a half.</li><li><b>To beat it:</b> Stone, iron and tiles don't burn. At night, the fire basket gives it away.</li><li><b>Strength:</b> 25 health, in leather. Hits for 2, plus the burning.</li></ul>
+    <h3>Siege <span class="quiet">Goes for your walls.</span></h3>
+    <a href="./hill-siege.jpg"><img src="./hill-siege.jpg" alt="A small sapper with a crate of TNT, two raiders carrying a ram, and one rolling a red barrel as big as they are" width="1306" height="636" loading="lazy" /></a>
+    <h4>7. Sapper <span class="quiet">regular</span></h4>
+    <p>It's in the game now. It puts TNT where the most will fall.</p>
+    <ul><li><b>Warning:</b> Kneels for just over a second, then the fuse burns for three.</li><li><b>To beat it:</b> Hit it while it kneels, or hit the lit TNT to put it out.</li><li><b>Strength:</b> 20 health, in leather, padding or mail. Carries three lots of TNT.</li></ul>
+    <h4>8. Ram crew <span class="quiet">veteran</span></h4>
+    <p>Two raiders who head for the nearest gate or door and run at it, again and again.</p>
+    <ul><li><b>Warning:</b> They shout and take three steps back.</li><li><b>To beat it:</b> Beat either one. The other can't lift the ram until someone takes their place. A ditch stops them.</li><li><b>Strength:</b> 25 health each, in leather, and they count as two. One charge does what a raider's axe does in 20 seconds.</li></ul>
+    <h4>9. Barrel roller <span class="quiet">champion</span></h4>
+    <p>Rolls a barrel worth four lots of TNT up to the wall, lights it and runs.</p>
+    <ul><li><b>Warning:</b> You hear it rumbling from far off. Then the fuse burns for six seconds.</li><li><b>To beat it:</b> A ditch, a step or a fence stops the barrel. Hit it once it's lit to put it out, or set it off early with another blast.</li><li><b>Strength:</b> 40 health, in padding. The barrel stops arrows from the front.</li></ul>
+
+    <h2 id="sea">Sea clan</h2>
+    <p class="quiet">Yellow and dark green, with rope and oilskins.</p>
+    <p><strong>Hard on castles that count on a moat or the sea, and on low walls.</strong></p>
+    <p><strong>What works against them:</strong> high walls well away from the water, with battlements and more than one ballista. They use no TNT, so nothing has to be settled about TNT under water.</p>
+    <h3>Attack <span class="quiet">Goes for you.</span></h3>
+    <a href="./sea-attack.jpg"><img src="./sea-attack.jpg" alt="A diver with goggles, a crest and webbed feet, one with a fish spear and net, and a big one swinging an anchor on a chain" width="1306" height="636" loading="lazy" /></a>
+    <h4>10. Diver <span class="quiet">regular</span></h4>
+    <p>Swims under water as fast as others run, and climbs out in a second instead of slowly. It makes two quick cuts in a row.</p>
+    <ul><li><b>Warning:</b> A trail of bubbles, then it shakes off the water before its first cut.</li><li><b>To beat it:</b> Meet it at the bank, because it can't swing while it climbs out. It still can't climb your walls.</li><li><b>Strength:</b> 15 health, in cloth. Hits for 2 with each cut.</li></ul>
+    <h4>11. Netter <span class="quiet">veteran</span></h4>
+    <p>Throws a net up to six blocks. If it catches you, you can't walk for two seconds.</p>
+    <ul><li><b>Warning:</b> Swings the net round its head for a second.</li><li><b>To beat it:</b> Sidestep, or put a block in between. If you're caught, three clicks cut you free.</li><li><b>Strength:</b> 25 health, in padding. Hits for 3.</li></ul>
+    <h4>12. Anchor breaker <span class="quiet">champion</span></h4>
+    <p>Swings an anchor on a chain in a full circle. It hits everyone within four blocks and cracks wooden walls.</p>
+    <ul><li><b>Warning:</b> The chain rattles as the anchor drags round behind it, for a second and a half.</li><li><b>To beat it:</b> Stay outside the circle, or get right up close, where the chain goes over you. Then it needs two seconds to pull the anchor back.</li><li><b>Strength:</b> 55 health, in leather. Hits for 6.</li></ul>
+    <h3>Ranged <span class="quiet">Keeps back and shoots.</span></h3>
+    <a href="./sea-ranged.jpg"><img src="./sea-ranged.jpg" alt="A raider throwing a spear, one with a harpoon tied to a coil of rope, and one behind a wide bow on three legs" width="1306" height="636" loading="lazy" /></a>
+    <h4>13. Spear thrower <span class="quiet">regular</span></h4>
+    <p>Runs to within 12 blocks and throws hard and flat. It has three spears, then has to run in and pull one out.</p>
+    <ul><li><b>Warning:</b> Leans back with its arm high.</li><li><b>To beat it:</b> Sidestep, count to three, then attack.</li><li><b>Strength:</b> 18 health, in leather. Hits for 3.</li></ul>
+    <h4>14. Harpooner <span class="quiet">veteran</span></h4>
+    <p>Its harpoon is on a rope and drags you five blocks towards it, off the wall if nothing is in front of you.</p>
+    <ul><li><b>Warning:</b> Lifts the harpoon for a second, and the rope slaps.</li><li><b>To beat it:</b> Stand behind a battlement or a rail, or hit the rope to cut it. It can't fight while the rope is out.</li><li><b>Strength:</b> 30 health, in padding. Hits for 3.</li></ul>
+    <h4>15. Deck bow <span class="quiet">champion</span></h4>
+    <p>Sets up a ship's bow and aims at your ballistas first. Its bolts go through people and crack walls.</p>
+    <ul><li><b>Warning:</b> Takes two seconds to set up, then the bow creaks before every shot.</li><li><b>To beat it:</b> It turns slowly, so come from the side, or beat it while it sets up.</li><li><b>Strength:</b> 35 health, in mail. Hits for 8.</li></ul>
+    <h3>Siege <span class="quiet">Goes for your walls.</span></h3>
+    <a href="./sea-siege.jpg"><img src="./sea-siege.jpg" alt="A raider whirling a hook on a rope, one with a tall hooked ladder, and one with a winch on their back" width="1306" height="636" loading="lazy" /></a>
+    <h4>16. Grappler <span class="quiet">regular</span></h4>
+    <p>Hooks the top of a wall from up to ten blocks away, even across a moat, and pulls blocks out one at a time.</p>
+    <ul><li><b>Warning:</b> Whirls the hook for a second and a half. Then the rope stays tight for five seconds before a block comes out.</li><li><b>To beat it:</b> Hit or shoot the rope.</li><li><b>Strength:</b> 20 health, in leather. Hits for 2 if it has to fight.</li></ul>
+    <h4>17. Ladder carrier <span class="quiet">veteran</span></h4>
+    <p>Hangs a ladder on any wall up to six blocks high, and everyone climbs it. This is the climber you'd already planned.</p>
+    <ul><li><b>Warning:</b> The ladder knocks on the wall. Nobody climbs for three seconds.</li><li><b>To beat it:</b> Break the ladder, or build walls seven blocks high.</li><li><b>Strength:</b> 25 health, in padding. Hits for 2.</li></ul>
+    <h4>18. Winch hauler <span class="quiet">champion</span></h4>
+    <p>Pegs its winch to the ground, hooks something that holds a lot up, as a sapper would, and tears out three blocks at once.</p>
+    <ul><li><b>Warning:</b> The rope creaks three times, louder each time, over nine seconds.</li><li><b>To beat it:</b> Cut the rope or beat it before the third creak. It has to be within 12 blocks.</li><li><b>Strength:</b> 50 health, in mail. Hits for 4.</li></ul>
+
+    <h2 id="forest">Forest clan</h2>
+    <p class="quiet">Green, bark and leaves, with beasts of our own: the hopstag, the anvilhead and the mantlewing.</p>
+    <p><strong>Hard on castles with one big gate, low walls or an open yard.</strong></p>
+    <p><strong>What works against them:</strong> ditches, walls at least six blocks high, and narrow doors that big beasts don&#x27;t fit through.</p>
+    <h3>Attack <span class="quiet">Goes for you.</span></h3>
+    <a href="./forest-attack.jpg"><img src="./forest-attack.jpg" alt="A rider with a spear on a hopstag, another in mid-leap with a club, and a rider on a pale hopstag with enormous antlers" width="1306" height="636" loading="lazy" /></a>
+    <h4>19. Beast rider <span class="quiet">regular</span></h4>
+    <p>Rides past with its spear down, then circles round for another go. It's twice as fast as a raider.</p>
+    <ul><li><b>Warning:</b> The hopstag stamps twice, and the spear comes down.</li><li><b>To beat it:</b> It can't turn once it's running, so step aside, or stand in a doorway.</li><li><b>Strength:</b> 25 health for both together, as leather. Hits for 3.</li></ul>
+    <h4>20. Leaper <span class="quiet">veteran</span></h4>
+    <p>Clears ditches and walls up to two blocks high, and lands on you.</p>
+    <ul><li><b>Warning:</b> The hopstag crouches with its ears flat for a second.</li><li><b>To beat it:</b> Build walls three blocks high. Hit it as it lands, while it gets its balance.</li><li><b>Strength:</b> 35 health for both together, as leather. Hits for 4.</li></ul>
+    <h4>21. Antler lord <span class="quiet">champion</span></h4>
+    <p>Sweeps its antlers from side to side and throws people back. Beat the beast, and the rider fights on, on foot.</p>
+    <ul><li><b>Warning:</b> The beast rears up and calls, then lowers its head.</li><li><b>To beat it:</b> Its antlers don't fit through a gap less than three wide. Get beside it or behind it.</li><li><b>Strength:</b> 45 health for the beast, as leather, then 25 for the rider, in mail. Hits for 5.</li></ul>
+    <h3>Ranged <span class="quiet">Keeps back and shoots.</span></h3>
+    <a href="./forest-ranged.jpg"><img src="./forest-ranged.jpg" alt="A small slinger in a cap of leaves, a keeper with a big bird on their arm, and one carrying two beehives on a pole" width="1306" height="636" loading="lazy" /></a>
+    <h4>22. Slinger <span class="quiet">regular</span></h4>
+    <p>Lobs stones high over your walls, from about 15 blocks away.</p>
+    <ul><li><b>Warning:</b> The sling hums faster and faster for a second.</li><li><b>To beat it:</b> Keep moving, or stand under a roof.</li><li><b>Strength:</b> 12 health, in padding. Hits for 2.</li></ul>
+    <h4>23. Bird keeper <span class="quiet">veteran</span></h4>
+    <p>Sends a mantlewing to dive at whoever is highest up, such as someone on a ballista.</p>
+    <ul><li><b>Warning:</b> A whistle. The bird circles for two seconds, with its shadow on you.</li><li><b>To beat it:</b> Get under a roof, or hit the bird as it dives. Beat the keeper, and the bird flies off.</li><li><b>Strength:</b> 25 health, in leather. The bird has 6, and hits for 3.</li></ul>
+    <h4>24. Hive thrower <span class="quiet">champion</span></h4>
+    <p>Throws a hive that fills a patch four blocks wide with stinging insects for eight seconds. It has two.</p>
+    <ul><li><b>Warning:</b> Shakes the hive, and the buzzing gets louder for a second and a half.</li><li><b>To beat it:</b> Walk out of the patch. Water or a shut door keeps them off you.</li><li><b>Strength:</b> 40 health, in cloth. The insects do 1 a second.</li></ul>
+    <h3>Siege <span class="quiet">Goes for your walls.</span></h3>
+    <a href="./forest-siege.jpg"><img src="./forest-siege.jpg" alt="A shaggy anvilhead with a rider, one carrying a wooden tower, and a huge mossy one rearing up, each beside a player for size" width="1306" height="636" loading="lazy" /></a>
+    <h4>25. Anvilhead <span class="quiet">regular</span></h4>
+    <p>Charges the gate, or the weakest wall if there isn't one.</p>
+    <ul><li><b>Warning:</b> Scrapes the ground three times.</li><li><b>To beat it:</b> Stand with something solid behind you, then step aside. It stuns itself for three seconds. It won't cross a ditch.</li><li><b>Strength:</b> 60 health, as padding. Hits for 6. Its forehead stops arrows. One charge does what a raider's axe does in 20 seconds.</li></ul>
+    <h4>26. Tower beast <span class="quiet">veteran</span></h4>
+    <p>Walks up to the wall and drops a bridge onto the top, five blocks up. The raiders it carries run across.</p>
+    <ul><li><b>Warning:</b> A horn, then the bridge creaks down for two seconds.</li><li><b>To beat it:</b> Build walls six blocks high, or dig a ditch so it can't get close. The tower is wood, so it can be broken.</li><li><b>Strength:</b> 90 health, as padding. The two it carries count as part of the wave.</li></ul>
+    <h4>27. The old one <span class="quiet">champion</span></h4>
+    <p>Too wild to ride. It rears up and stamps, which cracks everything built within six blocks, and it tramples its own side too.</p>
+    <ul><li><b>Warning:</b> The birds go quiet, then it rears up for two full seconds.</li><li><b>To beat it:</b> Shoot its belly while it's up, for double damage. Or get it to stamp on its own side.</li><li><b>Strength:</b> 160 health, as padding. Hits for 8. Never more than one in a raid.</li></ul>
+
+    <h2 id="raids">How raids grow</h2>
+    <p>Samuel's idea: numbers go up slowly and the weaker raiders stay, so a raid turns into a mix.</p>
+    <a href="./raids.jpg"><img src="./raids.jpg" alt="Six rows of three waves. Today it's 15 regulars. By level 5 it's 13 regulars, 11 veterans and 3 champions" loading="lazy" /></a>
+    <ul>
+      <li><b>Regulars stay:</b> there are always 13 to 15 of them. Nearly everyone added is a veteran or a champion.</li>
+      <li><b>About double at the top:</b> from 15 in a raid today to 27.</li>
+      <li><b>One new thing at a time:</b> a raid never brings more than one kind you haven't met before.</li>
+      <li><b>In each wave:</b> about half attack, a quarter shoot and a quarter break walls. Never more than one champion of each kind.</li>
+      <li><b>Fair fights:</b> two at most fight any one person, as now, and two at most shoot at them.</li>
+      <li><b>You know who's coming:</b> each clan has its own horn and banner, so the minute's warning tells you what to get ready for.</li>
+    </ul>
+    <p class="quiet">What moves you up a level isn't decided. It could be the Heartstone's level, as the design already says.</p>
+
+    <h2 id="far">From far off</h2>
+    <p>All 27 as plain shapes, at one scale. You should be able to tell them apart before you can see any colour.</p>
+    <a href="./outlines.jpg"><img src="./outlines.jpg" alt="The outlines of all 27, numbered" loading="lazy" /></a>
+
+    <h2 id="first">What to build first</h2>
+    <ol>
+      <li><b>The hill clan's 4, 2 and 8.</b> They're people who walk like today's raiders, and the archer and the ram crew were already planned.</li>
+      <li><b>The sea clan.</b> They're people too, but they need faster swimming, and ropes you can cut.</li>
+      <li><b>The forest clan.</b> It's the most different, and the most work: beasts need new bodies and their own ways of moving.</li>
+    </ol>
+    <!-- The build gives each picture a new name, so a tap opens whatever the picture shows. -->
+    <script>for (const link of document.querySelectorAll('a[href$=".jpg"]')) link.href = link.firstElementChild.src;</script>
+  </body>
+</html>
