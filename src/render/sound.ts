@@ -249,7 +249,7 @@ export function createSound() {
     dig({ cell, block, done }: Struck): void {
       const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
       const name = ringOf(block);
-      hit(x, y, z, 0.6 + done * 0.15, RINGS[name], 1.08 - done * 0.12);
+      hit(x, y, z, 0.36 + done * 0.14, RINGS[name], 1.08 - done * 0.12);
       if (done < 1) return;
       // Breaking: glass comes down in pieces, and everything else gives way with a crunch.
       if (name === 'glass' || name === 'ice') for (let i = 0; i < 5; i++) hit(x, y, z, 0.34, RINGS[name], 0.9 + Math.random() * 0.9, 0.7, 0.03 + i * 0.045 + Math.random() * 0.02);
@@ -341,7 +341,10 @@ export function createSound() {
         burst(x, y, z, size, heavy < 2 ? 1100 : 520, 0.22 + size * 0.25);
         burst(x, y, z, size, 190, 0.3 + size * 0.3);
       }
-      for (const { x, y, z, block } of broken.slice(0, 4)) burst(x, y, z, 0.7, weigh(block) < 2 ? 2200 : 1500, 0.16, 0, 2);
+      for (const { x, y, z, block } of broken.slice(0, 4)) {
+        hit(x, y, z, 0.6, RINGS[ringOf(block)], 0.8);
+        hit(x, y, z, 0.4, RINGS[ringOf(block)], 0.62, 0.8, 0.05);
+      }
     },
   };
 }

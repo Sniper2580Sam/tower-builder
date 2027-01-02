@@ -33,7 +33,7 @@ const NAMED: readonly (readonly [RegExp, RingName])[] = [
   [/^(glass|lamp|heartstone)$/, 'glass'], [/^ice$/, 'ice'], [/^(iron|brass|lantern)$/, 'iron'], [/^(sand|gravel|coal|embers)$/, 'sand'], [/^(snow|snowCover|laneSnow)$/, 'snow'],
   [/^(slate|terracotta|clay)$/, 'tile'], [/^plaster/, 'plaster'], [/Cloth$|^(hide|hideRoof|hay|thatch)$/, 'cloth'], [/Leaves$/, 'leaves'],
   [/^(grass|dirt|alpineGrass|dryGrass|forestGrass|moss|mud|lane|lanePale|crop)$/, 'earth'],
-  [/Log$|Timber$|Plank|Wood$|^(wood|hardwood|tnt|crate|barrel|shakes|barkRoof)$/, 'wood'],
+  [/Log$|Timber$|Plank|Wood$|^(wood|hardwood|tnt|ballista|crate|barrel|shakes|barkRoof)$/, 'wood'],
 ];
 const ringNames = new Map<number, RingName>();
 for (const [name, block] of Object.entries(BLOCK) as [BlockName, number][]) {

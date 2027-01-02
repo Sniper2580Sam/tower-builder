@@ -6,7 +6,7 @@ describe('what blocks sound like', () => {
   it('goes by what each is made of', () => {
     const sounds: Partial<Record<BlockName, string>> = {
       glass: 'glass', lamp: 'glass', iron: 'iron', stone: 'stone', fortified: 'stone', limestoneBrick: 'stone', redStone: 'stone', wood: 'wood', hardwood: 'wood', pineWood: 'wood', oakLog: 'wood', oakTimber: 'wood', oakPlankDark: 'wood',
-      tnt: 'wood', grass: 'earth', dirt: 'earth', sand: 'sand', sandstone: 'stone', snow: 'snow', ice: 'ice', oakLeaves: 'leaves', redCloth: 'cloth', terracotta: 'tile', plasterRose: 'plaster', fern: 'leaves', strappedStone: 'stone', strappedTimber: 'wood',
+      tnt: 'wood', ballista: 'wood', grass: 'earth', dirt: 'earth', sand: 'sand', sandstone: 'stone', snow: 'snow', ice: 'ice', oakLeaves: 'leaves', redCloth: 'cloth', terracotta: 'tile', plasterRose: 'plaster', fern: 'leaves', strappedStone: 'stone', strappedTimber: 'wood',
     };
     for (const [name, sound] of Object.entries(sounds)) expect(ringOf(BLOCK[name as BlockName]), name).toBe(sound);
   });
