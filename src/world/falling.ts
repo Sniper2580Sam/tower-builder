@@ -76,13 +76,16 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   /** Blocks smashed by a strike, to be shown in the next step. */
   let struck: FallingBlock[] = [];
 
+  const isTree = ({ block }: Changed) => { const kind = MATERIAL[block ?? BLOCK.air]?.kind; return kind === 'log' || kind === 'leaves'; };
+
   function changed(cells: readonly Changed[], warning = t.collapseWarning): void {
     if (!cells.length) return;
     // Whatever is here now is new, so it starts undamaged.
     for (const cell of cells) { hurt.delete(keyOf(cell)); waiting.delete(keyOf(cell)); }
     noteFelled(cells);
     // Taking blocks away can't prop anything up, so everything that was about to fall still is. Only look near the gaps.
-    if (cells.every(({ x, y, z }) => world.get(x, y, z) === BLOCK.air)) {
+    // Trees are different: leaves go with the nearest one, and breaking more of it can change which that is.
+    if (!(waiting.size && cells.some(isTree)) && cells.every(({ x, y, z }) => world.get(x, y, z) === BLOCK.air)) {
       // A blast hurries along only what it brings down itself, not a collapse somewhere else.
       for (const block of findFalling(world, cells)) warn(waiting, block, warning, warning < t.collapseWarning);
       return;
@@ -117,10 +120,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   function noteFelled(cells: readonly Changed[]): void {
-    for (const { x, y, z, block } of cells) {
-      const kind = MATERIAL[block ?? BLOCK.air]?.kind;
-      if (kind === 'log' || kind === 'leaves') felled.push({ x, y, z, block: block! });
-    }
+    for (const cell of cells) if (isTree(cell)) felled.push({ x: cell.x, y: cell.y, z: cell.z, block: cell.block! });
   }
 
   /** Hits the block under a landing. Returns it if that smashed it. */
@@ -138,6 +138,8 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
       return null;
     }
     hurt.delete(key);
+    // It can't fall as well.
+    waiting.delete(key);
     world.set(cell.x, cell.y, cell.z, BLOCK.air);
     return { ...cell, block, form: form || undefined };
   }
@@ -147,6 +149,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     // Leaves are just pushed aside.
     if (MATERIAL[block]?.kind === 'leaves') {
       world.set(cell.x, cell.y, cell.z, BLOCK.air);
+      waiting.delete(keyOf(cell));
       struck.push({ ...cell, block });
       return;
     }

@@ -162,6 +162,62 @@ describe('working it out quickly', () => {
     }
     expect(fell).toBeGreaterThan(500);
   });
+  it('never drops a block that has already been smashed, however big the building', () => {
+    const top = 20;
+    const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(rock, 0, CHUNK * CHUNK * top), start: () => ({ x: 0, y: top, z: 0 }) });
+    const half = 31;
+    const cut: Cell[] = [];
+    for (let x = -half; x <= half; x++) for (let z = -half; z <= half; z++) for (let y = 0; y < 40; y++) {
+      const edge = Math.max(Math.abs(x), Math.abs(z)) === half;
+      if (!edge && y % 5 !== 4 && (x % 4 || z % 4)) continue;
+      world.set(x, top + y, z, edge || y % 5 === 4 ? stone : wood);
+      if (y === 5) cut.push({ x, y: top + y, z });
+    }
+    const collapses = createCollapses(world, tuning);
+    for (const { x, y, z } of cut) world.set(x, y, z, air);
+    collapses.changed(cut);
+    const gone = new Set<string>();
+    let twice = 0;
+    for (let i = 0; i < 600; i++) {
+      const { fell, broken } = collapses.step(DT);
+      for (const { x, y, z } of [...fell, ...broken]) { if (gone.has(`${x},${y},${z}`)) twice++; gone.add(`${x},${y},${z}`); }
+      for (const { x, y, z } of collapses.warnings) if (world.get(x, y, z) === air) twice++;
+    }
+    expect(gone.size).toBeGreaterThan(20_000);
+    expect(twice).toBe(0);
+  });
+  it('takes the same leaves when trees are chopped quickly as when it looks at everything again', () => {
+    let seed = 7;
+    const random = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n; };
+    const { oakLog, oakLeaves } = BLOCK;
+    let together = 0;
+    for (let round = 0; round < 100; round++) {
+      const [one, two] = [setUp(), setUp()];
+      for (const { site } of [one, two]) site.box(rock, [90, 0, 90]);
+      const trees: number[][] = [];
+      for (let i = 0; i < 3; i++) {
+        const [x, z, tall] = [i * 3 + random(2), random(4), 3 + random(3)];
+        const leaves = Array.from({ length: 30 }, () => [x + random(7) - 3, tall + random(3) - 1, z + random(7) - 3]);
+        for (const { site } of [one, two]) { for (const at of leaves) if (site.get(at[0]!, at[1]!, at[2]!) === air) site.box(oakLeaves, at); site.box(oakLog, [x, 1, z], [x, tall, z]); }
+        trees.push(...leaves, ...Array.from({ length: tall }, (_, y) => [x, y + 1, z]));
+      }
+      for (let chop = 0; chop < 4; chop++) {
+        const [x, y, z] = trees[random(trees.length)] as [number, number, number];
+        const block = one.site.get(x, y, z);
+        if (block !== air && two.site.get(x, y, z) === block) {
+          for (const { site } of [one, two]) site.set(x, y, z, air);
+          one.collapses.changed([{ x, y, z, block }]);
+          // Something that isn't air makes it look at everything again.
+          two.collapses.changed([{ x, y, z, block }, { x: 90, y: 0, z: 90 }]);
+          together++;
+        }
+        for (const { run } of [one, two]) run(0.2);
+      }
+      for (const { run } of [one, two]) run(3);
+      expect(one.site.count(oakLeaves) + one.site.count(oakLog), `round ${round}`).toBe(two.site.count(oakLeaves) + two.site.count(oakLog));
+    }
+    expect(together).toBeGreaterThan(200);
+  });
   it('leaves nothing floating, and counts every block once, when a huge keep falls on itself', () => {
     const top = 20;
     const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(rock, 0, CHUNK * CHUNK * top), start: () => ({ x: 0, y: top, z: 0 }) });
