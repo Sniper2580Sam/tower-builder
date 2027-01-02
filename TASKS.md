@@ -25,6 +25,8 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
 - **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
 - **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
+- **Samuel:** May Ben's Claude build 2.20, damage that stays and tougher blocks? It's in your area. The builder's hammer (2.21) and slower bare hands (2.22) wait for it, and Ben asked for all three after playing the raids.
+- **Samuel:** Ben asked for smoother land, and has picked real slopes, where steps one block high become ramps, if you agree. Do you? The other choices are soft edges, or leaving it as it is. Real slopes are a big job, mostly in your area: walking, raiders, digging, water and building on a slope all change. There are pictures of all three at https://github.com/Sniper2580Sam/tower-builder/tree/1.46-softer-land/public/built/1.46
 
 ## Stage 1, step 1: collapse
 
@@ -272,6 +274,8 @@ Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't t
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
+Where it's at: built on branch `1.25-ruined-tower`, on top of 1.22. Still needs its second agent and pictures. Merge 1.22 first.
+
 ### 1.26 Concepts: small landmarks
 
 - Status: Ready to play, 2027-01-02
@@ -315,6 +319,8 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 - Needs: 1.5
 
 Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
+Where it's at: built on branch `1.30-hitch`, with its recording. The second agent found two rare differences from the old rule. Both are fixed and have tests, and it only needs to confirm that.
 
 ### 1.31 Fix: a few things may still flash too much
 
@@ -369,9 +375,11 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
 
+Where it's at: built on branch `1.36-sea-bed`, with its recording. The second agent passed everything except flicker beside thick coral. That's fixed (48% down to 19%), and it only needs to confirm that.
+
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.33
 
@@ -409,6 +417,8 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 - Needs: 1.15
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+
+Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
@@ -455,7 +465,7 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
 
@@ -489,6 +499,14 @@ Samuel's request, 2 January 2027: put all the buildings into the world now, with
 - Needs: 1.22
 
 Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
+
+### 1.50 Mock-ups: softer buildings
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 1.14
+
+Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a bit less minecrafty.. as with the rounded landscapes, just smoothing off this blocks so it feels more cohesive and genuinely unique not a minecraft knock off". Make before and after pictures of the designs in 1.14, without changing the game: worn, rounded edges on stone and timber, and roofs drawn as real slopes instead of steps. It would be for every block, because a prefab turns into ordinary blocks once it's placed. The grid, the shapes' names and the collapse rules stay as they are. Goes with 1.46, so the land and the buildings match.
 
 ## Stage 1, step 2: raiders
 
@@ -537,7 +555,7 @@ Carry TNT to supports and bring walls down.
 
 ### 2.5 Ballista
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
@@ -626,7 +644,7 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 
 ### 2.14 Damage types, and the spear
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3, 2.8
 
@@ -667,9 +685,10 @@ Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
 
 Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get immediately in, swords barely hurt them yet they insta break wood, 4-5 hit iron", and "I also got killed after only 3 hits". One blow does 6 damage, which is all that wood can take. Make their axes much weaker against walls, the sword and bow stronger against them, and their hits on players lighter. Check how long five of them take to get through one thickness of each material, and that they still get in everywhere in the end. Also make getting back up quicker: Ben asked for 3 to 5 seconds instead of 10. The numbers are in `src/data/tuning.json`.
 
@@ -709,9 +728,10 @@ The Heartstone needs the same. Ben asked for "a health status of the heartstone"
 
 ### 2.24 Fix: backwards axes, silent blocks and a jump that clips
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place a few different blocks and jump up onto them. Then press G and watch a raider swing. Do the blocks sound right, does the jump still clip, and do the axes look right?
 
 Three small things Ben found while playing, 2 January 2027:
 
@@ -721,9 +741,10 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
+- Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
 
 Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite right it looks like he's trying to stab someone with a dagger.. not swiftly swing a sword... also his wrist.... that does not look healthy". At rest, the forearm runs into the back of the hand at a sharp angle instead of lining up behind the grip. Give the arm a natural pose, both at rest and all the way through each cut, and measure how far the wrist bends. Each cut should be wide, led by the edge, with the blade trailing behind the hand and then whipping through. It has to stay within "No strobing" in DESIGN.md, and swing as quickly as it does now.
 
@@ -731,11 +752,21 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 - Status: To do
 - Area: World
-- Needs: 1.14, 3.11
+- Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
+### 2.27 Safe while you get back up
+
+- Status: To do
+- Area: Players
+- Needs: 2.19
+
+Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
+
 ## Stage 1, step 3: the loop
+
+From 1.22, which is nearly finished: it moves the designs into `src/world/kit/`, adds game blocks for everything in them, and `stored` in `convert.ts` there turns a design into blocks that stand up under the game's rule. Build this on top of that.
 
 ### 3.1 Inventory and weight
 
@@ -971,4 +1002,3 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 
 1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.
-3. Should water flow into holes beside it? Now it stays where it is, so digging or using TNT under water leaves a hole full of air. Flowing in would fill moats dug beside a river, and would flood tunnels.

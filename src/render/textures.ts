@@ -322,13 +322,13 @@ const branches = (code: string, tips: string, list: readonly (readonly [number, 
       if (off >= nearest) continue;
       nearest = off;
       // Rounder in the middle, with pale growing tips and little bumps.
-      best = shade(mix(colour, end, ease(9, 14, up)), (1.08 - off * off * 0.34) * (0.95 + 0.1 * ease(0.5, 0.8, cloud(x, y, 9, 9, 43))));
+      best = shade(mix(colour, end, ease(9, 14, up)), (1.03 - off * off * 0.14) * (0.97 + 0.06 * ease(0.5, 0.8, cloud(x, y, 9, 9, 43))));
     }
     return best;
   };
 };
-const BRANCHES = [[8, 0, 8, 6, 1.5], [8, 4, 4.2, 9.5, 1.15], [8, 5, 11.6, 10.4, 1.15], [4.2, 9.5, 2.6, 13, 0.95], [4.2, 9.5, 6.4, 13.6, 0.95], [11.6, 10.4, 10.2, 14.4, 0.95], [11.6, 10.4, 14, 13.4, 0.95], [7, 2, 2.6, 5.6, 0.95], [9, 2, 13.6, 6, 0.95]] as const;
-const TUBES = [[7.6, 0, 7.4, 13, 1.7], [4.6, 0, 3.8, 8.6, 1.45], [11, 0, 11.8, 10.4, 1.5], [1.8, 0, 1.6, 4.6, 1.2], [14, 0, 14.3, 6.2, 1.25]] as const;
+const BRANCHES = [[8, 0, 8, 6, 2.5], [8, 4, 4.4, 9.5, 2], [8, 5, 11.6, 10.4, 2], [4.4, 9.5, 2.6, 12.6, 1.6], [4.4, 9.5, 6.4, 13.2, 1.6], [11.6, 10.4, 10.2, 13.8, 1.6], [11.6, 10.4, 13.8, 12.8, 1.6], [7, 2, 2.8, 5.6, 1.7], [9, 2, 13.4, 6, 1.7]] as const;
+const TUBES = [[7.6, 0, 7.4, 13, 2.1], [4.6, 0, 3.8, 8.6, 1.9], [11, 0, 11.6, 10.4, 2], [1.9, 0, 1.8, 4.6, 1.6], [13.8, 0, 14, 6.2, 1.7]] as const;
 /** A sea fan: ribs spreading from one foot, joined into a lacy net. */
 const fan = (code: string): Paint => {
   const colour = hex(code);
@@ -336,11 +336,12 @@ const fan = (code: string): Paint => {
     const [dx, up] = [x - 8, 16 - y];
     const out = Math.hypot(dx, up - 1);
     const turn = Math.atan2(dx, up - 1);
-    if (up < 3.5 && Math.abs(dx) < 0.9) return shade(colour, 0.72);
+    if (up < 3.5 && Math.abs(dx) < 0.9) return shade(colour, 0.9);
     if (out > 13.4 + Math.sin(turn * 9) * 0.8 || Math.abs(turn) > 1.22) return null;
     const rib = Math.abs(wrap(turn * 5.2 + Math.sin(out * 0.5) * 0.15, 1) - 0.5) * out * 0.19;
     const ring = Math.abs(wrap(out * 0.52 + Math.cos(turn * 16) * 0.16, 1) - 0.5);
-    return rib < 0.26 ? shade(colour, 0.82) : ring < 0.2 ? shade(colour, 1.02 + out * 0.012) : null;
+    // No holes in the net: bright rock flashing past behind them flickers.
+    return shade(colour, rib < 0.26 ? 0.9 : ring < 0.2 ? 1.03 : 0.96);
   };
 };
 /** Scallop shells lying on the sand, seen from above, as [x, y, size, which way they point, colour]. */
@@ -400,9 +401,9 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
-  seaGrass: blades('#98b77c', [[7.4, 7.8, 14], [4.4, 3.4, 12], [10.6, 11.8, 12.6], [1.6, 0.8, 9.5], [13.4, 14.4, 10]], undefined, 0.94, 0.08, 2.5),
+  seaGrass: blades('#86a56b', [[7.4, 7.8, 14], [4.4, 3.4, 12], [10.6, 11.8, 12.6], [1.6, 0.8, 9.5], [13.4, 14.4, 10]], undefined, 0.94, 0.08, 2.5),
   kelp: strand('#8d9b52', false), kelpTop: strand('#949f56', true), redWeed: bushy('#a24b4e'),
-  pinkCoral: branches('#e0647f', '#ffc2c4', BRANCHES), purpleCoral: fan('#a06bd0'), yellowCoral: branches('#e59a3c', '#ffe08a', TUBES),
+  pinkCoral: branches('#cf7484', '#d98a92', BRANCHES), purpleCoral: fan('#a983c8'), yellowCoral: branches('#cf9048', '#d9a45c', TUBES),
   shells: scallops([[4.6, 5, 2.5, 0.5, '#f3ddc8'], [11.4, 10.6, 2.1, 2.6, '#e9b6a4'], [5.6, 12.6, 1.5, 4.4, '#cfc3d6']]),
   coralRock: rocky('#c99a8b', 0.1),
   tntSide, tntTop, tntCalm, tntDull,

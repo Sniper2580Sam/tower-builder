@@ -63,8 +63,8 @@ export function growOn(seed: number, biome: Biome, x: number, z: number, depth: 
       const stack = new Array<number>(Math.max(0, mound)).fill(BLOCK.coralRock);
       // Each kind grows in its own patches, with the odd one from elsewhere.
       const kind = Math.floor((noise(seed + 349, x, z, 9) + 1) * 2.4 + chanceAt(seed + 353, x, z) * 1.2) % CORALS.length;
-      if (roll < 0.5) stack.push(CORALS[kind]!);
-      else if (roll < 0.58) stack.push(BLOCK.seaGrass);
+      if (roll < 0.36) stack.push(CORALS[kind]!);
+      else if (roll < 0.42) stack.push(BLOCK.seaGrass);
       return stack;
     }
     if (reef > from - 0.12 && roll < 0.1) return [CORALS[Math.floor(roll * 30) % CORALS.length]!];
