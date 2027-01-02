@@ -6,6 +6,7 @@ import { askToKeep } from './core/store';
 import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
+import { createBreath, isUnder } from './players/breath';
 import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
@@ -14,11 +15,15 @@ import { nameOf } from './players/keys';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
+import { createBreathView } from './render/breath';
+import { createDownView, LYING } from './render/down';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
 import { createHotbar, type Hotbar } from './render/hotbar';
 import { createSettings, type Settings } from './render/settings';
+import { createSmokeView } from './render/smother';
 import { createSound } from './render/sound';
+import { createSteady } from './render/steady';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
@@ -60,6 +65,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   collapses.resume(save.unsettled);
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
+  const breath = createBreath(tuning);
   const dummies = createDummies(world, home, tuning);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
   /** Everyone the sword and the bow can hit. */
@@ -87,12 +93,17 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   // The land can change in an update. Never leave anyone stuck inside it.
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
-  const builder = createBuilder(world, tuning, heart.keeps);
+  const builder = createBuilder(world, tuning, heart.keeps, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
   let hands: Hands = input.hands();
   const target = () => aim(player, input.look().yaw, input.look().pitch, world, tuning);
   const hint = document.querySelector('#hint');
   const heartWords = document.querySelector('#heart')!;
+  /** Waggling the mouse could change the words many times a second, and they're big in a small window. */
+  const steadyWords = createSteady<string>(0.25, (a, b) => a === b);
   const healthView = createHealthView(document, effects);
+  const smokeView = createSmokeView(document);
+  const downView = createDownView(document, canvas, effects);
+  const breathView = createBreathView(document);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -115,6 +126,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
           // Beside the Heartstone, once there is one.
           before = player = comeBack(heart.at ? beside(world, heart.at) : home, world.isSolid);
           falls.forget();
+          breath.refill();
         }
         const up = life.down === 0;
         player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
@@ -138,19 +150,26 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const blasts = tnt.step(dt, happened);
         const { x, y, z } = player;
         const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
+        // Nobody breathes while they're down, so getting back up is the only thing that fills it.
+        const choked = up ? breath.step(dt, isUnder(x, y + eyeOf(player, tuning), z, world.isWater)) : 0;
         const struck = raided.blows.reduce((sum, { on, by }) => sum + (on === 'player' ? by : 0), 0);
-        const lost = struck + hurt(life.health, landed) + dangers(body, collapses.pieces, blasts, dt);
+        const lost = struck + hurt(life.health, landed, 'fall') + hurt(life.health, choked, 'drown') + dangers(body, collapses.pieces, blasts, dt);
         for (const foe of foes) dangers(foe, collapses.pieces, blasts, dt);
         raid.thrown(blasts);
         for (const blast of blasts) player = throwPlayer(player, blast, tuning);
         dummies.step(dt);
+        view.dug(builder.struck, builder.dug);
+        if (builder.struck) sound.dig(builder.struck);
         view.step(dt, happened, blasts);
         const different = [...changed, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
         healthView.step(dt, lost, life.health);
+        smokeView.step(dt, blasts, { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z });
         sound.hear({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, yaw: input.look().yaw });
+        sound.down(dt, life.down > 0);
+        sound.breathe(breath.share);
         sound.play(happened);
         sound.fight(blows, fight.drawn, lost);
         sound.raid(raided);
@@ -163,15 +182,20 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
       const { yaw, pitch } = input.look();
-      const y = between(before.y - before.lag, player.y - player.lag) + (life.down ? 0.5 : between(eyeOf(before, tuning), eyeOf(player, tuning)));
+      const look = downView.look(life.since, life.down, life.back);
+      const eyes = between(eyeOf(before, tuning), eyeOf(player, tuning));
+      const y = between(before.y - before.lag, player.y - player.lag) + eyes + (LYING - eyes) * look.sink;
       const pointed = life.down ? null : target();
       const held = weaponIn(hands.slot) ? null : pointed;
       const aimed = held?.block ?? null;
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      heartWords.textContent = life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart));
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time);
-      healthView.draw(life.health, life.down);
+      heartWords.textContent = steadyWords(life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time, look.tip);
+      healthView.draw(life.health);
+      smokeView.draw(time);
+      breathView.draw(breath.share);
+      downView.draw(look, life.since, life.down, life.health.from);
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },
   );

@@ -171,6 +171,7 @@ describe('fighting', () => {
       if (raider.swing === null) expect(player.health.now).toBe(tuning.health);
     }
     expect(player.health.now).toBe(tuning.health - tuning.raiderHurts);
+    expect(player.health.from).toBe('raider');
     expect(raider.swing).toBeGreaterThanOrEqual(tuning.raiderSwing);
     expect(pulled).toBeGreaterThanOrEqual(0);
   });
