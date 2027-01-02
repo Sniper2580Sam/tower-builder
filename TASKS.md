@@ -227,7 +227,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: World
 - Needs: 1.12, 1.26
 
