@@ -590,7 +590,7 @@ Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
