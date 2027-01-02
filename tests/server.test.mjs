@@ -115,6 +115,29 @@ describe('the server', () => {
     expect(code(await raw(frame(1, `"${'x'.repeat(LONGEST)}"`)))).toBe(1000);
     expect(code(await raw(frame(8, '')))).toBe(1000);
   });
+  it("isn't slowed down by endless pings or empty pieces", async () => {
+    const empty = Buffer.concat(Array.from({ length: 5000 }, () => frame(0, '', { last: false })));
+    expect(code(await raw([frame(1, 'x', { last: false }), empty]))).toBe(1009);
+    // Asks for answers and never reads them.
+    const socket = connect(server.port, '127.0.0.1');
+    socket.on('error', () => {});
+    socket.write(`GET / HTTP/1.1\r\nHost: ${address}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
+    const pings = Buffer.concat(Array.from({ length: 2000 }, () => frame(9, 'x'.repeat(125))));
+    const sending = setInterval(() => { for (let i = 0; i < 20; i++) socket.write(pings); }, 10);
+    await until(() => socket.destroyed);
+    clearInterval(sending);
+  });
+  it('stops even if someone never hangs up', async () => {
+    const other = await start({ port: 0, log: () => {} });
+    for (const origin of ['https://elsewhere.com', `http://127.0.0.1:${other.port}`]) {
+      const socket = connect({ port: other.port, host: '127.0.0.1', allowHalfOpen: true });
+      socket.on('error', () => {});
+      await new Promise((done) => { socket.once('readable', done); socket.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1:${other.port}\r\nOrigin: ${origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`); });
+    }
+    const before = performance.now();
+    await other.stop();
+    expect(performance.now() - before).toBeLessThan(3000);
+  });
   it('reads messages that arrive in pieces, and answers pings', async () => {
     const hello = JSON.stringify(helloFrom('Sam'));
     const whole = Buffer.concat([frame(1, hello.slice(0, 10), { last: false }), frame(9, 'yo'), frame(0, hello.slice(10)), frame(8, '')]);

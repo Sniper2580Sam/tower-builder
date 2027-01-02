@@ -32,7 +32,7 @@ function join(room: Room, name: string, delay: () => number = () => 0) {
   let now = 0;
   const queue = (give: (text: string) => void) => {
     const waiting: { at: number; text: string }[] = [];
-    return { add: (text: string) => waiting.push({ at: Math.max(now + delay(), waiting[waiting.length - 1]?.at ?? 0), text }), step() { while (waiting.length && waiting[0]!.at <= now) give(waiting.shift()!.text); } };
+    return { add: (text: string) => waiting.push({ at: Math.max(now + delay(), waiting[waiting.length - 1]?.at ?? 0), text }), step() { const later = waiting.findIndex(({ at }) => at > now); for (const { text } of waiting.splice(0, later < 0 ? waiting.length : later)) give(text); } };
   };
   let hear: (text: string) => void = () => {};
   const down = queue((text) => hear(text));
@@ -326,6 +326,31 @@ describe('whatever two players do, with slow and uneven connections', () => {
   });
 });
 
+describe('a page that has been out of sight', () => {
+  it('catches up at once, without showing everything it missed', () => {
+    const room = makeRoom();
+    const [sam, ben] = [join(room, 'Sam'), join(room, 'Ben')];
+    sam.next(() => { table(sam); sam.place(-2, TOP, 2, tnt); });
+    run(room, [sam, ben], 0.5);
+    sam.next(() => { sam.guest.tnt.light({ x: -2, y: TOP, z: 2 }); sam.take(2, TOP, 2); });
+    // Ben's page stands still for two hours' worth of messages while Sam walks up and down.
+    for (let i = 0; i < 60_000; i++) {
+      sam.player.x = 0.5 + Math.sin(i / 60) * 3;
+      if (i < 2000) sam.step();
+      else sam.member.hear({ me: [sam.player.x, TOP, 0.5, 0, 0, 0] });
+      room.step(DT);
+      if (i >= 2000) { room.step(DT); room.step(DT); }
+    }
+    const before = performance.now();
+    ben.step();
+    expect(performance.now() - before).toBeLessThan(1500);
+    expect(ben.totals).toMatchObject({ fell: 0, blasts: 0 });
+    run(room, [ben], 0.5);
+    expect(ben.guest.friends[0]!.x).toBeCloseTo(sam.player.x, 2);
+    expectSame(room, [ben]);
+  });
+});
+
 describe('seeing each other', () => {
   it('moves the other player smoothly to where they are, even when messages bunch up', () => {
     const room = makeRoom();
@@ -394,6 +419,34 @@ describe("the server doesn't take a player's word for it", () => {
     run(room, [sam], 0.2);
     tell(room, [{ do: 'place', at: [3, TOP + 1, 0], now: stone } as never]);
     expect(room.world.get(3, TOP + 1, 0)).toBe(air);
+  });
+  it("doesn't let anyone jump around the map, or hit faster than they could", () => {
+    const room = makeRoom();
+    const { member } = tell(room, [
+      { do: 'place', at: [1, TOP, 1], now: BLOCK.fortified } as never,
+      ...Array.from({ length: 40 }, () => ({ do: 'hit', at: [1, TOP, 1], was: BLOCK.fortified }) as never),
+      { do: 'break', at: [1, TOP, 1], was: BLOCK.fortified } as never,
+    ]);
+    expect(room.world.get(1, TOP, 1)).toBe(BLOCK.fortified);
+    for (let i = 1; i <= 20; i++) member.hear({ me: [i * 100, TOP, 0.5, 0, 0, 0], acts: [{ n: 100 + i, do: 'place', at: [i * 100 + 1, TOP, 0], now: stone }] });
+    expect(Array.from({ length: 20 }, (_, i) => room.world.get(i * 100 + 101, TOP, 0)).filter((block) => block === stone)).toHaveLength(1);
+    // But they always come back to the start once they've lost all their health.
+    member.hear({ me: [0.5, TOP, 0.5, 0, 0, 0], acts: [{ n: 200, do: 'place', at: [2, TOP, 2], now: stone }] });
+    expect(room.world.get(2, TOP, 2)).toBe(stone);
+  });
+  it("shows TNT again if it was too far away to be put out", () => {
+    const room = makeRoom();
+    const [sam, ben] = [join(room, 'Sam'), join(room, 'Ben', () => 0.1)];
+    sam.next(() => sam.place(1, TOP, 2, tnt));
+    run(room, [sam, ben], 0.5);
+    sam.next(() => sam.guest.tnt.light({ x: 1, y: TOP, z: 2 }));
+    ben.player.x = 20;
+    run(room, [sam, ben], 1);
+    ben.next(() => ben.guest.tnt.douse({ x: 1.5, y: TOP + 3, z: 2.5 }, { x: 0, y: -1, z: 0 }, 5));
+    run(room, [sam, ben], 0.1);
+    expect(ben.guest.tnt.fuses).toHaveLength(0);
+    run(room, [sam, ben], 0.3);
+    expect(ben.guest.tnt.fuses).toHaveLength(1);
   });
   it('only lets so much through at once', () => {
     const room = makeRoom();

@@ -87,8 +87,8 @@ export function createGuest(welcome: Welcome, line: Line, world: World, t: Tunin
   let pieces: Piece[] = rows(welcome.pieces, 6).map((row) => ({ ...fallingOf(row), speed: row[4]!, from: row[5]! }));
   const hurt = new Map<string, Cell & { hurt: number }>();
   let embers: Ember[] = [];
-  /** TNT the player has just put out, which the server may not know about yet. */
-  const snuffed = new Set<number>();
+  /** TNT the player has just put out, and which act that was. The server may not know about it yet. */
+  const snuffed = new Map<number, number>();
   const friends: Walker[] = [];
   let happened: Happenings = { warned: [], fell: [], landed: [], broken: [] };
   let blasts: Blast[] = [];
@@ -141,16 +141,16 @@ export function createGuest(welcome: Welcome, line: Line, world: World, t: Tunin
   for (const { who, name, pose } of welcome.people) friends.push(walker(who, name, pose));
   const noteHurt = (list: number[] | undefined) => { for (const [x, y, z, share] of rows(list, 4) as Spot & number[][]) { const cell = { x: x!, y: y!, z: z! }; if (share) hurt.set(keyOf(cell), { ...cell, hurt: share }); else hurt.delete(keyOf(cell)); } };
   noteHurt(welcome.hurt);
-  const noteFuses = (list: number[]) => {
+  const noteFuses = (list: number[], ack: number) => {
     const old = new Map(embers.map((one) => [one.n, one]));
-    const all = rows(list, 6);
-    embers = all.filter(([number]) => !snuffed.has(number!)).map(([number, x, y, z, left, lit]) => {
+    // Once the server has dealt with it, its word counts: if it's still on the list, they were too far away, and it's burning.
+    for (const [number, act] of snuffed) if (act <= ack) snuffed.delete(number);
+    embers = rows(list, 6).filter(([number]) => !snuffed.has(number!)).map(([number, x, y, z, left, lit]) => {
       const to = { x: x!, y: y!, z: z! };
       return Object.assign(old.get(number!) ?? { n: number!, ...to, was: to }, { to, left: left!, lit: lit! }) as Ember;
     });
-    for (const number of snuffed) if (!all.some(([one]) => one === number)) snuffed.delete(number);
   };
-  noteFuses(welcome.fuses);
+  noteFuses(welcome.fuses, 0);
 
   /** Takes in one message. `late` leaves out everything that's only to be seen or heard. */
   function take(news: News, late: boolean): void {
@@ -183,7 +183,7 @@ export function createGuest(welcome: Welcome, line: Line, world: World, t: Tunin
       if (!late) happened.landed.push(landing);
     }
     noteHurt(news.hurt);
-    if (news.fuses) noteFuses(news.fuses);
+    if (news.fuses) noteFuses(news.fuses, news.ack);
     if (!late) {
       happened.broken.push(...rows(news.broken, 4).map(fallingOf));
       for (const { at, gone } of news.blasts ?? []) blasts.push({ at: cellOf(at), gone: rows(gone, 4).map((row) => ({ ...cellOf(row), block: row[3]! })) });
@@ -199,7 +199,12 @@ export function createGuest(welcome: Welcome, line: Line, world: World, t: Tunin
       const at = friends.findIndex((one) => one.who === who);
       if (at >= 0) words.push(`${friends.splice(at, 1)[0]!.name} has left`);
     }
-    for (const [who, ...pose] of news.poses ?? []) friends.find((one) => one.who === who)?.trail.push({ at: news.time, pose });
+    for (const [who, ...pose] of news.poses ?? []) {
+      const trail = friends.find((one) => one.who === who)?.trail;
+      // Nobody needs to see every step they took while this page was out of sight.
+      if (late) trail?.splice(0);
+      trail?.push({ at: news.time, pose });
+    }
     for (const [who, did, x, y, z, value, share] of news.deeds ?? []) {
       const friend = friends.find((one) => one.who === who);
       if (!friend) continue;
@@ -288,8 +293,8 @@ export function createGuest(welcome: Welcome, line: Line, world: World, t: Tunin
       const ember = embers.find((one) => one === fuse);
       if (!ember || lost) return false;
       embers = embers.filter((one) => one !== ember);
-      snuffed.add(ember.n);
       act({ do: 'snuff', fuse: ember.n });
+      snuffed.set(ember.n, n);
       return true;
     },
     step(dt) {

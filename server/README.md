@@ -23,7 +23,7 @@ These are steps for a Claude Code session on that computer. It's assumed to do o
 
 Everything goes in one folder, called `Keepfall` here.
 
-**1. Fetch the built game.** From inside `Keepfall`, leaving out the previews and recordings, which are large:
+**1. Fetch the built game.** From inside `Keepfall`, leaving out the previews and recordings, which are large. Use PowerShell or cmd, not Git Bash, which changes `/*` into a folder of its own and leaves everything out without saying so. Afterwards, `game\index.html` and `game\server\server.mjs` should both be there.
 
 ```
 git clone --depth 1 --single-branch --branch gh-pages --filter=blob:none --no-checkout https://github.com/Sniper2580Sam/tower-builder.git game
@@ -31,7 +31,7 @@ git -C game sparse-checkout set --no-cone "/*" "!/pr/" "!/built/"
 git -C game checkout gh-pages
 ```
 
-**2. Write `Keepfall\keep.cmd`.** It fetches the newest build, runs it, and starts again whenever it stops. The server stops by itself when there's a newer build and nobody is playing. Use the full paths to `git.exe` and `node.exe`, because the account it runs as might not find them.
+**2. Write `Keepfall\keep.cmd`.** It fetches the newest build, runs it, and starts again whenever it stops. The server stops by itself when there's a newer build and nobody is playing. Use the full paths to `git.exe` and `node.exe`, because the account it runs as might not find them. Save it with Windows line endings, or `goto` can miss its label.
 
 ```
 @echo off
@@ -41,13 +41,15 @@ set PORT=8787
 set LATEST=https://sniper2580sam.github.io/tower-builder/server/version.txt
 set GIT_TERMINAL_PROMPT=0
 :again
+del /q game\.git\*.lock 2> nul
 "C:\Program Files\Git\cmd\git.exe" -c safe.directory=* -C game fetch --quiet --depth 1 origin gh-pages && "C:\Program Files\Git\cmd\git.exe" -c safe.directory=* -C game reset --quiet --hard FETCH_HEAD
 "C:\Program Files\nodejs\node.exe" --max-old-space-size=512 game\server\server.mjs > server.log 2>&1
+move /y server.log server-before.log > nul
 ping -n 31 127.0.0.1 > nul
 goto again
 ```
 
-**3. Try it.** Run `keep.cmd` by hand, and check that http://localhost:8787/status says it's running and that http://localhost:8787/?shared=server opens the world. Then stop it.
+**3. Try it.** Put `HOST=127.0.0.1` in `keep.cmd` for now, so Windows doesn't ask about its firewall: a wrong answer there affects everything else that uses Node. Run it by hand, and check that http://localhost:8787/status says it's running and that http://localhost:8787/?shared=server opens the world. Then stop it, and check that nothing is listening on the port any more, because closing the window can leave `node` running.
 
 **4. Have it start by itself.** Make one scheduled task called `Keepfall`, in Task Scheduler:
 
@@ -58,9 +60,11 @@ goto again
 
 Start the task by hand instead of restarting, and check `/status` again.
 
-**5. Let the home network in, and nobody else.** Add one inbound firewall rule called `Keepfall`: TCP, this port only, the Private profile only, and only from the local subnet. Don't touch the router. Then open `http://<the computer's name>:8787/?shared=server` from another computer in the house.
+**5. Let the home network in, and nobody else.** In this order, so Windows never has to ask. Add one inbound firewall rule called `Keepfall`: TCP, this port only, the Private profile only, and only from the local subnet. Then put `HOST=0.0.0.0` back in `keep.cmd`, and end and start the task. Don't touch the router. Then open `http://<the computer's name>:8787/?shared=server` from another computer in the house.
 
-**To take it away:** delete the task, the firewall rule and the folder.
+If something goes wrong, `server-before.log` has what the last one said before it stopped.
+
+**To take it away:** end the task, check that nothing is listening on the port, then delete the task, the firewall rule and the folder.
 
 ## Before it goes on the internet
 

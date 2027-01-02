@@ -39,10 +39,18 @@ export interface Room {
 const SLACK = 2.5;
 /** How many things a player can do in a second, and how many at once after a pause. A ready-made building counts as several. */
 const [OFTEN, BURST, WHOLE] = [60, 120, 15];
+/**
+ * How far someone can go in a second, and how far at once after a pause, in blocks along the ground. It's far more than
+ * running, falling or being blown about needs. Making new land is the slowest thing the server does, so nobody can make it
+ * do that all over the map at once.
+ */
+const [FAST, LEAP] = [30, 120];
+/** How many hits on tough blocks can arrive at once, if a slow connection has held them up. */
+const BLOWS = 8;
 /** Land more than this many chunks from everyone is forgotten, and how often to look, in seconds. It's made again if it's needed. */
 const [NEAR, TIDY] = [6, 15];
 
-interface Person extends Member { name: string; send(text: string): void; pose: Pose; moved: boolean; ack: number; spare: number; /** Hits on blocks that haven't broken yet. */ hits: Map<string, { value: number; hits: number }> }
+interface Person extends Member { name: string; send(text: string): void; pose: Pose; moved: boolean; ack: number; spare: number; leap: number; blows: number; /** Hits on blocks that haven't broken yet. */ hits: Map<string, { value: number; hits: number }> }
 
 const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
 const cellOf = ([x, y, z]: Spot): Cell => ({ x, y, z });
@@ -118,6 +126,11 @@ export function createRoom({ land, seed, time = 0 }: { land: Land; seed: number;
         const hits = (old?.value === here ? old.hits : 0) + 1;
         const hurt = collapses.toughnessAt(cell.x, cell.y, cell.z) ? 1 - collapses.leftAt(cell.x, cell.y, cell.z) / collapses.toughnessAt(cell.x, cell.y, cell.z) : 0;
         const needs = hitsFor(here & 255, here >> 8);
+        // Tough blocks can only be hit so often, however fast somebody says they're clicking: see createBuilder.
+        if (needs > 1) {
+          if (person.blows < 1) return;
+          person.blows--;
+        }
         const done = needs === Infinity ? 0 : Math.min(1, hits / needs + hurt);
         // A player's own count can be a whisker ahead, because what they know of the damage is rounded.
         if (act.do === 'hit' || done < 1 - 0.002) {
@@ -221,12 +234,22 @@ export function createRoom({ land, seed, time = 0 }: { land: Land; seed: number;
       // Everyone else hears the latest first, so the world that's sent now and the news after it fit together exactly.
       tell();
       const who = ++count;
-      const at = land.start();
+      const home = land.start();
       const person: Person = {
-        who, name, send, pose: [at.x, at.y, at.z, 0, 0, 0], moved: true, ack: 0, spare: BURST, hits: new Map(),
+        who, name, send, pose: [home.x, home.y, home.z, 0, 0, 0], moved: true, ack: 0, spare: BURST, leap: LEAP, blows: BLOWS, hits: new Map(),
         hear(said) {
           if (!people.has(who)) return;
-          if (isPose(said.me)) { person.pose = [...said.me]; person.moved = true; }
+          if (isPose(said.me)) {
+            const [x, , z] = said.me;
+            const far = Math.hypot(x - person.pose[0], z - person.pose[2]);
+            // Getting back up after losing all their health starts them off at home again.
+            const back = Math.hypot(x - home.x, z - home.z) < 2;
+            if (back || far <= person.leap) {
+              if (!back) person.leap -= far;
+              person.pose = [...said.me];
+              person.moved = true;
+            }
+          }
           if (!Array.isArray(said.acts)) return;
           for (const one of said.acts) {
             if (!one || typeof one !== 'object' || !Number.isSafeInteger(one.n) || one.n <= person.ack) continue;
@@ -252,7 +275,11 @@ export function createRoom({ land, seed, time = 0 }: { land: Land; seed: number;
       if (!people.size) return;
       time += dt;
       steps++;
-      for (const person of people.values()) person.spare = Math.min(BURST, person.spare + OFTEN * dt);
+      for (const person of people.values()) {
+        person.spare = Math.min(BURST, person.spare + OFTEN * dt);
+        person.leap = Math.min(LEAP, person.leap + FAST * dt);
+        person.blows = Math.min(BLOWS, person.blows + dt / t.digRepeat);
+      }
       const happened = collapses.step(dt);
       warned.push(...happened.warned);
       fell.push(...happened.fell);
