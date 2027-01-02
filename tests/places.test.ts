@@ -30,7 +30,7 @@ describe('where landmarks stand', () => {
   it('has every kind, well spread over the world', () => {
     const counts = KINDS.map((kind) => all.filter((place) => place.kind === kind).length);
     expect(Math.min(...counts), KINDS.join()).toBeGreaterThan(2);
-    expect(all.length).toBeGreaterThan(120);
+    expect(all.length).toBeGreaterThan(200);
     expect(new Set(all.map(({ x, z }) => `${Math.floor(x / 256)},${Math.floor(z / 256)}`)).size).toBe(all.length);
   });
   it('keeps clear of each other, the edge of the world and where players start', () => {

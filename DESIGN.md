@@ -182,7 +182,7 @@ Ben's request, 1 January 2027. The details are *(proposed)*.
 
 - Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
-- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
+- To place them, split the map into squares of 256 blocks. About three in four get one where there is land that suits it, which makes roughly 250. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
 - A landmark shapes the land under it a little, and eases back into it at the edges. It only goes where the ground suits it, at least 90 blocks from the start. (Built in 1.22.)
 - Doors stand open, and ladders, beds, chests, banners and lights are scenery until the items that make them work. *(proposed)*

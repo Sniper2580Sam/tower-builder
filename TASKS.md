@@ -228,7 +228,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.12, 1.26
 - Try: Start a new world, pick a direction and walk. There's a landmark every few minutes. Go up to one, walk in through the door, and knock a wall out. Would you change direction to go and look at one? Do any look out of place where they stand? Ladders, beds, chests and banners don't do anything yet.

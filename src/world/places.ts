@@ -21,7 +21,7 @@ const MOST = 38;
 const FROM_START = 90;
 const FROM_EDGE = 60;
 /** How many spots to try in a square before leaving it wild. */
-const TRIES = 12;
+const TRIES = 48;
 /** The most the land can rise and fall across a place, unless it suits rougher ground. */
 const LEVEL = 7;
 const ROUGHER: Record<string, number> = { beacon: 16, archway: 11, lodge: 9, treehouse: 9 };
