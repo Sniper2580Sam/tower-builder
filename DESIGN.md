@@ -45,6 +45,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
 - **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **Wind:** slow gusts roll across the land. Grass and flowers lean with them, and leaves shift a little. It's only for show: blocks are broken and placed where they really are. There's no wind in a closed room, and "Reduce effects" stops it. Its strength is `wind` in `src/data/tuning.json`, which storms can turn up later. *(proposed)*
 - **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions: stout bodies with slightly oversized, rounded heads, for a laugh, and each kind of person a different height and build. See `concepts/people/`. (Ben's decision, 1 January 2027. Samuel hasn't seen the designs yet.)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
@@ -371,6 +372,8 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
+- Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings.
 
 ## 5. Gear and combat
 
@@ -548,13 +551,13 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 - Players place a portable raid camp outside the enemy base and respawn there.
 - Each player gets **three respawns per raid**.
-- Respawning takes 10 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
+- Respawning takes 4 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
 - Defenders can destroy the camp. Players then respawn at the nearest outpost or home. *(proposed)*
 - The raid fails when everyone is out of respawns. *(proposed)*
 
 ### When defending *(proposed)*
 
-Players respawn at the Heartstone after 10 seconds, with no limit. Losing the Heartstone is the penalty.
+Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027. Samuel hasn't seen it yet.) Losing the Heartstone is the penalty.
 
 ## 8. Defending the base
 
