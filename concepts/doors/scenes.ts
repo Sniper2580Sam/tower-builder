@@ -359,7 +359,7 @@ function trapInside(): Pieces {
   for (const key of [...b.cells.keys()]) { const [x, y, z] = Build.place(key); if (y !== -1 && (x > 0 || y > 15 || z > 9)) b.cells.delete(key); }
   const holes = [-2, 1];
   for (const z of holes) for (const y of [7, 8, 9]) b.clear(0, y, z);
-  for (let z = -18; z <= 22; z++) for (let x = -12; x <= 9; x++) if (!b.has(x, -1, z)) b.put(x, -1, z, Math.abs(x) <= 2 ? s.lane : s.grass);
+  for (let z = -18; z <= 22; z++) for (let x = -20; x <= 20; x++) if (!b.has(x, -1, z)) b.put(x, -1, z, Math.abs(x) <= 2 ? s.lane : s.grass);
   return finish(b, (p) => {
     arch(p, true);
     for (const z of [4.5, -4.5]) grille(p, -2, 1, 0.02, (x) => heightOn(GATE, x), z, { every: 0.5 });
