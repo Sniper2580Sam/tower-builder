@@ -142,6 +142,7 @@ export type ChunkShapes = Record<'solid' | 'plants' | 'water', BufferGeometry | 
 /** Everything there is to see in one chunk. Sides that touch another solid block are left out, because nobody can see them. */
 export function chunkShapes(world: World, cx: number, cz: number, light?: Light): ChunkShapes {
   const highest = copyNearby(world, cx, cz, light);
+  [atX, atZ] = [cx * CHUNK, cz * CHUNK];
   const solid = new Shape();
   const plants = new Shape();
   const water = new Shape();
@@ -154,7 +155,7 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
         // The Heartstone is drawn by itself: see heartstone.ts.
         if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
         if (block === BLOCK.water) addWater(water, x, y, z, here);
-        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms);
+        else if (isPlant(block)) addPlant(plants, x, y + (SOFT === 2 && y > 0 && surface(x, y - 1, z) ? (slopeAt(x, y - 1, z, x, z) + slopeAt(x, y - 1, z, x + 1, z) + slopeAt(x, y - 1, z, x, z + 1) + slopeAt(x, y - 1, z, x + 1, z + 1)) / 4 : 0), z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms);
         // Glass is cut out like plants, so the gaps can be seen through.
         else addSides(HIDES[block] ? solid : plants, x, y, z, here, block);
       }
@@ -203,12 +204,94 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
 }
 
 const light = [0, 0, 0, 0];
+const spots: [number, number, number][] = [];
 const DIM = new Uint8Array(256);
 for (let block = 0; block < 256; block++) DIM[block] = stopsLight(block) && block !== THIN ? 1 : 0;
 /** The eight blocks around the corner of a block nearest to 0. As steps in `nearby`. */
 const MEET = [0, STEP.x].flatMap((x) => [0, STEP.y].flatMap((y) => [0, STEP.z].map((z) => -x - y - z)));
 /** True if a corner can sway: only leaves, plants and air meet there. Anything else stands still, and would show a gap. */
 const swings = (corner: number) => MEET.every((step) => LOOSE[nearby[corner + step]!]);
+/* MOCK-UP ONLY, for 1.46. Never merge this. window soft: 1 rounds the edges of the land, 2 turns one-block steps into slopes. */
+const SOFT = Number(new URLSearchParams(location.search).get('soft') ?? 0);
+const LAND = new Uint8Array(256);
+MATERIAL.forEach((m, block) => { LAND[block] = m?.kind === 'terrain' && SOLID[block] && !m.clear ? 1 : 0; });
+const SOLIDISH = new Uint8Array(256);
+MATERIAL.forEach((_m, block) => { SOLIDISH[block] = HIDES[block]!; });
+const R = 0.42;
+const spread = (v: number): [number, number, number][] => {
+  const out: [number, number, number][] = [];
+  const from = Math.floor(v - R), to = Math.floor(v + R - 1e-9);
+  for (let c = from; c <= to; c++) {
+    const share = (Math.min(v + R, c + 1) - Math.max(v - R, c)) / (2 * R);
+    if (share > 0) out.push([c, share, (v + R < c + 1 ? 1 : 0) - (v - R > c ? 1 : 0)]);
+  }
+  return out;
+};
+/** How full of land it is around a point, and which way it gets fuller. Points are in chunk coordinates. */
+function fullness(px: number, py: number, pz: number): [number, number, number, number] {
+  let [o, gx, gy, gz] = [0, 0, 0, 0];
+  for (const [cx, sx, dx] of spread(px)) for (const [cy, sy, dy] of spread(py)) for (const [cz, sz, dz] of spread(pz)) {
+    if (!HIDES[nearby[at(Math.max(-1, Math.min(CHUNK, cx)), Math.max(-1, Math.min(HEIGHT, cy)), Math.max(-1, Math.min(CHUNK, cz)))]!]) continue;
+    o += sx * sy * sz; gx += (dx / (2 * R)) * sy * sz; gy += (dy / (2 * R)) * sx * sz; gz += (dz / (2 * R)) * sx * sy;
+  }
+  return [o, gx, gy, gz];
+}
+const builtNear = (px: number, py: number, pz: number) => {
+  for (const cx of new Set([Math.floor(px - 0.01), Math.floor(px + 0.01)])) for (const cy of new Set([Math.floor(py - 0.01), Math.floor(py + 0.01)])) for (const cz of new Set([Math.floor(pz - 0.01), Math.floor(pz + 0.01)])) {
+    const b = nearby[at(Math.max(-1, Math.min(CHUNK, cx)), Math.max(-1, Math.min(HEIGHT, cy)), Math.max(-1, Math.min(CHUNK, cz)))]!;
+    if (HIDES[b] && !LAND[b]) return true;
+  }
+  return false;
+};
+/** A wobble, the same wherever two blocks share a point. */
+const wobble = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
+function softened(px: number, py: number, pz: number, ox: number, oz: number, to: readonly [number, number, number]): { p: [number, number, number]; n: [number, number, number] } {
+  const p: [number, number, number] = [px, py, pz];
+  const start = fullness(px, py, pz);
+  if (builtNear(px, py, pz)) return { p, n: [...to] };
+  let g = start;
+  for (let i = 0; i < 4; i++) {
+    const size = g[1] ** 2 + g[2] ** 2 + g[3] ** 2;
+    if (size < 0.02) break;
+    const move = Math.max(-0.2, Math.min(0.2, (0.5 - g[0]) / size));
+    p[0] += g[1] * move; p[1] += g[2] * move; p[2] += g[3] * move;
+    g = fullness(p[0], p[1], p[2]);
+  }
+  const size = Math.hypot(g[1], g[2], g[3]);
+  const n: [number, number, number] = size > 0.1 ? [-g[1] / size, -g[2] / size, -g[3] / size] : [...to];
+  if (Math.abs(start[0] - 0.5) > 0.05) { const w = wobble(px + ox, py, pz + oz) * 0.07; p[0] += n[0] * w; p[1] += n[1] * w; p[2] += n[2] * w; }
+  return { p, n };
+}
+const CUTS = [0, 0.2, 0.5, 0.8, 1];
+/** The height of the land's surface on top of the column here, if this block is the top of it, or -1. */
+const topAt = (x: number, y: number, z: number): number | null => {
+  for (const dy of [0, 1, -1, 2, -2, 3, -3]) { if (y + dy < 0 || y + dy >= HEIGHT) continue; const b = nearby[at(x, y + dy, z)]!; const up = nearby[at(x, y + dy + 1, z)]!; if (HIDES[b] && !HIDES[up]) return LAND[b] ? y + dy + 1 : -1; }
+  return null;
+};
+/** How far the land's surface moves up or down at a corner of the block here, whose top is at `y + 1`. */
+function slopeAt(_x: number, y: number, _z: number, cornerX: number, cornerZ: number): number {
+  const cells = [[cornerX - 1, cornerZ - 1], [cornerX, cornerZ - 1], [cornerX - 1, cornerZ], [cornerX, cornerZ]] as const;
+  const tops = cells.map(([cx, cz]) => topAt(cx, y, cz));
+  // Anything built keeps its ground flat.
+  if (tops.includes(-1)) return 0;
+  let group = [y + 1];
+  for (let i = 0; i < 3; i++) group = tops.filter((top): top is number => top !== null && group.some((one) => Math.abs(one - top) <= 1));
+  return group.reduce((a, b) => a + b, 0) / Math.max(1, group.length) - (y + 1);
+}
+const surface = (x: number, y: number, z: number) => y >= 0 && LAND[nearby[at(x, y, z)]!]! === 1 && !HIDES[nearby[at(x, y + 1, z)]!];
+function slopeNormal(y: number, X: number, Z: number): [number, number, number] {
+  // From the heights around this corner.
+  const h = (a: number, b: number) => { const t = topAt(Math.max(-1, Math.min(CHUNK, a)), y, Math.max(-1, Math.min(CHUNK, b))); return t === null || t < 0 || Math.abs(t - y - 1) > 2 ? y + 1 : t; };
+  const row = (d: number) => [h(X - 1 + d, Z - 1), h(X - 1 + d, Z)];
+  const col = (d: number) => [h(X - 1, Z - 1 + d), h(X, Z - 1 + d)];
+  const sum = (...v: number[][]) => v.flat().reduce((a, b) => a + b, 0);
+  const nx = (sum(row(-1), row(0)) - sum(row(1), row(2))) / 8;
+  const nz = (sum(col(-1), col(0)) - sum(col(1), col(2))) / 8;
+  const size = Math.hypot(nx * 0.6, 1, nz * 0.6);
+  return [(nx * 0.6) / size, 1 / size, (nz * 0.6) / size];
+}
+let [atX, atZ] = [0, 0];
+
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number): void {
   for (let side = 0; side < 6; side++) {
     const { to, corners } = SIDES[side]!;
@@ -236,8 +319,34 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
       }
       if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
       const [x1, y1, z1] = corners[i]!;
-      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
+      spots[i] = [light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL];
+      if (SOFT === 1 && LAND[block]) continue;
+      let lift = 0;
+      let way: readonly [number, number, number] = to;
+      if (SOFT === 2 && LAND[block]) {
+        if (y1 && surface(x, y, z)) { lift = slopeAt(x, y, z, x + x1, z + z1); if (side === 2) { way = slopeNormal(y, x + x1, z + z1); const tops = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([a, b]) => topAt(x + x1 + a!, y, z + z1 + b!) ?? 99); if (tops.every((top) => top >= 0 && Math.abs(top - y - 1) <= 2)) light[i] = 1; } }
+        else if (!y1 && to[1] === 0 && surface(x + to[0], y - 1, z + to[2])) lift = slopeAt(x + to[0], y - 1, z + to[2], x + x1, z + z1);
+      }
+      const number = shape.corner(x + x1, y + y1 + lift, z + z1, way, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
       if (i === 0) first = number;
+    }
+    if (SOFT === 1 && LAND[block]) {
+      // Flat ground with nothing round it stays one piece.
+      const grid: number[][] = [];
+      for (const v of CUTS) {
+        const row: number[] = [];
+        for (const u of CUTS) {
+          const mix = (a: number, b: number, c: number, d: number) => (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v;
+          const [a, b, c, d] = corners;
+          const spot = [0, 1, 2].map((k) => [x, y, z][k]! + mix(a[k]!, b[k]!, c[k]!, d[k]!)) as [number, number, number];
+          const { p, n } = softened(...spot, atX, atZ, to);
+          const [l, sk, la] = [0, 1, 2].map((k) => mix(spots[0]![k]!, spots[1]![k]!, spots[2]![k]!, spots[3]![k]!)) as [number, number, number];
+          row.push(shape.corner(...p, n, u, v, layer, l, sk, la));
+        }
+        grid.push(row);
+      }
+      for (let v = 0; v < CUTS.length - 1; v++) for (let u = 0; u < CUTS.length - 1; u++) shape.join(grid[v]![u]!, grid[v]![u + 1]!, grid[v + 1]![u + 1]!, grid[v + 1]![u]!);
+      continue;
     }
     // Split along the lighter diagonal, so the shading looks the same whichever way a corner faces.
     if (light[0]! + light[2]! >= light[1]! + light[3]!) shape.join(first, first + 1, first + 2, first + 3);
