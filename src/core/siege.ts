@@ -1,4 +1,5 @@
 import type { Tuning } from '../players/player';
+import { BLOCK } from '../world/blocks';
 import { MATERIAL } from '../world/materials';
 import type { Raider, RaidStep, Raiders } from '../world/raiders';
 
@@ -22,7 +23,7 @@ export interface SavedSiege {
   /** How many built blocks have gone, and which side the first one was on. */
   lost: number;
   side: string | null;
-  /** Where the next wave is gathering, if that's known yet. */
+  /** Where the next wave is gathering, if that's known yet and they haven't turned up. */
   muster: { x: number; y: number; z: number } | null;
 }
 
@@ -60,7 +61,7 @@ export function createSiege(raiders: Raiders, t: Tuning, from: SavedSiege | null
   let hurried = false;
   let horn = false;
   if (now && now.wave >= waves.length) now.wait = null;
-  if (now?.wait != null) raiders.scout(now.muster);
+  if (now && (now.wait !== null || now.muster)) raiders.scout(now.muster);
 
   function wait(seconds: number): void {
     now!.wait = seconds;
@@ -89,7 +90,7 @@ export function createSiege(raiders: Raiders, t: Tuning, from: SavedSiege | null
       return { phase: 'waiting', wave: now.wave + 1, waves: waves.length, seconds: now.wait, side: raiders.goal && raiders.muster && sideOf(raiders.goal, raiders.muster) };
     },
     /** For a saved world, or null if there's no raid. */
-    saved(): SavedSiege | null { return now && { ...now, muster: now.wait === null ? null : raiders.muster }; },
+    saved(): SavedSiege | null { return now && { ...now, muster: raiders.muster }; },
     /**
      * Call every step, after the raiders. `gone` is every block that has just been broken, blown up or started to fall, and
      * `lost` is true if the Heartstone has just gone.
@@ -101,7 +102,8 @@ export function createSiege(raiders: Raiders, t: Tuning, from: SavedSiege | null
         now.time += dt;
         now.since += dt;
         for (const { x, z, block } of gone) {
-          if (MATERIAL[block]?.kind !== 'built') continue;
+          // TNT is there to go off, so it isn't a loss.
+          if (MATERIAL[block]?.kind !== 'built' || block === BLOCK.tnt) continue;
           now.lost++;
           if (raiders.goal) now.side ??= sideOf(raiders.goal, { x, z });
         }
@@ -115,7 +117,9 @@ export function createSiege(raiders: Raiders, t: Tuning, from: SavedSiege | null
       if (lost) return end(false);
       if (now.wait !== null) {
         now.wait = hurried ? 0 : Math.max(0, now.wait - dt);
-        if (raiders.nowhere) { now = null; hurried = horn = false; return { what: 'nobody' }; }
+        if (raiders.nowhere && !now.wave) { now = null; hurried = horn = false; return { what: 'nobody' }; }
+        // Part of the way through, whoever is already here is all there is to beat.
+        if (raiders.nowhere) { Object.assign(now, { wave: waves.length, wait: null }); hurried = horn = false; return null; }
         // They can't come until there's somewhere for them to come from.
         if (now.wait <= 0 && raiders.muster) {
           raiders.send(waves[now.wave]!);

@@ -44,7 +44,6 @@ import { postOf } from './world/places';
 import { createRaiders } from './world/raiders';
 import { World } from './world/world';
 
-/** How many raiders the testing key sends. */
 /** A button nobody is touching. */
 const IDLE = { clicked: false, held: false };
 

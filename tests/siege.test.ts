@@ -155,6 +155,51 @@ describe('a full raid', () => {
     expect(late.siege.state).toEqual({ phase: 'attack', wave: 1, waves: WAVES.length, left: WAVES[0]! - 1 });
     expect(late.siege.saved()).toMatchObject({ beaten: 1 });
   });
+  it("doesn't count TNT that goes off as a loss, only what it takes with it", () => {
+    const one = field();
+    one.siege.call();
+    one.siege.call();
+    one.run(() => one.raiders.raiders.length > 0);
+    const gone = (block: number) => ({ x: 9, z: 0, block });
+    one.siege.step(DT, { beaten: [] }, [gone(BLOCK.tnt), gone(BLOCK.rock)], false);
+    expect(one.siege.saved()).toMatchObject({ lost: 0, side: null });
+    one.siege.step(DT, { beaten: [] }, [gone(BLOCK.tnt), gone(BLOCK.stone), gone(BLOCK.wood)], false);
+    expect(one.siege.saved()).toMatchObject({ lost: 2, side: 'east' });
+  });
+  it('never just stops if there is nowhere left for raiders to come from', () => {
+    const roof = (world: World) => { for (let x = -50; x <= 50; x++) for (let z = -50; z <= 50; z++) world.set(x, TOP + 20, z, BLOCK.rock); };
+    const none = field();
+    roof(none.world);
+    none.siege.call();
+    none.run(() => !none.siege.on, 10);
+    expect(none.news.at(-1)).toEqual({ what: 'nobody' });
+    // Part of the way through, it's over once whoever came has been beaten.
+    const one = field();
+    one.siege.call();
+    one.siege.call();
+    one.run(() => one.raiders.raiders.length > 0);
+    roof(one.world);
+    one.raiders.changed([HEART]);
+    for (const { health } of one.raiders.raiders.slice(1)) health.now = 0;
+    one.run(() => one.raiders.nowhere, 10);
+    one.step();
+    expect(one.siege.on).toBe(true);
+    one.beat();
+    one.run(() => one.over() !== null, 5);
+    expect(one.over()).toMatchObject({ won: true, beaten: WAVES[0] });
+  });
+  it('still comes from where it said if the world is saved just as a wave sets off', () => {
+    const one = field();
+    one.siege.call();
+    one.run(() => one.raiders.muster !== null);
+    const muster = { ...one.raiders.muster! };
+    one.siege.call();
+    one.step();
+    expect(one.raiders.raiders).toHaveLength(0);
+    const two = field(undefined, { from: fromFile(toFile({ ...newWorld(1), raid: one.raiders.saved(), siege: one.siege.saved() })) });
+    two.run(() => two.raiders.raiders.length > 0);
+    for (const raider of two.raiders.raiders) expect(Math.hypot(raider.x - muster.x, raider.z - muster.z)).toBeLessThan(10);
+  });
   it('copes with a saved raid that makes no sense', () => {
     const open = (siege: unknown) => fromFile(toFile({ ...newWorld(1), siege: siege as SavedSiege })).siege;
     for (const bad of [7, 'x', {}, { wave: 1 }, { wave: 'x', wait: 1, since: 0, time: 0, beaten: 0, lost: 0 }]) expect(open(bad)).toBeNull();

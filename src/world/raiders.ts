@@ -167,6 +167,7 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
     if (!coming) {
       muster = choose(places, goal, players);
       nowhere = !muster;
+      if (nowhere) scouting = false;
       return;
     }
     // Where they were gathering, unless someone has gone there to watch, or built on it.
