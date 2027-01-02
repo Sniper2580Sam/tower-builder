@@ -163,7 +163,7 @@ export const softenFrom = (x: number, z: number): void => { EYE.softEye.value = 
 
 /**
  * Makes a shader round off the land. Each corner's `soft` is how far it moves, as shares of MOST, and then its flat side
- * counting from 1, or 0 if it never moves.
+ * counting from 1, or 0 if it never moves. Anything built counts from 7, and is rounded however far off it is.
  */
 export function roundOff(shader: Pick<WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader'>): void {
   const [start, place, normal] = ['void main() {', '#include <begin_vertex>', '#include <beginnormal_vertex>'];
@@ -171,12 +171,12 @@ export function roundOff(shader: Pick<WebGLProgramParametersWithUniforms, 'unifo
   Object.assign(shader.uniforms, EYE);
   shader.vertexShader = shader.vertexShader.replace(start, `attribute vec4 soft;
 uniform vec2 softEye;
-float softness() { return 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance((modelMatrix * vec4(position, 1.0)).xz, softEye)); }
+float softness() { return soft.w * 127.0 > 6.5 ? 1.0 : 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance((modelMatrix * vec4(position, 1.0)).xz, softEye)); }
 ${start}`)
     .replace(place, `${place}\nif (soft.w > 0.0) transformed += soft.xyz * ${MOST.toFixed(2)} * softness();`)
     .replace(normal, `${normal}
 if (soft.w > 0.0) {
-  float side = floor(soft.w * 127.0 + 0.5) - 1.0;
+  float side = mod(floor(soft.w * 127.0 + 0.5) - 1.0, 6.0);
   float way = mod(side, 2.0) < 0.5 ? 1.0 : -1.0;
   vec3 flatNormal = side < 1.5 ? vec3(way, 0.0, 0.0) : side < 3.5 ? vec3(0.0, way, 0.0) : vec3(0.0, 0.0, way);
   objectNormal = normalize(mix(flatNormal, objectNormal, softness()));
