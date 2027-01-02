@@ -605,6 +605,12 @@ For casual building and exploring. Details *(proposed)*:
 - **Middle:** walls, gates and arrow slits to hold them
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
+- **Ballista, for now** *(proposed)*: it's placed from the hotbar like any block, on something solid with a clear space above it, so it's saved, can be chopped down and falls like one. It sees over a wall one block high, and up to 32 blocks away.
+  - **By itself** it turns slowly to the nearest raider it can see and shoots every 6 seconds for 10. It aims ahead of someone who's running, and holds its fire while a player is in the way.
+  - **With a player on it** (right click), they look along it and shoot where they point, every 1.8 seconds for 20, which beats any raider with one bolt. Right click again or walk off to let go. Only the ballista is protected by being high up: whoever is using it can still be hurt where they stand.
+  - Bolts pierce, so they do half as much again to mail. They hurt players too, as other siege weapons do, but never whoever shot them.
+  - In the open with no walls, one ballista by itself loses the Heartstone to five raiders, and two only just save it.
+  - There's no limit on how many, and they don't cost anything, until the defence cap and crafting arrive.
 - **Guards:** archers, plus a mason who patches walls mid-raid
 
 ### How raiders behave *(proposed)*

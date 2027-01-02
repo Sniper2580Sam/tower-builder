@@ -53,6 +53,8 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
   const stand = ({ x, y, z }: Cell, yaw: number) => all.set(keyOf({ x, y, z }), { x, y, z, yaw, pitch: 0, wound: 0, at: null, look: 0 });
   for (const cell of placed) stand(cell, 0);
   let manned: Ballista | null = null;
+  /** Seconds since the player took hold of it. */
+  let since = 0;
   /** True once the player has stopped walking since they took hold of it. Then walking lets go. */
   let still = false;
   /** True until the button that took hold, or let go, comes up. Otherwise it would place a block. */
@@ -119,6 +121,7 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
     get manned(): Ballista | null { return manned; },
     /** True while the right mouse button belongs to a ballista. */
     get busy(): boolean { return busy || manned !== null; },
+    get since(): number { return since; },
     eye,
     /** Call with the blocks that have changed. New ones face `yaw`. */
     changed(cells: readonly Cell[], yaw = 0): void {
@@ -143,6 +146,7 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
         manned = all.get(keyOf(target)) ?? null;
         if (!manned || Math.hypot(player.x - target.x - 0.5, player.y - target.y, player.z - target.z - 0.5) > ARM) { manned = null; return; }
         still = !walking;
+        since = 0;
         busy = true;
       }
     },
@@ -152,6 +156,7 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
      */
     step(foes: readonly Body[], friends: readonly Body[], aimed: readonly Body[], gunner: { yaw: number; pitch: number; fire: boolean }, dt: number): Salvo {
       const salvo: Salvo = { shots: [], loaded: [] };
+      since += dt;
       const now = new Map<Body, Place & { vx: number; vy: number; vz: number }>();
       if (all.size) for (const body of foes) {
         const was = going.get(body);

@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
+import type { Ballistas } from '../players/ballista';
 import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
 import { type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
@@ -15,6 +16,7 @@ import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
+import { createBallistaView } from './ballista';
 import { brightness, certainDistance, createLandView, formShape, isLeafy, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
@@ -56,7 +58,7 @@ interface Place { x: number; y: number; z: number }
 export interface View {
   /**
    * `target` is the block to outline, if any, and `plan` is a shaped block to show before it's placed. `ahead` is how far
-   * we are towards the next step, in seconds. `up` is false while the player is down.
+   * we are towards the next step, in seconds. `up` is false while the player's hands are out of sight.
    * `time` is in seconds since the first sunrise: see day.ts. `tip` is how far the view has tipped onto its side, from 0 to 1.
    */
   draw(eye: Place, yaw: number, pitch: number, target: Place | null, plan: Plan | null, ahead: number, up: boolean, time: number, tip: number): void;
@@ -74,7 +76,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, ballistas: Ballistas, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -167,6 +169,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  const bows = createBallistaView(scene, ballistas, brightAt, air);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
@@ -195,7 +198,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     relit: (chunks) => land.relit(chunks),
     dug(struck, all) {
       if (struck) falls.chip(struck);
-      cracked = all;
+      // Cracks are drawn on a block's sides, and a ballista hasn't any.
+      cracked = all.filter(({ block }) => block !== BLOCK.ballista);
     },
     step(dt, happened, blasts) {
       for (const block of [...happened.fell, ...happened.broken, ...blasts.flatMap((b) => b.gone)]) land.changed(block.x, block.z);
@@ -267,6 +271,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees, !effects.reduced);
       crowd.draw(ahead / STEP);
+      bows.draw(camera.position, yaw, pitch);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);
