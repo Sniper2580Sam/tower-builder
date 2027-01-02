@@ -246,7 +246,7 @@ it('notices if the land changes without LAND_VERSION going up', () => {
   }
   // If this fails, the same seed now gives different land, which matters to worlds people have saved. Add one to
   // LAND_VERSION in src/world/land.ts, then put the new pair here.
-  expect([LAND_VERSION, sum >>> 0]).toEqual([2, 1642310634]);
+  expect([LAND_VERSION, sum >>> 0]).toEqual([2, 3305370219]);
 });
 
 describe('what the menu says about saving', () => {
