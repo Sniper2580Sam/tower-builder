@@ -95,5 +95,7 @@
     <a href="./18-curved-blocks-you-place-yourself.jpg"><img src="./18-curved-blocks-you-place-yourself.jpg" alt="Windows with rounded corner blocks in cut stone and in timber, and a wider one with a corner broken" loading="lazy" /></a>
     <p><strong>To place it:</strong> put curved corner blocks round a gap, in any stone or wood you like, then fill it with glass. You choose the size.</p>
     <p><strong>Later:</strong> changing what's beside it does nothing. Break a corner and the glass goes square there. It gives the most freedom, but takes the most work, and the corners are only gently round.</p>
+    <!-- The build gives each picture a new name, so a tap opens whatever the picture shows. -->
+    <script>for (const link of document.querySelectorAll('a[href$=".jpg"]')) link.href = link.firstElementChild.src;</script>
   </body>
 </html>
