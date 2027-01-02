@@ -10,9 +10,9 @@ export function isUnder(x: number, y: number, z: number, isWater: IsSolid): bool
   return isWater(cx, cy, cz) && (y - cy < WATER_TOP || isWater(cx, cy + 1, cz));
 }
 
-/** How long a player can stay under. Gear can give `most` more later. */
-export function createBreath(t: Tuning, most = t.air) {
-  let left = most;
+/** How long a player can stay under. Gear can give `most` more later. `from` is how much was left in a saved world, from 0 to 1. */
+export function createBreath(t: Tuning, most = t.air, from = 1) {
+  let left = most * Math.max(0, Math.min(1, from));
   /** Seconds until running out hurts again. */
   let next = 0;
   return {
