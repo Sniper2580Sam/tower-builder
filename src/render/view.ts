@@ -270,7 +270,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       blades.draw(clock + ahead, ahead, up, settings.view.sees);
       crowd.draw(ahead / STEP);
-      bars.draw(ahead / STEP, camera);
+      bars.draw(ahead / STEP, camera, innerHeight);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses);
       stone.draw(heart, camera.position, clock + ahead);

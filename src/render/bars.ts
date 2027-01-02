@@ -1,4 +1,4 @@
-import { Group, type PerspectiveCamera, type Scene, Sprite, SpriteMaterial } from 'three';
+import { Group, MathUtils, type PerspectiveCamera, type Scene, Sprite, SpriteMaterial, Vector3 } from 'three';
 import type { Foe } from '../players/fight';
 
 /** Seconds a bar stays after the last hit, and how long it takes to fade after that. */
@@ -10,6 +10,18 @@ const BEATEN = 0.4;
 const [WIDE, HIGH, EDGE, ABOVE] = [0.8, 0.075, 0.025, 0.42];
 /** Further away than this, bars stop shrinking, so that an archer can read them. They fade out between FAR and GONE. */
 const [NEAR, FAR, GONE] = [9, 48, 60];
+/** Closer than this, they stop growing. */
+const CLOSE = 3;
+/** They're drawn this far in front of their foe, so a helmet never hides one. */
+const FRONT = 0.55;
+/** The top of the screen is for the Heartstone's health, in pixels. In a sword fight, a raider's head is right up there. */
+const PANELS = 136;
+
+/**
+ * How high on the screen to draw a bar, from -1 at the bottom to 1 at the top, if its place is at `high`. It stays below
+ * the panels, unless its foe is so far above the view that none of them can be seen.
+ */
+export const keepBelow = (high: number, tall: number): number => (high > 3 ? high : Math.min(high, Math.max(0.2, 1 - (PANELS * 2) / tall)));
 
 /** `share` is how much health is left, and `shown` is how solid the bar is. Both run from 0 to 1, and change smoothly. */
 export interface Bar { share: number; shown: number; left: number; last: number }
@@ -36,6 +48,7 @@ export function createBars(scene: Scene, choice: { readonly foes: boolean }) {
   };
   interface Shown { bar: Bar; all: Group; back: Sprite; fill: Sprite; was: number[]; now: number[] }
   const bars = new Map<Foe, Shown>();
+  const spot = new Vector3();
   const over = ({ x, y, z, tall }: Foe) => [x, y + tall + ABOVE, z];
 
   return {
@@ -62,8 +75,10 @@ export function createBars(scene: Scene, choice: { readonly foes: boolean }) {
         stepBar(shown.bar, foe.health, dt);
       }
     },
-    /** `between` runs from 0 to 1, from the last step to the next. */
-    draw(between: number, camera: PerspectiveCamera): void {
+    /** `between` runs from 0 to 1, from the last step to the next. `tall` is how high the window is, in pixels. */
+    draw(between: number, camera: PerspectiveCamera, tall: number): void {
+      camera.updateMatrixWorld();
+      const slope = Math.tan(MathUtils.degToRad(camera.fov) / 2);
       for (const { bar, all, back, fill, was, now } of bars.values()) {
         const mix = (i: number) => was[i]! + (now[i]! - was[i]!) * between;
         all.position.set(mix(0), mix(1), mix(2));
@@ -71,7 +86,12 @@ export function createBars(scene: Scene, choice: { readonly foes: boolean }) {
         const solid = bar.shown * Math.min(1, Math.max(0, (GONE - far) / (GONE - FAR)));
         all.visible = choice.foes && solid > 0;
         if (!all.visible) continue;
-        const size = Math.max(1, far / NEAR);
+        // Where it is in the view: to the right, up, and behind the eyes.
+        spot.copy(all.position).applyMatrix4(camera.matrixWorldInverse);
+        const nearer = Math.max(0.3, 1 - FRONT / far);
+        if (spot.z < 0) spot.y = keepBelow(spot.y / (-spot.z * slope), tall) * -spot.z * slope;
+        all.position.copy(spot.multiplyScalar(nearer)).applyMatrix4(camera.matrixWorld);
+        const size = Math.max(1, far / NEAR) * Math.min(1, far / CLOSE) * nearer;
         back.scale.set((WIDE + EDGE * 2) * size, (HIGH + EDGE * 2) * size, 1);
         back.material.opacity = solid * 0.72;
         // It empties from the right, so its left end stays where it is.
