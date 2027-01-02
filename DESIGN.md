@@ -118,7 +118,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - 5120 by 5120 blocks, decided 1 January 2027 (it was 2560 by 2560). Sprinting from the middle to an edge takes about six minutes on flat ground. Land is created around players as they move, and only the changes they make are saved. *(second sentence proposed)*
 - The map is 10 by 10 biome regions, each about 500 blocks across, and the same biome is kept from clumping too much. The world grew mostly by adding regions instead of stretching them. Beaches, sea cliffs and islands stay the same size. *(proposed)*
 - Made up of biomes, like a Minecraft world. Each has its own landscape, style and kind of tree.
-- Natural terrain never caves in. It only falls if a piece becomes completely detached from the ground.
+- Natural terrain nobody has touched never caves in, however far it hangs out. Where someone has dug or blown something up, rock that's left reaching more than 12 blocks from what holds it up falls, so wide tunnels and mines need props. (Ben's decision, 2 January 2027. Samuel left it to him.) This isn't in the game yet: until 2.31, a piece only falls once nothing joins it to the ground.
 - The ground around enemy forts can't be dug, so nobody can tunnel in.
 - Blasts don't crater that ground either, and raiders never dig. Players can still shape the ground at their own base. *(proposed)*
 - Loot and materials improve with distance from the start, and so does the danger.
@@ -182,7 +182,7 @@ Samuel's requests, 1 January 2027. The designs are in `concepts/bases`, and can 
 
 ### Clans in enemy bases
 
-Samuel's idea, 2 January 2027: the clans in section 8 could hold enemy bases too, so attacking is as varied as defending. Ben hasn't weighed in yet. How it could work is *(proposed)*:
+Samuel's idea, 2 January 2027: the clans in section 8 could hold enemy bases too, so attacking is as varied as defending. Ben agreed the same day. How it works is *(proposed)*:
 
 - **One clan to a base.** Its banner shows whose it is from a distance, so players know what they're walking into.
 - **Who's inside:** that clan's own raiders, with more of the stronger ones in bigger bases.
@@ -375,7 +375,8 @@ A few basic ready-made buildings come first, free to place until materials arriv
 - **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
 - **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
 - **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
-- The gate stands open until doors work (3.13). The five gatehouses in `concepts/doors/` (6 to 10) should be ready-made buildings as well. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
+- The gate stands open until doors work (3.13). The five gatehouses in `concepts/doors/` (6 to 10) will be ready-made buildings as well. (Samuel and Ben, 2 January 2027. Ben especially likes the early wooden one, 6.)
+- **Walls that fit the gap** (2.32): when a length of wall is longer than the space left for it, it gets shorter to fit. It never gets longer. Ben asked for this after playing, 2 January 2027, because walls and corners were hard to close into a full square, and for buildings that are easier to put in the right place. *(details proposed)*
 
 ### Block shapes
 
@@ -389,9 +390,9 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
-- **Doors:** plank, iron-bound, round-topped, great double doors and barred: 1 to 5 in `concepts/doors/`. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
-- **Windows:** round-topped, pointed and round (11 to 13), and some square and rectangular ones. 19 to 21 are ideas for those. No bay window or arrow slit. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
-- **Putting a window in:** build the wall, point at it and place the window. It cuts its shape out of the blocks already there, and each one stays the block it was, so changing one beside it does nothing to the window. This is 16 in `concepts/doors/`. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.) Curved doors and gates do the same. *(proposed)*
+- **Doors:** plank, iron-bound, round-topped, great double doors and barred: 1 to 5 in `concepts/doors/`. (Samuel and Ben, 2 January 2027)
+- **Windows:** round-topped, pointed and round (11 to 13), and some square and rectangular ones. Ben is happy with all three ideas for those, 19 to 21, and Samuel still has to say which he wants. No bay window or arrow slit. (Samuel and Ben, 2 January 2027)
+- **Putting a window in:** build the wall, point at it and place the window. It cuts its shape out of the blocks already there, and each one stays the block it was, so changing one beside it does nothing to the window. This is 16 in `concepts/doors/`. (Samuel and Ben, 2 January 2027) Curved doors and gates do the same. *(proposed)*
 - Players can make and use every block that bases are made of.
 
 ### Furniture
@@ -462,9 +463,11 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 
 ### Gear tiers
 
-Samuel chose four tiers, 2 January 2027: **rough, iron, steel and diamond**, for weapons, bows and armour. Ben hasn't answered yet.
+Four tiers: **rough, iron, steel and diamond**, for weapons, bows and armour. (Samuel and Ben, 2 January 2027)
 
-The rest of this part is *(proposed)*, from a review on the same day. Samuel asked for it, and for perks and arrow types, but hasn't agreed to the details. The numbers come from a simple test with no walls, before any raid had been playtested, so they're starting points.
+On the same day Ben also said yes to the sword and armour numbers below as somewhere to start, to raids with four levels and waves of about 10 for one player and 15 for two, to perks, and to special arrows instead of spells.
+
+The rest of this part is *(proposed)*, from a review on the same day. Samuel asked for it, and for perks and arrow types, but hasn't agreed to the details yet. The numbers come from a simple test with no walls, before any raid had been playtested, so they're starting points.
 
 **One ladder.** A tier of gear, a size of enemy base, a Heartstone level and a level of raid all go up together. War Beacon tiers and the defence cap use the same four steps.
 
@@ -498,7 +501,7 @@ The rest of this part is *(proposed)*, from a review on the same day. Samuel ask
 - **Better handling comes too.** The sword catches two at once from iron (only one at a time in the game so far), the bow shoots flatter, the axe splits shields and the hammer knocks people down.
 - **The right weapon still matters:** a rough sword on leather does as much as a steel one on mail.
 
-**Perks** are Samuel's idea, 2 January 2027: random ones on looted weapons and armour. The details are *(proposed)*.
+**Perks** are Samuel's idea, 2 January 2027: random ones on looted weapons and armour. Ben agreed the same day: weapons first, once the tiers are in and feel good, and armour only after both brothers have played the weapon ones. The details are *(proposed)*.
 
 - Each item holds one. The first time it's found on a looted item, and then the forge can put it on other gear of the same kind, for materials. The whole team learns it.
 - **On weapons,** a perk is a new attack with a cost, such as Spin (hits everyone around you, for half damage), Multishot (three arrows at 40% each, drawn slower) or Snipe (half as much again from 30 blocks, drawn slower). No hand weapon should beat a clan chief in one hit, even with one.
@@ -506,7 +509,7 @@ The rest of this part is *(proposed)*, from a review on the same day. Samuel ask
 - **How rare:** 10% at Frontier bases, 25% at Strongholds, 40% at Citadels and always at Dominions, with "Luck evens out" from section 6. Players pick one of two.
 - **Enchanting** stays separate: it's made, not found, and gives quiet, lasting things instead of damage.
 
-**Special arrows** *(proposed)*, instead of magic spells: one kind for each upgrade, ten carried at most.
+**Special arrows**, instead of magic spells. Ben agreed on 2 January 2027, and Samuel likes magic but hasn't chosen yet. *(details proposed)* They come as one kind for each upgrade, ten carried at most.
 
 - **Fire** with iron, once blocks burn (2.11). It burns a few blocks and goes out, and never burns loot, because Frontier bases are all logs.
 - **Frost** with steel: slows one enemy for three seconds, and doesn't add up.
@@ -765,13 +768,13 @@ No single base design should beat every type. Sappers also prevent players from 
 
 ### Clans, and stronger raiders
 
-Samuel's request, 2 January 2027. He wants Ben's review before any of it goes ahead, because this is mostly Ben's area.
+Samuel's request, 2 January 2027. Ben's answer the same day: he's happy with how the clans look, and would build three from the hill clan first, the archer (4), the shield-bearer (2) and the ram crew (8).
 
 - There's more than one clan, and each has its own kinds of raider. Every clan keeps one that attacks, one that shoots and one that breaks walls.
 - Each of those has stronger versions. A stronger one attacks in a different way, and isn't only tougher.
 - Raids get harder by mixing the stronger ones in. Numbers go up slowly too, and the weaker ones stay.
 
-The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. Neither has picked any yet. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until both have picked.
+The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. Samuel hasn't picked any yet. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until Samuel has picked too.
 
 - **Moats:** the sea clan swims fast and climbs out quickly, so a moat barely slows it. The wall behind still does, and their hooks reach across. A moat works as it does now against the other two. *(proposed)*
 - **Beasts** never go down into a ditch, and none of them digs the land. *(proposed)*
