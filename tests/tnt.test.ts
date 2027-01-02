@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tuning from '../src/data/tuning.json';
 import { createPlayer } from '../src/players/player';
-import { type Blast, blastReach, createTnt, throwPlayer } from '../src/players/tnt';
+import { type Blast, blastForce, blastReach, createTnt, throwPlayer } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
 import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
@@ -89,15 +89,45 @@ describe('a blast', () => {
     for (const soft of [BLOCK.grass, BLOCK.dirt, BLOCK.sand, BLOCK.snow]) expect(reach(soft)).toBe(tuning.blastDigs);
     for (const hard of [rock, BLOCK.limestone, BLOCK.basalt]) expect(reach(hard)).toBe(tuning.blastDigsRock);
     expect(reach(rock)).toBeLessThan(reach(BLOCK.dirt));
-    expect(reach(stone)).toBeGreaterThan(2);
-    expect(reach(stone)).toBeLessThan(2.5);
-    // Only what touches the TNT.
-    expect(reach(BLOCK.iron)).toBeGreaterThan(1);
-    expect(reach(BLOCK.iron)).toBeLessThan(Math.SQRT2);
-    expect(reach(BLOCK.fortified)).toBeLessThan(reach(stone));
-    expect(reach(BLOCK.fortified)).toBeGreaterThan(reach(BLOCK.iron));
+    // Whatever touches the TNT, corner to corner too.
+    expect(reach(stone)).toBeGreaterThan(Math.SQRT2);
+    expect(reach(stone)).toBeLessThan(2);
+    // One is never enough for these, however close it is.
+    expect([reach(BLOCK.fortified), reach(BLOCK.iron)]).toEqual([0, 0]);
     expect(reach(stone, formOf(SHAPE.slab))).toBeGreaterThan(reach(stone));
     for (let block = 1; block < MATERIAL.length; block++) if (MATERIAL[block]) expect(reach(block)).toBeLessThanOrEqual(tuning.blastRadius);
+  });
+  it('damages what it leaves standing, and the next one carries on from there', () => {
+    const needed = (block: number, far: number) => {
+      const { site, collapses, bombs, run } = setUp();
+      site.box(block, [-9, 10, 0], [-far, 12, 0]);
+      let [used, last] = [0, 0];
+      for (; site.get(-far, 10, 0) === block && used < 20; used++) {
+        site.box(rock, [-far + 1, 0, -6], [9, 9, 6]);
+        site.box(tnt, [0, 10, 0]);
+        bombs.light({ x: 0, y: 10, z: 0 });
+        run(4);
+        // It never heals by itself.
+        run(30);
+        const now = collapses.damaged().find(({ x, y, z }) => x === -far && y === 10 && z === 0)?.hurt ?? 1;
+        expect(now).toBeGreaterThan(last);
+        last = now;
+      }
+      return used;
+    };
+    // Right beside it, and a few blocks away.
+    expect([wood, stone, BLOCK.fortified, BLOCK.iron].map((block) => needed(block, 1))).toEqual([1, 1, 2, 3]);
+    expect(needed(wood, 3)).toBe(1);
+    expect(needed(stone, 3)).toBeGreaterThan(1);
+    expect(needed(BLOCK.iron, 3)).toBeGreaterThan(needed(stone, 3));
+  });
+  it('hits harder the closer it is, up to a limit, and does nothing to what is out of reach', () => {
+    const hits = [0, 1, 2, 3, 4].map((far) => blastForce(far, tuning));
+    expect(hits[0]).toBe(tuning.blastMost);
+    expect(hits[1]).toBe(tuning.blastMost);
+    for (let far = 2; far <= 4; far++) expect(hits[far]!).toBeLessThan(hits[far - 1]!);
+    expect(hits[4]).toBeCloseTo(tuning.blastBreaks);
+    expect(blastForce(4.01, tuning)).toBe(0);
   });
   it('takes more TNT to get through iron than stone, and through stone than wood', () => {
     const needed = (block: number) => {

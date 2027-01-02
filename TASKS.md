@@ -708,9 +708,10 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
+- Try: On a stone floor, build a wall of stone, one of fortified stone and one of iron, then blow up TNT against each, one at a time. Do they feel tough enough?
 
 Ben's request after playing, 2 January 2027: "the durability of the more developed/harder blocks needs to be tougher too, its still a bit light. even if the blast radius is the same but blocks slowly deteriorate with each blast and instead of resetting they stay at that durability unless repaired". A blast now either destroys a block or leaves it untouched. Instead, every built block within the blast radius takes damage, more the closer it is, and the damage adds up and stays. Starting point: one TNT right beside it still breaks stone, fortified stone takes two and iron three. The cracks show how much is left. The damage is kept in `src/world/falling.ts` already, for landings and raiders' axes, and is saved. Check 1.7's collapses still feel the same, because toughness also decides what a landing smashes.
 
