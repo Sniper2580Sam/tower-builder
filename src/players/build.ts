@@ -98,12 +98,13 @@ export const fits = (world: World, { cell, form }: Plan, player: Player, t: Tuni
 /** A block the player has just hit. `done` is how close it is to breaking, up to 1, and `at` is just in front of the spot that was hit. */
 export interface Struck { cell: Target['block']; block: number; form: number; done: number; at: Target['at'] }
 
-/** How many hits it takes to break something by hand. Thin shapes take fewer, and nothing takes less than one. */
-export const hitsFor = (block: number, form = 0): number => Math.max(1, Math.ceil((MATERIAL[block]?.hits ?? 1) * shareOf(form)));
+/** How many hits it takes to break something by hand. Thin shapes take fewer, and nothing takes less than one. Some things never break. */
+export const hitsFor = (block: number, form = 0): number => (MATERIAL[block]?.hits === 0 ? Infinity : Math.max(1, Math.ceil((MATERIAL[block]?.hits ?? 1) * shareOf(form))));
 
 /**
  * Breaks and places blocks for one player. Tougher blocks take more hits, and a block that's left alone for a while heals.
- * Every click counts, and holding a button repeats.
+ * Every click counts, and holding a button repeats. But anything that takes more than one hit can only be hit so often,
+ * however fast somebody clicks.
  * step() changes the world and returns the block that changed, if any. `keeps` says which blocks nobody can break: see
  * heartstone.ts. `cracked` is how close something else has already brought a block to breaking, from 0 to 1.
  *
@@ -117,6 +118,9 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
   const dug = new Map<string, Struck & { hits: number; ago: number }>();
   let struck: Struck | null = null;
   let wait = 0;
+  /** Until something tough can be hit again, and which block was clicked on meanwhile. */
+  let rest = 0;
+  let again = '';
   let broke: { at: Target['block']; ago: number } | null = null;
   /** What was asked for during the wait. */
   let late: Plan | null = null;
@@ -131,6 +135,7 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
     get dug(): readonly Struck[] { return [...dug.values()]; },
     step(player: Player, target: Target | null, hands: Hands, dt: number, yaw = 0): Target['block'] | null {
       wait = Math.max(0, wait - dt);
+      rest = Math.max(0, rest - dt);
       struck = null;
       for (const [key, one] of dug) {
         const { x, y, z } = one.cell;
@@ -138,7 +143,9 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       }
       if (broke && (broke.ago += dt) >= t.putBack) broke = null;
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
-      const breaking = wants(hands.breaking);
+      const aimed = target ? `${target.block.x},${target.block.y},${target.block.z}` : '';
+      if (again !== aimed) again = '';
+      const breaking = wants(hands.breaking) || (again !== '' && rest === 0);
       if (breaking) late = null;
       if (late && !broke) {
         const plan = late;
@@ -149,16 +156,20 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       // With a weapon out, the buttons are for fighting. The hammer has rules of its own: see hammer.ts.
       if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       if (breaking) {
-        wait = t.buildRepeat;
         const { block: cell, front, at: spot } = target;
+        const [block, form, key] = [world.get(cell.x, cell.y, cell.z), world.form(cell.x, cell.y, cell.z), aimed];
+        const needs = hitsFor(block, form);
+        if (needs > 1 && rest > 0) { if (hands.breaking.clicked) again = key; return null; }
+        again = '';
+        wait = needs > 1 ? t.digRepeat : t.buildRepeat;
         if (!canBreak(cell) || keeps(cell)) return null;
-        const [block, form, key] = [world.get(cell.x, cell.y, cell.z), world.form(cell.x, cell.y, cell.z), `${cell.x},${cell.y},${cell.z}`];
+        if (needs > 1) rest = t.digRepeat;
         const hits = (dug.get(key)?.hits ?? 0) + 1;
-        const done = Math.min(1, hits / hitsFor(block, form) + cracked(cell));
+        const done = needs === Infinity ? 0 : Math.min(1, hits / needs + cracked(cell));
         const out = (way: 'x' | 'y' | 'z') => spot[way] + (front[way] - cell[way]) * 0.15;
         struck = { cell, block, form, done, at: { x: out('x'), y: out('y'), z: out('z') } };
         if (done < 1 - 1e-9) {
-          dug.set(key, { ...struck, hits, ago: 0 });
+          if (done) dug.set(key, { ...struck, hits, ago: 0 });
           return null;
         }
         dug.delete(key);

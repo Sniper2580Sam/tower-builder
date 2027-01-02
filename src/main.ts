@@ -11,7 +11,7 @@ import tuning from './data/tuning.json';
 import { facing } from './players/aim';
 import { createBallistas } from './players/ballista';
 import { createBreath, isUnder } from './players/breath';
-import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, toolIn, touchesPlayer, weaponIn } from './players/build';
+import { aim, createBuilder, fits, type Hands, hitsFor, PLACEABLE, planFor, toolIn, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
 import { createHammer, isPlaced } from './players/hammer';
@@ -184,6 +184,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const weapon = up && !gunning && !building ? weaponIn(hands.slot) : null;
         const tool = up && !gunning && !building ? toolIn(hands.slot) : null;
         const hammered = hammer.step(tool === 'hammer' && !heart.busy, aimed, hands.breaking, hands.placing, dt, doused !== null);
+        if (builder.struck && hitsFor(builder.struck.block) === Infinity) heart.tell("Bare hands can't break iron. Use the builder's hammer or TNT", 2);
         if (hammered.refused && aimed && !heart.keeps(aimed.block)) heart.tell('The hammer only takes down what players built', 1.5);
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
