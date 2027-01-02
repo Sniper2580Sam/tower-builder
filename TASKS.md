@@ -21,11 +21,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
-- **Samuel:** Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. Is that OK? Ben says yes.
-- **Samuel:** Shovels and axes only make soft ground and wood quicker, so nobody ever needs one. Is that OK? Ben says yes.
-- **Samuel:** Does gathering fortified stone need an iron pickaxe? Ben says yes.
-- **Samuel:** Storms come in two stages: first how they look and sound (1.23), then what they do. See "Storms" in DESIGN.md. Can Ben's Claude start the first? Ben says yes.
-- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are waiting for it.
+- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 
 ## Stage 1, step 1: collapse
 
@@ -231,13 +227,15 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: World
-- Needs: 1.7, 1.12, 1.26
+- Needs: 1.12, 1.26
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
 Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: use `landmark` from `concepts/bases/landmarks.ts`. They come with level ground round their buildings, so blend that into the land. Add smoke to the campfires and chimneys, turn the windmill's sails, and light the lighthouse and the beacon at night.
+
+Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
 ### 1.23 Storms: how they look and sound
 
@@ -260,11 +258,13 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 ### 1.25 A ruined tower at the start
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: World
-- Needs: 1.7, 1.14
+- Needs: 1.14
 
 Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+
+Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
 ### 1.26 Concepts: small landmarks
 
@@ -510,11 +510,14 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H on hilly land and point at the edge of a step. The see-through copy should move to level ground close by. Does it go where you'd want it, and does the base look better for it?
 
 Ben's request after playing 2.1, 2 January 2027, and Samuel agreed the same day. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
+
+Measured in three worlds, 2 January 2027: refusing every uneven place would have turned away over half the Highlands and about two fifths of the Coast, Frostlands and Badlands. Moving to the nearest level place brings that down to 26% of the Highlands, and 4 to 12% elsewhere, if the player is standing where they can see it.
 
 ### 2.11 Blocks that burn and blocks that don't
 
