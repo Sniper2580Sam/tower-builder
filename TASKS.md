@@ -23,7 +23,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
-- **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), and saplings that grow into new trees (3.18). Both are in your area. Are you happy with them?
+- **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
 
 ## Stage 1, step 1: collapse
 
@@ -431,6 +431,22 @@ Ben's request after playing, 2 January 2027: "Can we extend the fog a bit furthe
 - Needs: 1.8
 
 Ben's request after playing, 2 January 2027: "Problably need to add some water mechanics here too - can you copy minecraft's water mechanic for simplicity". Dig beside a lake now and the water stands there like a wall. Starting point, the same rules as Minecraft: water falls straight down, spreads up to seven blocks sideways over flat ground, getting shallower, goes towards the nearest drop first, and dries up when it's cut off from its source. The sea, lakes and rivers never run out. Work out what this means for moats, which could now be filled or drained, for raiders who cross them, for TNT beside water, for swimming and for saving. Only a limited number of blocks should change each step, so that a flood never slows the game down. This replaces "Water is still at first" in DESIGN.md. *(details proposed)*
+
+### 1.44 Giant trees, and a thicker Ancient Forest
+
+- Status: To do
+- Area: World
+- Needs: 1.8, 1.30
+
+Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra biome that's ultra dense with vegetation. the big trees can act like a land mark. think the big tree in the avatar movies - or close to that scale". Starting point: instead of a seventh biome, make the Ancient Forest the overgrown one, with more trees, ferns, hanging vines and undergrowth, and keep its clearings to build in. A few giant trees grow there, and very rarely one stands alone elsewhere. The world is 128 blocks tall and the ground is at about 60, so a giant can be 50 to 60 blocks high, with a trunk 8 to 10 across, roots to walk under, and a crown about 50 across with branches wide enough to build on. Something must show that it's there from far beyond the fog, or it's no use as a landmark. Nobody should be able to bring one down by accident, and a giant that does fall mustn't stop the game: see 1.30. Trees reach into the next chunk, so look at the limit at the top of `src/world/trees.ts`. *(details proposed)*
+
+### 1.45 A compass
+
+- Status: To do
+- Area: Art and sound
+- Needs: 2.1
+
+Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
 
 ## Stage 1, step 2: raiders
 
