@@ -13,7 +13,7 @@ import { createBreath, isUnder } from './players/breath';
 import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, toolIn, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
-import { createHammer } from './players/hammer';
+import { createHammer, isPlaced } from './players/hammer';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
 import { createNudge } from './players/nudge';
@@ -179,7 +179,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const built = builder.step(player, heart.busy || ballistas.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const weapon = up && !gunning && !building ? weaponIn(hands.slot) : null;
         const tool = up && !gunning && !building ? toolIn(hands.slot) : null;
-        const hammered = hammer.step(tool === 'hammer' && !heart.busy, aimed, hands.breaking, hands.placing, dt);
+        const hammered = hammer.step(tool === 'hammer' && !heart.busy, aimed, hands.breaking, hands.placing, dt, doused !== null);
         if (hammered.refused && aimed && !heart.keeps(aimed.block)) heart.tell('The hammer only takes down what players built', 1.5);
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
@@ -255,7 +255,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
       const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
-      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && toolIn(hands.slot) && isPlaced({ world }, aimed) && crackedAt(aimed) ? 'Right click to mend it' : aimed && !toolIn(hands.slot) && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, raid.about);

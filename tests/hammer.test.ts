@@ -57,6 +57,33 @@ describe("the builder's hammer", () => {
       expect(world.get(x, y, z)).toBe(before);
     }
   });
+  it('uses up a click that puts out TNT, so the wall behind it stays', () => {
+    for (const holds of [1, 60]) {
+      const { world, hammer } = start();
+      world.set(8, 4, 8, BLOCK.iron);
+      const wall = pointAt(8, 4, 8);
+      const swings = Array.from({ length: 90 }, (_, i) => hammer.step(true, i ? wall : null, { clicked: i === 0, held: i < holds }, IDLE, STEP, i === 0).swung);
+      expect(swings.some(Boolean)).toBe(false);
+      expect(world.get(8, 4, 8)).toBe(BLOCK.iron);
+      // The next click works again.
+      for (let i = 0; i < 30; i++) hammer.step(true, wall, { clicked: i === 0, held: i === 0 }, IDLE, STEP);
+      expect(world.get(8, 4, 8)).toBe(BLOCK.air);
+    }
+  });
+  it('takes one block for a double click, and two for two clicks', () => {
+    for (const [second, blows] of [[6, 1], [20, 2]] as const) {
+      const { world, hammer } = start();
+      world.set(8, 4, 8, BLOCK.stone);
+      let swings = 0;
+      for (let i = 0; i < 90; i++) swings += Number(hammer.step(true, pointAt(8, 4, 8), { clicked: i === 0 || i === second, held: i === 0 || i === second }, IDLE, STEP).swung);
+      expect(swings).toBe(blows);
+    }
+  });
+  it("doesn't mend what was there before the players", () => {
+    const { falls, use } = start();
+    falls.strike({ x: 4, y: 5, z: 4 }, 5);
+    expect(use(pointAt(4, 5, 4), 'right', 0.5).mended).toEqual([]);
+  });
   it('takes down a block that replaced one from before, and remembers what players placed in a saved world', () => {
     const { world, use } = start();
     world.set(4, 7, 4, BLOCK.air);
