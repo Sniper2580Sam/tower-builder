@@ -240,6 +240,8 @@ Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
+Where it's at: built on branch `1.22-landmarks`, with 1.36 merged in. All 602 tests passed. Its second agent was stopped partway on 2 January 2027, so it still needs that check, then pictures in `public/built/1.22/`. Merge 1.36 first.
+
 ### 1.23 Storms: how they look and sound
 
 - Status: In progress, Ben, 2027-01-02
@@ -268,6 +270,8 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
+
+Where it's at: built on branch `1.25-ruined-tower`, on top of 1.22. Still needs its second agent and pictures. Merge 1.22 first.
 
 ### 1.26 Concepts: small landmarks
 
@@ -312,6 +316,8 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 - Needs: 1.5
 
 Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
+Where it's at: built on branch `1.30-hitch`, with its recording. The second agent found two rare differences from the old rule. Both are fixed and have tests, and it only needs to confirm that.
 
 ### 1.31 Fix: a few things may still flash too much
 
@@ -365,6 +371,8 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
 
+Where it's at: built on branch `1.36-sea-bed`, with its recording. The second agent passed everything except flicker beside thick coral. That's fixed (48% down to 19%), and it only needs to confirm that.
+
 ### 1.37 Wilder TNT
 
 - Status: In progress, Ben, 2027-01-02
@@ -405,6 +413,8 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 - Needs: 1.15
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
+
+Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
