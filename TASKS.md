@@ -765,7 +765,7 @@ Ben's request, 2 January 2027: a way to take out a misplaced block without TNT o
 
 ### 2.22 Bare hands are slow
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.35, 2.21
 
