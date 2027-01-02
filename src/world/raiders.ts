@@ -100,6 +100,11 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
   let old = true;
   let goal: Cell | null = null;
   let coming = 0;
+  /** True once someone has to find where the next raiders will turn up, and where that is. */
+  let scouting = false;
+  let muster: Cell | null = null;
+  /** True if there turned out to be nowhere. */
+  let nowhere = false;
   /** True once a sapper has weighed up a spot this step. It takes a few milliseconds in a big castle, so they take turns. */
   let looked = false;
 
@@ -115,11 +120,13 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
 
   function plan(heart: Cell | null): void {
     if (heart?.x !== goal?.x || heart?.y !== goal?.y || heart?.z !== goal?.z) {
+      // In a saved world, where they're gathering is known before this is.
+      if (goal) muster = null;
       goal = heart && { ...heart };
       ways = fresh = null;
       old = true;
     }
-    if (!goal || !(raiders.length || coming)) return;
+    if (!goal || !(raiders.length || coming || scouting)) return;
     if (!fresh && old) {
       fresh = findWays(world, goal, REACH, t, toughness);
       old = false;
@@ -130,29 +137,44 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
     }
   }
 
-  /** Puts a few raiders together somewhere they can get in from. */
-  function arrive(players: readonly Body[]): void {
-    if (!ways || !goal || !coming) return;
-    const at = goal;
-    const far = (spot: Cell) => Math.hypot(spot.x - at.x, spot.z - at.z);
-    /** On open ground, under the sky. */
-    const outdoors = ({ x, y, z }: Cell) => {
-      if (MATERIAL[world.get(x, y - 1, z)]?.kind !== 'terrain' || world.isWater(x, y, z)) return false;
-      for (let up = y; up < HEIGHT; up++) if (world.isSolid(x, up, z)) return false;
-      return true;
-    };
-    const places = [...ways.places()].filter((spot) => far(spot) <= FURTHEST);
-    /** How much too close it is, to the Heartstone and to anyone who would see them appear. 0 is good. */
-    const tooClose = (spot: Cell) => Math.max(0, NEAREST - far(spot)) + players.reduce((most, one) => Math.max(most, UNSEEN - Math.hypot(spot.x - one.x, spot.z - one.z)), 0);
-    // A random place out in the open, or the best there is if nowhere is far enough away.
+  /** On open ground, under the sky. */
+  function outdoors({ x, y, z }: Cell): boolean {
+    if (MATERIAL[world.get(x, y - 1, z)]?.kind !== 'terrain' || world.isWater(x, y, z)) return false;
+    for (let up = y; up < HEIGHT; up++) if (world.isSolid(x, up, z)) return false;
+    return true;
+  }
+  /** Everywhere near enough for raiders to turn up that they can get in from. */
+  const around = (at: Cell): Cell[] => [...ways!.places()].filter((spot) => Math.hypot(spot.x - at.x, spot.z - at.z) <= FURTHEST);
+  /** How much too close it is, to the Heartstone and to anyone who would see them appear. 0 is good. */
+  const tooClose = (spot: Cell, at: Cell, players: readonly Body[]) => Math.max(0, NEAREST - Math.hypot(spot.x - at.x, spot.z - at.z))
+    + players.reduce((most, one) => Math.max(most, UNSEEN - Math.hypot(spot.x - one.x, spot.z - one.z)), 0);
+  /** A random place out in the open, or the best there is if nowhere is far enough away. Near `by`, if it can be. */
+  function choose(places: readonly Cell[], at: Cell, players: readonly Body[], by: Cell | null = null): Cell | null {
+    const cost = (spot: Cell) => tooClose(spot, at, players) + (by ? Math.hypot(spot.x - by.x, spot.z - by.z) * 0.2 : 0);
     let first: Cell | null = null;
     for (let i = 0; i < 400 && places.length; i++) {
       const spot = places[Math.floor(random() * places.length)]!;
-      if ((!first || tooClose(spot) < tooClose(first)) && outdoors(spot)) first = spot;
-      if (first && !tooClose(first)) break;
+      if ((!first || cost(spot) < cost(first)) && outdoors(spot)) first = spot;
+      if (first && !cost(first)) break;
     }
-    if (!first) { coming = 0; return; }
-    const from = first;
+    return first && { x: first.x, y: first.y, z: first.z };
+  }
+
+  /** Puts a few raiders together somewhere they can get in from. */
+  function arrive(players: readonly Body[]): void {
+    if (!ways || !goal || !(coming || (scouting && !muster && !nowhere))) return;
+    const places = around(goal);
+    if (!coming) {
+      muster = choose(places, goal, players);
+      nowhere = !muster;
+      if (nowhere) scouting = false;
+      return;
+    }
+    // Where they were gathering, unless someone has gone there to watch, or built on it.
+    const from = muster && outdoors(muster) && !tooClose(muster, goal, players) ? muster : choose(places, goal, players, muster);
+    muster = null;
+    scouting = false;
+    if (!from) { coming = 0; return; }
     const near = places.filter((spot) => Math.hypot(spot.x - from.x, spot.z - from.z) < 8 && Math.abs(spot.y - from.y) < 4 && outdoors(spot))
       .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
     const taken: Cell[] = [];
@@ -512,6 +534,16 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
     raiders: raiders as readonly Raider[],
     /** True while there are raiders about, or on their way. */
     get about() { return coming > 0 || raiders.some(({ beaten, leaving }) => beaten === null && !leaving); },
+    /** Where the Heartstone they're after is. */
+    get goal() { return goal; },
+    /** How many are still fighting, or on their way. */
+    get left() { return coming + raiders.filter(({ beaten, leaving }) => beaten === null && !leaving).length; },
+    /** Where the next ones will turn up, once scout() has found somewhere. */
+    get muster() { return muster; },
+    /** True if scout() looked and there was nowhere at all. */
+    get nowhere() { return nowhere; },
+    /** Chooses where the next ones will turn up, before they do. `at` is where it was going to be in a saved world. */
+    scout(at: Cell | null = null): void { scouting = true; nowhere = false; muster = at && { ...at }; },
     /** Sends some. They turn up as soon as the ways in have been worked out. */
     send(many: number): void { coming += many; },
     /** Puts one somewhere. */
@@ -546,6 +578,8 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
     /** Call when the Heartstone breaks: they've got what they came for. */
     leave(): void {
       coming = 0;
+      scouting = false;
+      muster = null;
       for (const mind of minds) { mind.raider.leaving = true; mind.raider.swing = mind.raider.planting = mind.mark = null; }
     },
     step(dt: number, heart: Cell | null, players: readonly Body[]): RaidStep {

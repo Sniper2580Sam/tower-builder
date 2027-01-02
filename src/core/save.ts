@@ -1,6 +1,7 @@
 // What a saved world is, and how it's written down. Plain functions, so a server can use the same format later.
 // Following "Worlds and saving" in DESIGN.md, a save is the seed plus everything that has changed.
 import { type Wears, WEARS } from '../players/damage';
+import { type SavedSiege, SIDES } from './siege';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HALF, HEIGHT } from '../world/generate';
 import { LAND_VERSION } from '../world/land';
@@ -10,7 +11,7 @@ import { isForm, SHAPE } from '../world/shapes';
  * Add one whenever a save is written differently, and teach fromFile to read the older kind too. Files people have
  * already downloaded must always open: tests/saves has one of each version.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface Spot { x: number; y: number; z: number }
 export interface Place extends Spot { yaw: number; pitch: number; slot: number }
@@ -53,6 +54,8 @@ export interface About {
   /** Null if they're standing on something. */
   motion: Motion | null;
   raid: Raid | null;
+  /** The waves of a raid, or null if there isn't one. New in version 4, like the TNT that sappers carry and leave. */
+  siege: SavedSiege | null;
   /** The shape last chosen for a block, for each one that isn't a full block: [block, shape from SHAPE]. */
   shapes: [block: number, shape: number][];
   unsettled: Unsettled;
@@ -171,6 +174,7 @@ function read(file: Record<string, unknown>): Save {
       ? { health: Math.max(0, file.condition.health!), calm: Math.max(0, file.condition.calm!), down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1, safe: hasNumbers(file.condition, ['safe']) ? Math.max(0, file.condition.safe!) : 0 } : null,
     motion: readMotion(file.motion),
     raid: readRaid(file.raid),
+    siege: readSiege(file.siege),
     shapes: (Array.isArray(file.shapes) ? file.shapes : []).filter((pair): pair is [number, number] => Array.isArray(pair) && known.has(pair[0]) && Object.values<unknown>(SHAPE).includes(pair[1])).slice(0, 256).map(([block, shape]) => [block, shape]),
     unsettled: {
       loose: spots(messy.loose, []),
@@ -216,6 +220,19 @@ function readRaid(value: unknown): Raid | null {
   };
 }
 
+function readSiege(value: unknown): SavedSiege | null {
+  if (!hasNumbers(value, ['wave', 'since', 'time', 'beaten', 'lost'])) return null;
+  const { wave, wait, since, time, beaten, lost, side, muster } = value as unknown as SavedSiege;
+  const count = (n: number) => Math.max(0, Math.floor(n));
+  return {
+    wave: count(wave), since: Math.max(0, since), time: Math.max(0, time), beaten: count(beaten), lost: count(lost),
+    // Before the first wave there has to be a wait.
+    wait: Number.isFinite(wait) ? Math.max(0, wait!) : wave < 1 ? 0 : null,
+    side: (SIDES as readonly (string | null)[]).includes(side) ? side : null,
+    muster: hasNumbers(muster, ['x', 'y', 'z']) && isBlock(muster as unknown as Spot) ? { x: muster.x!, y: muster.y!, z: muster.z! } : null,
+  };
+}
+
 /** Where the player was, or null to begin at the start if that makes no sense. */
 function readPlace(value: unknown): Place | null {
   if (!hasNumbers(value, ['x', 'y', 'z', 'yaw', 'pitch', 'slot'])) return null;
@@ -230,7 +247,7 @@ export const newId = () => crypto.randomUUID();
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {
   const date = now.toISOString();
-  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, motion: null, raid: null, shapes: [], unsettled: nothing(), chunks: new Map() };
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, motion: null, raid: null, siege: null, shapes: [], unsettled: nothing(), chunks: new Map() };
 }
 
 /** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */

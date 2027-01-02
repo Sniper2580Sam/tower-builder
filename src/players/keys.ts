@@ -1,7 +1,7 @@
 /** Everything a key can do, in the order it's listed in the settings. The hotbar numbers and Esc never change. */
 export const ACTIONS = {
   forward: 'Forwards', back: 'Backwards', left: 'Left', right: 'Right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch',
-  sword: 'Sword', bow: 'Bow', spear: 'Spear', light: 'Light TNT', shape: 'Shape', ready: 'Ready-made buildings', heart: 'Heartstone', raid: 'Send raiders (test)',
+  sword: 'Sword', bow: 'Bow', spear: 'Spear', light: 'Light TNT', shape: 'Shape', ready: 'Ready-made buildings', heart: 'Heartstone', raid: 'Start a raid',
 } as const;
 export type Action = keyof typeof ACTIONS;
 /** The key for each action, as the browser names it, such as KeyW. */

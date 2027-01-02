@@ -23,6 +23,7 @@ export function createCompass(page: Document, choice: { readonly compass: boolea
   const band = strip.querySelector<HTMLElement>('div')!;
   const home = strip.querySelector<HTMLElement>('.home')!;
   const far = home.querySelector<HTMLElement>('b')!;
+  const danger = strip.querySelector<HTMLElement>('.foe')!;
   const marks = MARKS.map(({ at, name }) => {
     const mark = page.createElement('span');
     mark.textContent = name;
@@ -36,13 +37,18 @@ export function createCompass(page: Document, choice: { readonly compass: boolea
     one.style.opacity = solid.toFixed(2);
   };
   return {
-    /** `heart` is where the Heartstone stands, or null while it's in the pack. */
-    draw(from: { x: number; z: number }, yaw: number, heart: { x: number; z: number } | null): void {
+    /** `heart` is where the Heartstone stands, or null while it's in the pack. `foe` is the way to the nearest raider, or to where the next ones will turn up. */
+    draw(from: { x: number; z: number }, yaw: number, heart: { x: number; z: number } | null, foe: { x: number; z: number } | null = null): void {
       strip.classList.toggle('shown', choice.compass);
       if (!choice.compass) return;
       for (const { mark, at } of marks) {
         const place = placeOn(at, yaw);
         put(mark, place, Math.min(1, Math.max(0, (1 - Math.abs(place)) * 5)));
+      }
+      danger.hidden = !foe;
+      if (foe) {
+        const place = placeOn(bearingTo(from, foe), yaw);
+        put(danger, Math.min(0.97, Math.max(-0.97, place)), Math.abs(place) > 0.97 ? 0.75 : 1);
       }
       const middle = heart && { x: heart.x + 0.5, z: heart.z + 0.5 };
       const blocks = middle ? Math.hypot(middle.x - from.x, middle.z - from.z) : 0;

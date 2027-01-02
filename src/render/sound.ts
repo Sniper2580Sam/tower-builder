@@ -272,6 +272,11 @@ export function createSound() {
       voice(x, y + 20, z, 0.9, 98, 98, 0.9);
       voice(x, y + 20, z, 1, 131, 128, 1.8, 0.8);
     },
+    /** The end of a raid: three notes going up if it was won, and two going down if it was lost. */
+    raidOver({ x, y, z }: { x: number; y: number; z: number }, won: boolean): void {
+      if (won) [196, 247, 294].forEach((note, i) => voice(x, y + 4, z, 0.8, note, note, i === 2 ? 1.6 : 0.5, i * 0.35));
+      else [131, 87].forEach((note, i) => voice(x, y + 4, z, 0.9, note, note * 0.96, i ? 2 : 0.9, i * 0.8));
+    },
     /** Call every step, with what the raiders did. They always grunt before they swing. */
     raid({ grunts, blows, beaten }: RaidStep): void {
       for (const { x, y, z } of grunts.slice(0, 4)) voice(x, y, z, 0.5, 105 + Math.random() * 45, 75, 0.24, 0, 7);

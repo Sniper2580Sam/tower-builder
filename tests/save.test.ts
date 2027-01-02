@@ -31,7 +31,7 @@ function messAbout(world: World, seed: number): [number, number, number][] {
   for (const [x, y, z] of spots) world.set(x, y, z, blocks[Math.floor(random() * blocks.length)]!);
   return spots;
 }
-const running = (world: World): Running => ({ player: () => place, heartstone: () => null, time: () => 1234.5, edits: () => world.takeEdits(), rest: () => ({ unsettled: still, heart: null, condition: null, motion: null, raid: null, shapes: [] }) });
+const running = (world: World): Running => ({ player: () => place, heartstone: () => null, time: () => 1234.5, edits: () => world.takeEdits(), rest: () => ({ unsettled: still, heart: null, condition: null, motion: null, raid: null, siege: null, shapes: [] }) });
 
 describe('a saved world', () => {
   it.each([1, 77])('comes back exactly the same through a file (seed %i)', (seed) => {
@@ -159,14 +159,16 @@ describe('a saved world', () => {
     expect(collapses.pieces.length).toBe(50_000);
   });
   // Files people have downloaded have to open for ever. Never change these: add one for each new version.
-  it.each([1, 2, 3])('still opens version %i', (version) => {
+  it.each([1, 2, 3, 4])('still opens version %i', (version) => {
     const old = fromFile(oldFiles[`./saves/v${version}.json`]!);
     const world = new World(wildLand(old.seed));
     restoreInto(world, old);
     expect([old.name, old.seed, old.player?.slot, old.time]).toEqual(['Ravenholt', 1234, 2, version === 1 ? null : 950.5]);
     expect([world.get(3, 90, -4), world.get(4, 90, -4), world.get(-200, 80, 999)]).toEqual([BLOCK.stone, BLOCK.wood, BLOCK.tnt]);
     expect([old.heart, old.condition, old.raid, old.shapes]).toEqual(version < 3 ? [null, null, null, []]
-      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25, air: 0.25, safe: 0 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15, wears: 'leather', up: { x: 9.5, y: 93, z: 4.5 } }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
+      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25, air: 0.25, safe: 0 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15, wears: 'leather', up: { x: 9.5, y: 93, z: 4.5 } }, ...(version < 4 ? [] : [{ x: 12.5, y: 91, z: 5.5, yaw: 0, health: 20, wears: 'padding', up: null, tnt: 2 }])] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
+    expect(old.siege).toEqual(version < 4 ? null : { wave: 1, wait: 12.5, since: 40, time: 75.5, beaten: 3, lost: 17, side: 'east', muster: { x: 30, y: 80, z: -4 } });
+    expect(old.unsettled.lit).toHaveLength(version < 4 ? 1 : 2);
   });
   it('carries on a fall', () => {
     const { motion } = fromFile(oldFiles['./saves/v3.json']!);
