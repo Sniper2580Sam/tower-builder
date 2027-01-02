@@ -82,6 +82,34 @@ export const SWORD: readonly Swing[] = [
   },
 ];
 
+/** How the spear is carried: low on the right, with its point up and ahead, clear of the middle of the view. */
+export const SPEAR_REST = pose([0.66, -0.62, -0.5], [-0.2, 0.42, -0.88], [1, 0, 0]);
+
+/**
+ * A long, straight thrust at whatever's in the middle of the view, and a higher one. The point drops into line, the
+ * arms drive it out, and it comes back the same way. They take turns.
+ */
+export const SPEAR: readonly Swing[] = [
+  {
+    cut: [
+      [0.05, pose([0.74, -0.58, -0.12], [-0.3, 0.19, -0.93], [1, 0, 0])],
+      [0.1, pose([0.5, -0.47, -0.85], [-0.2, 0.15, -0.97], [1, 0, 0])],
+      [0.145, pose([0.27, -0.36, -1.72], [-0.1, 0.1, -0.99], [1, 0, 0])],
+      [0.21, pose([0.25, -0.35, -1.8], [-0.09, 0.1, -0.99], [1, 0, 0])],
+    ],
+    stay: 0.25, back: [pose([0.48, -0.5, -0.95], [-0.2, 0.2, -0.96], [1, 0, 0]), pose([0.66, -0.62, -0.42], [-0.22, 0.34, -0.91], [1, 0, 0])], backIn: 0.36, lean: 0.012,
+  },
+  {
+    cut: [
+      [0.05, pose([0.78, -0.42, -0.12], [-0.32, 0.06, -0.94], [1, 0, 0])],
+      [0.1, pose([0.52, -0.34, -0.85], [-0.21, 0.05, -0.97], [1, 0, 0])],
+      [0.145, pose([0.28, -0.25, -1.72], [-0.1, 0.04, -0.99], [1, 0, 0])],
+      [0.21, pose([0.26, -0.24, -1.8], [-0.09, 0.04, -0.99], [1, 0, 0])],
+    ],
+    stay: 0.25, back: [pose([0.5, -0.46, -0.95], [-0.2, 0.17, -0.96], [1, 0, 0]), pose([0.66, -0.62, -0.42], [-0.22, 0.34, -0.91], [1, 0, 0])], backIn: 0.36, lean: -0.012,
+  },
+];
+
 /** Seconds into a cut when the blade has just gone past straight ahead, and sticks for a moment in whatever it hit. */
 const MEETS = 0.145;
 

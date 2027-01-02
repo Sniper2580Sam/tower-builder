@@ -6,7 +6,7 @@ import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
 import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
-import type { Blows, Fight, Foe, Weapon } from '../players/fight';
+import { type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
@@ -224,7 +224,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
       crowd.step(dt);
-      if (blows.hits.some((hit) => hit.with === 'sword')) kick += 0.012;
+      if (blows.hits.some((hit) => isHandheld(hit.with))) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
     },

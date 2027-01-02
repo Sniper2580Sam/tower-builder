@@ -1,3 +1,4 @@
+import type { DRESSED } from '../../world/raiders';
 import { Group, Vector3 } from 'three';
 import { Body, Maker, type Paint, type Style } from './parts';
 
@@ -488,3 +489,10 @@ export const PEOPLE = {
   raiderArcher: { side: 'raider', body: 'quilt', head: 'hood', mask: true, left: 'bow', back: 'quiver', tall: 0.95, broad: 0.95 },
   chief: { side: 'raider', body: 'mail', head: 'horned', hair: '#843c1f', beard: 'full', fur: true, cape: true, right: 'axe', left: 'shield', tall: 1.15, broad: 1.24 },
 } satisfies Record<string, Person>;
+
+/** The plain raiders, by what they wear. Each has a different outline as well, so that players can tell them apart from a distance. */
+export const RAIDERS: Record<(typeof DRESSED)[number], Person> = {
+  leather: { side: 'raider', body: 'leather', head: 'bald', skin: '#cc9370', hair: '#33221a', beard: 'full', right: 'axe', tall: 1.02, broad: 1.04 },
+  padding: { side: 'raider', body: 'quilt', head: 'scarf', skin: '#c28a65', mask: true, right: 'axe', tall: 0.96, broad: 1.12 },
+  mail: { side: 'raider', body: 'mail', head: 'spiked', beard: 'full', fur: true, right: 'axe', left: 'shield', broad: 1.1 },
+};

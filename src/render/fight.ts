@@ -1,5 +1,5 @@
 import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type PerspectiveCamera, Quaternion, type Scene, SphereGeometry, Vector3 } from 'three';
-import type { Arrow, Blows, Fight, Foe, Weapon } from '../players/fight';
+import { type Arrow, type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
 import tuning from '../data/tuning.json';
 import { createHands, handDepth } from './hands';
 import { arrowShape, FEATHER, IRON, LEATHER, part, ROPE, STRAW, WOOD } from './pieces';
@@ -102,7 +102,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     step(dt: number, weapon: Weapon | null, { swung, shot, hits }: Blows): void {
       glow += (brightOn(camera.position) - glow) * (1 - Math.exp(-8 * dt));
       // The blade sticks for a moment when it lands, which is what makes a hit feel heavy. Nothing else stops.
-      const landed = hits.some((hit) => hit.with === 'sword') ? tuning.hitPause : 0;
+      const landed = hits.some((hit) => isHandheld(hit.with)) ? tuning.hitPause : 0;
       hands.step(dt, weapon, { swung, landed, drawn: fight.drawn, shot: shot !== null });
       const { x: pitch, y: yaw } = camera.rotation;
       if (last) {

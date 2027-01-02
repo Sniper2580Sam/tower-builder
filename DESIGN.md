@@ -383,7 +383,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 7, a fully drawn arrow 10 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so three sword hits beat one, and it takes ten hits to go down. Ben found them too strong at first. (2 January 2027)
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so it takes ten hits to go down. How many it takes to beat one depends on what it wears: see "Weapons". Ben found them too strong at first. (2 January 2027)
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -415,7 +415,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
 - **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's four cuts that always take turns: right to left, a backhand, a steep chop down to the left, and a flatter backhand. The whole arm swings, the blade leaves a faint streak, and the wrist never bends further than a real one can. Ben said the first version looked like stabbing with a dagger. (2 January 2027) Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
 - **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
-- New weapons add their swings in `src/render/swings.ts`.
+- **The spear** reaches 4.6 blocks, against 3.2 for the sword, and thrusts about three times in two seconds. If a rail or a bar is in the way, it slides past. It's held in both hands. V takes it out. *(proposed)*
+- **The numbers for now** *(proposed)*: the right weapon does half as much again, and the wrong one a quarter less. The sword does 7 and the spear 8, and a raider has 20 health. So the sword beats one in leather in 2 hits, padding in 3 and mail in 4, and the spear takes 3, 3 and 2.
+- New weapons add their swings in `src/render/swings.ts`, and the kind of damage they do in `src/players/fight.ts`. What suits what is in `src/players/damage.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -617,7 +619,7 @@ These are the plain raiders from 2.3. The special roles below come later.
 - **The Heartstone:** it cracks and goes dull as it's hit, the screen says how much is left, and it mends by itself once it's left alone. Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
 - **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
 - **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
-- **Looks:** Ben's raider from `concepts/people/`.
+- **Looks:** Ben's people from `concepts/people/`, in a mix of three: bare-headed in leather, padded with a red scarf, and in mail with a spiked helmet and a shield. What they wear decides which weapon is best: see "Weapons". *(the mix is proposed)*
 - **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*
