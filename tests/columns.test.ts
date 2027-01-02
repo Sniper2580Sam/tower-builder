@@ -5,6 +5,9 @@ import type { Piece } from '../src/world/falling';
 const at = (y: number, x = 0, speed = 0): Piece => ({ x, y, z: 0, block: 5, speed, from: 50 });
 const ground = (top: number) => (_x: number, y: number) => y < top;
 
+/** Enough falling blocks for a big collapse. */
+const MANY = 500;
+
 describe('joining falling blocks with effects reduced', () => {
   it('joins a stack into one shape, in any order', () => {
     expect(joinColumns([at(21), at(20), at(22)], ground(0), 0)).toEqual([{ x: 0, z: 0, bottom: 20, top: 23 }]);
@@ -95,15 +98,20 @@ describe('filling the windows of falling walls', () => {
     expect(fillWindows(floors(2, 20), ground(0), tall.windows).filling.length).toBeGreaterThan(0);
     expect(fillWindows(floors(6, 20), ground(0), none).filling).toEqual([]);
   });
-  it('makes pale blocks dustier as they speed up, a little at a time, and leaves dark ones alone', () => {
-    expect(fallingShade(0.6, 0)).toBe(1);
-    expect(fallingShade(0.1, 50)).toBe(1);
-    for (let speed = 0.5; speed <= FILLED_AT; speed += 0.5) expect(fallingShade(0.6, speed - 0.5) - fallingShade(0.6, speed)).toBeCloseTo(fallingShade(0.6, 0) - fallingShade(0.6, 0.5));
-    expect(0.6 * fallingShade(0.6, 50)).toBeLessThan(0.2);
+  it('makes pale blocks dustier as they speed up, a little at a time, and dark ones a little lighter', () => {
+    expect(fallingShade(0.6, 0, MANY)).toBe(1);
+    expect(fallingShade(0.15, 50, MANY)).toBe(1);
+    for (let speed = 0.5; speed <= FILLED_AT; speed += 0.5) expect(fallingShade(0.6, speed - 0.5, MANY) - fallingShade(0.6, speed, MANY)).toBeCloseTo(fallingShade(0.6, 0, MANY) - fallingShade(0.6, 0.5, MANY));
+    expect(0.6 * fallingShade(0.6, 50, MANY)).toBeLessThan(0.2);
+    // However light and dark the stripes on a wall are, they end up too much alike to flicker.
+    const ends = [0.02, 0.05, 0.1, 0.3, 0.6, 0.9].map((pale) => pale * fallingShade(pale, 50, MANY));
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(0.1);
+    // One or two planks by themselves keep their colour.
+    expect(fallingShade(0.6, 50, 2)).toBeGreaterThan(0.95);
   });
   it('shows the floors of a tall building, but never so clearly that they flicker', () => {
     for (let pale = 0.05; pale <= 1; pale += 0.05) {
-      const darker = pale * (fallingShade(pale, 50) - fallingShade(pale, 50, true));
+      const darker = pale * (fallingShade(pale, 50, MANY) - fallingShade(pale, 50, MANY, true));
       expect(darker).toBeGreaterThan(0);
       expect(darker).toBeLessThan(0.07);
     }

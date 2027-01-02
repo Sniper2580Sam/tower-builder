@@ -3,7 +3,7 @@ import type { IsSolid } from '../world/solid';
 
 /** Gaps up to this many blocks tall are joined up, which covers windows and doorways. */
 const FILLS = 6;
-/** The tallest gap in a wall to fill with stone. Past taller ones, rows go by too slowly to flicker. */
+/** The tallest gap in a wall to fill. Floors further apart than this still flicker, but few people build that way. */
 const TALLEST = 8;
 /** A gap this low is filled however thick the wall is. It's too low to be a room. */
 const LOW = 2;
@@ -61,16 +61,23 @@ export const FILLED_AT = 7;
 
 /** The palest a block may look while it's falling fast, from 0 to 1. */
 const PALEST = 0.18;
+/** And the darkest, because dust settles on dark blocks too. */
+const DARKEST = 0.1;
+/** A fall of this many blocks is big enough for them all to go dusty. */
+const BIG = 40;
 /** How much darker it may be between the floors than the floors themselves. */
 const BETWEEN = 0.06;
 
 /**
- * How much to darken a falling block, from 0 to 1. Pale ones get dustier as they pick up speed. Otherwise the dark lines
- * between pale planks would stream past like a strobe light when a big wall falls close by. `pale` is how light the block
- * is. `inside` is for the broken blocks between the floors of a tall building, so its floors still show.
+ * How much to darken a falling block: 1 leaves it alone, less is darker and more is lighter. In a big fall, pale and dark
+ * blocks all get dusty as they pick up speed. Otherwise the lines between planks, or stripes of light and dark, would
+ * stream past like a strobe light when a big wall falls close by. `pale` is how light the block is, and `many` is how many
+ * are falling: one or two by themselves keep their colour. `inside` is for the broken blocks between the floors of a tall
+ * building, so its floors still show.
  */
-export function fallingShade(pale: number, speed: number, inside = false): number {
-  const dusty = 1 - Math.max(0, 1 - PALEST / Math.max(pale, 0.01)) * Math.min(1, speed / FILLED_AT);
+export function fallingShade(pale: number, speed: number, many: number, inside = false): number {
+  const light = Math.max(pale, 0.01);
+  const dusty = 1 + (Math.min(PALEST, Math.max(DARKEST, light)) / light - 1) * Math.min(1, speed / FILLED_AT) * Math.min(1, many / BIG);
   return inside ? dusty - Math.min(0.28 * dusty, BETWEEN / Math.max(pale, 0.01)) : dusty;
 }
 
