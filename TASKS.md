@@ -256,7 +256,7 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 ### 1.25 A ruined tower at the start
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: World
 - Needs: 1.14
 
