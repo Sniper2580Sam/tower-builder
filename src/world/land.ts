@@ -3,6 +3,7 @@ import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
 import { MATERIAL, SOLID } from './materials';
 import { hash, noise, ramp, randomFrom, rough } from './noise';
+import { bedOf, growOn } from './seabed';
 import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH } from './trees';
 
 /**
@@ -10,7 +11,9 @@ import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH }
  * changed, so if the land moves underneath it, parts of a base can end up buried or floating. Saves remember this
  * number, so the game can warn about it. tests/save.test.ts fails if the land changes and this doesn't.
  */
-export const LAND_VERSION = 1;
+export const LAND_VERSION = 2;
+/** What each version changed, if it couldn't bury or strand anything players have built. People opening an older world are told. */
+export const LAND_CHANGES: Readonly<Record<number, string>> = { 2: 'Plants, coral and rocks now grow under water.' };
 
 const [FROST, HIGH, HEART, WOOD, BAD, COAST] = ['frostlands', 'highlands', 'heartlands', 'forest', 'badlands', 'coast'] as const;
 /**
@@ -125,10 +128,7 @@ export function wildLand(seed: number): WildLand {
 
   /** The top block. `steep` is for the next column, and `steep2` for the one after. */
   function topOf(biome: Biome, x: number, z: number, height: number, steep: number, steep2: number): number {
-    if (height < SEA) {
-      if (biome === BIOMES.forest || biome === BIOMES.heartlands) return height < SEA - 3 ? BLOCK.rock : BLOCK.dirt;
-      return height < SEA - 7 ? biome.cliff : BLOCK.sand;
-    }
+    if (height < SEA) return bedOf(seed, biome, x, z, SEA - height);
     if (biome === BIOMES.badlands) {
       // Green beside the water, and dry grass in hollows.
       if (height <= SEA + 2) return BLOCK.grass;
@@ -242,6 +242,7 @@ export function wildLand(seed: number): WildLand {
         fill(cells, x, z, left + x, back + z, height, biome, top);
         if (height < SEA) {
           for (let y = height; y < SEA; y++) cells[blockIndex(x, y, z)] = BLOCK.water;
+          growOn(seed, biome, left + x, back + z, SEA - height, top).forEach((block, up) => { cells[blockIndex(x, height + up, z)] = block; });
           if (biome === BIOMES.frostlands) cells[blockIndex(x, SEA - 1, z)] = BLOCK.ice;
         } else {
           const plant = plantOn(top, biome, left + x, back + z, height, beside(i, 1).map((at) => columns[at]!.height));
