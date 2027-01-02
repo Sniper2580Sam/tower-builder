@@ -54,7 +54,8 @@
       #health { position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); display: none; align-items: center; gap: 7px; }
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
-      #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; transition: background-color 0.3s; }
+      #health i.safe { background: #efb04c; }
       /* Everything along the top stacks up, so nothing ever covers anything else. */
       #top { position: fixed; left: 0; right: 0; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
       #compass { position: relative; display: none; width: min(440px, calc(100vw - 48px)); height: 48px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -149,7 +150,7 @@
         <dt>Left click</dt><dd>Break, or attack</dd>
         <dt>Right click</dt><dd>Place</dd>
         <dt>1 to 0 or scroll</dt><dd>Choose block</dd>
-        <dt data-keys="sword bow" data-between=" or "></dt><dd>Sword or bow (hold to draw it)</dd>
+        <dt data-keys="sword bow spear" data-between=", "></dt><dd>Sword, bow (hold to draw it) and spear</dd>
         <dt data-keys="light"></dt><dd>Light TNT</dd>
         <dt data-keys="shape"></dt><dd>Change shape</dd>
         <dt data-keys="ready"></dt><dd>Ready-made buildings</dd>
