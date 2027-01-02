@@ -808,7 +808,7 @@ Ben played on 2 January 2027. Sword swings, three hits and the walls all feel ri
 
 ### 2.29 Fix: the view sticks after looking too far up on a ballista
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.5
 
