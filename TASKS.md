@@ -587,7 +587,7 @@ Fires slowly alone, and much better when a player aims it.
 
 ### 2.6 A full raid from a button
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: Core
 - Needs: 2.2, 2.4, 2.5
 
