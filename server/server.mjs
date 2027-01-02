@@ -9353,6 +9353,9 @@ var tuning_default = {
 	swordHurt: 7,
 	swordReach: 3.2,
 	swordRepeat: .5,
+	axeHurt: 11,
+	axeReach: 3.2,
+	axeRepeat: .8,
 	spearHurt: 8,
 	spearReach: 4.6,
 	spearRepeat: .85,
@@ -9719,5 +9722,5 @@ async function run(env, game, build) {
 	process.exit(0);
 }
 // server/main.mjs
-await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "ec047a09abdc75f4d585b8210abd10e5a1238431");
+await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "96aa7f0285b0b7c5a839323d485245898832b5ea");
 export {};
