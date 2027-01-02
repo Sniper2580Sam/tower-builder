@@ -390,7 +390,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - **Doors:** plank, iron-bound, round-topped, great double doors and barred: 1 to 5 in `concepts/doors/`. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
-- **Windows:** round-topped, pointed and round (11 to 13), and some square and rectangular ones. 19 to 21 are ideas for those. No bay window or arrow slit. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
+- **Windows:** round-topped, pointed and round (11 to 13), and square, tall and wide (19 to 21), in `concepts/doors/`. No bay window or arrow slit. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.)
 - **Putting a window in:** build the wall, point at it and place the window. It cuts its shape out of the blocks already there, and each one stays the block it was, so changing one beside it does nothing to the window. This is 16 in `concepts/doors/`. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.) Curved doors and gates do the same. *(proposed)*
 - Players can make and use every block that bases are made of.
 
