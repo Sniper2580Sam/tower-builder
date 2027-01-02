@@ -25,6 +25,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
 - **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
 - **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
+- **Samuel:** Ben asked for smoother land. 1.46 has pictures of it as it is now, with soft edges, and with real slopes: see `public/built/1.46`. Which do you like? Soft edges only change how the land looks. Real slopes are a much bigger job, mostly in your area: walking, raiders, digging, water and building on a slope all change.
 
 ## Stage 1, step 1: collapse
 
