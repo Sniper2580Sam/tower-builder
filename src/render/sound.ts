@@ -1,4 +1,5 @@
 import type { Struck } from '../players/build';
+import type { Ballista } from '../players/ballista';
 import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
@@ -304,6 +305,15 @@ export function createSound() {
       }
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
+    },
+    /** Call every step, with the bolts that have just been shot and the ballistas that are now ready: a heavy twang with a thump, and a click. */
+    ballistas({ shots, loaded }: { shots: readonly { x: number; y: number; z: number }[]; loaded: readonly Ballista[] }): void {
+      for (const { x, y, z } of shots.slice(0, 4)) {
+        voice(x, y, z, 0.7, 92, 70, 0.4, 0, 4);
+        burst(x, y, z, 0.9, 420, 0.14, 0, 1.4);
+        burst(x, y, z, 0.5, 1900, 0.07, 0.03, 2);
+      }
+      for (const { x, y, z } of loaded.slice(0, 4)) for (const late of [0, 0.07]) burst(x + 0.5, y + 1, z + 0.5, 0.4, 1500 - late * 5000, 0.045, late, 5);
     },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {
