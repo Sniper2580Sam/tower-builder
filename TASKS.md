@@ -1044,6 +1044,14 @@ Not ready to claim. Each stage is split into items when the one before it passes
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 
+**After stage 3, a PvP mode:** a build time, then attack and defend stages. Samuel's idea, 2 January 2027; Ben hasn't weighed in yet. See "A PvP mode, later" in DESIGN.md. It needs online play first. Claude: don't design or build it yet. Questions for both brothers, for when they want to work it out:
+
+- How big are the teams?
+- Do the sides swap between attacking and defending?
+- How long is the build time?
+- What wins a round?
+- Does it run in its own world, or in the one you've been building in?
+
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 
 ## Conflicts to sort out
