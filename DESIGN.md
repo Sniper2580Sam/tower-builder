@@ -269,12 +269,13 @@ Suggested order *(proposed)*: horse, cart, boat, rail, glider, then gates linkin
 |---|---|---|---|
 | Wood | 4 blocks | Light, cheap, quick to build | Burns |
 | Stone | 2 blocks | Strong walls and foundations | Heavy, short spans |
+| Fortified stone | 2 blocks | The strongest walls, apart from iron | Needs iron and a forge |
 | Iron | 8 blocks | Braces long spans, limits collapse spread | Scarcer |
 | Diamond | Not for building | Top-tier gear and upgrades | Found far from home |
 
 Wood, leaves, hay and thatch burn. Stone, iron, glass and tiles don't, and stop a fire spreading. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 2.11.)
 
-Fortified stone will sit between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It's made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 3.17.)
+Fortified stone is between stone and iron. It's a stronger wall, not a longer one: it reaches 2 blocks sideways, like stone, but takes twice the punishment *(proposed)*. It will be made at the forge from stone and a little iron, so plain stone and iron both still matter. (Ben's request, 2 January 2027, and Samuel agreed the same day. Until there's a forge, players can place it freely, like everything else.)
 
 Diamond and the best enchanting materials only come from distant forts and ruins. Basic enchanting materials can also come from raids.
 
@@ -287,6 +288,7 @@ Ben and Samuel agreed to the table on 2 January 2027. Ben also agreed to the fir
 | Soft ground, wood and leaves | Bare hands |
 | Stone | A wooden pickaxe |
 | Iron | A stone pickaxe |
+| Fortified stone | An iron pickaxe (Ben's decision, 2 January 2027. Samuel hasn't seen it yet.) |
 | Diamond, in distant forts and ruins | An iron pickaxe |
 
 - Shovels and axes only make soft ground and wood quicker.

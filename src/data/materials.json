@@ -45,6 +45,7 @@
   "tnt": { "kind": "built", "weight": 1, "span": 1, "toughness": 3 },
   "glass": { "kind": "built", "weight": 1, "span": 2, "toughness": 2, "clear": true },
   "lamp": { "kind": "built", "weight": 1, "span": 2, "toughness": 3, "shines": 14 },
+  "fortified": { "kind": "built", "weight": 3.5, "span": 2, "toughness": 36 },
   "iron": { "kind": "built", "weight": 6, "span": 8, "toughness": 60 },
   "heartstone": { "kind": "terrain", "weight": 8, "clear": true, "shines": 15 },
 
