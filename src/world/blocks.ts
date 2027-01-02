@@ -25,8 +25,10 @@ export const BLOCK = {
   iron: 53,
   // Stone with iron clamps: a harder wall, but it reaches no further.
   fortified: 54,
+  // Under water. All but the coral rock are plants, with water round them.
+  seaGrass: 55, kelp: 56, kelpTop: 57, redWeed: 58, pinkCoral: 59, purpleCoral: 60, yellowCoral: 61, shells: 62, coralRock: 63,
   // One block, with a great bow on top: see players/ballista.ts. Numbers up to here are left for what the world is made of.
-  ballista: 200,
+  ballista: 180,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;

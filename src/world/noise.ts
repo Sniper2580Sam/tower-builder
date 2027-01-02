@@ -43,6 +43,19 @@ export function noise(seed: number, x: number, z: number, size: number): number 
   return top * (1 - v) + low * v;
 }
 
+/** Smooth lumps in all three directions, from -1 to 1, one block apart. */
+export function lumps(seed: number, x: number, y: number, z: number): number {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  const [u, v, w] = [fade(x - ix), fade(y - iy), fade(z - iz)];
+  let total = 0;
+  for (let corner = 0; corner < 8; corner++) {
+    const [dx, dy, dz] = [corner & 1, (corner >> 1) & 1, corner >> 2];
+    const value = hash(hash(seed, ix + dx, iy + dy), iz + dz, 7) / 2147483648 - 1;
+    total += value * (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+  }
+  return total;
+}
+
 /** Noise with smaller detail added on top. */
 export function rough(seed: number, x: number, z: number, size: number, layers = 3): number {
   let total = 0;
