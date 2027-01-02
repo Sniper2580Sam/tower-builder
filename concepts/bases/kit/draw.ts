@@ -56,7 +56,12 @@ const ROOF = /^(terracotta|thatch|slate|shakes|clay|barkRoof|snowTop)/;
 const LAND = /^(grass|dirt|alpineGrass|dryGrass|forestGrass|snow$|redRock|sandRock|limeRock|graniteRock|paleRock|basaltRock|mossRock)/;
 const isRoof = (kind: Kind) => ROOF.test(kind.block) || (/^(stairs|cube|slab)$/.test(kind.shape) && /PlankDark$/.test(kind.block));
 /** How far to soften, sideways and up and down. Round towers are stepped in plan, so the softest version softens stone further sideways. */
-const reachOf = (kind: Kind): [number, number] => isRoof(kind) ? [0.5, 0.5] : LAND.test(kind.block) ? [0.35, 0.35] : /Rough|Small|Brick|Smooth|Carved/.test(kind.block) && !/Plank/.test(kind.block) ? (SOFT === 2 ? [0.5, 0.17] : [0.15, 0.15]) : [0.09, 0.09];
+const STONE = /Rough|Small|Brick|Smooth|Carved/;
+const isStone = (kind: Kind) => STONE.test(kind.block) && !/Plank/.test(kind.block);
+const reachOf = (kind: Kind): [number, number] => {
+  if (SOFT >= 3) return isRoof(kind) ? [0.75, 0.75] : LAND.test(kind.block) ? [0.9, 0.7] : isStone(kind) ? [0.75, 0.28] : [0.16, 0.16];
+  return isRoof(kind) ? [0.5, 0.5] : LAND.test(kind.block) ? [0.35, 0.35] : isStone(kind) ? (SOFT === 2 ? [0.5, 0.17] : [0.15, 0.15]) : [0.09, 0.09];
+};
 
 export function draw(build: Build): Drawn {
   const { low, high } = build.bounds();
@@ -161,22 +166,25 @@ export function draw(build: Build): Drawn {
     if (found) return found;
     const [R, UP] = soften(px, py, pz);
     const p: [number, number, number] = [px, py, pz];
+    // Thin things are never very full, so they're measured against how full they get, or they'd melt away.
+    const full = SOFT === 3 ? (UP > 0.6 ? 0.42 : 0.5) : SOFT === 4 ? (UP > 0.6 ? 0.36 : R > 0.5 ? 0.42 : 0.5) : 0.5;
     let n: [number, number, number] | null = null;
     if (R) {
       let g = fullness(px, py, pz, R, UP);
-      for (let i = 0; i < 12 && Math.abs(g[0] - 0.5) > 0.01; i++) {
+      for (let i = 0; i < 20 && Math.abs(g[0] - full) > 0.01; i++) {
         const size = g[1] ** 2 + g[2] ** 2 + g[3] ** 2;
         if (size < 0.02) break;
-        const move = (Math.max(-0.16, Math.min(0.16, ((0.5 - g[0]) / size) * Math.sqrt(size))) / Math.sqrt(size));
+        const move = (Math.max(-0.16, Math.min(0.16, ((full - g[0]) / size) * Math.sqrt(size))) / Math.sqrt(size));
         p[0] += g[1] * move; p[1] += g[2] * move; p[2] += g[3] * move;
         g = fullness(p[0], p[1], p[2], R, UP);
       }
       const size = Math.hypot(g[1], g[2], g[3]);
       if (size > 0.1) n = [-g[1] / size, -g[2] / size, -g[3] / size];
       const far = Math.hypot(p[0] - px, p[1] - py, p[2] - pz);
-      if (far > R * 1.5) { const keep = (R * 1.5) / far; p[0] = px + (p[0] - px) * keep; p[1] = py + (p[1] - py) * keep; p[2] = pz + (p[2] - pz) * keep; }
+      const cap = Math.min(1, R * 1.5);
+      if (far > cap) { const keep = cap / far; p[0] = px + (p[0] - px) * keep; p[1] = py + (p[1] - py) * keep; p[2] = pz + (p[2] - pz) * keep; }
       // Old stone isn't perfectly even.
-      if (n && !(UP > 0.3) && UP > 0.1) { const v = (chance(Math.round(px * 16), Math.round(py * 16), Math.round(pz * 16), 31) - 0.5) * 0.03; p[0] += n[0] * v; p[1] += n[1] * v; p[2] += n[2] * v; }
+      if (n && !(UP > 0.3) && UP > 0.1 && UP !== 0.16) { const v = (chance(Math.round(px * 16), Math.round(py * 16), Math.round(pz * 16), 31) - 0.5) * 0.03; p[0] += n[0] * v; p[1] += n[1] * v; p[2] += n[2] * v; }
     }
     moved.set(key, (found = { p, n }));
     return found;
