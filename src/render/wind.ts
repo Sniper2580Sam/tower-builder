@@ -1,0 +1,38 @@
+import type { WebGLProgramParametersWithUniforms } from 'three';
+
+/** How much each thing sways, next to grass. Leaves are big blocks, so a little goes a long way. */
+export const SWAYS = { plant: 1, leaves: 0.28 } as const;
+/** The furthest the top of some grass leans, in blocks, in a wind of 1. */
+const LEANS = 0.36;
+
+/** `wind` is how strong it is: 0 is still, 1 is a breeze, and storms can go higher. `blown` is how long it has blown, in seconds. */
+const WIND = { wind: { value: 0 }, blown: { value: 0 } };
+export function setWind(strength: number, clock: number): void {
+  WIND.wind.value = strength;
+  WIND.blown.value = clock;
+}
+
+/**
+ * How far something at this place leans. Long, slow gusts roll across the land, with a small, quicker sway on top of
+ * them. It only depends on the place and the time, so blocks that touch move together and no gaps open between them.
+ * Nothing here goes back and forth more than about once every two seconds: see "No strobing" in DESIGN.md.
+ */
+const LEAN = /* glsl */ `
+uniform float wind, blown;
+vec2 lean(vec3 at, float sways) {
+  float along = dot(at.xz, vec2(0.8, 0.6));
+  float across = dot(at.xz, vec2(-0.6, 0.8));
+  float gust = 0.5 + 0.5 * sin(along * 0.11 - blown * 0.75 + 1.3 * sin(across * 0.06 + blown * 0.11));
+  float small = sin(blown * 1.9 - along * 0.55 + at.y * 0.4 + 0.8 * sin(across * 0.7));
+  float aside = sin(blown * 1.3 + across * 0.6 + at.y * 0.3);
+  return ${LEANS} * wind * sways * (vec2(0.8, 0.6) * (0.7 * gust + 0.3 * small * (0.3 + gust)) + vec2(-0.6, 0.8) * 0.2 * aside * (0.3 + gust));
+}`;
+
+/** Makes a shader lean things with the wind. `sways` is the shader code for how much each corner does. */
+export function blow(shader: Pick<WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader'>, sways: string): void {
+  const [start, place] = ['void main() {', '#include <begin_vertex>'];
+  if (!shader.vertexShader.includes(start) || !shader.vertexShader.includes(place)) throw new Error('Three.js changed its shaders: check blow in wind.ts');
+  Object.assign(shader.uniforms, WIND);
+  shader.vertexShader = shader.vertexShader.replace(start, `${LEAN}\n${start}`)
+    .replace(place, `${place}\ntransformed.xz += lean((modelMatrix * vec4(position, 1.0)).xyz, ${sways});`);
+}

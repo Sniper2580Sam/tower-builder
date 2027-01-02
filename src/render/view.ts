@@ -28,6 +28,7 @@ import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
+import { setWind } from './wind';
 
 /** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
@@ -172,7 +173,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   let kick = 0;
   /** How much of a sprint the view shows, from 0 to 1. */
   let rush = 0;
-  /** Seconds played, for shaking the view and moving the clouds. */
+  /** Seconds played, for shaking the view, moving the clouds and the wind. */
   let clock = 0;
   /** When to stop keeping a chain of TNT calm. */
   let calmUntil = 0;
@@ -247,6 +248,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       // Bright red blocks would flash in and out behind the smoke.
       land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
+      setWind(effects.reduced ? 0 : tuning.wind, clock + ahead);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
       lookThrough(isUnder(from.x, from.y, from.z, world.isWater) ? underwater : air);
