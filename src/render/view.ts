@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { STEP } from '../core/loop';
 import tuning from '../data/tuning.json';
+import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
 import type { Blows, Fight, Foe, Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
@@ -14,7 +15,7 @@ import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
-import { brightness, certainDistance, createLandView, formShape, setOutdoors, WATER_TOP } from './blocks';
+import { brightness, certainDistance, createLandView, formShape, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
 import { TIPPED } from './down';
@@ -248,9 +249,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
-      const cell = [Math.floor(from.x), Math.floor(from.y), Math.floor(from.z)] as const;
-      const deep = from.y - cell[1] < WATER_TOP || world.isWater(cell[0], cell[1] + 1, cell[2]);
-      lookThrough(deep && world.isWater(...cell) ? underwater : air);
+      lookThrough(isUnder(from.x, from.y, from.z, world.isWater) ? underwater : air);
       camera.position.set(from.x, from.y, from.z);
       // Shaking or jolting the view over and over makes the edge between white snow and dark trees flicker.
       const still = effects.reduced || clock < calmUntil;

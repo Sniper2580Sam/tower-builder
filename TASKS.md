@@ -399,9 +399,10 @@ Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second w
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
-- Status: To do
+- Status: Ready to play, 2027-01-01
 - Area: Art and sound
 - Needs: 1.31
+- Try: Stand beside some TNT when it goes off. Does the smoke feel right, or does it hide too much?
 
 Found by the playtester in 2.13, and on `main` before it. Three TNT going off beside the player on snow by day measured 27 to 78% of the worst part of the screen, depending on which way they were thrown. At night it was 13 to 14%. The player is thrown about, so white snow, dark dirt and sky swap places quickly. The limit is 25%: see "No strobing" in DESIGN.md. Try one TNT as well, and sand. Letting the view follow gently, as it already does for longer chains, may be enough.
 
@@ -522,9 +523,10 @@ Ben's request, 2 January 2027, and Samuel agreed the same day. Wood already "bur
 
 ### 2.12 Holding your breath
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: Players
 - Needs: 2.2
+- Try: Swim down to the sea bed and stay there. Is 15 seconds long enough to look around, and do you notice the bubbles before it's too late?
 
 Ben's request, 2 January 2027. Follow "Under the sea" in DESIGN.md. A row of bubbles shows above the health bar while the player's head is under water. They pop one by one, then health drains until the player comes up. Air comes back quickly at the surface. Starting point: 15 seconds of air. Put the numbers in `src/data/tuning.json`, and make the most air a player can have something that gear can raise later.
 
