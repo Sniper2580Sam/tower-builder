@@ -706,9 +706,10 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. Follow "Weapons" 
 
 ### 2.15 Battle axe
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.14
+- Try: Press X for the battle axe and chop a practice dummy, then fight raiders in leather and in mail with it. Does it feel heavier than the sword, and worth switching to?
 
 Samuel's request, 2 January 2027, and Ben agreed the same day. Slower than the sword, with heavy chops. Good against shields, once anyone can block with one.
 
