@@ -1,4 +1,4 @@
-import type { WebGLProgramParametersWithUniforms } from 'three';
+import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 /** How much each thing sways, next to grass. Leaves are big blocks, so a little goes a long way. */
 export const SWAYS = { plant: 1, leaves: 0.28 } as const;
@@ -35,4 +35,23 @@ export function blow(shader: Pick<WebGLProgramParametersWithUniforms, 'uniforms'
   Object.assign(shader.uniforms, WIND);
   shader.vertexShader = shader.vertexShader.replace(start, `${LEAN}\n${start}`)
     .replace(place, `${place}\ntransformed.xz += lean((modelMatrix * vec4(position, 1.0)).xyz, ${sways});`);
+}
+
+/** How much nearer to draw something on a block of leaves, in blocks, in a wind of 1. Enough to clear a leaf seen side on. */
+const CLEARS = LEANS * SWAYS.leaves * 2.8;
+
+/**
+ * Keeps an outline or cracks in sight on leaves, which lean out over their real place. It looks exactly the same size and
+ * stays in the same spot on the screen, but counts as nearer. Turn it on with `on`, from 0 to 1.
+ */
+export function clearOfLeaves<T extends Material>(material: T, on: { value: number } = { value: 1 }): T {
+  material.onBeforeCompile = (shader) => {
+    const [start, place] = ['void main() {', '#include <project_vertex>'];
+    if (!shader.vertexShader.includes(start) || !shader.vertexShader.includes(place)) throw new Error('Three.js changed its shaders: check clearOfLeaves in wind.ts');
+    Object.assign(shader.uniforms, { wind: WIND.wind, onLeaves: on });
+    shader.vertexShader = shader.vertexShader.replace(start, `uniform float wind, onLeaves;\n${start}`).replace(place, `${place}
+      float away = length(mvPosition.xyz);
+      gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.5, ${CLEARS.toFixed(3)} * wind * onLeaves / max(away, 0.01))), 1.0);`);
+  };
+  return material;
 }

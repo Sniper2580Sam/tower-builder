@@ -61,6 +61,7 @@ MATERIAL.forEach((m, block) => { HIDES[block] = SOLID[block] && !m?.clear ? 1 : 
 /** 1 for leaves, and 1 for anything that can move in the wind or isn't there at all. */
 const LEAFY = new Uint8Array(256);
 for (const [name, block] of Object.entries(BLOCK)) if (name.endsWith('Leaves')) LEAFY[block] = 1;
+export const isLeafy = (block: number) => LEAFY[block] === 1;
 const LOOSE = LEAFY.map((leafy, block) => (leafy || block === BLOCK.air || isPlant(block) ? 1 : 0));
 /** Stands in for any block that isn't a full one, in the copy below: one that lets light past, and one that doesn't. */
 const THIN = 255;

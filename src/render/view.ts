@@ -15,7 +15,7 @@ import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
-import { brightness, certainDistance, createLandView, formShape, setOutdoors } from './blocks';
+import { brightness, certainDistance, createLandView, formShape, isLeafy, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
 import { TIPPED } from './down';
@@ -28,7 +28,7 @@ import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
 import { createTntView } from './tnt';
-import { setWind } from './wind';
+import { clearOfLeaves, setWind } from './wind';
 
 /** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
@@ -144,8 +144,9 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   land.follow(start.x, start.z, Infinity);
 
   // Slightly bigger than a block, so the lines don't sink into it.
+  const onLeaves = { value: 0 };
   const edges = (x: number, y: number, z: number, color: string) =>
-    new LineSegments(new EdgesGeometry(new BoxGeometry(x, y, z)), new LineBasicMaterial({ color }));
+    new LineSegments(new EdgesGeometry(new BoxGeometry(x, y, z)), clearOfLeaves(new LineBasicMaterial({ color }), onLeaves));
   // A dark line around the block, and a light one just inside each side, so one of them shows whatever the colour.
   // The light ones also stay in sight in a corner, where the blocks next door hide the dark one.
   const [out, inset] = [1.004, 0.975];
@@ -160,7 +161,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     const at = world.isSolid(x, y, z) ? y + 1 : y;
     return at < 0 || at >= HEIGHT ? 1 : brightness(light.chunk(x >> 4, z >> 4)[blockIndex(x & 15, at, z & 15)]!);
   };
-  const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, brightAt, air, effects);
+  const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, (x, y, z) => isLeafy(world.get(x, y, z)), brightAt, air, effects);
   const bangs = createTntView(scene, tuning.blastRadius, effects);
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
@@ -232,6 +233,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       ghost.show(plan);
       seen.set(eye.x, eye.y, eye.z);
       outline.visible = target !== null;
+      onLeaves.value = Number(target !== null && isLeafy(world.get(target.x, target.y, target.z)));
       // All of the Heartstone is outlined together.
       const whole = target && heart.at && world.get(target.x, target.y, target.z) === BLOCK.heartstone ? heart.at : null;
       if (whole) {

@@ -247,6 +247,8 @@ Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post
 
 Ben's request, 1 January 2027. Follow stage 1 of "Storms" in DESIGN.md: dark clouds, rain, blizzards, dust storms and distant thunder, different in each biome, with a warning as the sky darkens. Looks and sound only: nothing about the rules changes, and nothing is ever damaged. Work out when storms come in plain functions, from the seed and the world's clock. Measure it against "No strobing", and keep it running smoothly.
 
+From 1.38: turn up `wind` in `src/data/tuning.json`, or pass a higher number to `setWind`, for the gusts. Cap how far leaves move, or someone beside a tree sees inside them: at 3, they move about as far as the player's eye is from the block.
+
 ### 1.24 Forgiving jumps
 
 - Status: Done, 2027-01-01
