@@ -22,11 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
-- **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
-- **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
-- **Samuel:** May Ben's Claude build 2.20, damage that stays and tougher blocks? It's in your area. The builder's hammer (2.21) and slower bare hands (2.22) wait for it, and Ben asked for all three after playing the raids.
-- **Samuel:** Ben asked for smoother land, and has picked real slopes, where steps one block high become ramps, if you agree. Do you? The other choices are soft edges, or leaving it as it is. Real slopes are a big job, mostly in your area: walking, raiders, digging, water and building on a slope all change. There are pictures of all three at https://github.com/Sniper2580Sam/tower-builder/tree/1.46-softer-land/public/built/1.46
+- **Ben:** Samuel chose soft edges for smoother land (1.46), where only the look changes, not real slopes. Is that all right with you?
 
 ## Stage 1, step 1: collapse
 
@@ -313,13 +309,14 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.30 Fix: the game stops for a moment when something huge falls
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.5
+- Try: Build something big and top-heavy, with floors, then blow out a whole storey halfway up with TNT. Does it all come down without the game stopping for a moment?
 
 Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
 
-Where it's at: built on branch `1.30-hitch`, with its recording. The second agent found two rare differences from the old rule. Both are fixed and have tests, and it only needs to confirm that.
+Measured on a slow machine, 2 January 2027, with a keep of 30,000 blocks cut at half its height: the worst step went from 92 to 21 milliseconds, and from 141 to 35 with iron walls. The same blocks fall. Three things did it: reading the world a chunk at a time, looking only near new gaps instead of at everything already falling, and working out at most about 200 columns of smashed blocks in a step.
 
 ### 1.31 Fix: a few things may still flash too much
 
@@ -457,9 +454,10 @@ Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra bi
 
 ### 1.45 A compass
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.1
+- Try: Place the Heartstone, walk well away from it, then use the compass to find your way home. Is it easy to read, and does it get in the way?
 
 Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
 
@@ -683,6 +681,8 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
+Since 2 January 2027 the limit is 75% (see DESIGN.md), and the figures here are under it. Ask Samuel whether it still needs fixing.
+
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
 - Status: Ready to play, 2027-01-02
@@ -699,6 +699,8 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 - Needs: 1.6, 2.19, 3.17
 
 Ben's request after playing, 2 January 2027: "the durability of the more developed/harder blocks needs to be tougher too, its still a bit light. even if the blast radius is the same but blocks slowly deteriorate with each blast and instead of resetting they stay at that durability unless repaired". A blast now either destroys a block or leaves it untouched. Instead, every built block within the blast radius takes damage, more the closer it is, and the damage adds up and stays. Starting point: one TNT right beside it still breaks stone, fortified stone takes two and iron three. The cracks show how much is left. The damage is kept in `src/world/falling.ts` already, for landings and raiders' axes, and is saved. Check 1.7's collapses still feel the same, because toughness also decides what a landing smashes.
+
+Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
@@ -718,9 +720,10 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
+- Try: Place the Heartstone and press G. Hit a raider with the sword and the bow. Can you read how hurt they are, and how the Heartstone is doing?
 
 Ben's request, 2 January 2027: "a togglable setting to view an enemies health when they're damaged". A small bar over the head of anyone who's been hurt, which fades away after a few seconds without a hit. A switch in the settings turns it off, and the game remembers it on that computer.
 
@@ -755,6 +758,8 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 - Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
+
+Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.27 Safe while you get back up
 
