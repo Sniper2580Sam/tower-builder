@@ -33,5 +33,26 @@ export function readView(saved: string | null): ViewChoice {
   return view;
 }
 
+/** What the player has chosen to see on the screen. */
+export interface ShowChoice {
+  /** Health bars over anyone who has been hurt. */
+  foes: boolean;
+  /** The compass along the top. */
+  compass: boolean;
+}
+export const USUAL_SHOWS: Readonly<ShowChoice> = { foes: true, compass: true };
+
+/** Reads what was saved earlier. Anything missing or broken goes back to the usual setting. */
+export function readShows(saved: string | null): ShowChoice {
+  let found: Partial<Record<keyof ShowChoice, unknown>> | null = null;
+  try { found = JSON.parse(saved ?? 'null') as typeof found; } catch { /* broken */ }
+  const shows = { ...USUAL_SHOWS };
+  for (const part of Object.keys(shows) as (keyof ShowChoice)[]) {
+    const value = found?.[part];
+    if (typeof value === 'boolean') shows[part] = value;
+  }
+  return shows;
+}
+
 /** A setting in words, for next to its slider. */
 export const viewWords = (part: keyof ViewChoice, value: number) => (part === 'mouse' ? `${value}%` : `${value}°`);
