@@ -9722,5 +9722,5 @@ async function run(env, game, build) {
 	process.exit(0);
 }
 // server/main.mjs
-await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "96aa7f0285b0b7c5a839323d485245898832b5ea");
+await run(process.env, fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, ""), "3bde25ec72d123c1482ebe2595a279109d5586fb");
 export {};
