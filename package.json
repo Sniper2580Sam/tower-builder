@@ -9,11 +9,13 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build && node scripts/gallery.mjs",
+    "build:server": "vite build --config server/vite.config.ts",
+    "server": "npm run build && npm run build:server && node dist-server/server.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "task": "node scripts/tasks.mjs",
     "playtest": "npm run build && node scripts/playtest.mjs",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build && npm run build:server"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",

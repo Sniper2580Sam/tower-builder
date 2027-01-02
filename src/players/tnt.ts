@@ -32,6 +32,8 @@ export interface Tnt {
   canLight(cell: Cell | null): boolean;
   /** Puts out the first lit TNT along this line, up to `reach` away. Returns where it was hit, or null if there isn't any. */
   douse(eye: Cell, way: Cell, reach: number): Cell | null;
+  /** Puts out this lit TNT, or returns false if it has already gone. */
+  snuff(fuse: Fuse): boolean;
   /** Call every step, after the collapses. Blasts change the world and can start collapses. */
   step(dt: number): Blast[];
   readonly fuses: readonly Fuse[];
@@ -83,6 +85,17 @@ export function raggedness(seed: number, at: Cell, t: Tuning): (x: number, y: nu
     const loose = hash(hash(own, x, z), y, 41) / 2147483648 - 1;
     return 1 + t.blastRagged * Math.max(-1, Math.min(1, bulge * (1 - LOOSE) + loose * LOOSE));
   };
+}
+
+/** The first lit TNT along this line, and how far away it is, or null if there isn't any within `reach`. */
+export function fuseAlong(fuses: readonly Fuse[], eye: Cell, way: Cell, reach: number): { fuse: Fuse; far: number } | null {
+  let first: { fuse: Fuse; far: number } | null = null;
+  for (const fuse of fuses) {
+    const { x, y, z } = fuse;
+    const far = reachBox(eye, way, { x, y, z }, { x: x + 1, y: y + 1, z: z + 1 });
+    if (far < (first?.far ?? reach)) first = { fuse, far };
+  }
+  return first;
 }
 
 /** How wide and tall lit TNT is for bumping into things, in blocks. A little less than a block, so it never jams in a gap. */
@@ -188,15 +201,15 @@ export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: 
     plant: (cell) => start(cell, t.tntFuse, true),
     canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt,
     douse(eye, way, reach) {
-      let [best, far] = [null as Charge | null, reach];
-      for (const charge of charges) {
-        const { x, y, z } = charge.body;
-        const hit = reachBox(eye, way, { x: x - 0.5, y, z: z - 0.5 }, { x: x + 0.5, y: y + 1, z: z + 0.5 });
-        if (hit < far) [best, far] = [charge, hit];
-      }
-      if (!best) return null;
-      charges = charges.filter((one) => one !== best);
-      return { x: eye.x + way.x * far, y: eye.y + way.y * far, z: eye.z + way.z * far };
+      const hit = fuseAlong(charges, eye, way, reach);
+      if (!hit) return null;
+      charges = charges.filter((one) => one !== hit.fuse);
+      return { x: eye.x + way.x * hit.far, y: eye.y + way.y * hit.far, z: eye.z + way.z * hit.far };
+    },
+    snuff(fuse) {
+      const before = charges.length;
+      charges = charges.filter((one) => one !== fuse);
+      return charges.length < before;
     },
     step(dt) {
       const due: Charge[] = [];
