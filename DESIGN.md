@@ -180,6 +180,16 @@ Samuel's requests, 1 January 2027. The designs are in `concepts/bases`, and can 
 | Citadel | Cut stone | Thicker walls with battlements, towers, often a moat or river, usually two levels | A keep, a great hall, barracks, forge, stable, houses |
 | Dominion | The finest stone and carving | The largest walls and towers, a grand gatehouse, two levels | A great keep, a great hall and a small town |
 
+### Clans in enemy bases
+
+Samuel's idea, 2 January 2027: the clans in section 8 could hold enemy bases too, so attacking is as varied as defending. Ben hasn't weighed in yet. How it could work is *(proposed)*:
+
+- **One clan to a base.** Its banner shows whose it is from a distance, so players know what they're walking into.
+- **Who's inside:** that clan's own raiders, with more of the stronger ones in bigger bases.
+- **Where it is:** hill clan bases on hills and crags, sea clan bases by rivers and the coast, and forest clan bases in woods. The blocks still match the biome, as above.
+- **How it's defended:** the hill clan has walls, archers and TNT stores that players can set off. The sea clan has moats, and nets and deck bows on its walls. The forest clan has ditches, spikes and pens of beasts that can get loose.
+- **The other way round:** defenders guard instead of besieging, so rams, ladders and winches stay in their yards, and the tower beast is a lookout.
+
 ### Small landmarks
 
 Ben's request, 1 January 2027. The details are *(proposed)*.
@@ -700,13 +710,13 @@ No single base design should beat every type. Sappers also prevent players from 
 
 ### Clans, and stronger raiders
 
-Samuel's request, 2 January 2027. Ben hasn't weighed in yet.
+Samuel's request, 2 January 2027. He wants Ben's review before any of it goes ahead, because this is mostly Ben's area.
 
 - There's more than one clan, and each has its own kinds of raider. Every clan keeps one that attacks, one that shoots and one that breaks walls.
 - Each of those has stronger versions. A stronger one attacks in a different way, and isn't only tougher.
 - Raids get harder by mixing the stronger ones in. Numbers go up slowly too, and the weaker ones stay.
 
-The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until both have picked.
+The rest is *(proposed)*: 27 raiders in three clans (hill, sea and forest), how strong each is, and how raids grow are in [concepts/clans](concepts/clans/README.md), for the brothers to choose from. Neither has picked any yet. The roles in the table above are among them: the archer and the ram crew are in the hill clan, and the climber is the sea clan's ladder carrier. Modifiers such as fire and frost can still go on top of any clan. Don't build any of it until both have picked.
 
 - **Moats:** the sea clan swims fast and climbs out quickly, so a moat barely slows it. The wall behind still does, and their hooks reach across. A moat works as it does now against the other two. *(proposed)*
 - **Beasts** never go down into a ditch, and none of them digs the land. *(proposed)*
