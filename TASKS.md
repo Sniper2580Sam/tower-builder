@@ -31,7 +31,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Ben:** How big should raids get? Samuel's Claude suggests four levels, with about 10 raiders in the biggest wave for one player and 15 for two, then stronger ones instead of more. Only two fight any one player and the rest go for the Heartstone, so in a simple test one player lost to 12 at once. The other way is the five levels in `concepts/clans/`, up to 12 in a wave.
 - **Ben:** Should looted weapons have random perks, such as a spin, a fan of three arrows or a long-range shot? It's Samuel's idea. His Claude suggests yes, one on each weapon, and each with a cost, so that it's a new way to fight and not only more damage. The forge could put a perk you've found on your other weapons. Which ones would you want first?
 - **Ben:** Should armour have perks too, so that you can specialise as an archer, a front line fighter, a berserker or an engineer? It's also Samuel's idea. His Claude suggests yes, but after weapon perks have been played, and with each extra copy adding less, so that mixing is still good enough.
-- **Ben:** Should there be special arrows: fire with iron gear, frost with steel and lightning with diamond? Samuel likes magic but wasn't sure it fits, and hasn't chosen yet. His Claude suggests arrows, because they use a bow you already have. Full spells would be a second set of weapons that competes with TNT. A rare magic staff could still come much later.
+- **Ben:** Should there be special arrows: fire with iron gear, frost with steel and lightning with diamond? Samuel chose them over magic on 2 January 2027. His Claude suggested it, because they use a bow you already have, and full spells would be a second set of weapons that competes with TNT. Would you change any of the three?
 - **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
 
 ## Stage 1, step 1: collapse
@@ -1057,7 +1057,7 @@ Samuel's idea, 2 January 2027: random perks on looted weapons. Wait for Ben's an
 - Area: Players
 - Needs: 2.11, 3.21
 
-The first special arrow. Wait for both brothers to say yes to special arrows. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
+The first special arrow. Samuel said yes to special arrows on 2 January 2027. Wait for Ben's answer. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
 
 ## Stage 1, step 4: villages
 
