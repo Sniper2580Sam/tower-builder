@@ -33,9 +33,11 @@ export class World {
     let cells = this.chunks.get(key);
     if (!cells) {
       cells = this.land.chunk(cx, cz);
+      const forms = this.land.forms?.(cx, cz);
+      if (forms) this.shaped.set(key, forms);
       for (const [index, block] of this.changes.get(key) ?? []) {
         cells[index] = block & 255;
-        if (block > 255) this.formsIn(key)[index] = block >> 8;
+        if (block > 255 || this.shaped.has(key)) this.formsIn(key)[index] = block >> 8;
       }
       this.chunks.set(key, cells);
     }
@@ -107,6 +109,14 @@ export class World {
     const edits = [...this.edited].map((key) => ({ ...placeOf(key), changes: this.changes.get(key)! }));
     this.edited.clear();
     return edits;
+  }
+
+  /** Everywhere this block has been placed. It looks through every change, so it's for when a world opens. */
+  placed(block: number): { x: number; y: number; z: number }[] {
+    return [...this.changes].flatMap(([key, changes]) => {
+      const { cx, cz } = placeOf(key);
+      return [...changes].filter(([, one]) => (one & 255) === block).map(([index]) => ({ x: cx * CHUNK + (index & 15), y: index >> 8, z: cz * CHUNK + ((index >> 4) & 15) }));
+    });
   }
 
   /** Puts back the changes to one chunk from a saved world. Do this before anything reads the chunk. */

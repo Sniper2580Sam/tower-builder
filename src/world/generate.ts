@@ -11,6 +11,8 @@ export const blockIndex = (x: number, y: number, z: number) => (y << 8) | (z << 
 export interface Land {
   /** Fills in one chunk. The same chunk always comes out the same, whatever order they're made in. */
   chunk(cx: number, cz: number): Uint8Array;
+  /** The shape of each block in a chunk, in the same order, if any of them isn't a full one. See shapes.ts. */
+  forms?(cx: number, cz: number): Uint8Array | undefined;
   /** Where a player starts: the middle of the feet, standing on the ground. */
   start(): { x: number; y: number; z: number };
 }

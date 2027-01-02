@@ -8,7 +8,7 @@ import { facing, findTarget, type Target } from './aim';
 import { eyeOf, GAP, type Player, tallOf, type Tuning } from './player';
 
 /** What players can place, in the order of the number keys. There are only ten keys, so the rest are reached by scrolling. */
-export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron', 'fortified'] as const;
+export const PLACEABLE = ['wood', 'stone', 'pineWood', 'oliveWood', 'spruceWood', 'acaciaWood', 'hardwood', 'tnt', 'glass', 'lamp', 'iron', 'fortified', 'ballista'] as const;
 const WOODEN: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'fence'];
 const STONY: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'post', 'beam', 'wall'];
 /** The shapes each can be made in, in the order the shape key goes through them. Anything not listed is always a full block. */
@@ -20,7 +20,7 @@ const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> 
 export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];
 
 /** What comes after the blocks on the hotbar, each with its own key. */
-export const WEAPONS = ['sword', 'bow'] as const;
+export const WEAPONS = ['sword', 'bow', 'spear'] as const;
 /** The weapon in this slot, or null if it's a block. */
 export const weaponIn = (slot: number): (typeof WEAPONS)[number] | null => WEAPONS[slot - PLACEABLE.length] ?? null;
 
@@ -74,6 +74,8 @@ export function planFor(world: World, target: Target, slot: number, shape: Shape
   // Building on a plant replaces it.
   const cell = isPlant(aimed) ? target.block : target.front;
   if (SOLID[world.get(cell.x, cell.y, cell.z)]) return null;
+  // A ballista stands on something, and its bow needs the space above.
+  if (kind === 'ballista') return world.boxes(cell.x, cell.y - 1, cell.z).some((box) => box[4] === 16) && !SOLID[world.get(cell.x, cell.y + 1, cell.z)] ? { cell, block, form: 0 } : null;
   const upright = side !== UP && side !== DOWN;
   // Which way the front faces: back towards the player.
   const back = facing(yaw, 0);

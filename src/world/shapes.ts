@@ -7,7 +7,10 @@
 export type Box = readonly [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
 
 /** Never change a number once a world might be saved with it. Add new ones at the end. */
-export const SHAPE = { full: 0, slab: 1, stairs: 2, half: 3, post: 4, beam: 5, fence: 6, wall: 7, pane: 8, bars: 9 } as const;
+export const SHAPE = { full: 0, slab: 1, stairs: 2, half: 3, post: 4, beam: 5, fence: 6, wall: 7, pane: 8, bars: 9,
+  // Only in places the world makes, for now. Most stand in for something that isn't built yet: see convert.ts.
+  lying: 10, layer: 11, panel: 12, tip: 13, pole: 14, ladder: 15, sheet: 16, braceLeft: 17, braceRight: 18, cross: 19, stud: 20,
+  table: 21, seat: 22, shelf: 23, chest: 24, bed: 25, lantern: 26, bracket: 27, rod: 28 } as const;
 export type ShapeName = keyof typeof SHAPE;
 const SHAPES = Object.keys(SHAPE) as ShapeName[];
 
@@ -28,6 +31,8 @@ export const isFlipped = (form: number) => form > 127;
 export const isForm = (form: number) => Number.isInteger(form) && form >= 0 && form < 256 && shapeOf(form) < SHAPES.length;
 
 const FULL: readonly Box[] = [[0, 0, 0, 16, 16, 16]];
+/** A diagonal timber across the front of a half-depth wall, in small steps. */
+const slant = (way: number): Box[] => Array.from({ length: 8 }, (_, i): Box => { const x = way > 0 ? i * 2 : 14 - i * 2; return [Math.max(0, x - 2), i * 2, 9, Math.min(16, x + 4), i * 2 + 2, 12.5]; });
 /** Each shape facing the first way, with nothing around it. */
 const BASE: Record<ShapeName, readonly Box[]> = {
   full: FULL,
@@ -41,6 +46,25 @@ const BASE: Record<ShapeName, readonly Box[]> = {
   wall: [[4, 0, 4, 12, 16, 12]],
   pane: [[7, 0, 7, 9, 16, 9]],
   bars: [[7, 0, 7, 9, 16, 9]],
+  // A log on its side, along the way it faces.
+  lying: FULL,
+  layer: [[0, 0, 0, 16, 3, 16]],
+  panel: [[0, 0, 0, 16, 16, 3]],
+  tip: [[1, 0, 1, 15, 4, 15], [3, 4, 3, 13, 8, 13], [5, 8, 5, 11, 12, 11], [7, 12, 7, 9, 16, 9]],
+  pole: [[6.5, 0, 6.5, 9.5, 16, 9.5]],
+  ladder: [[2, 0, 0, 4, 16, 2], [12, 0, 0, 14, 16, 2], [4, 2, 0, 12, 4, 1.5], [4, 6, 0, 12, 8, 1.5], [4, 10, 0, 12, 12, 1.5], [4, 14, 0, 12, 16, 1.5]],
+  sheet: [[0, 0, 7.4, 16, 16, 8.6]],
+  // Half-depth walls with timber on the front. The first box is the wall, and the rest are timber.
+  braceLeft: [[0, 0, 0, 16, 16, 9], ...slant(1)], braceRight: [[0, 0, 0, 16, 16, 9], ...slant(-1)], cross: [[0, 0, 0, 16, 16, 9], ...slant(1), ...slant(-1)],
+  stud: [[0, 0, 0, 16, 16, 9], [5, 0, 9, 11, 16, 12.5]],
+  table: [[0, 13, 0, 16, 16, 16], [1, 0, 1, 4, 13, 4], [12, 0, 1, 15, 13, 4], [1, 0, 12, 4, 13, 15], [12, 0, 12, 15, 13, 15]],
+  seat: [[3, 7, 3, 13, 9, 13], [3, 0, 3, 5, 7, 5], [11, 0, 3, 13, 7, 5], [3, 0, 11, 5, 7, 13], [11, 0, 11, 13, 7, 13], [3, 9, 3, 13, 16, 5]],
+  shelf: [[0, 0, 0, 16, 16, 1], [0, 0, 0, 1, 16, 7], [15, 0, 0, 16, 16, 7], [0, 0, 0, 16, 1, 7], [0, 7.5, 0, 16, 8.5, 7], [0, 15, 0, 16, 16, 7], [1, 1, 1, 15, 6, 5], [1, 8.5, 1, 15, 14, 5]],
+  chest: [[1, 0, 3, 15, 10, 13], [0.8, 6.2, 2.6, 15.2, 7, 13.4], [7, 4, 12.5, 9, 7.5, 14]],
+  bed: [[0, 2, 0, 16, 5, 16], [0.5, 5, 0, 15.5, 8.5, 16]],
+  lantern: [[5, 0, 5, 11, 7, 11], [4, 7, 4, 12, 8.5, 12], [6, 8.5, 6, 10, 10, 10]],
+  rod: [[6, 6, 0, 10, 10, 16]],
+  bracket: [[4, 12, 0, 12, 16, 16], [4, 8, 0, 12, 12, 12], [4, 4, 0, 12, 8, 8], [4, 0, 0, 12, 4, 4]],
 };
 /** The part that reaches out to one neighbour, for shapes that join up with what's beside them. Facing the first way. */
 const ARMS: Partial<Record<ShapeName, readonly Box[]>> = {
@@ -50,11 +74,21 @@ const ARMS: Partial<Record<ShapeName, readonly Box[]>> = {
   bars: [[7.4, 1, 9, 8.6, 2.5, 16], [7.4, 13.5, 9, 8.6, 15, 16], [7.2, 0, 11, 8.8, 16, 12.6], [7.2, 0, 14.3, 8.8, 16, 15.9]],
 };
 /** How much of a full block each is, for its weight, how hard it is to smash, and later what it costs. */
-const SHARE: Record<ShapeName, number> = { full: 1, slab: 0.5, stairs: 0.75, half: 0.5, post: 0.4, beam: 0.5, fence: 0.2, wall: 0.4, pane: 0.15, bars: 0.15 };
+const SHARE: Record<ShapeName, number> = { full: 1, slab: 0.5, stairs: 0.75, half: 0.5, post: 0.4, beam: 0.5, fence: 0.2, wall: 0.4, pane: 0.15, bars: 0.15,
+  lying: 1, layer: 0.1, panel: 0.2, tip: 0.3, pole: 0.1, ladder: 0.1, sheet: 0.05, braceLeft: 0.5, braceRight: 0.5, cross: 0.5, stud: 0.5,
+  table: 0.2, seat: 0.2, shelf: 0.3, chest: 0.3, bed: 0.3, lantern: 0.1, bracket: 0.4, rod: 0.1 };
 export const shareOf = (form: number) => SHARE[SHAPES[shapeOf(form)]!];
 /** Shapes that light can't get past. They fill a whole side of their block. */
-const STOPS: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half'];
+const STOPS: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'lying', 'braceLeft', 'braceRight', 'cross', 'stud'];
 export const stopsLight = (form: number) => STOPS.includes(SHAPES[shapeOf(form)]!);
+
+const SLANTED: readonly ShapeName[] = ['braceLeft', 'braceRight', 'cross'];
+/** Things that hang on to whatever is beside, above or below them, and carry nothing but each other. */
+const HOLDS_ON: readonly ShapeName[] = ['layer', 'panel', 'tip', 'pole', 'ladder', 'sheet', 'table', 'seat', 'shelf', 'chest', 'bed', 'lantern', 'rod'];
+/** The ones fixed to what's behind them. The rest stand on what's below, or hang from what's above if they're upside down. */
+const HUNG: readonly ShapeName[] = ['panel', 'ladder', 'shelf', 'rod'];
+/** 1 for each form that only holds on. */
+export const FITTING = Uint8Array.from({ length: 256 }, (_, form) => Number(isForm(form) && HOLDS_ON.includes(SHAPES[shapeOf(form)]!)));
 
 /** Turns a box a quarter to the left, `way` times. */
 const spin = (box: Box, way: number): Box => {
@@ -80,7 +114,10 @@ function squares(boxes: readonly Box[], side: number): number {
 const GRIPS: Grip[][] = Array.from({ length: 256 }, (_, form) => {
   if (!isForm(form)) return [];
   const name = SHAPES[shapeOf(form)]!;
-  const boxes = place(BASE[name], form);
+  // Slanting timber on the front of a wall is only for show: what matters is the wall.
+  const boxes = place(SLANTED.includes(name) ? BASE[name].slice(0, 1) : BASE[name], form);
+  // They reach whatever is there, on any side.
+  if (FITTING[form]) return SIDE.map((): Grip => ({ inset: 0, reaches: true, touches: 0xffff }));
   return SIDE.map((_step, side): Grip => {
     const axis = side >> 1;
     const back = (box: Box) => (side & 1 ? box[axis]! : 16 - box[axis + 3]!);
@@ -127,6 +164,12 @@ export function boxesAt(world: Formed, x: number, y: number, z: number, form = w
     const next = world.form(x + dx, y + dy, z + dz);
     return joins(form, next, side) ? GRIPS[next]![side ^ 1]!.inset : -1;
   });
+  if (FITTING[form]) {
+    // Stands on, or is fixed to, whatever is there, even if that stops short of its edge.
+    const side = HUNG.includes(name) ? SIDE_OF_WAY[(wayOf(form) + 2) & 3]! : isFlipped(form) ? UP : DOWN;
+    const by = Math.max(0, gaps[side]!) * (side & 1 ? -1 : 1);
+    return remember(`${form},${side},${by}`, () => place(BASE[name], form).map((box) => box.map((v, i) => (i % 3 === side >> 1 ? v + by : v)) as unknown as Box));
+  }
   const arms = ARMS[name];
   if (!arms) {
     return remember(`${form},${gaps}`, () => place(BASE[name], form).map((box) => {

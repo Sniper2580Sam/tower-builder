@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BASES } from '../concepts/bases/examples';
 import { PIECES, pieceNames } from '../concepts/bases/catalogue';
-import { type Grown, grow, mostlyIn } from '../concepts/bases/grow';
-import { Build } from '../concepts/bases/kit/grid';
-import { type Region, REGIONS, styleFor, type Tier } from '../concepts/bases/kit/style';
-import { check, falling, floating, steady } from '../concepts/bases/stands';
+import { type Grown, grow, mostlyIn } from '../src/world/kit/grow';
+import { Build } from '../src/world/kit/grid';
+import { type Region, REGIONS, styleFor, type Tier } from '../src/world/kit/style';
+import { check, falling, floating, steady } from '../src/world/kit/stands';
 import { shutOut } from './walk';
 
 const regions = Object.keys(REGIONS) as Region[];
