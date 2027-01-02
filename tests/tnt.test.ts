@@ -86,7 +86,7 @@ describe('a blast', () => {
   it('reaches less far into tougher blocks, and never further than into wood', () => {
     const reach = (block: number, form = 0) => blastReach(block, form, tuning);
     expect([reach(wood), reach(tnt), reach(BLOCK.glass), reach(BLOCK.oakLog), reach(BLOCK.oakLeaves)]).toEqual(Array(5).fill(tuning.blastRadius));
-    for (const soft of [BLOCK.grass, BLOCK.dirt, BLOCK.sand, BLOCK.snow]) expect(reach(soft)).toBe(tuning.blastDigs);
+    for (const soft of [BLOCK.grass, BLOCK.dirt, BLOCK.sand, BLOCK.snow, BLOCK.ice]) expect(reach(soft)).toBe(tuning.blastDigs);
     for (const hard of [rock, BLOCK.limestone, BLOCK.basalt]) expect(reach(hard)).toBe(tuning.blastDigsRock);
     expect(reach(rock)).toBeLessThan(reach(BLOCK.dirt));
     // Whatever touches the TNT, corner to corner too.

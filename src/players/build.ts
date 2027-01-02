@@ -133,6 +133,8 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
     get struck(): Struck | null { return struck; },
     /** Everything that's cracked from being hit. */
     get dug(): readonly Struck[] { return [...dug.values()]; },
+    /** Forgets a click that was waiting its turn. Call it when the player stops playing, or it would count when they come back. */
+    ease(): void { again = ''; },
     step(player: Player, target: Target | null, hands: Hands, dt: number, yaw = 0): Target['block'] | null {
       wait = Math.max(0, wait - dt);
       rest = Math.max(0, rest - dt);
@@ -144,7 +146,10 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
       if (broke && (broke.ago += dt) >= t.putBack) broke = null;
       const wants = (b: Button) => b.clicked || (b.held && wait === 0);
       const aimed = target ? `${target.block.x},${target.block.y},${target.block.z}` : '';
-      if (again !== aimed) again = '';
+      const kind = PLACEABLE[hands.slot];
+      if (again !== aimed || !kind) again = '';
+      // A click that did something else, like putting out TNT, doesn't go on to hit what was behind it.
+      if (!target && hands.breaking.clicked) wait = t.buildRepeat;
       const breaking = wants(hands.breaking) || (again !== '' && rest === 0);
       if (breaking) late = null;
       if (late && !broke) {
@@ -152,7 +157,6 @@ export function createBuilder(world: World, t: Tuning, keeps: (cell: Target['blo
         late = null;
         if (!SOLID[world.get(plan.cell.x, plan.cell.y, plan.cell.z)]) return place(plan, player);
       }
-      const kind = PLACEABLE[hands.slot];
       // With a weapon out, the buttons are for fighting. The hammer has rules of its own: see hammer.ts.
       if (!target || !kind || (!breaking && !wants(hands.placing))) return null;
       if (breaking) {

@@ -193,6 +193,19 @@ describe('breaking and placing', () => {
     step({ breaking: click });
     expect(hitsIn(0.5, -0.9)).toBe(0);
   });
+  it('forgets a click made too soon when a weapon comes out, or the player stops playing', () => {
+    const { builder, step } = stony();
+    const waits = () => { for (let t = 0; t < tuning.digRepeat; t += DT) step(); step({ breaking: click }); step({ breaking: click }); };
+    const hits = () => { let n = 0; for (let t = 0; t < 1; t += DT) { step(); if (builder.struck) n++; } return n; };
+    waits();
+    step({ slot: PLACEABLE.length });
+    expect(hits()).toBe(0);
+    waits();
+    builder.ease();
+    expect(hits()).toBe(0);
+    waits();
+    expect(hits()).toBe(1);
+  });
   it('keeps hitting while the button is held', () => {
     const { world, step } = stony();
     let steps = 0;
@@ -230,9 +243,10 @@ describe('breaking and placing', () => {
     const collapses = createCollapses(world, tuning);
     const builder = createBuilder(world, tuning, undefined, ({ x, y, z }) => collapses.damaged().find((one) => one.x === x && one.y === y && one.z === z)?.hurt ?? 0);
     while ((collapses.damaged()[0]?.hurt ?? 0) < 0.5) collapses.strike({ x: 0, y: 9, z: 0 }, tuning.raiderBreaks);
+    const { hurt } = collapses.damaged()[0]!;
     let hits = 1;
     while (!builder.step(player, aim(player, 0, DOWN, world, tuning), { ...none, breaking: click }, DT)) if (builder.struck) hits++;
-    expect(hits).toBeLessThanOrEqual(7);
+    expect(hits).toBe(Math.ceil(13 * (1 - hurt)));
   });
   it.each([['a lamp', PLACEABLE.indexOf('lamp')], ['a block in the same space', PLACEABLE.indexOf('glass')]])('never lets %s go on and off fast enough to flash', (_, slot) => {
     const { world, step } = setUp();
