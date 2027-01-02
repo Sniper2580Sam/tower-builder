@@ -24,6 +24,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
 - **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
+- **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
 
 ## Stage 1, step 1: collapse
 
@@ -448,6 +449,19 @@ Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra bi
 
 Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
 
+### 1.46 Mock-ups: land with softer edges
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11
+
+Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so it feels less minecrafty - similar to enshrouded, still grid world but smoothed off terrain edges etc." Make pictures of two versions in the real game, for the brothers to choose from, without changing the game yet:
+
+1. **Soft edges.** The land is still steps, with its corners and lips rounded and worn. Only how it looks changes.
+2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
+
+What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -684,6 +698,14 @@ Three small things Ben found while playing, 2 January 2027:
 - Needs: 2.8
 
 Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite right it looks like he's trying to stab someone with a dagger.. not swiftly swing a sword... also his wrist.... that does not look healthy". At rest, the forearm runs into the back of the hand at a sharp angle instead of lining up behind the grip. Give the arm a natural pose, both at rest and all the way through each cut, and measure how far the wrist bends. Each cut should be wide, led by the edge, with the blade trailing behind the hand and then whipping through. It has to stay within "No strobing" in DESIGN.md, and swing as quickly as it does now.
+
+### 2.26 Ready-made walls, towers and houses
+
+- Status: To do
+- Area: World
+- Needs: 1.14, 3.11
+
+Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
 ## Stage 1, step 3: the loop
 
