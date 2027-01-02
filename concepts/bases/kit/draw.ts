@@ -50,6 +50,14 @@ class Mesh {
   }
 }
 
+/* MOCK-UP ONLY, for 1.50. Never merge this. ?soft=1 wears the edges and slopes the roofs, and ?soft=2 wears them more. */
+const SOFT = typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('soft') ?? 0);
+const ROOF = /^(terracotta|thatch|slate|shakes|clay|barkRoof|snowTop)/;
+const LAND = /^(grass|dirt|alpineGrass|dryGrass|forestGrass|snow$|redRock|sandRock|limeRock|graniteRock|paleRock|basaltRock|mossRock)/;
+const isRoof = (kind: Kind) => ROOF.test(kind.block) || (/^(stairs|cube|slab)$/.test(kind.shape) && /PlankDark$/.test(kind.block));
+/** How far to soften, sideways and up and down. Round towers are stepped in plan, so the softest version softens stone further sideways. */
+const reachOf = (kind: Kind): [number, number] => isRoof(kind) ? [0.5, 0.5] : LAND.test(kind.block) ? [0.35, 0.35] : /Rough|Small|Brick|Smooth|Carved/.test(kind.block) && !/Plank/.test(kind.block) ? (SOFT === 2 ? [0.5, 0.17] : [0.15, 0.15]) : [0.09, 0.09];
+
 export function draw(build: Build): Drawn {
   const { low, high } = build.bounds();
   const [wx, wy, wz] = [high[0] - low[0] + 3, high[1] - low[1] + 3, high[2] - low[2] + 3];
@@ -109,6 +117,71 @@ export function draw(build: Build): Drawn {
     return Math.min(1.6, sum);
   };
 
+  const reachAt = new Map<string, [number, number]>();
+  /** How far to soften round a point: the most of anything that touches it, so everything that shares the point agrees. */
+  const soften = (x: number, y: number, z: number): [number, number] => {
+    const key = `${Math.round(x * 64)},${Math.round(y * 64)},${Math.round(z * 64)}`;
+    let most = reachAt.get(key);
+    if (most !== undefined) return most;
+    most = [0, 0];
+    for (const cx of new Set([Math.floor(x - 0.01), Math.floor(x + 0.01)])) for (const cy of new Set([Math.floor(y - 0.01), Math.floor(y + 0.01)])) for (const cz of new Set([Math.floor(z - 0.01), Math.floor(z + 0.01)])) {
+      const kind = look.get(cx, cy, cz);
+      if (kind && !THIN.has(kind.shape) && kind.block !== 'water' && !isCutOut(kind.block)) { const [a, b] = reachOf(kind); most = [Math.max(most[0], a), Math.max(most[1], b)]; }
+    }
+    reachAt.set(key, most);
+    return most;
+  };
+  /** How full it is round a point, and which way it gets fuller. */
+  const fullness = (px: number, py: number, pz: number, R: number, UP: number): [number, number, number, number] => {
+    const P = [px, py, pz] as const;
+    const RS = [R, UP, R] as const;
+    let [o, gx, gy, gz] = [0, 0, 0, 0];
+    for (let cx = Math.floor(px - R); cx <= Math.floor(px + R); cx++) for (let cy = Math.floor(py - UP); cy <= Math.floor(py + UP); cy++) for (let cz = Math.floor(pz - R); cz <= Math.floor(pz + R); cz++) {
+      const kind = look.get(cx, cy, cz);
+      if (!kind || THIN.has(kind.shape) || kind.block === 'water') continue;
+      const C = [cx, cy, cz] as const;
+      for (const box of isFull(kind) ? CUBE : boxesOf(cx, cy, cz, kind)) {
+        const size = [0, 0, 0]; const grow = [0, 0, 0];
+        for (let i = 0; i < 3; i++) {
+          const [low, high] = [C[i]! + box[i]! / 16, C[i]! + box[i + 3]! / 16];
+          const r = RS[i]!;
+          size[i] = Math.max(0, Math.min(high, P[i]! + r) - Math.max(low, P[i]! - r)) / (2 * r);
+          grow[i] = ((P[i]! + r < high && P[i]! + r > low ? 1 : 0) - (P[i]! - r > low && P[i]! - r < high ? 1 : 0)) / (2 * r);
+        }
+        o += size[0]! * size[1]! * size[2]!;
+        gx += grow[0]! * size[1]! * size[2]!; gy += grow[1]! * size[0]! * size[2]!; gz += grow[2]! * size[0]! * size[1]!;
+      }
+    }
+    return [o, gx, gy, gz];
+  };
+  const moved = new Map<string, { p: [number, number, number]; n: [number, number, number] | null }>();
+  const worn = (px: number, py: number, pz: number) => {
+    const key = `${Math.round(px * 64)},${Math.round(py * 64)},${Math.round(pz * 64)}`;
+    let found = moved.get(key);
+    if (found) return found;
+    const [R, UP] = soften(px, py, pz);
+    const p: [number, number, number] = [px, py, pz];
+    let n: [number, number, number] | null = null;
+    if (R) {
+      let g = fullness(px, py, pz, R, UP);
+      for (let i = 0; i < 12 && Math.abs(g[0] - 0.5) > 0.01; i++) {
+        const size = g[1] ** 2 + g[2] ** 2 + g[3] ** 2;
+        if (size < 0.02) break;
+        const move = (Math.max(-0.16, Math.min(0.16, ((0.5 - g[0]) / size) * Math.sqrt(size))) / Math.sqrt(size));
+        p[0] += g[1] * move; p[1] += g[2] * move; p[2] += g[3] * move;
+        g = fullness(p[0], p[1], p[2], R, UP);
+      }
+      const size = Math.hypot(g[1], g[2], g[3]);
+      if (size > 0.1) n = [-g[1] / size, -g[2] / size, -g[3] / size];
+      const far = Math.hypot(p[0] - px, p[1] - py, p[2] - pz);
+      if (far > R * 1.5) { const keep = (R * 1.5) / far; p[0] = px + (p[0] - px) * keep; p[1] = py + (p[1] - py) * keep; p[2] = pz + (p[2] - pz) * keep; }
+      // Old stone isn't perfectly even.
+      if (n && !(UP > 0.3) && UP > 0.1) { const v = (chance(Math.round(px * 16), Math.round(py * 16), Math.round(pz * 16), 31) - 0.5) * 0.03; p[0] += n[0] * v; p[1] += n[1] * v; p[2] += n[2] * v; }
+    }
+    moved.set(key, (found = { p, n }));
+    return found;
+  };
+
   const [solid, cutOut, water] = [new Mesh(), new Mesh(), new Mesh()];
   for (const [key, kind] of build.cells) {
     const [x, y, z] = B.place(key);
@@ -164,6 +237,7 @@ export function draw(build: Build): Drawn {
             const wide = probe(0.6, -0.1, 0.6) + probe(-0.1, 0.6, 0.6) + probe(0.6, 0.6, 0.6);
             light = (near === 2 ? 0.52 : 1 - near * 0.2 - both * 0.14) * (1 - wide * 0.05);
           }
+          if (SOFT && isRoof(kind)) light = Math.max(light, 0.93);
           shades.push(light);
           const lightOut = light * tone;
           into.position.push(x + p[0]!, y + p[1]! - (kind.block === 'water' ? 0.14 : 0), z + p[2]!);
@@ -172,6 +246,29 @@ export function draw(build: Build): Drawn {
           if (swap) [pu, pv] = [pv, pu];
           into.look.push(pu, pv, picture);
           into.light.push(lightOut, glow, glow ? 0 : warmth(x + p[0]!, y + p[1]!, z + p[2]!, n));
+        }
+        if (SOFT && into === solid && !THIN.has(kind.shape) && !glow) {
+          // Cut into small pieces, which are then moved onto the softened surface.
+          const grab = (list: number[], size: number) => list.splice(first * size, 4 * size);
+          const [, , looks, lights] = [grab(into.position, 3), grab(into.normal, 3), grab(into.look, 3), grab(into.light, 3)];
+          const cuts = (i: number) => [...new Set([box[i]!, box[i + 3]!, ...[2, 5, 8, 11, 14].filter((c) => c > box[i]! && c < box[i + 3]!)])].sort((a, b) => a - b);
+          const [us, vs] = [cuts(u), cuts(v)];
+          const turned = (axis === 1 ? outward > 0 : axis === 0 ? outward > 0 : outward < 0);
+          for (const b of vs) for (const a of us) {
+            const [fu, fv] = [(a - box[u]!) / (box[u + 3]! - box[u]!), (b - box[v]!) / (box[v + 3]! - box[v]!)];
+            const mix = (list: number[], k: number) => (list[k]! * (1 - fu) + list[3 + k]! * fu) * (1 - fv) + (list[9 + k]! * (1 - fu) + list[6 + k]! * fu) * fv;
+            const q: [number, number, number] = [x, y, z];
+            q[axis] += level / 16; q[u] += a / 16; q[v] += b / 16;
+            const { p, n: way } = worn(...q);
+            into.position.push(...p); into.normal.push(...(way ?? n));
+            into.look.push(mix(looks, 0), mix(looks, 1), picture); into.light.push(mix(lights, 0), 0, mix(lights, 2));
+          }
+          for (let j = 0; j + 1 < vs.length; j++) for (let i = 0; i + 1 < us.length; i++) {
+            const at0 = first + j * us.length + i;
+            const [a, b, c, d] = [at0, at0 + 1, at0 + us.length + 1, at0 + us.length];
+            if (turned) into.index.push(a, d, c, a, c, b); else into.index.push(a, b, c, a, c, d);
+          }
+          return;
         }
         // Corners go round one way or the other, depending on the side, so they always face out.
         const flip = (axis === 1 ? outward > 0 : axis === 0 ? outward > 0 : outward < 0);
