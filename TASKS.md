@@ -718,9 +718,10 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
+- Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
 
 Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite right it looks like he's trying to stab someone with a dagger.. not swiftly swing a sword... also his wrist.... that does not look healthy". At rest, the forearm runs into the back of the hand at a sharp angle instead of lining up behind the grip. Give the arm a natural pose, both at rest and all the way through each cut, and measure how far the wrist bends. Each cut should be wide, led by the edge, with the blade trailing behind the hand and then whipping through. It has to stay within "No strobing" in DESIGN.md, and swing as quickly as it does now.
 
