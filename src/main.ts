@@ -65,6 +65,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
+  const moving = left && !biome ? save.motion : null;
   const start = left && !biome ? left : { ...home, yaw: biome ? 0 : land.places.first(home), pitch: 0, slot: left?.slot ?? 0 };
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
@@ -86,7 +87,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const post = land.places.ruin && postOf(land.places.ruin, land.places.made(land.places.ruin));
   const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) === post.block, tuning);
   const dangers = createDangers(tuning);
-  const falls = createFalls(tuning);
+  const falls = createFalls(tuning, moving?.top);
   const light = createLight(world);
   const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, effects, settings, start);
   const sound = createSound();
@@ -104,6 +105,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   }, start, save.shapes);
 
   let player = createPlayer(start);
+  if (moving) Object.assign(player, { vx: moving.vx, vy: moving.vy, vz: moving.vz, crouched: moving.crouched, low: moving.crouched ? 1 : 0 });
   // The land can change in an update. Never leave anyone stuck inside it.
   for (let up = 0; up < HEIGHT && hitsBlock(player, world.isSolid, tuning, world.boxes); up++) player.y++;
   let before = player;
@@ -129,6 +131,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       unsettled: { ...collapses.unsettled(), ...tnt.unsettled() },
       heart: heart.wounds,
       condition: life.health.now < tuning.health || life.health.safe || breath.share < 1 ? { health: life.health.now, calm: Math.min(life.health.calm, LONG_AGO), down: life.down, air: breath.share, safe: life.health.safe ?? 0 } : null,
+      motion: player.onGround && !player.crouched ? null : { vx: player.vx, vy: player.vy, vz: player.vz, top: falls.from ?? player.y, crouched: player.crouched },
       raid: raid.saved(),
       shapes: input.shapes(),
     }),

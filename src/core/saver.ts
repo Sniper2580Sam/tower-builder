@@ -12,7 +12,7 @@ export interface Running {
   heartstone(): Spot | null;
   time(): number;
   /** Everything else that a saved world carries on from. */
-  rest(): Pick<About, 'unsettled' | 'heart' | 'condition' | 'raid' | 'shapes'>;
+  rest(): Pick<About, 'unsettled' | 'heart' | 'condition' | 'motion' | 'raid' | 'shapes'>;
   /** Chunks changed since this was last called. */
   edits(): { cx: number; cz: number; changes: ReadonlyMap<number, number> }[];
 }

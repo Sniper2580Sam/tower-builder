@@ -414,11 +414,9 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 - Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.15
-- Try: Place the Heartstone, press G, and let the raiders hurt you and it. Then reload the page. Your health, the Heartstone's and the raiders should all be as you left them. Try it again while you're down: does the wait carry on?
+- Try: Place the Heartstone, press G, and let the raiders hurt you and it. Then reload the page. Your health, the Heartstone's and the raiders should all be as you left them. Try it again while you're down: does the wait carry on? Then jump off something high and reload before you land: the fall should still hurt.
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
-
-Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
 
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 

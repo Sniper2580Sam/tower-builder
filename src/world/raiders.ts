@@ -29,6 +29,9 @@ const UNSEEN = 26;
 
 interface Place { x: number; y: number; z: number }
 
+/** A raid in a saved world. */
+interface Saved { coming: number; raiders: (Place & { yaw: number; health: number; wears: Wears; up: Place | null })[] }
+
 /** What raiders turn up in, taking turns, so that every raid has a mix. */
 export const DRESSED = ['leather', 'padding', 'mail'] as const satisfies readonly Wears[];
 
@@ -393,17 +396,19 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
     /** Puts one somewhere. */
     add,
     /** Everyone still fighting, for a saved world, or null if there's no raid. */
-    saved(): { coming: number; raiders: (Place & { yaw: number; health: number; wears: Wears })[] } | null {
-      const fighting = raiders.filter(({ beaten, leaving, health }) => beaten === null && !leaving && health.now > 0);
-      return coming || fighting.length ? { coming, raiders: fighting.map(({ x, y, z, yaw, health, wears = 'mail' }) => ({ x, y, z, yaw, health: health.now, wears })) } : null;
+    saved(): Saved | null {
+      const fighting = minds.filter(({ raider }) => raider.beaten === null && !raider.leaving && raider.health.now > 0);
+      return coming || fighting.length ? { coming, raiders: fighting.map(({ raider: { x, y, z, yaw, health, wears = 'mail' }, up }) => ({ x, y, z, yaw, health: health.now, wears, up })) } : null;
     },
     /** Carries on from a saved world. */
-    resume(from: { coming: number; raiders: readonly (Place & { yaw: number; health: number; wears: Wears })[] } | null): void {
+    resume(from: Saved | null): void {
       coming += from?.coming ?? 0;
-      for (const { x, y, z, yaw, health, wears } of from?.raiders ?? []) {
+      for (const { x, y, z, yaw, health, wears, up } of from?.raiders ?? []) {
         const raider = add({ x, y, z }, wears);
         raider.yaw = yaw;
         raider.health.now = Math.min(raider.health.most, health);
+        raider.climbing = up !== null;
+        Object.assign(minds.at(-1)!, { up, before: raider.health.now });
       }
     },
     /** Call after blocks change, wherever they are. */

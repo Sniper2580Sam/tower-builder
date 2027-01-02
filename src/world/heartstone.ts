@@ -252,8 +252,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get refusal() { return refusal; },
     /** How much of it is left, from 1 down to 0. */
     get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
-    /** What a saved world needs to know about it, or null if it's whole. */
-    get wounds() { return at && health > 0 && health < t.heartHealth ? { health, calm: Math.min(calm, LONG_AGO) } : null; },
+    /** What a saved world needs to know about it, or null if it's whole. At 0, it breaks as soon as the world is opened. */
+    get wounds() { return at && health < t.heartHealth ? { health: Math.max(0, health), calm: Math.min(calm, LONG_AGO) } : null; },
     /** How it's doing: being hit, left alone but not mending yet, mending, or whole. */
     get state(): 'attacked' | 'hurt' | 'mending' | 'whole' {
       if (!at || (health >= t.heartHealth && calm >= 4)) return 'whole';

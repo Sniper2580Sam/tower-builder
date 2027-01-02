@@ -77,10 +77,12 @@ export function createDangers(t: Tuning) {
 /**
  * How much a player's own falls hurt. Anything under `fallFrom` blocks is free, and each block from there on hurts more.
  * Jumping off an edge is no worse than stepping off it, and landing in water never hurts.
+ * `from` is how high they had fallen from in a saved world.
  */
-export function createFalls(t: Tuning) {
-  let from: number | null = null;
+export function createFalls(t: Tuning, from: number | null = null) {
   return {
+    /** How high they've fallen from so far, or null if they've just been moved. */
+    get from(): number | null { return from; },
     /** Call every step after moving. Returns how much the landing hurts, which is almost always 0. */
     step({ y, onGround }: Player, inWater: boolean): number {
       const fell = from === null ? 0 : from - y;

@@ -24,8 +24,10 @@ export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: n
 
 /** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. `air` is how much is left, from 0 to 1. `safe` is how long raiders still can't hurt them. */
 export interface Condition { health: number; calm: number; down: number; air: number; safe: number }
-/** A raid that's going on: how many are still on their way, and everyone who has arrived. */
-export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number; wears: Wears })[] }
+/** A player in the air or crouched: how fast they're going, and how high they fell from, so that reloading doesn't break the fall. */
+export interface Motion { vx: number; vy: number; vz: number; top: number; crouched: boolean }
+/** A raid that's going on: how many are still on their way, and everyone who has arrived. `up` is the ledge someone is climbing to. */
+export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number; wears: Wears; up: Spot | null })[] }
 
 /** Everything about a world except its blocks. */
 export interface About {
@@ -44,10 +46,12 @@ export interface About {
   heartstone: Spot | null;
   /** Seconds played since the first sunrise, for the time of day, or null if it hasn't been played yet. New in version 2. */
   time: number | null;
-  /** How much more the Heartstone can take, and seconds since it was last hit, or null if it's whole. This and the next three are new in version 3. */
+  /** How much more the Heartstone can take, and seconds since it was last hit, or null if it's whole. This and the next four are new in version 3. */
   heart: { health: number; calm: number } | null;
   /** Null if they're in perfect health, with plenty of air. */
   condition: Condition | null;
+  /** Null if they're standing on something. */
+  motion: Motion | null;
   raid: Raid | null;
   /** The shape last chosen for a block, for each one that isn't a full block: [block, shape from SHAPE]. */
   shapes: [block: number, shape: number][];
@@ -162,9 +166,10 @@ function read(file: Record<string, unknown>): Save {
     // Saves from before there was a Heartstone have one in the pack.
     heartstone: spots([file.heartstone], [])[0] ?? null,
     time: typeof file.time === 'number' && file.time >= 0 && file.time < 1e10 ? file.time : null,
-    heart: hasNumbers(file.heart, ['health', 'calm']) && file.heart.health! > 0 ? { health: file.heart.health!, calm: file.heart.calm! } : null,
+    heart: hasNumbers(file.heart, ['health', 'calm']) && file.heart.health! >= 0 ? { health: file.heart.health!, calm: Math.max(0, file.heart.calm!) } : null,
     condition: hasNumbers(file.condition, ['health', 'calm', 'down']) && (file.condition.health! > 0 || file.condition.down! > 0)
-      ? { health: Math.max(0, file.condition.health!), calm: file.condition.calm!, down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1, safe: hasNumbers(file.condition, ['safe']) ? Math.max(0, file.condition.safe!) : 0 } : null,
+      ? { health: Math.max(0, file.condition.health!), calm: Math.max(0, file.condition.calm!), down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1, safe: hasNumbers(file.condition, ['safe']) ? Math.max(0, file.condition.safe!) : 0 } : null,
+    motion: readMotion(file.motion),
     raid: readRaid(file.raid),
     shapes: (Array.isArray(file.shapes) ? file.shapes : []).filter((pair): pair is [number, number] => Array.isArray(pair) && known.has(pair[0]) && Object.values<unknown>(SHAPE).includes(pair[1])).slice(0, 256).map(([block, shape]) => [block, shape]),
     unsettled: {
@@ -185,6 +190,17 @@ const isBlock = ({ x, y, z }: Spot) => [x, y, z].every(Number.isInteger) && y >=
 const isInAir = (value: unknown): value is InAir => hasNumbers(value, ['x', 'y', 'z', 'block', 'speed', 'from'])
   && isBlock({ x: value.x!, y: Math.floor(value.y!), z: value.z! }) && known.has(value.block!) && value.block !== BLOCK.air && value.speed! >= 0 && value.from! >= value.y!;
 
+/** Faster than anyone could go, in blocks a second. */
+const FASTEST = 200;
+function readMotion(value: unknown): Motion | null {
+  if (!hasNumbers(value, ['vx', 'vy', 'vz', 'top'])) return null;
+  const { vx, vy, vz, top, crouched } = value as unknown as Motion;
+  return [vx, vy, vz].some((speed) => Math.abs(speed) > FASTEST) || top > HEIGHT * 2 ? null : { vx, vy, vz, top, crouched: crouched === true };
+}
+
+/** Ledges are always right beside whoever is climbing. */
+const isLedge = (up: unknown, { x, z }: Spot): up is Spot => hasNumbers(up, ['x', 'y', 'z']) && Math.abs(up.x! - x) < 3 && Math.abs(up.z! - z) < 3 && up.y! >= 0 && up.y! < HEIGHT * 2;
+
 /** More raiders than anyone could send. */
 const CROWD = 200;
 function readRaid(value: unknown): Raid | null {
@@ -194,7 +210,7 @@ function readRaid(value: unknown): Raid | null {
     coming: Math.max(0, Math.min(CROWD, Math.floor(coming))),
     raiders: (Array.isArray(raiders) ? raiders : []).slice(0, CROWD)
       .filter((one): one is Raid['raiders'][number] => hasNumbers(one, ['x', 'y', 'z', 'yaw', 'health']) && one.health! > 0 && Math.abs(one.x!) < HALF - 1 && Math.abs(one.z!) < HALF - 1 && one.y! >= 0 && one.y! < HEIGHT * 2)
-      .map(({ x, y, z, yaw, health, wears }) => ({ x, y, z, yaw, health, wears: WEARS.includes(wears) ? wears : 'mail' })),
+      .map(({ x, y, z, yaw, health, wears, up }) => ({ x, y, z, yaw, health, wears: WEARS.includes(wears) ? wears : 'mail', up: isLedge(up, { x, y, z }) ? { x: up.x, y: up.y, z: up.z } : null })),
   };
 }
 
@@ -212,7 +228,7 @@ export const newId = () => crypto.randomUUID();
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {
   const date = now.toISOString();
-  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, raid: null, shapes: [], unsettled: nothing(), chunks: new Map() };
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, motion: null, raid: null, shapes: [], unsettled: nothing(), chunks: new Map() };
 }
 
 /** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */
