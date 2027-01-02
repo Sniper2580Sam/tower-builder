@@ -1,6 +1,6 @@
 import { BLOCK } from './blocks';
 import { blockIndex, HEIGHT } from './generate';
-import { MATERIAL } from './materials';
+import { MATERIAL, WET } from './materials';
 import { FITTING, joins, UP } from './shapes';
 
 // The rule, from section 3 of DESIGN.md:
@@ -118,7 +118,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   const stepAt = (column: Column, y: number): number => { const step = STEP[column.blocks[y]!]!; return step && isFitting(column, y) ? Math.min(step, FITTING_STEP) : step; };
 
   const isFixed = (column: Column, y: number) =>
-    y < column.groundTop || (column.blocks[y] === BLOCK.ice && column.blocks[y - 1] === BLOCK.water);
+    y < column.groundTop || (column.blocks[y] === BLOCK.ice && WET[column.blocks[y - 1]!] === 1);
 
   /** The loose lump this terrain block belongs to, or null if it's joined to the ground. */
   function lumpAt(column: Column, y: number): Lump | null {

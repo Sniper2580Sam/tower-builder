@@ -45,6 +45,7 @@ From Ben's visual design, 1 January 2027. A first pass: adjust it after playing.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
 - **Light:** clear daylight with soft distant haze. Shadows never hide where a block will go.
 - **Clouds:** chunky, white and blocky, to match the land, as in the Heartlands picture. This replaces "non-cubic" clouds in Ben's document. (Ben's decision, 1 January 2027)
+- **Wind:** slow gusts roll across the land. Grass and flowers lean with them, and leaves shift a little. It's only for show: blocks are broken and placed where they really are. There's no wind in a closed room, and "Reduce effects" stops it. Its strength is `wind` in `src/data/tuning.json`, which storms can turn up later. *(proposed)*
 - **People:** simple, solid, chunky shapes with detailed medieval clothes, helmets and shields. Not box people, and not realistic proportions: stout bodies with slightly oversized, rounded heads, for a laugh, and each kind of person a different height and build. See `concepts/people/`. (Ben's decision, 1 January 2027. Samuel hasn't seen the designs yet.)
 - **Buildings:** stonework, timber frames, pitched roofs, arches and battlements. They arrive with the prefabs, after the collapse playtest (1.7) passes.
 - **One grid:** prefabs are made of the same blocks players use. Players can add to them, take them apart block by block and repair them, and they obey the same gravity. A player's own wall looks as good as a prefab's.
@@ -180,6 +181,8 @@ Ben's request, 1 January 2027. The details are *(proposed)*.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
 - To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 110 blocks away, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- A landmark shapes the land under it a little, and eases back into it at the edges. It only goes where the ground suits it, at least 90 blocks from the start. (Built in 1.22.)
+- Doors stand open, and ladders, beds, chests, banners and lights are scenery until the items that make them work. *(proposed)*
 - Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
 - They're quiet places. Trading itself comes with villages.
 - They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
@@ -209,6 +212,8 @@ Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The de
 Ben's request, 2 January 2027, and Samuel agreed the same day. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
 
 - **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
+- **The bed so far (1.36):** patches of sand, mud and stone with boulders, in lakes, rivers and the sea. The Southern Coast and the Badlands are warm, with coral reefs in three colours, sea grass and shells. The Heartlands, Highlands and Ancient Forest have kelp forests, sea grass and red weed. The Frostlands are bare and rocky, with a little red weed and short kelp under the ice. Nothing sticks out of the water.
+- **Clear water:** light loses one step for each block of water instead of two, so most beds can be seen by day, and only the deep sea is dark.
 - **Air:** a full breath lasts 15 seconds. A row of ten bubbles above the health bar pops one by one, then the player loses a tenth of their health every second. Air comes back in about two seconds at the surface. Upgrades and enchantments give more air over time.
 - **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
 - **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.
@@ -350,7 +355,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
-- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - Players can make and use every block that bases are made of.
 
 ### Furniture
@@ -371,6 +376,8 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
+- Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings.
 
 ## 5. Gear and combat
 
@@ -476,7 +483,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls and the open sides of falling buildings with four floors or more, pale and dark blocks all get dusty as they pick up speed in a big fall, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. When TNT goes off right beside you, smoke swallows you for about a second and then clears, so the fireballs don't flicker in front of your eyes. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: being inside a tall building as it falls, at up to 70%, or in its courtyard, at 25%, and buildings with nine or more open blocks between their floors, at up to 91%. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls and the open sides of falling buildings with four floors or more, pale and dark blocks all get dusty as they pick up speed in a big fall, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. When TNT goes off right beside you, smoke swallows you for about a second and then clears, so the fireballs don't flicker in front of your eyes. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: being inside a tall building as it falls, at up to 70%, or in its courtyard, at 25%, and buildings with nine or more open blocks between their floors, at up to 91%. Turning right up against thick plants on land is a little over it too: up to 32% in dry plants and 27% in tall grass. Under water it stays under, at up to 24%, because sea grass grows in full, pale clumps and kelp grows on rock instead of pale sand. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -548,13 +555,13 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 - Players place a portable raid camp outside the enemy base and respawn there.
 - Each player gets **three respawns per raid**.
-- Respawning takes 10 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
+- Respawning takes 4 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
 - Defenders can destroy the camp. Players then respawn at the nearest outpost or home. *(proposed)*
 - The raid fails when everyone is out of respawns. *(proposed)*
 
 ### When defending *(proposed)*
 
-Players respawn at the Heartstone after 10 seconds, with no limit. Losing the Heartstone is the penalty.
+Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027. Samuel hasn't seen it yet.) Losing the Heartstone is the penalty.
 
 ## 8. Defending the base
 

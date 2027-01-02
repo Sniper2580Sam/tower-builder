@@ -18,6 +18,7 @@
   "forestGrass": { "kind": "terrain", "weight": 2 },
   "moss": { "kind": "terrain", "weight": 2 },
   "mossStone": { "kind": "terrain", "weight": 3, "hits": 5 },
+  "coralRock": { "kind": "terrain", "weight": 3, "hits": 5 },
 
   "oakLog": { "kind": "log", "weight": 1, "hits": 3 },
   "pineLog": { "kind": "log", "weight": 1, "hits": 3 },
@@ -58,6 +59,15 @@
   "winterGrass": { "kind": "plant", "weight": 0 },
   "fern": { "kind": "plant", "weight": 0 },
   "mushrooms": { "kind": "plant", "weight": 0 },
+
+  "seaGrass": { "kind": "plant", "weight": 0, "wet": true },
+  "kelp": { "kind": "plant", "weight": 0, "wet": true },
+  "kelpTop": { "kind": "plant", "weight": 0, "wet": true },
+  "redWeed": { "kind": "plant", "weight": 0, "wet": true },
+  "pinkCoral": { "kind": "plant", "weight": 0, "wet": true },
+  "purpleCoral": { "kind": "plant", "weight": 0, "wet": true },
+  "yellowCoral": { "kind": "plant", "weight": 0, "wet": true },
+  "shells": { "kind": "plant", "weight": 0, "wet": true },
 
   "limestoneRough": { "kind": "built", "weight": 3, "span": 2, "toughness": 18, "hits": 5 },
   "limestoneBrick": { "kind": "built", "weight": 3, "span": 2, "toughness": 18, "hits": 5 },

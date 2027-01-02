@@ -244,9 +244,13 @@ it('notices if the land changes without LAND_VERSION going up', () => {
   for (const seed of [1, 42]) for (const [cx, cz] of [[0, 0], [60, 90], [-90, -100], [100, 20], [-60, 30], [10, 140], [-3, 12]] as const) {
     for (const block of wildLand(seed).chunk(cx, cz)) sum = Math.imul(sum ^ block, 16777619);
   }
+  // And one landmark of each kind.
+  const land = wildLand(1);
+  const places = new Map(land.places.near(0, 0, 2560).map((place) => [place.kind, place]));
+  for (const { x, z } of places.values()) for (const list of [land.chunk(x >> 4, z >> 4), land.forms?.(x >> 4, z >> 4) ?? []]) for (const one of list) sum = Math.imul(sum ^ one, 16777619);
   // If this fails, the same seed now gives different land, which matters to worlds people have saved. Add one to
   // LAND_VERSION in src/world/land.ts, then put the new pair here.
-  expect([LAND_VERSION, sum >>> 0]).toEqual([1, 1725696817]);
+  expect([LAND_VERSION, sum >>> 0]).toEqual([3, 1558710721]);
 });
 
 describe('what the menu says about saving', () => {

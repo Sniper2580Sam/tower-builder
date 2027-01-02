@@ -25,7 +25,9 @@ export const BLOCK = {
   iron: 53,
   // Stone with iron clamps: a harder wall, but it reaches no further.
   fortified: 54,
-  // Everything from here on is only in places the world makes, for now. 55 to 63 are for what grows under water.
+  // Under water. All but the coral rock are plants, with water round them.
+  seaGrass: 55, kelp: 56, kelpTop: 57, redWeed: 58, pinkCoral: 59, purpleCoral: 60, yellowCoral: 61, shells: 62, coralRock: 63,
+  // Everything from here on is only in places the world makes, for now.
   // Cut stone for each biome: packed field stones, courses, dressed blocks and small courses.
   limestoneRough: 64, limestoneBrick: 65, limestoneSmooth: 66, limestoneSmall: 67, graniteRough: 68, graniteBrick: 69, graniteSmooth: 70,
   graniteSmall: 71, paleRough: 72, paleBrick: 73, paleSmooth: 74, paleSmall: 75, basaltRough: 76, basaltBrick: 77, basaltSmooth: 78, basaltSmall: 79,

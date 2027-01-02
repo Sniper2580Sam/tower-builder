@@ -1,6 +1,6 @@
 import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
-import { isPlant, MATERIAL, SOLID } from './materials';
+import { isPlant, MATERIAL, SOLID, WET } from './materials';
 import { boxesAt, isForm } from './shapes';
 import type { BoxesAt, IsSolid } from './solid';
 
@@ -65,12 +65,14 @@ export class World {
     return this.chunk(x >> 4, z >> 4)[blockIndex(x & 15, y, z & 15)]!;
   }
 
-  /** Changes one block, to a full one unless `form` says otherwise. A plant goes too if the ground under it does. Returns false, and does nothing, outside the world, between blocks or for an unknown block or form. */
+  /** Changes one block, to a full one unless `form` says otherwise. A plant goes too if the ground under it does, and leaves its water behind. Returns false, and does nothing, outside the world, between blocks or for an unknown block or form. */
   set(x: number, y: number, z: number, block: number, form = 0): boolean {
     if (y < 0 || y >= HEIGHT || !inside(x, z) || ![x, y, z].every(Number.isInteger) || !known.has(block) || !isForm(form)) return false;
     const key = keyOf(x >> 4, z >> 4);
     const index = blockIndex(x & 15, y, z & 15);
-    this.chunk(x >> 4, z >> 4)[index] = block;
+    const cells = this.chunk(x >> 4, z >> 4);
+    if (block === BLOCK.air && WET[cells[index]!] && isPlant(cells[index]!)) block = BLOCK.water;
+    cells[index] = block;
     if (form || this.shaped.has(key)) this.formsIn(key)[index] = form;
     let changed = this.changes.get(key);
     if (!changed) this.changes.set(key, (changed = new Map()));
@@ -88,7 +90,7 @@ export class World {
   isSolid: IsSolid = (x, y, z) => y < 0 || !inside(x, z) || SOLID[this.get(x, y, z)] === 1;
   /** True for anything fences and walls join up with. */
   joinable = (x: number, y: number, z: number): boolean => this.isSolid(x, y, z) && MATERIAL[this.get(x, y, z)]?.kind !== 'leaves';
-  isWater: IsSolid = (x, y, z) => this.get(x, y, z) === BLOCK.water;
+  isWater: IsSolid = (x, y, z) => WET[this.get(x, y, z)] === 1;
 
   /** Forgets chunks more than `distance` chunks from this place. Changes are kept. Cheap to call often. */
   forgetFarFrom(x: number, z: number, distance: number): void {
