@@ -168,7 +168,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
-  const bars = createBars(scene, settings.shows);
+  const bars = createBars(scene, settings.shows, world.boxes);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
