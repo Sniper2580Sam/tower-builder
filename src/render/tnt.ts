@@ -2,7 +2,7 @@ import { AdditiveBlending, BoxGeometry, Color, DynamicDrawUsage, Euler, Icosahed
 import type { Blast, Fuse } from '../players/tnt';
 import type { Effects } from './effects';
 
-const MOST = { lit: 200, sparks: 400, fire: 400 };
+const MOST = { lit: 400, sparks: 400, fire: 400 };
 const FLASH_LASTS = 0.3;
 /**
  * Seconds without a blast before the next one gets a full flash again. A row of TNT goes off many times a second, and

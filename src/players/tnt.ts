@@ -29,7 +29,7 @@ export interface Tnt {
   canLight(cell: Cell | null): boolean;
   /** Puts out the first lit TNT along this line, up to `reach` away. Returns where it was hit, or null if there isn't any. */
   douse(eye: Cell, way: Cell, reach: number): Cell | null;
-  /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
+  /** Call every step, after the collapses. Blasts change the world and can start collapses. */
   step(dt: number): Blast[];
   readonly fuses: readonly Fuse[];
   /** The blocks that have come loose since this was last called. These need redrawing. */
