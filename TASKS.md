@@ -729,7 +729,7 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.20
 
