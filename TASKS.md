@@ -632,7 +632,7 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 
 ### 2.14 Damage types, and the spear
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3, 2.8
 
