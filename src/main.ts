@@ -219,7 +219,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         volley.shots.forEach(fight.loose);
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt, gunning ? [] : friends);
         for (const { foe, push } of blows.hits) if (push) raid.knocked(foe, push);
-        const smashed = smash({ world, keeps: heart.keeps, collapses }, blows.smashed, tuning.maulBreaks, { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z });
+        // In a shared world, the server doesn't know about cracks made this way yet, so the war hammer only fights there.
+        const smashed = smash({ world, keeps: shared ? () => true : heart.keeps, collapses }, blows.smashed, tuning.maulBreaks, { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z });
         if (blows.swung || blows.shot !== null || (gunning && fire)) life.attacked();
         changed.forEach(view.changed);
         collapses.changed(changed);
