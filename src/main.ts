@@ -189,6 +189,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
+      ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
       world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
       light.forgetFarFrom(player.x, player.z, settings.view.far + 4);
     },
