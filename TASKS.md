@@ -22,9 +22,8 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Samuel:** Do you want all three of the square and rectangular windows, 19 to 21, in `concepts/doors/`? His Claude asked him on 2 January 2027.
 - **Samuel:** The enemy clans (2.30): which do you want? Ben has answered (2 January 2027): he's happy with how the clans look, wants them to hold the enemy bases too, and would build 4 (archer), 2 (shield-bearer) and 8 (ram crew) first. Is that a good place to start, and is there anything you'd change? Once you've said yes, add an item for each.
-- **Samuel:** Should there be special arrows instead of magic spells: fire with iron gear, frost with steel and lightning with diamond? Ben says yes (2 January 2027). You liked magic but weren't sure it fits.
+- **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
 
 ## Stage 1, step 1: collapse
 
@@ -541,7 +540,7 @@ Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll 
 - Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
-- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the ideas. Ben, which doors, gatehouses and windows do you want, by number, and do you like the square windows, 19 to 21?
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the ideas. Ben, which doors, gatehouses and windows do you want, by number, and what would you change?
 
 Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
 
@@ -1035,7 +1034,7 @@ Ben's request, 2 January 2027: "We also need tree replantability - ie sapling dr
 - Area: World
 - Needs: 1.53, 3.11
 
-Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped, pointed and round (11 to 13), and the square ones from 19 to 21. Ben is happy with them all, and Samuel still has to say which of the square ones he wants. They go into a wall as in 16 there: point at a wall you've built, place the window, and it cuts its shape out of the blocks already there. Each cut block keeps its own material, so it saves, breaks, weighs and holds things up as its shape allows. Breaking one opens up that corner. Glass holds nothing up. Say in words why a window can't go somewhere, such as where the wall over it would fall. Ask Samuel about 19 to 21 before building those. It has to sit well with the softer buildings in 1.52.
+Samuel's request, 2 January 2027. The windows in `concepts/doors/`: round-topped, pointed and round (11 to 13), and square, tall and wide (19 to 21). They go into a wall as in 16 there: point at a wall you've built, place the window, and it cuts its shape out of the blocks already there. Each cut block keeps its own material, so it saves, breaks, weighs and holds things up as its shape allows. Breaking one opens up that corner. Glass holds nothing up. Say in words why a window can't go somewhere, such as where the wall over it would fall. Ben agreed the same day. It has to sit well with the softer buildings in 1.52.
 
 ### 3.20 Gatehouses, as ready-made buildings
 
@@ -1067,7 +1066,7 @@ Samuel's idea, 2 January 2027: random perks on looted weapons. Ben agreed the sa
 - Area: Players
 - Needs: 2.11, 3.21
 
-The first special arrow. Ben said yes on 2 January 2027. Wait for Samuel: see "Questions for the brothers". Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
+The first special arrow. Samuel said yes to special arrows on 2 January 2027. Ben agreed the same day. Follow "Special arrows" under "Gear tiers" in DESIGN.md. Fire flickers, so measure it against "No strobing".
 
 ## Stage 1, step 4: villages
 
@@ -1129,13 +1128,27 @@ The gates shut and trading stops for a while. Then the village repairs itself an
 
 Passes if you go back to the village without being told to.
 
+## Stage 3, step 1: playing together
+
+Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben still has to say what he thinks: see the questions at the top. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
+
+### 5.1 Two players in one world
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: Core
+- Needs: 1.3, 1.4, 1.6, 2.20, 2.21, 2.26
+
+A server holds the world and runs the rules, as "Worlds and saving" in DESIGN.md says. Two players see each other move, build, break and knock things down, and what falls is the same for both, even with a slow connection or for someone who joins afterwards.
+
+It stays out of the normal game: playing alone needs no server and doesn't change, and only a special address joins a shared world. Join codes, approving players, saving online, shared raids, health and fights, and putting the server on the internet all come later. Nothing here should make them harder.
+
 ## Later
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
 **Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, steel gear and frost arrows ("Gear tiers" in DESIGN.md), the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online** (two players in one world has been brought forward as 5.1)**:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, diamond gear, lightning arrows and perks on armour ("Gear tiers" in DESIGN.md), food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 

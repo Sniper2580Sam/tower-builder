@@ -391,7 +391,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
 - Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - **Doors:** plank, iron-bound, round-topped, great double doors and barred: 1 to 5 in `concepts/doors/`. (Samuel and Ben, 2 January 2027)
-- **Windows:** round-topped, pointed and round (11 to 13), and some square and rectangular ones. Ben is happy with all three ideas for those, 19 to 21, and Samuel still has to say which he wants. No bay window or arrow slit. (Samuel and Ben, 2 January 2027)
+- **Windows:** round-topped, pointed and round (11 to 13), and square, tall and wide (19 to 21), in `concepts/doors/`. No bay window or arrow slit. (Samuel and Ben, 2 January 2027)
 - **Putting a window in:** build the wall, point at it and place the window. It cuts its shape out of the blocks already there, and each one stays the block it was, so changing one beside it does nothing to the window. This is 16 in `concepts/doors/`. (Samuel and Ben, 2 January 2027) Curved doors and gates do the same. *(proposed)*
 - Players can make and use every block that bases are made of.
 
@@ -509,7 +509,7 @@ The rest of this part is *(proposed)*, from a review on the same day. Samuel ask
 - **How rare:** 10% at Frontier bases, 25% at Strongholds, 40% at Citadels and always at Dominions, with "Luck evens out" from section 6. Players pick one of two.
 - **Enchanting** stays separate: it's made, not found, and gives quiet, lasting things instead of damage.
 
-**Special arrows**, instead of magic spells. Ben agreed on 2 January 2027, and Samuel likes magic but hasn't chosen yet. *(details proposed)* They come as one kind for each upgrade, ten carried at most.
+**Special arrows** instead of magic: fire with iron gear, frost with steel and lightning with diamond. (Samuel and Ben, 2 January 2027) The details are *(proposed)*, and so is carrying ten at most.
 
 - **Fire** with iron, once blocks burn (2.11). It burns a few blocks and goes out, and never burns loot, because Frontier bases are all logs.
 - **Frost** with steel: slows one enemy for three seconds, and doesn't add up.
