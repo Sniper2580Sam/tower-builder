@@ -799,9 +799,10 @@ Found by the playtester in 2.19: raiders can hit you while the screen is still c
 
 ### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8, 2.24
+- Try: Hit and place some glass, iron, stone, wood and dirt, then fight raiders (G) with the sword. Is anything still ugly, or too loud?
 
 Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
 
