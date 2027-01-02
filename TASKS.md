@@ -569,7 +569,7 @@ Samuel's decision, 1 January 2027: build this before the 1.7 playtest. If the pl
 
 ### 2.4 Sappers
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-02
 - Area: World
 - Needs: 2.3
 
