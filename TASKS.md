@@ -481,7 +481,7 @@ What players build stays square in these pictures: softer buildings are 1.50. Fu
 
 ### 1.47 Smoke, turning sails and lit beacons
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.22
 
