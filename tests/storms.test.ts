@@ -87,9 +87,12 @@ describe('what a storm does to the sky', () => {
     expect(stormy(calm, { dark: 0, fall: 0 }, only('rain'))).toBe(calm);
   });
   it('closes in most in a blizzard or dust, and is back to normal on a calm day', () => {
-    const [rain, snow] = [stormAir({ dark: 1, fall: 1 }, only('rain')), stormAir({ dark: 1, fall: 1 }, only('blizzard'))];
+    const [rain, snow] = [stormAir({ dark: 1, fall: 1 }, only('rain'), 192), stormAir({ dark: 1, fall: 1 }, only('blizzard'), 192)];
     expect(snow.far).toBeLessThan(rain.far);
-    expect(stormAir({ dark: 0, fall: 0 }, only('dust'))).toEqual({ near: 1, far: 1, wind: 1 });
+    expect(stormAir({ dark: 0, fall: 0 }, only('dust'), 192)).toEqual({ near: 96, far: 192, wind: 1 });
+    // Choosing to see further doesn't help in a blizzard, and land that isn't ready yet is never shown.
+    expect(stormAir({ dark: 1, fall: 1 }, only('blizzard'), 320).far).toBe(snow.far);
+    expect(stormAir({ dark: 1, fall: 1 }, only('rain'), 48).far).toBeLessThan(48);
   });
   it('changes little by little when someone walks into another biome', () => {
     const weather = createWeather(1, (x) => (x < 0 ? BIOMES.coast : BIOMES.badlands), tuning, true);

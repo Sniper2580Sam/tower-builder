@@ -121,10 +121,13 @@ export function stormy(moment: Moment, { dark }: Storm, shares: Shares): Moment 
     colours: { ...colours, high: over('high'), low, cloud: over('cloud'), cloudShade: over('cloudShade'), sun: colours.sun.map((v, c) => mix(v, low[c]!, dark)) as unknown as Moment['colours']['sun'] },
   };
 }
-/** How near haze starts and ends, as shares of the usual, and how strong the wind is next to a calm day. */
-export function stormAir({ dark, fall }: Storm, shares: Shares): { near: number; far: number; wind: number } {
+/** How far a storm's haze reaches is a share of this many blocks, however far people choose to see. */
+const USUAL = 128;
+/** Where haze starts and ends in blocks, if it ends at `clear` on a fine day, and how strong the wind is next to a calm day. */
+export function stormAir({ dark, fall }: Storm, shares: Shares, clear: number): { near: number; far: number; wind: number } {
   const [near, far, wind] = (['near', 'far', 'wind'] as const).map((name) => blend(shares, (kind) => LOOKS[kind][name]));
-  return { near: mix(1, near!, fall), far: mix(1, far!, fall), wind: mix(1, wind!, Math.max(dark * 0.5, fall)) };
+  const upTo = Math.min(clear, USUAL);
+  return { near: mix(clear * 0.5, upTo * 0.5 * near!, fall), far: mix(clear, upTo * far!, fall), wind: mix(1, wind!, Math.max(dark * 0.5, fall)) };
 }
 
 /** How open the sky is at this place, from 0 in a closed room to 1. */

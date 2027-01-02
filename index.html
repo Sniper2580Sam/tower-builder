@@ -29,6 +29,8 @@
       #sliders { display: grid; grid-template-columns: auto 1fr 3em; align-items: center; gap: 6px 14px; margin-bottom: 14px; }
       #sliders output { text-align: right; font-weight: 600; }
       #menu #sliders input { width: 100%; height: 20px; margin: 0; cursor: pointer; }
+      #ticks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; margin-bottom: 14px; }
+      #menu #ticks label { margin: 0; padding: 0; background: none; }
       #keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
       #keys div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       #keys button { min-width: 96px; padding: 3px 10px; font-weight: 600; }
@@ -53,6 +55,25 @@
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
       #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      /* Everything along the top stacks up, so nothing ever covers anything else. */
+      #top { position: fixed; left: 0; right: 0; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+      #compass { position: relative; display: none; width: min(440px, calc(100vw - 48px)); height: 48px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+      #compass div { position: absolute; inset: 0 0 auto; height: 28px; overflow: hidden; background: linear-gradient(90deg, transparent, rgb(18 24 32 / 70%) 18% 82%, transparent); }
+      #compass::after { content: ''; position: absolute; left: 50%; top: 0; margin-left: -6px; border: 6px solid transparent; border-top: 7px solid #f0b45f; border-bottom: 0; }
+      #compass span { position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 1; }
+      #compass .main { font-weight: 700; font-size: 17px; }
+      #compass .between { font-size: 12px; }
+      #compass .tick { width: 2px; height: 7px; background: #fff; box-shadow: 0 0 2px #000; }
+      #compass .home { top: 39px; display: flex; align-items: center; gap: 4px; font-size: 13px; }
+      #compass .home[hidden] { display: none; }
+      #compass svg { width: 15px; filter: drop-shadow(0 0 2px #000); }
+      .playing #compass.shown { display: block; }
+      .playing.is-down #compass { display: none; }
+      #stone { display: none; width: min(320px, calc(100vw - 48px)); padding: 4px 12px 8px; text-align: center; background: rgb(18 24 32 / 70%); border-radius: 4px; }
+      #stone div { height: 9px; margin-top: 3px; padding: 2px; background: rgb(0 0 0 / 45%); border-radius: 4px; }
+      #stone i { display: block; height: 100%; background: #f3a27c; border-radius: 2px; transition: background-color .5s; }
+      #stone.attacked i { background: #e0523a; }
+      .playing #stone.shown { display: block; }
       #air { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); display: none; gap: 4px; }
       #air i { width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #d5efff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgb(120 190 235 / 75%) 24%); box-shadow: 0 0 3px rgb(0 0 0 / 60%); transition: transform .18s, opacity .18s; }
       #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }
@@ -82,7 +103,7 @@
       #world .others { display: flex; gap: 8px; flex: 1 1 100%; }
       #world select { flex: 1; min-width: 0; }
       #world [hidden] { display: none; }
-      #warning { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
+      #warning { max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
       .playing #warning:not(:empty) { display: block; }
       .unsupported #world { display: none; }
       #menu a, .unsupported dl, .unsupported label { display: none; }
@@ -91,6 +112,7 @@
       .unsupported #menu a { display: inline; color: inherit; }
       /* Small windows: everything still has to fit. */
       @media (max-height: 600px) { #menu h1 { font-size: 40px; } #menu svg { width: 44px; } #menu .buttons { margin: 12px 0; } .in-settings header { display: none !important; } .in-settings header + .buttons { margin: 0 !important; } .in-settings #settings { margin: 0; } #key-note { min-height: 2em; padding-top: 6px; } #menu label { margin-top: 10px; } body { font-size: 14px; } }
+      @media (max-height: 760px) { .in-settings header { display: none !important; } .in-settings header + .buttons { margin: 0 !important; } .in-settings #settings { margin: 0; } }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
@@ -109,7 +131,11 @@
     <div id="air" aria-hidden="true"></div>
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
-    <div id="warning" role="status"></div>
+    <div id="top">
+      <div id="compass" aria-hidden="true"><div></div><span class="home" hidden><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#f3a27c" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><b></b></span></div>
+      <div id="stone"><span></span><div><i></i></div></div>
+      <div id="warning" role="status"></div>
+    </div>
     <div id="black"></div>
     <div id="down"><b></b><span></span></div>
     <div id="menu">
@@ -148,6 +174,11 @@
         <div id="sliders">
           <span id="mouse-name">Mouse speed</span><input type="range" name="mouse" aria-labelledby="mouse-name" /><output></output>
           <span id="sees-name">Field of view</span><input type="range" name="sees" aria-labelledby="sees-name" /><output></output>
+          <span id="far-name">See how far</span><input type="range" name="far" aria-labelledby="far-name" /><output></output>
+        </div>
+        <div id="ticks">
+          <label><input type="checkbox" name="foes" />Show enemies' health</label>
+          <label><input type="checkbox" name="compass" />Show the compass</label>
         </div>
         <h2>Keys</h2>
         <div id="keys"></div>
