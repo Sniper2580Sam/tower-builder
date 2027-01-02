@@ -1,6 +1,7 @@
 // What a saved world is, and how it's written down. Plain functions, so a server can use the same format later.
 // Following "Worlds and saving" in DESIGN.md, a save is the seed plus everything that has changed.
 import { type Wears, WEARS } from '../players/damage';
+import { type SavedSiege, SIDES } from './siege';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HALF, HEIGHT } from '../world/generate';
 import { LAND_VERSION } from '../world/land';
@@ -10,24 +11,24 @@ import { isForm, SHAPE } from '../world/shapes';
  * Add one whenever a save is written differently, and teach fromFile to read the older kind too. Files people have
  * already downloaded must always open: tests/saves has one of each version.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface Spot { x: number; y: number; z: number }
 export interface Place extends Spot { yaw: number; pitch: number; slot: number }
 /** A block on its way down: see Piece in falling.ts. */
 export interface InAir extends Spot { block: number; form?: number; speed: number; from: number }
 /**
- * Things that were still going on: blocks about to fall and already falling, TNT that was lit, where falling lit TNT
+ * Things that were still going on: blocks about to fall and already falling, TNT that was lit (`theirs` if a raider left it), where falling lit TNT
  * fell from, and damage to blocks that haven't broken.
  */
-export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: number })[]; dropped: Spot[]; hurt: (Spot & { force: number })[] }
+export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: number; theirs?: boolean })[]; dropped: Spot[]; hurt: (Spot & { force: number })[] }
 
 /** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. `air` is how much is left, from 0 to 1. `safe` is how long raiders still can't hurt them. */
 export interface Condition { health: number; calm: number; down: number; air: number; safe: number }
 /** A player in the air or crouched: how fast they're going, and how high they fell from, so that reloading doesn't break the fall. */
 export interface Motion { vx: number; vy: number; vz: number; top: number; crouched: boolean }
-/** A raid that's going on: how many are still on their way, and everyone who has arrived. `up` is the ledge someone is climbing to. */
-export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number; wears: Wears; up: Spot | null })[] }
+/** A raid that's going on: how many are still on their way, and everyone who has arrived. `up` is the ledge someone is climbing to, and `tnt` is how much a sapper still has, for sappers only. */
+export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number; wears: Wears; up: Spot | null; tnt?: number })[] }
 
 /** Everything about a world except its blocks. */
 export interface About {
@@ -53,6 +54,8 @@ export interface About {
   /** Null if they're standing on something. */
   motion: Motion | null;
   raid: Raid | null;
+  /** The waves of a raid, or null if there isn't one. New in version 4, like the TNT that sappers carry and leave. */
+  siege: SavedSiege | null;
   /** The shape last chosen for a block, for each one that isn't a full block: [block, shape from SHAPE]. */
   shapes: [block: number, shape: number][];
   unsettled: Unsettled;
@@ -171,11 +174,12 @@ function read(file: Record<string, unknown>): Save {
       ? { health: Math.max(0, file.condition.health!), calm: Math.max(0, file.condition.calm!), down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1, safe: hasNumbers(file.condition, ['safe']) ? Math.max(0, file.condition.safe!) : 0 } : null,
     motion: readMotion(file.motion),
     raid: readRaid(file.raid),
+    siege: readSiege(file.siege),
     shapes: (Array.isArray(file.shapes) ? file.shapes : []).filter((pair): pair is [number, number] => Array.isArray(pair) && known.has(pair[0]) && Object.values<unknown>(SHAPE).includes(pair[1])).slice(0, 256).map(([block, shape]) => [block, shape]),
     unsettled: {
       loose: spots(messy.loose, []),
       air: (Array.isArray(messy.air) ? messy.air : []).slice(0, 50_000).filter(isInAir).map(({ x, y, z, block, form, speed, from }) => ({ x, y, z, block, ...(isForm(form!) && form && { form }), speed, from })),
-      lit: spots(messy.lit, ['left']),
+      lit: (Array.isArray(messy.lit) ? messy.lit : []).flatMap((one: unknown) => spots([one], ['left']).map((spot) => ({ ...spot, ...((one as { theirs?: unknown }).theirs === true && { theirs: true }) }))),
       dropped: spots(messy.dropped, []),
       hurt: spots(messy.hurt, ['force']).filter(({ force }) => force > 0),
     },
@@ -203,6 +207,8 @@ const isLedge = (up: unknown, { x, z }: Spot): up is Spot => hasNumbers(up, ['x'
 
 /** More raiders than anyone could send. */
 const CROWD = 200;
+/** More TNT than any sapper carries. */
+const MOST_TNT = 9;
 function readRaid(value: unknown): Raid | null {
   if (!hasNumbers(value, ['coming'])) return null;
   const { coming, raiders } = value as unknown as { coming: number; raiders: unknown };
@@ -210,7 +216,20 @@ function readRaid(value: unknown): Raid | null {
     coming: Math.max(0, Math.min(CROWD, Math.floor(coming))),
     raiders: (Array.isArray(raiders) ? raiders : []).slice(0, CROWD)
       .filter((one): one is Raid['raiders'][number] => hasNumbers(one, ['x', 'y', 'z', 'yaw', 'health']) && one.health! > 0 && Math.abs(one.x!) < HALF - 1 && Math.abs(one.z!) < HALF - 1 && one.y! >= 0 && one.y! < HEIGHT * 2)
-      .map(({ x, y, z, yaw, health, wears, up }) => ({ x, y, z, yaw, health, wears: WEARS.includes(wears) ? wears : 'mail', up: isLedge(up, { x, y, z }) ? { x: up.x, y: up.y, z: up.z } : null })),
+      .map(({ x, y, z, yaw, health, wears, up, tnt }) => ({ x, y, z, yaw, health, wears: WEARS.includes(wears) ? wears : 'mail', up: isLedge(up, { x, y, z }) ? { x: up.x, y: up.y, z: up.z } : null, ...(Number.isInteger(tnt) && tnt! >= 0 && { tnt: Math.min(MOST_TNT, tnt!) }) })),
+  };
+}
+
+function readSiege(value: unknown): SavedSiege | null {
+  if (!hasNumbers(value, ['wave', 'since', 'time', 'beaten', 'lost'])) return null;
+  const { wave, wait, since, time, beaten, lost, side, muster } = value as unknown as SavedSiege;
+  const count = (n: number) => Math.max(0, Math.floor(n));
+  return {
+    wave: count(wave), since: Math.max(0, since), time: Math.max(0, time), beaten: count(beaten), lost: count(lost),
+    // Before the first wave there has to be a wait.
+    wait: Number.isFinite(wait) ? Math.max(0, wait!) : wave < 1 ? 0 : null,
+    side: (SIDES as readonly (string | null)[]).includes(side) ? side : null,
+    muster: hasNumbers(muster, ['x', 'y', 'z']) && isBlock(muster as unknown as Spot) ? { x: muster.x!, y: muster.y!, z: muster.z! } : null,
   };
 }
 
@@ -228,7 +247,7 @@ export const newId = () => crypto.randomUUID();
 /** A brand new world. */
 export function newWorld(seed: number, now = new Date()): Save {
   const date = now.toISOString();
-  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, motion: null, raid: null, shapes: [], unsettled: nothing(), chunks: new Map() };
+  return { id: newId(), name: nameFor(seed), seed, land: LAND_VERSION, made: date, saved: date, player: null, heartstone: null, time: null, heart: null, condition: null, motion: null, raid: null, siege: null, shapes: [], unsettled: nothing(), chunks: new Map() };
 }
 
 /** Turns whatever someone typed into a seed. A whole number is used as it is, and the same words always give the same seed. */

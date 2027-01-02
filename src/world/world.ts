@@ -111,6 +111,9 @@ export class World {
     return edits;
   }
 
+  /** True if what's here now was put here since the world was made. */
+  isChanged = (x: number, y: number, z: number): boolean => inside(x, z) && ((this.changes.get(keyOf(x >> 4, z >> 4))?.get(blockIndex(x & 15, y, z & 15)) ?? BLOCK.air) & 255) !== BLOCK.air;
+
   /** Everywhere this block has been placed. It looks through every change, so it's for when a world opens. */
   placed(block: number): { x: number; y: number; z: number }[] {
     return [...this.changes].flatMap(([key, changes]) => {

@@ -1,9 +1,10 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Weapon } from '../players/fight';
+import type { TOOLS } from '../players/build';
 import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
-import { createSwings, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
+import { createSwings, HAMMER, HAMMER_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -107,6 +108,18 @@ function makeSpear(): Group {
     part(new CylinderGeometry(0.029, 0.029, 0.24, 8), LEATHER), part(new ConeGeometry(0.03, 0.07, 8).rotateX(Math.PI), IRON, 0, -SPEAR_BUTT - 0.03),
   );
   return spear;
+}
+
+/** A square iron head on a short handle, held near the end. The flat face strikes, and the other end is a wedge. */
+function makeHammer(): Group {
+  const hammer = new Group();
+  const wedge = new CylinderGeometry(0.012, 0.085, 0.13, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2);
+  hammer.add(
+    part(new CylinderGeometry(0.022, 0.027, 0.62, 8), WOOD, 0, 0.2), part(new CylinderGeometry(0.031, 0.031, 0.2, 8), LEATHER),
+    part(new RoundedBoxGeometry(0.125, 0.125, 0.2, 2, 0.014), IRON, 0, 0.46, -0.04), part(new RoundedBoxGeometry(0.142, 0.142, 0.05, 2, 0.012), STEEL, 0, 0.46, -0.15),
+    part(wedge, IRON, 0, 0.46, 0.12), part(new BoxGeometry(0.034, 0.03, 0.05), WOOD, 0, 0.53, -0.02),
+  );
+  return hammer;
 }
 
 /** The streak behind a fast blade: how many slices it has, how far apart they are in seconds, and how strong it is at its strongest. */
@@ -282,18 +295,23 @@ const BELOW_ARROW = 0.166;
  */
 export const handDepth = (sees: number): number => Math.max(1, Math.tan((USUAL_VIEW.sees * Math.PI) / 360) / Math.tan((sees * Math.PI) / 360));
 
+/** Anything that can be in the player's hands. Blocks aren't shown yet. */
+export type Held = Weapon | (typeof TOOLS)[number];
+
 /** The player's arms and whatever is in their hands, seen from the eyes. Put `all` in front of the camera. */
 export function createHands() {
   const all = new Group();
   const sword = makeSword();
   const spear = makeSpear();
+  const hammer = makeHammer();
   const streak = makeStreak();
   const { bow, arrow, strings, pull } = makeBow();
   const [right, left] = [makeArm(1), makeArm(-1)];
-  all.add(sword, spear, bow, right.all, left.all, streak.mesh);
+  all.add(sword, spear, hammer, bow, right.all, left.all, streak.mesh);
   const swings = createSwings(SWORD, REST);
   const thrusts = createSwings(SPEAR, SPEAR_REST);
-  let held: Weapon | null = null;
+  const taps = createSwings(HAMMER, HAMMER_REST);
+  let held: Held | null = null;
   /** How far the weapon has come out, how far the bow is raised to aim, and how far the right hand is on its way to the string, from 0 to 1. */
   let [out, aim, grab] = [0, 0, 0];
   /** How far back the right hand last had the string, how far it's let go since, and seconds since the last shot. */
@@ -301,7 +319,8 @@ export function createHands() {
   const [basis, back, side, string, nock, spot, turn] = [new Matrix4(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Quaternion()];
   const lower = new Vector3();
 
-  const placeSword = ({ grip, blade, edge }: Pose, low: number) => {
+  /** For anything swung with one hand: the sword and the hammer. */
+  const placeSword = ({ grip, blade, edge }: Pose, low: number, sword: Group) => {
     sword.position.copy(grip);
     right.stand(SWORD_SHOULDER, SWORD_ELBOW);
     right.ease(sword.position, blade);
@@ -360,18 +379,19 @@ export function createHands() {
   return {
     all,
     /** For checking that nothing goes through anything else. */
-    parts: { sword, spear, bow, arrow, strings, right, left },
-    /** Call every step, with the weapon that's out. `landed` is how long the blade sticks in what it just hit. */
-    step(dt: number, weapon: Weapon | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
+    parts: { sword, spear, hammer, bow, arrow, strings, right, left },
+    /** Call every step, with the weapon or tool that's out. `landed` is how long the blade sticks in what it just hit. */
+    step(dt: number, weapon: Held | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
       if (weapon !== held) {
         held = weapon;
         out = aim = grab = pulled = recoil = 0;
         shot = Infinity;
         swings.reset();
         thrusts.reset();
+        taps.reset();
       }
       out = Math.min(1, out + dt * 3.2);
-      (held === 'spear' ? thrusts : swings).step(dt, did.swung, did.landed);
+      (held === 'spear' ? thrusts : held === 'hammer' ? taps : swings).step(dt, did.swung, did.landed);
       if (did.shot) shot = 0;
       shot += dt;
       const drawing = did.drawn > 0;
@@ -385,6 +405,7 @@ export function createHands() {
       streak.mesh.visible = false;
       sword.visible = held === 'sword';
       spear.visible = held === 'spear';
+      hammer.visible = held === 'hammer';
       bow.visible = held === 'bow';
       left.all.visible = bow.visible || spear.visible;
       right.all.visible = held !== null;
@@ -396,8 +417,9 @@ export function createHands() {
           right.ease(then.grip, then.blade);
           return then;
         });
-        placeSword(swings.now(later), low);
+        placeSword(swings.now(later), low, sword);
       }
+      if (held === 'hammer') placeSword(taps.now(later), low, hammer);
       if (held === 'spear') placeSpear(thrusts.now(later), low);
       if (held === 'bow') placeBow(drawn, clock, low);
     },

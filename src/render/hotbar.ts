@@ -1,7 +1,9 @@
-import { PLACEABLE, shapesFor, WEAPONS } from '../players/build';
+import { PLACEABLE, shapesFor, TOOLS, WEAPONS } from '../players/build';
 import { BLOCK } from '../world/blocks';
 import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/shapes';
+import { READY, type Ready } from '../world/kit/ready';
 import { blockPictures } from './blocks';
+import { readyIcons } from './ready';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
   wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone', ballista: 'Ballista',
@@ -65,10 +67,11 @@ function drawBallista(icon: HTMLCanvasElement): void {
   line('#8f989f', 8, [78, 20], [84, 14]);
 }
 
-/** What each weapon is called. */
-const WEAPON_NAMES: Record<(typeof WEAPONS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear' };
-/** A weapon, drawn corner to corner. */
-function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
+/** Everything that isn't a block: weapons, then tools. */
+const OTHERS = [...WEAPONS, ...TOOLS] as const;
+const OTHER_NAMES: Record<(typeof OTHERS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear', hammer: 'Hammer: left click takes down what you built, right click mends' };
+/** One of them, drawn corner to corner. */
+function iconOf(weapon: (typeof OTHERS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
   icon.width = icon.height = SIZE;
   const ctx = icon.getContext('2d');
@@ -101,6 +104,11 @@ function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
     line('#6d6a6b', 9, () => { ctx.moveTo(0, -14); ctx.lineTo(0, -20); });
     shape('#dfe5ea', [0, -20], [-9, -32], [0, -56]);
     shape('#a9b2ba', [0, -20], [0, -56], [9, -32]);
+  } else if (weapon === 'hammer') {
+    line('#8a5a33', 8, () => { ctx.moveTo(0, 46); ctx.lineTo(0, -30); });
+    shape('#6d6a6b', [-20, -44], [14, -44], [30, -33], [30, -29], [14, -18], [-20, -18]);
+    shape('#dfe5ea', [-30, -47], [-20, -47], [-20, -15], [-30, -15]);
+    shape('#8f989f', [-20, -44], [14, -44], [26, -36], [-20, -36]);
   } else {
     line('#e9e2d2', 2, () => { ctx.moveTo(14, -42); ctx.lineTo(14, 42); });
     line('#8a5a33', 7, () => { ctx.moveTo(14, -42); ctx.bezierCurveTo(-26, -26, -26, 26, 14, 42); });
@@ -109,9 +117,9 @@ function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
   return icon;
 }
 
-/** The row of things to hold, at the bottom of the screen: blocks, then weapons. */
+/** The row of things to hold, at the bottom of the screen: blocks, then weapons, then tools. */
 export function createHotbar(box: HTMLElement) {
-  /** The key for a slot. Weapon keys can be changed, so the settings fill those in. */
+  /** The key for a slot. Keys for weapons and tools can be changed, so the settings fill those in. */
   const corner = (words: string, action = '') => {
     const key = document.createElement('b');
     key.textContent = words;
@@ -136,16 +144,32 @@ export function createHotbar(box: HTMLElement) {
     } });
   });
   for (const { draw } of blocks) draw('full', '');
-  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), WEAPON_NAMES[weapon]))];
+  const slots = [...blocks, ...OTHERS.map((one) => make(corner('', one), iconOf(one), OTHER_NAMES[one]))];
   // In the middle, so a long name is never cut off at the edge of the window.
   const label = document.createElement('span');
   box.style.setProperty('--slots', String(slots.length));
   box.replaceChildren(...slots.map(({ slot }) => slot), label);
   let [shown, shownShape, shownKey] = [-1, 'full', ''];
+  /** The other row, for ready-made buildings. */
+  let others: { slot: HTMLElement; name: string }[] | null = null;
+  const drawOthers = () => (others ??= readyIcons().map(({ icon, name }, i) => make(corner(`${i + 1}`), icon, name)));
+  // It takes a moment, so it's done behind the title and not the first time it's wanted.
+  setTimeout(drawOthers, 300);
+  let building = '';
   return {
+    /** Shows the ready-made buildings, with this one chosen, or goes back to the blocks. `turn` and `away` are the names of the keys that turn it and put it away. */
+    build(kind: Ready | null, turn: string, away: string): void {
+      const now = kind ? `${kind} ${turn} ${away}` : '';
+      if (now === building) return;
+      const others = drawOthers();
+      if (!now !== !building) box.replaceChildren(...(kind ? others : slots).map(({ slot }) => slot), label);
+      building = now;
+      others.forEach(({ slot }, i) => slot.classList.toggle('chosen', READY[i] === kind));
+      label.textContent = kind ? `${others[READY.indexOf(kind)]!.name}. Right click to place, ${turn} to turn, ${away} to put away` : slots[shown]?.name ?? '';
+    },
     /** Marks the chosen one, and shows its name and shape. `key` is the name of the key that changes the shape. */
     choose(slot: number, shape: ShapeName, key: string): void {
-      if (slot === shown && shape === shownShape && key === shownKey) return;
+      if (building || (slot === shown && shape === shownShape && key === shownKey)) return;
       slots[shown]?.slot.classList.remove('chosen');
       slots[slot]?.slot.classList.add('chosen');
       blocks[slot]?.draw(shape, key);
