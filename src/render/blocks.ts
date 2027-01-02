@@ -155,7 +155,10 @@ class Shape {
   /** Moves the last corner added by this much, near the player: see soften.ts. `side` is the side of the block it's on. */
   bend(x: number, y: number, z: number, side: number): void {
     const from = this.soft.length - 4;
-    [x, y, z].forEach((by, axis) => { this.soft[from + axis] = Math.round(Math.max(-1, Math.min(1, by / MOST)) * 127); });
+    const share = (by: number) => Math.round(Math.max(-1, Math.min(1, by / MOST)) * 127);
+    this.soft[from] = share(x);
+    this.soft[from + 1] = share(y);
+    this.soft[from + 2] = share(z);
     this.soft[from + 3] = side + 1;
   }
   /** Joins corners in threes, counting from `first`. */
@@ -199,8 +202,9 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light,
         // The Heartstone and ballistas are drawn by themselves: see heartstone.ts and ballista.ts.
         if (block === BLOCK.air || block === BLOCK.heartstone || block === BLOCK.ballista || block >= THICK) continue;
         if (WET[block]) addWater(water, x, y, z, here);
+        else if (soft && LAND[block]) addShore(water, x, y, z, here);
         if (block === BLOCK.water) continue;
-        if (block === BLOCK.shells) addFlat(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
+        if (block === BLOCK.shells) addFlat(plants, x, y, z, soft ? sinkOn(here - STEP.y) : 0, LAYERS[block * 3]!, bright[here]!);
         // Mushrooms are too stiff for the wind, and it can't reach plants under water.
         else if (isPlant(block)) addPlant(plants, x, y, z, soft ? sinkOn(here - STEP.y) : 0, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms && !WET[block]);
         // Glass is cut out like plants, so the gaps can be seen through.
@@ -264,29 +268,36 @@ const FRAMES = SIDES.map(({ to, corners: [a, b, , d] }) => {
   const step = (way: readonly number[]) => way[0]! * STEP.x + way[1]! * STEP.y + way[2]! * STEP.z;
   return { u, v, out: to, from: a, steps: [step(u), step(v), step(to)] as const };
 });
-/** How the land bends at one side of a block, and whether each edge touches something it has to meet exactly. Null if it's flat. */
-function bendAt(here: number, side: number): { bend: Bend; pinned: (u: number, v: number) => boolean; edges: number } | null {
-  const [su, sv, out] = FRAMES[side]!.steps;
+/** The places around a side, as steps in `nearby`, in the order of their bits: see bitFor. */
+const PLACES = FRAMES.map(({ steps: [u, v, out] }) => [0, 1].flatMap((deep) => [-1, 0, 1].flatMap((b) => [-1, 0, 1].map((a) => a * u + b * v + deep * out))));
+/** How the land bends at one side of a block, which edges do, and which of the blocks around it have to be met exactly. Null if it's flat. */
+function bendAt(here: number, side: number): { bend: Bend; pins: number; edges: number } | null {
+  const places = PLACES[side]!;
   let [land, pins] = [0, 0];
-  for (let deep = 0; deep < 2; deep++) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) {
-    const block = nearby[here + u * su + v * sv + deep * out]!;
-    if (HIDES[block]) land |= bitFor(u, v, deep);
-    if (PINS[block]) pins |= bitFor(u, v, deep);
+  for (let i = 0; i < 18; i++) {
+    const block = nearby[here + places[i]!]!;
+    land |= HIDES[block]! << i;
+    pins |= PINS[block]! << i;
   }
   const bend = bendFor(land);
   if (!bend.edges || pins & bitFor(0, 0, 1)) return null;
-  const isPin = (u: number, v: number) => (pins & (bitFor(u, v, 0) | bitFor(u, v, 1))) !== 0;
-  // The ends of an edge also touch the blocks past it.
-  const pinned = (u: number, v: number) => { const [du, dv] = [u === 0 ? -1 : u === 1 ? 1 : 0, v === 0 ? -1 : v === 1 ? 1 : 0]; return pins !== 0 && (isPin(du, 0) || isPin(0, dv) || isPin(du, dv)); };
   let { edges } = bend;
-  if (pins) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([u, v], edge) => { if (isPin(u!, v!)) edges &= ~(1 << edge); });
-  return edges ? { bend, pinned, edges } : null;
+  if (pins) for (let edge = 0; edge < 4; edge++) if (pins & BESIDE[edge]!) edges &= ~(1 << edge);
+  return edges ? { bend, pins, edges } : null;
 }
+/** The blocks next to each edge of a side, in the order of Bend's edges. */
+const both = (u: number, v: number) => bitFor(u, v, 0) | bitFor(u, v, 1);
+const BESIDE = [both(0, -1), both(1, 0), both(0, 1), both(-1, 0)];
+/** The blocks that touch each point of a side. */
+const TOUCHING = CUTS.flatMap((v) => CUTS.map((u) => {
+  const [du, dv] = [u === 0 ? -1 : u === 1 ? 1 : 0, v === 0 ? -1 : v === 1 ? 1 : 0];
+  return du || dv ? both(du, 0) | both(0, dv) | both(du, dv) : 0;
+}));
 /** How far the ground sinks in the middle of the top of this block, if it's land. Plants go down with it. */
 function sinkOn(here: number): number {
   if (!LAND[nearby[here]!]) return 0;
   const bent = bendAt(here, 2);
-  return bent ? bent.bend.moves[((CUTS.length ** 2) >> 1) * 3 + 2]! : 0;
+  return bent ? bent.bend.middle : 0;
 }
 
 /** `origin` is where the chunk is in the world, for land whose edges should be rounded. */
@@ -330,25 +341,25 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
 }
 
 const [skies, lamps] = [[0, 0, 0, 0], [0, 0, 0, 0]];
+const facing: [number, number, number] = [0, 0, 0];
 /** One side of a block of land that isn't flat. It's as light as its four corners say, in `light`, `skies` and `lamps`. */
-function addBent(shape: Shape, x: number, y: number, z: number, side: number, layer: number, { bend, pinned, edges }: NonNullable<ReturnType<typeof bendAt>>, origin: { x: number; z: number }): void {
+function addBent(shape: Shape, x: number, y: number, z: number, side: number, layer: number, { bend: { moves, faces, rough }, pins, edges }: NonNullable<ReturnType<typeof bendAt>>, origin: { x: number; z: number }): void {
   const { u: along, v: up, out, from } = FRAMES[side]!;
-  const inWorld = (a: number, b: number, c: number) => [0, 1, 2].map((axis) => along[axis]! * a + up[axis]! * b + out[axis]! * c) as [number, number, number];
   let first = -1;
-  CUTS.forEach((v, row) => CUTS.forEach((u, column) => {
-    const i = (row * CUTS.length + column) * 3;
-    const mix = ([a, b, c, d]: number[]) => (a! * (1 - u) + b! * u) * (1 - v) + (d! * (1 - u) + c! * u) * v;
-    const spot = inWorld(u, v, 0);
-    const [px, py, pz] = [x + from[0] + spot[0], y + from[1] + spot[1], z + from[2] + spot[2]];
-    const still = pinned(u, v);
-    const faces = inWorld(bend.faces[i]!, bend.faces[i + 1]!, bend.faces[i + 2]!);
-    const number = shape.corner(px, py, pz, still ? out : faces, u, v, layer, mix(light), mix(skies), mix(lamps));
+  for (let i = 0; i < TOUCHING.length; i++) {
+    const [u, v] = [CUTS[i % CUTS.length]!, CUTS[Math.floor(i / CUTS.length)]!];
+    const [a, b, c, d] = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+    const [px, py, pz] = [x + from[0] + along[0]! * u + up[0]! * v, y + from[1] + along[1]! * u + up[1]! * v, z + from[2] + along[2]! * u + up[2]! * v];
+    const still = (pins & TOUCHING[i]!) !== 0;
+    const [fu, fv, fo] = [faces[i * 3]!, faces[i * 3 + 1]!, faces[i * 3 + 2]!];
+    for (let axis = 0; axis < 3; axis++) facing[axis] = along[axis]! * fu + up[axis]! * fv + out[axis]! * fo;
+    const number = shape.corner(px, py, pz, still ? out : facing, u, v, layer, light[0]! * a + light[1]! * b + light[2]! * c + light[3]! * d, skies[0]! * a + skies[1]! * b + skies[2]! * c + skies[3]! * d, lamps[0]! * a + lamps[1]! * b + lamps[2]! * c + lamps[3]! * d);
     if (first < 0) first = number;
-    if (still) return;
-    const move = inWorld(bend.moves[i]!, bend.moves[i + 1]!, bend.moves[i + 2]!);
-    const rough = bend.rough[i / 3] ? roughAt(px + origin.x, py, pz + origin.z) : 0;
-    shape.bend(move[0] + faces[0] * rough, move[1] + faces[1] * rough, move[2] + faces[2] * rough, side);
-  }));
+    if (still) continue;
+    const by = rough[i] ? roughAt(px + origin.x, py, pz + origin.z) : 0;
+    const [mu, mv, mo] = [moves[i * 3]! + fu * by, moves[i * 3 + 1]! + fv * by, moves[i * 3 + 2]! + fo * by];
+    shape.bend(along[0]! * mu + up[0]! * mv + out[0] * mo, along[1]! * mu + up[1]! * mv + out[1] * mo, along[2]! * mu + up[2]! * mv + out[2] * mo, side);
+  }
   shape.fill(first, fillFor(edges));
 }
 
@@ -429,6 +440,21 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
   }
 }
 
+/** The water's surface carries on half a block into a rounded bank, which hides all of it but the part over its sunken edge. */
+function addShore(shape: Shape, x: number, y: number, z: number, here: number): void {
+  for (const dz of [-1, 1]) for (const dx of [-1, 1]) {
+    const beside = [here + dx * STEP.x, here + dz * STEP.z, here + dx * STEP.x + dz * STEP.z].find((place) => WET[nearby[place]!] && !WET[nearby[place + STEP.y]!]);
+    if (beside === undefined) continue;
+    const level = bright[beside + STEP.y]!;
+    const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz]) => {
+      const [px, pz] = [(cx + Number(dx > 0)) / 2, (cz + Number(dz > 0)) / 2];
+      return shape.corner(x + px, y + WATER_TOP, z + pz, UP, px, 1 - pz, LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL);
+    }) as [number, number, number, number];
+    shape.join(a, b, c, d);
+    shape.join(d, c, b, a);
+  }
+}
+
 /** Two upright pictures that cross in the middle. Only the top sways, and only out in the open: there's no wind indoors. */
 function addPlant(shape: Shape, x: number, y: number, z: number, sinks: number, layer: number, level: number, bends: boolean): void {
   const [sky, lamp] = [(level >> 4) / FULL, (level & 15) / FULL];
@@ -445,9 +471,13 @@ function addPlant(shape: Shape, x: number, y: number, z: number, sinks: number, 
 }
 
 /** A picture lying on the ground, turned one of four ways. */
-function addFlat(shape: Shape, x: number, y: number, z: number, layer: number, level: number): void {
+function addFlat(shape: Shape, x: number, y: number, z: number, sinks: number, layer: number, level: number): void {
   const turn = (x * 7 + z * 11 + (x >> 1)) & 3;
-  const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz], i) => shape.corner(x + cx, y + 0.03, z + cz, UP, CORNER_UV[(i + turn) & 3]![0], CORNER_UV[(i + turn) & 3]![1], layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+  const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz], i) => {
+    const number = shape.corner(x + cx, y + 0.03, z + cz, UP, CORNER_UV[(i + turn) & 3]![0], CORNER_UV[(i + turn) & 3]![1], layer, 1, (level >> 4) / FULL, (level & 15) / FULL);
+    if (sinks) shape.bend(0, sinks, 0, 2);
+    return number;
+  }) as [number, number, number, number];
   shape.join(a, b, c, d);
 }
 
@@ -545,8 +575,6 @@ export function certainDistance(distance: number): number {
 
 /** Chunks that only changed brightness can wait a frame or two. This many are redrawn each time. */
 const RELIT_PER_FRAME = 2;
-/** And this many to round off their edges as the player gets near. */
-const SOFTENED_PER_FRAME = 2;
 /** Which TNT to show: see `calm` below. */
 export type Calm = 'usual' | 'chain' | 'reduced';
 /** What TNT's pictures are swapped for. */
@@ -660,8 +688,8 @@ export function createLandView(world: World, light: Light): LandView {
         drop(key);
         add(cx, cz);
       }
-      // Round off the ones the player is getting close to. They're ready well before anyone could see the difference.
-      for (const key of [...drawn].filter(([, { cx, cz, soft }]) => !soft && isNearEnough(x, z, cx, cz, CHUNK, CHUNK / 2)).map(([key]) => key).sort((a, b) => far(a) - far(b)).slice(0, SOFTENED_PER_FRAME)) {
+      // Round off the ones the player is getting close to, one at a time. They're ready well before anyone could see the difference.
+      for (const key of [...drawn].filter(([, { cx, cz, soft }]) => !soft && isNearEnough(x, z, cx, cz, CHUNK, CHUNK / 2)).map(([key]) => key).sort((a, b) => far(a) - far(b)).slice(0, 1)) {
         const { cx, cz } = drawn.get(key)!;
         drop(key);
         add(cx, cz);

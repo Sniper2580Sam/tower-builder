@@ -9,7 +9,7 @@ import type { WebGLProgramParametersWithUniforms } from 'three';
 /** Half the width of the box. Bigger is rounder. Ben chose 0.6 from pictures: see 1.46 in TASKS.md. */
 const ROUND = 0.6;
 /** Where each side is cut, so that it can bend. */
-export const CUTS = [0, 0.25, 0.5, 0.75, 1] as const;
+export const CUTS = [0, 0.3, 0.7, 1] as const;
 const LAST = CUTS.length - 1;
 /** A side can't move further than this, or it would depend on blocks further away. */
 export const MOST = 0.4;
@@ -27,6 +27,8 @@ export interface Bend {
   faces: Float32Array;
   /** 1 for each point that's a little uneven. */
   rough: Uint8Array;
+  /** How far the middle of it moves out. */
+  middle: number;
   /** Which edges bend: 1 for the bottom, 2 for the right, 4 for the top and 8 for the left. 0 for flat ground. */
   edges: number;
 }
@@ -36,10 +38,12 @@ const ALONG = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([du, dv]) => [-1, 0, 1].fl
 /** True if the land carries on flat past an edge. */
 const isFlat = (land: number, edge: number) => ALONG[edge]!.every(([u, v]) => (land & bitFor(u, v, 0)) !== 0 && (land & bitFor(u, v, 1)) === 0);
 
+/** Places can differ by next to nothing, depending on which side of which block works them out. That mustn't matter. */
+const HAIR = 1e-6;
 /** How much of the box around `at` is between `from` and `from + 1`, and how fast that changes as it moves along. */
 function share(at: number, from: number): [number, number] {
   const [low, high] = [Math.max(at - ROUND, from), Math.min(at + ROUND, from + 1)];
-  return high <= low ? [0, 0] : [(high - low) / (2 * ROUND), (Number(at + ROUND < from + 1) - Number(at - ROUND > from)) / (2 * ROUND)];
+  return high - low <= HAIR ? [0, 0] : [(high - low) / (2 * ROUND), (Number(at + ROUND < from + 1 - HAIR) - Number(at - ROUND > from + HAIR)) / (2 * ROUND)];
 }
 /** How full of land the box is at a place on a side, and which way it gets fuller. */
 function fullness(land: number, [u, v, out]: readonly number[]): [number, number, number, number] {
@@ -67,7 +71,7 @@ export function bendFor(land: number): Bend {
   const found = bends.get(land);
   if (found) return found;
   const many = CUTS.length ** 2;
-  const bend: Bend = { moves: new Float32Array(many * 3), faces: new Float32Array(many * 3), rough: new Uint8Array(many), edges: 0 };
+  const bend: Bend = { moves: new Float32Array(many * 3), faces: new Float32Array(many * 3), rough: new Uint8Array(many), middle: 0, edges: 0 };
   for (let edge = 0; edge < 4; edge++) if (!isFlat(land, edge)) bend.edges |= 1 << edge;
   CUTS.forEach((v, row) => CUTS.forEach((u, column) => {
     const i = row * CUTS.length + column;
@@ -89,6 +93,8 @@ export function bendFor(land: number): Bend {
     }
     bend.rough[i] = Number(size > 0.1 && Math.abs(before - 0.5) > 0.05);
   }));
+  const inner = CUTS.length + 1;
+  bend.middle = [inner, inner + 1, inner * 2 - 1, inner * 2].reduce((sum, i) => sum + bend.moves[i * 3 + 2]!, 0) / 4;
   bends.set(land, bend);
   return bend;
 }

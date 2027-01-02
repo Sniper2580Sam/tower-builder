@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { chunkShapes } from '../src/render/blocks';
 import { bendFor, bitFor, CUTS, fillFor, MOST } from '../src/render/soften';
+import { BLOCK } from '../src/world/blocks';
+import { blockIndex, CHUNK, HEIGHT, type Land } from '../src/world/generate';
+import { World } from '../src/world/world';
 
 /** The land around a side, drawn from how high it is: 0 is level with the side's own layer, and -1 is lower. */
 const from = (height: (u: number, v: number) => number) => {
@@ -50,5 +54,50 @@ describe('softer land', () => {
       expect(area).toBeCloseTo(1, 9);
       for (let i = 1; i < many - 1; i++) for (const [edge, at] of [[0, i], [1, i * many + many - 1], [2, (many - 1) * many + i], [3, i * many]] as const) expect(used.has(at)).toBe((edges & (1 << edge)) !== 0);
     }
+  });
+});
+
+describe('the softened land', () => {
+  const chance = (x: number, z: number, salt: number) => { const v = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453; return v - Math.floor(v); };
+  /** Ground that goes up and down by a few blocks everywhere, with holes in its sides, and things built on it. */
+  const bumpy: Land = {
+    chunk: (cx, cz) => {
+      const cells = new Uint8Array(CHUNK * CHUNK * HEIGHT);
+      for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) {
+        const [wx, wz] = [cx * CHUNK + x, cz * CHUNK + z];
+        const top = 5 + Math.floor(chance(Math.floor(wx / 3), Math.floor(wz / 3), 1) * 4) + Math.floor(chance(wx, wz, 2) * 1.6);
+        for (let y = 0; y <= top; y++) cells[blockIndex(x, y, z)] = y > 1 && chance(wx * 3 + y, wz * 5 - y, 3) < 0.06 ? BLOCK.air : y === top ? BLOCK.grass : BLOCK.dirt;
+        const what = chance(wx, wz, 4);
+        if (what < 0.12) for (let y = 1; y < 3; y++) cells[blockIndex(x, top + y, z)] = what < 0.05 ? BLOCK.stone : what < 0.09 ? BLOCK.oakLog : BLOCK.oakLeaves;
+        else if (what < 0.15) cells[blockIndex(x, top, z)] = BLOCK.stone;
+      }
+      return cells;
+    },
+    start: () => ({ x: 0.5, y: 20, z: 0.5 }),
+  };
+  it('has no gaps anywhere, even between chunks or beside things that are built', () => {
+    const world = new World(bumpy);
+    const open = new Map<string, number>();
+    let moved = 0;
+    for (let cx = -1; cx < 2; cx++) for (let cz = -1; cz < 2; cz++) {
+      const shape = chunkShapes(world, cx, cz, undefined, true).solid!;
+      const [position, soft, index] = [shape.getAttribute('position'), shape.getAttribute('soft').array, shape.getIndex()!.array];
+      const place = (i: number) => {
+        moved += Number(soft[i * 4 + 3] !== 0);
+        const at = [0, 1, 2].map((axis) => (position.array[i * 3 + axis]! + [cx * CHUNK, 0, cz * CHUNK][axis]!) + soft[i * 4 + axis]! / 127 * MOST);
+        return at.map((v) => v.toFixed(4)).join();
+      };
+      for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
+        const [a, b] = [place(index[i + k]!), place(index[i + (k + 1) % 3]!)];
+        if (a === b) continue;
+        // Two triangles that meet go along their shared edge opposite ways, so they cancel out.
+        const [key, way] = a < b ? [`${a} ${b}`, 1] : [`${b} ${a}`, -1];
+        open.set(key, (open.get(key) ?? 0) + way);
+      }
+    }
+    expect(moved).toBeGreaterThan(50000);
+    // The outside of the nine chunks is open, because the next ones aren't drawn.
+    const inside = (key: string) => key.split(' ').every((at) => { const [x, , z] = at.split(',').map(Number); return x! > -CHUNK + 1 && x! < CHUNK * 2 - 1 && z! > -CHUNK + 1 && z! < CHUNK * 2 - 1; });
+    expect([...open].filter(([key, left]) => left !== 0 && inside(key)).map(([key]) => key).slice(0, 5)).toEqual([]);
   });
 });
