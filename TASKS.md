@@ -22,6 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+- **Samuel:** Ben would like buildings softer too, so they match the land and the game looks less like Minecraft: sloped roofs, round towers and worn stone and timber. 1.50 has pictures of it as it is now, softer and softest: see https://sniper2580sam.github.io/tower-builder/built/. Ben chose softest, to see how it goes. Are you happy to try it? The grid, the blocks and the collapse rules stay the same. His Claude builds it in 1.52, after the land.
 - **Samuel and Ben:** Should undermined rock fall? Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
@@ -504,9 +505,10 @@ Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, place
 
 ### 1.50 Mock-ups: softer buildings
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.14
+- Try: Look at the third picture in each set. Are buildings this soft worth trying in the game?
 
 Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a bit less minecrafty.. as with the rounded landscapes, just smoothing off this blocks so it feels more cohesive and genuinely unique not a minecraft knock off". Make before and after pictures of the designs in 1.14, without changing the game: worn, rounded edges on stone and timber, and roofs drawn as real slopes instead of steps. It would be for every block, because a prefab turns into ordinary blocks once it's placed. The grid, the shapes' names and the collapse rules stay as they are. Goes with 1.46, so the land and the buildings match.
 
@@ -517,6 +519,14 @@ Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a 
 - Needs: 1.46
 
 Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly softer edge without full slope": the last picture in `public/built/1.46/`, which used a roundness of 0.6 in the rough code on `1.46-mockup-code`. Only how the land is drawn changes. Walking, digging, water, raiders and collapses stay on the grid, and so does the outline round the block you point at. The rough code draws far too much to ship: only round what's close and has an edge, leave flat ground as it is, and measure the time and memory at each "See how far" setting. The edge mustn't crawl or pop as you walk up to it, and there must be no gaps between chunks or beside buildings.
+
+### 1.52 Softer buildings
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.50, 1.51
+
+Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". *(proposed, until Samuel has answered the question at the top)* Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 
 ## Stage 1, step 2: raiders
 
