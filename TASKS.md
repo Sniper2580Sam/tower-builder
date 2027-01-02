@@ -835,9 +835,10 @@ Ben played on 2 January 2027. Sword swings, three hits and the walls all feel ri
 
 ### 2.29 Fix: the view sticks after looking too far up on a ballista
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.5
+- Try: Right click a ballista, look as far up as you can, then back down. It should move straight away. Then let go while looking up: the view shouldn't jump.
 
 Found while checking 2.5. On a ballista the view stops where the bow does, but the mouse keeps counting. After looking all the way up, you have to bring the mouse back a fair way before the view moves, and letting go makes the view jump. Stop the look itself at the bow's limit while someone is on one.
 
