@@ -755,7 +755,7 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 ### 2.26 Ready-made walls, towers and houses
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.14, 1.22, 3.11
 
