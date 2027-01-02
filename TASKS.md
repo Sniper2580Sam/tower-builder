@@ -367,7 +367,7 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.33
 
@@ -451,7 +451,7 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
 
@@ -639,9 +639,10 @@ Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
 
 Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get immediately in, swords barely hurt them yet they insta break wood, 4-5 hit iron", and "I also got killed after only 3 hits". One blow does 6 damage, which is all that wood can take. Make their axes much weaker against walls, the sword and bow stronger against them, and their hits on players lighter. Check how long five of them take to get through one thickness of each material, and that they still get in everywhere in the end. Also make getting back up quicker: Ben asked for 3 to 5 seconds instead of 10. The numbers are in `src/data/tuning.json`.
 
