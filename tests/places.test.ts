@@ -2,10 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { restoreInto } from '../src/core/saver';
 import { fromFile, newWorld, packChunk, toFile } from '../src/core/save';
 import tuning from '../src/data/tuning.json';
+import { createDangers, createLife } from '../src/players/health';
 import { createPlayer, hitsBlock } from '../src/players/player';
 import { BIOMES, type Biome, SEA } from '../src/world/biomes';
 import { BLOCK } from '../src/world/blocks';
 import { findFalling } from '../src/world/collapse';
+import { createCollapses } from '../src/world/falling';
 import { CHUNK, HALF, HEIGHT } from '../src/world/generate';
 import { stored } from '../src/world/kit/convert';
 import { landmark, LANDMARKS } from '../src/world/kit/landmarks';
@@ -105,6 +107,22 @@ describe('the ruined tower at the start', () => {
       }
     }
   });
+});
+
+it('never kills someone at full health when its floor comes down on them', () => {
+  const ruin = land.places.ruin!;
+  for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+    // That's where the post is.
+    if (!dx && !dz) continue;
+    const world = new World(land);
+    const collapses = createCollapses(world, tuning);
+    const dangers = createDangers(tuning);
+    const body = { x: ruin.x + dx + 0.5, y: ruin.base, z: ruin.z + dz + 0.5, wide: tuning.playerWidth, tall: tuning.playerHeight, health: createLife(tuning).health };
+    world.set(ruin.x, ruin.base + 1, ruin.z, BLOCK.air);
+    collapses.changed([{ x: ruin.x, y: ruin.base + 1, z: ruin.z }]);
+    for (let i = 0; i < 150; i++) { collapses.step(1 / 60); dangers(body, collapses.pieces, [], 1 / 60); }
+    expect(body.health.now, `${dx}, ${dz}`).toBeGreaterThan(0);
+  }
 });
 
 describe('landmarks in the world', () => {
