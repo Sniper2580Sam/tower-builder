@@ -12,8 +12,9 @@ import { createPlayer, movePlayer, type Player, STILL, tallOf, type Tuning } fro
 /**
  * Lit TNT. It isn't a block any more but a loose thing that falls and gets thrown. x, y and z are its lowest corner, and
  * `was` is where that was a step ago. `left` is the seconds until it goes off, and `lit` how long it has been lit.
+ * `theirs` is true if a raider left it, because raiders keep clear of their own.
  */
-export interface Fuse { readonly x: number; readonly y: number; readonly z: number; readonly was: Cell; left: number; lit: number }
+export interface Fuse { readonly x: number; readonly y: number; readonly z: number; readonly was: Cell; left: number; lit: number; readonly theirs?: boolean }
 
 export interface Blast {
   /** The block that went off. */
@@ -25,6 +26,8 @@ export interface Blast {
 export interface Tnt {
   /** Lights the TNT here, which comes loose. Returns false if there isn't any. */
   light(cell: Cell): boolean;
+  /** Leaves TNT here that a raider has already lit. */
+  plant(cell: Cell): void;
   /** True if this is TNT that can be lit. */
   canLight(cell: Cell | null): boolean;
   /** Puts out the first lit TNT along this line, up to `reach` away. Returns where it was hit, or null if there isn't any. */
@@ -35,7 +38,7 @@ export interface Tnt {
   /** The blocks that have come loose since this was last called. These need redrawing. */
   loosened(): Cell[];
   /** What's burning, for saving: the block it's in, and how long it has left. How fast it was moving is forgotten. */
-  unsettled(): { lit: (Cell & { left: number })[]; dropped: Cell[] };
+  unsettled(): { lit: (Cell & { left: number; theirs?: boolean })[]; dropped: Cell[] };
   /** Carries on with what was burning when the world was saved. */
   resume(from: ReturnType<Tnt['unsettled']>): void;
 }
@@ -105,8 +108,8 @@ export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: 
   let charges: Charge[] = [];
   let loose: Cell[] = [];
 
-  function start({ x, y, z }: Cell, left: number): void {
-    charges.push({ body: createPlayer({ x: x + 0.5, y, z: z + 0.5 }), was: { x, y, z }, left, lit: 0, get x() { return this.body.x - 0.5; }, get y() { return this.body.y; }, get z() { return this.body.z - 0.5; } });
+  function start({ x, y, z }: Cell, left: number, theirs = false): void {
+    charges.push({ theirs, body: createPlayer({ x: x + 0.5, y, z: z + 0.5 }), was: { x, y, z }, left, lit: 0, get x() { return this.body.x - 0.5; }, get y() { return this.body.y; }, get z() { return this.body.z - 0.5; } });
   }
   /** Turns TNT into a loose charge. Whatever it was holding up still has to be told. */
   function loosen(cell: Cell, left: number): (Cell & { block: number }) | null {
@@ -182,6 +185,7 @@ export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: 
       if (freed) collapses.changed([freed]);
       return freed !== null;
     },
+    plant: (cell) => start(cell, t.tntFuse, true),
     canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt,
     douse(eye, way, reach) {
       let [best, far] = [null as Charge | null, reach];
@@ -211,13 +215,13 @@ export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: 
       loose = [];
       return cells;
     },
-    unsettled: () => ({ lit: charges.map(({ body, left }) => ({ x: Math.floor(body.x), y: Math.floor(body.y + SIZE / 2), z: Math.floor(body.z), left })), dropped: [] }),
+    unsettled: () => ({ lit: charges.map(({ body, left, theirs }) => ({ x: Math.floor(body.x), y: Math.floor(body.y + SIZE / 2), z: Math.floor(body.z), left, ...(theirs && { theirs }) })), dropped: [] }),
     resume(from) {
       // In saves from before lit TNT came loose, it's still a block.
-      const freed = from.lit.flatMap(({ left, ...cell }) => {
+      const freed = from.lit.flatMap(({ left, theirs, ...cell }) => {
         const burns = Math.min(Math.max(left, 0.1), t.tntFuse);
         const was = loosen(cell, burns);
-        if (!was) start(cell, burns);
+        if (!was) start(cell, burns, theirs);
         return was ?? [];
       });
       collapses.changed(freed);
