@@ -348,6 +348,21 @@ describe('being knocked back', () => {
     for (let i = 0; i < 60; i++) one.step();
     expect(raider.z).toBeGreaterThan(at + 1);
   });
+  it('throws one that was running in just as far, back the way it came', () => {
+    const one = raid(field(), { heart: { x: 0, y: TOP, z: 25 }, many: 0 });
+    one.step();
+    const raider = one.raiders.add({ x: 0.5, y: TOP, z: 0.5 }, 'mail');
+    while (raider.z < 4 && one.time() < 20) one.step();
+    const from = raider.z;
+    one.step();
+    expect(raider.z - from).toBeGreaterThan(0.02);
+    const before = raider.z;
+    one.raiders.knocked(raider, { x: 0, y: tuning.maulLift, z: -tuning.maulPush });
+    let far = 0;
+    for (let i = 0; i < 80; i++) { one.step(); far = Math.max(far, before - raider.z); }
+    expect(far).toBeGreaterThan(1.8);
+    expect(far).toBeLessThan(2.4);
+  });
   it('sends one off a wall, and the fall hurts', () => {
     const { raider, before } = knock(9);
     expect(raider.y).toBeLessThan(before.y - 8);
