@@ -97,7 +97,7 @@ Samuel's request, 1 January 2027, after reading a list of classic game design tr
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six.
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
 - **Your own view.** Sliders in the settings change how fast the mouse turns, from a tenth of the usual speed to three times, and how wide the view is, from 60 to 95 degrees top to bottom. The game remembers them on that computer. (Ben's request, 2 January 2027)
-- **Tougher blocks take more hits.** Soft ground breaks quickly, then wood, then stone, then iron. (Ben's request, 2 January 2027, and Samuel agreed the same day. Coming in 1.35.)
+- **Tougher blocks take more hits.** By hand: one for soft ground and leaves, three for wood and logs, five for stone, seven for fortified stone and eight for iron. Thin shapes take fewer. Each hit makes a sound, throws off chips and grows the cracks, and holding the button keeps hitting. A block left alone for a few seconds heals. Tools will speed this up later. (Ben's request, 2 January 2027, and Samuel agreed the same day. Ben chose the numbers.)
 - **Sprint and crouch.** Hold Shift to sprint and C to crouch. Crouching is slow and low, and stops you walking off an edge. Ctrl is never used in play, because Ctrl and W together close the browser tab. (Ben's request, 1 January 2027)
 - **Heavy hits.** When a hit lands, your own swing pauses for a moment, with a thud and a small kick of the view. The rest of the game never pauses, because others are playing in it too. The setting that reduces effects turns this down.
 - **Fair warnings.** Everything dangerous gives a sign first: raiders pull back and grunt for about half a second before they swing. Use movement and sound, never a flash: see "No strobing" in section 5.
@@ -209,7 +209,7 @@ Ben's request, 2 January 2027, for later, and Samuel agreed the same day. The de
 Ben's request, 2 January 2027, and Samuel agreed the same day. The sea is empty now, and swimming has no purpose. The details are *(proposed)*.
 
 - **Life:** seaweed, kelp, coral and shells on the sea bed, and fish to catch for food.
-- **Air:** a row of bubbles shows how much is left, as in Minecraft. When it runs out, health drains. Upgrades and enchantments give more air over time.
+- **Air:** a full breath lasts 15 seconds. A row of ten bubbles above the health bar pops one by one, then the player loses a tenth of their health every second. Air comes back in about two seconds at the surface. Upgrades and enchantments give more air over time.
 - **Danger:** sharks that hunt and jellyfish that sting. They follow "Fair warnings", so players can see or hear them coming.
 - **Ruins:** sunken ancient bases to explore and search, with loot hidden throughout.
 - **Underwater bases:** enemy bases to raid where TNT doesn't work, so players need another way in. They would be an exception to "not in water" under "Wild land and enemy bases".
@@ -390,7 +390,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 ### Weapons
 
-Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben hasn't seen it yet. The details are *(proposed)*.
+Samuel's decision, 2 January 2027: these six, added one at a time, and types of damage that suit different enemies. Ben agreed the same day, as long as the war hammer cracks stone much more slowly than a pickaxe, so that pickaxes are still worth making. The details are *(proposed)*.
 
 | Weapon | Speed | Attack | Damage | Best for |
 |---|---|---|---|---|
@@ -410,7 +410,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **You can tell by looking.** What someone wears decides it, and Ben's people already wear cloth, padding, leather and mail. No labels or numbers on screen.
 - **A nudge, not a wall:** about half as much again for the right type, and a quarter less for the wrong one. Any weapon still works on anyone.
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
-- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over.
+- **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's right to left, back from left to right, and then an overhead chop. Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
+- **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
+- New weapons add their swings in `src/render/swings.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -475,7 +477,7 @@ How TNT works *(proposed)*:
 - It throws nearby players back. How much it hurts comes with health.
 - In a chain, only the first blast flashes brightly. The rest stay duller until the blasts stop.
 
-**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: tall wooden buildings with open storeys and few posts, at up to 91%, until 1.39 is done. *(proposed)*
+**No strobing:** nothing on screen may flash more than three times a second over a large area, and least of all in red, because it can trigger seizures. Measure explosions, big collapses and anything else that flashes before shipping it. That's why broken stone pours into the windows and open rows of falling walls and the open sides of falling buildings with four floors or more, pale and dark blocks all get dusty as they pick up speed in a big fall, few blocks tumble at once, and a chain of TNT throws up less rubble and darker, turns TNT a duller red, and has the view follow gently without shaking or jolting. While the view catches up, for up to two seconds, aiming still goes by where the player really is. Dust also settles low at the foot of a falling wall, so rubble doesn't flicker against white snow. When TNT goes off right beside you, smoke swallows you for about a second and then clears, so the fireballs don't flicker in front of your eyes. The limit is 25% of the worst part of the screen. Close to it: walls falling on snow about four blocks away, at up to 21%, and long rows of TNT on sand, at up to 21%. Still over it: being inside a tall building as it falls, at up to 70%, or in its courtyard, at 25%, and buildings with nine or more open blocks between their floors, at up to 91%. *(proposed)*
 
 **Reduce effects:** a tick box on the start and pause screen, remembered on that computer. It starts ticked for anyone whose computer is set to show less movement. It stops the shaking and flashes, thins the dust, leaves out flying rubble, gives TNT duller colours and a fainter glow, shows fire only for the first blast in a chain, lets the view catch up gently for a few seconds when a blast throws you, and draws falling blocks as plain grey columns with their gaps filled in, so you can't tell what each falling block is. It never changes the rules, and cracks, creaks and lit fuses still show. Anything new that shakes, flashes or flickers must respect it. *(proposed)*
 
@@ -540,6 +542,7 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 - Players keep armour, one melee weapon, one ranged weapon, arrows and bolts, tools, and the Heartstone if they're carrying it.
 - Everything else is dropped, including blocks, food, TNT and siege kits.
 - There's no other penalty for dying while exploring, and dropped items don't expire.
+- Going down is a moment. The view topples over, the colour drains away, sounds go dull under a slow heartbeat, and large words say what got the player. Then it fades to black, and they wake up back at their Heartstone. Everything fades gently, with no red flash, and "Reduce effects" keeps the view still. (Ben's request, 2 January 2027)
 - Dropped items are marked so they can be recovered. *(proposed)*
 
 ### When attacking

@@ -351,7 +351,7 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
       // They can step back out of the way while it's winding up, or put something in between.
       const body = players.find(({ health }) => health === mark.who);
       if (!body || Math.hypot(body.x - p.x, body.z - p.z) > t.raiderReach + 0.3 || Math.abs(body.y - p.y) > 2 || !sees(p, body)) return;
-      out.blows.push({ ...at, on: 'player', by: hurt(body.health, t.raiderHurts) });
+      out.blows.push({ ...at, on: 'player', by: hurt(body.health, t.raiderHurts, 'raider') });
     }
   }
 

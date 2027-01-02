@@ -21,8 +21,8 @@ export interface InAir extends Spot { block: number; form?: number; speed: numbe
  */
 export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: number })[]; dropped: Spot[]; hurt: (Spot & { force: number })[] }
 
-/** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. */
-export interface Condition { health: number; calm: number; down: number }
+/** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. `air` is how much is left, from 0 to 1. */
+export interface Condition { health: number; calm: number; down: number; air: number }
 /** A raid that's going on: how many are still on their way, and everyone who has arrived. */
 export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number })[] }
 
@@ -45,7 +45,7 @@ export interface About {
   time: number | null;
   /** How much more the Heartstone can take, and seconds since it was last hit, or null if it's whole. This and the next three are new in version 3. */
   heart: { health: number; calm: number } | null;
-  /** Null if they're in perfect health. */
+  /** Null if they're in perfect health, with plenty of air. */
   condition: Condition | null;
   raid: Raid | null;
   /** The shape last chosen for a block, for each one that isn't a full block: [block, shape from SHAPE]. */
@@ -163,7 +163,7 @@ function read(file: Record<string, unknown>): Save {
     time: typeof file.time === 'number' && file.time >= 0 && file.time < 1e10 ? file.time : null,
     heart: hasNumbers(file.heart, ['health', 'calm']) && file.heart.health! > 0 ? { health: file.heart.health!, calm: file.heart.calm! } : null,
     condition: hasNumbers(file.condition, ['health', 'calm', 'down']) && (file.condition.health! > 0 || file.condition.down! > 0)
-      ? { health: Math.max(0, file.condition.health!), calm: file.condition.calm!, down: Math.max(0, file.condition.down!) } : null,
+      ? { health: Math.max(0, file.condition.health!), calm: file.condition.calm!, down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1 } : null,
     raid: readRaid(file.raid),
     shapes: (Array.isArray(file.shapes) ? file.shapes : []).filter((pair): pair is [number, number] => Array.isArray(pair) && known.has(pair[0]) && Object.values<unknown>(SHAPE).includes(pair[1])).slice(0, 256).map(([block, shape]) => [block, shape]),
     unsettled: {

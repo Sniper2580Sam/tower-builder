@@ -4,6 +4,7 @@ import { createSaver, restoreInto, type Running } from '../src/core/saver';
 import { type Store, storeName } from '../src/core/store';
 import { freeName, statusOf } from '../src/core/worlds';
 import tuning from '../src/data/tuning.json';
+import { createBreath } from '../src/players/breath';
 import { createLife, hurt } from '../src/players/health';
 import { createTnt } from '../src/players/tnt';
 import { BLOCK } from '../src/world/blocks';
@@ -163,7 +164,7 @@ describe('a saved world', () => {
     expect([old.name, old.seed, old.player?.slot, old.time]).toEqual(['Ravenholt', 1234, 2, version === 1 ? null : 950.5]);
     expect([world.get(3, 90, -4), world.get(4, 90, -4), world.get(-200, 80, 999)]).toEqual([BLOCK.stone, BLOCK.wood, BLOCK.tnt]);
     expect([old.heart, old.condition, old.raid, old.shapes]).toEqual(version < 3 ? [null, null, null, []]
-      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15 }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
+      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25, air: 0.25 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15 }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
   });
   it('ignores health, raids and shapes that make no sense', () => {
     const open = (change: object) => { const { heart, condition, raid, shapes } = fromFile(JSON.stringify({ ...JSON.parse(toFile(newWorld(5))) as object, ...change })); return [heart, condition, raid, shapes]; };
@@ -178,17 +179,22 @@ describe('reloading the page', () => {
     const life = createLife(tuning);
     hurt(life.health, 8);
     life.step(1);
-    const again = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down } }).condition);
+    const again = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1 } }).condition);
     expect([again.health.now, again.health.calm, again.down]).toEqual([tuning.health - 8, 1, 0]);
 
     hurt(life.health, 99);
     for (let i = 0; i < 4; i++) life.step(1);
-    const down = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down } }).condition);
+    const down = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1 } }).condition);
     expect([down.health.now, down.down]).toEqual([0, tuning.downFor - 4]);
     let waited = 0;
     while (!down.step(1)) waited++;
     expect(waited).toBe(tuning.downFor - 5);
     expect([down.health.now, down.down]).toEqual([tuning.health, 0]);
+  });
+  it("doesn't fill their lungs", () => {
+    const condition = { health: tuning.health, calm: 99, down: 0, air: 0.4 };
+    expect(createBreath(tuning, tuning.air, back({ condition }).condition!.air).share).toBeCloseTo(0.4);
+    for (const odd of [-3, 7]) expect(createBreath(tuning, tuning.air, odd).share).toBe(odd < 0 ? 0 : 1);
   });
   it("doesn't mend the Heartstone", () => {
     const world = new World({ chunk: () => new Uint8Array(CHUNK * CHUNK * HEIGHT).fill(BLOCK.rock, 0, CHUNK * CHUNK * 20), start: () => ({ x: 0, y: 20, z: 0 }) });

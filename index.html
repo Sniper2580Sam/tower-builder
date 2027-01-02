@@ -39,7 +39,7 @@
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
       #hint { position: fixed; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); padding: 2px 10px; background: rgb(18 24 32 / 70%); display: none; }
-      #heart { position: fixed; left: 50%; bottom: 152px; transform: translateX(-50%); padding: 3px 12px; background: rgb(18 24 32 / 70%); border-radius: 4px; display: none; }
+      #heart { position: fixed; left: 50%; bottom: 152px; width: max-content; max-width: calc(100vw - 48px); text-align: center; transform: translateX(-50%); padding: 3px 12px; background: rgb(18 24 32 / 70%); border-radius: 4px; display: none; }
       .playing #heart:not(:empty) { display: block; }
       #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px;
         /* Smaller in narrow windows, so that everything fits. */
@@ -53,8 +53,17 @@
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
       #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
+      #air { position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%); display: none; gap: 4px; }
+      #air i { width: 13px; height: 13px; box-sizing: border-box; border: 2px solid #d5efff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 18%, rgb(120 190 235 / 75%) 24%); box-shadow: 0 0 3px rgb(0 0 0 / 60%); transition: transform .18s, opacity .18s; }
+      #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }
+      .playing.no-breath #air { display: flex; }
+      .no-breath #heart { bottom: 172px; }
+      #smoke { position: fixed; inset: 0; opacity: 0; pointer-events: none; }
       #hurt { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgb(58 12 8 / 0%) 45%, rgb(58 12 8 / 85%) 100%); }
-      #down { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); padding: 8px 20px; font-size: 20px; background: rgb(28 20 16 / 75%); border-radius: 6px; display: none; }
+      #black { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #0d0908; }
+      #down { position: fixed; left: 0; right: 0; top: 32%; text-align: center; pointer-events: none; text-shadow: 0 2px 12px rgb(0 0 0 / 80%); display: none; }
+      #down b { display: block; font: 600 clamp(30px, 5.5vw, 62px)/1.15 Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif; color: #ffe9c9; }
+      #down span { display: block; margin-top: 10px; font-size: 20px; }
       #menu label { justify-self: start; margin-top: 20px; padding: 6px 14px; background: rgb(28 20 16 / 55%); border-radius: 6px; cursor: pointer; }
       #menu input { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: #f0b45f; }
       #menu small { display: block; }
@@ -86,19 +95,23 @@
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
       .playing #down.shown { display: block; }
+      .playing.is-down #aim, .playing.is-down #hint { display: none; }
       .playing #blocks, .playing #health { display: flex; }
     </style>
   </head>
   <body>
     <canvas id="game" aria-label="Game"></canvas>
     <div id="aim"></div>
+    <div id="smoke"></div>
     <div id="hurt"></div>
     <div id="blocks"></div>
     <div id="health"><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#d9694f" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><div><i></i></div></div>
-    <div id="down"></div>
+    <div id="air" aria-hidden="true"></div>
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
     <div id="warning" role="status"></div>
+    <div id="black"></div>
+    <div id="down"><b></b><span></span></div>
     <div id="menu">
       <header><svg viewBox="0 0 6.94 5.94" aria-hidden="true"><path fill="#f3a27c" d="M1 0h.94v.94h-.94zM2 0h.94v.94h-.94zM0 1h.94v.94h-.94zM1 1h.94v.94h-.94zM0 2h.94v.94h-.94z" /><path fill="#d9694f" d="M4 0h.94v.94h-.94zM5 0h.94v.94h-.94zM2 1h.94v.94h-.94zM3 1h.94v.94h-.94zM4 1h.94v.94h-.94zM5 1h.94v.94h-.94zM1 2h.94v.94h-.94zM2 2h.94v.94h-.94zM3 2h.94v.94h-.94zM4 2h.94v.94h-.94zM5 2h.94v.94h-.94zM1 3h.94v.94h-.94zM2 3h.94v.94h-.94zM3 3h.94v.94h-.94zM4 3h.94v.94h-.94zM2 4h.94v.94h-.94zM3 4h.94v.94h-.94z" /><path fill="#a9443a" d="M6 1h.94v.94h-.94zM6 2h.94v.94h-.94zM5 3h.94v.94h-.94zM4 4h.94v.94h-.94zM3 5h.94v.94h-.94z" /></svg><h1></h1></header>
       <div class="buttons"><p class="start">Click to play</p><button type="button" id="open-settings">Settings</button></div>
