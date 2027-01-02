@@ -265,7 +265,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      blades.draw(clock + ahead, ahead, up, settings.view.sees);
+      blades.draw(clock + ahead, ahead, up, settings.view.sees, !effects.reduced);
       crowd.draw(ahead / STEP);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses, ahead / STEP);

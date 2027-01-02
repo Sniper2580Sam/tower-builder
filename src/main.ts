@@ -166,6 +166,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const struckBlock = doused ? { cell: { x: Math.floor(doused.x), y: Math.floor(doused.y), z: Math.floor(doused.z) }, block: BLOCK.tnt, form: 0, done: 1, at: doused } : builder.struck;
         view.dug(struckBlock, builder.dug);
         if (struckBlock) sound.dig(struckBlock);
+        if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         view.step(dt, happened, blasts);
         const loosened = tnt.loosened();
         loosened.forEach(view.changed);
