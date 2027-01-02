@@ -440,6 +440,14 @@ Ben's request after playing, 2 January 2027: "Problably need to add some water m
 
 Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra biome that's ultra dense with vegetation. the big trees can act like a land mark. think the big tree in the avatar movies - or close to that scale". Starting point: instead of a seventh biome, make the Ancient Forest the overgrown one, with more trees, ferns, hanging vines and undergrowth, and keep its clearings to build in. A few giant trees grow there, and very rarely one stands alone elsewhere. The world is 128 blocks tall and the ground is at about 60, so a giant can be 50 to 60 blocks high, with a trunk 8 to 10 across, roots to walk under, and a crown about 50 across with branches wide enough to build on. Something must show that it's there from far beyond the fog, or it's no use as a landmark. Nobody should be able to bring one down by accident, and a giant that does fall mustn't stop the game: see 1.30. Trees reach into the next chunk, so look at the limit at the top of `src/world/trees.ts`. *(details proposed)*
 
+### 1.45 A compass
+
+- Status: To do
+- Area: Art and sound
+- Needs: 2.1
+
+Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
