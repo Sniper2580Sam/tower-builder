@@ -9,7 +9,7 @@ import { type Cell, findFalling } from '../src/world/collapse';
 import { createCollapses } from '../src/world/falling';
 import { CHUNK, HEIGHT } from '../src/world/generate';
 import { createLight } from '../src/world/light';
-import { type Box, boxesAt, DOWN, formOf, isForm, joins, SHAPE, type ShapeName, shapeOf, SIDE, UP } from '../src/world/shapes';
+import { type Box, boxesAt, DOWN, FITTING, formOf, isForm, joins, SHAPE, type ShapeName, shapeOf, SIDE, UP } from '../src/world/shapes';
 import { World } from '../src/world/world';
 
 const { air, rock, stone, wood, iron, glass } = BLOCK;
@@ -33,15 +33,25 @@ function reallyTouch(a: number, b: number, side: number): boolean {
 }
 
 describe('how shapes touch', () => {
+  // Fittings hang on to whatever is beside them, even across a small gap, so they're tested by themselves below.
+  const firm = forms.filter((form) => !FITTING[form]);
   it('matches what can be seen, for every pair of shapes on every side', () => {
     const wrong: string[] = [];
-    for (const a of forms) for (const b of forms) for (let side = 0; side < 6; side++) {
+    for (const a of firm) for (const b of firm) for (let side = 0; side < 6; side++) {
       if (joins(a, b, side) !== reallyTouch(a, b, side)) wrong.push(`${describeForm(a)} and ${describeForm(b)} on side ${side}: ${joins(a, b, side) ? 'joined, with a gap' : 'touching, but not joined'}`);
     }
     expect(wrong).toEqual([]);
   });
   it('is the same from either side', () => {
     for (const a of forms) for (const b of forms) for (let side = 0; side < 6; side++) expect(joins(a, b, side)).toBe(joins(b, a, side ^ 1));
+  });
+  it('lets fittings hang on to anything on any side, and draws them against what they stand on', () => {
+    const fittings = forms.filter((form) => FITTING[form]);
+    expect(fittings.length).toBeGreaterThan(50);
+    for (const a of fittings) for (const b of forms) for (let side = 0; side < 6; side++) expect(joins(a, b, side)).toBe(true);
+    // A lantern on a low slab stands on it instead of floating half a block up.
+    const world = { form: (_x: number, y: number) => (y ? formOf(SHAPE.lantern) : formOf(SHAPE.slab)), joinable: (x: number, y: number, z: number) => !x && !z && y < 2 };
+    expect(Math.min(...boxesAt(world, 0, 1, 0).map((box) => box[1]))).toBe(-8);
   });
   it('leaves a gap above a low slab, and under a high one', () => {
     const [low, high] = [formOf(SHAPE.slab), formOf(SHAPE.slab, 0, true)];

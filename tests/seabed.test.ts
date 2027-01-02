@@ -111,8 +111,9 @@ describe('plants with water round them', () => {
 describe('telling people what an update changed', () => {
   it('only worries them if something they built could have moved', () => {
     expect(landNews(LAND_VERSION)).toBeNull();
-    expect(landNews(1)).toContain(LAND_CHANGES[2]);
-    expect(landNews(1)).toContain("hasn't moved");
-    for (const unknown of [0, LAND_VERSION + 1]) expect(landNews(unknown)).toContain('buried or floating');
+    expect(landNews(1, 2)).toContain(LAND_CHANGES[2]);
+    expect(landNews(1, 2)).toContain("hasn't moved");
+    // Landmarks came in version 3 and the ruined tower in 4, and they shape the land.
+    for (const unknown of [0, 1, 2, 3, LAND_VERSION + 1]) expect(landNews(unknown)).toContain('buried or floating');
   });
 });

@@ -1,4 +1,5 @@
 import { createInput } from './core/input';
+import { createAhead } from './core/ahead';
 import { startLoop, STEP } from './core/loop';
 import { seedFrom } from './core/save';
 import { createSaver, restoreInto } from './core/saver';
@@ -7,12 +8,14 @@ import { whyNot } from './core/support';
 import { createWorldMenu, type Opened, openWorld, WRONG } from './core/worlds';
 import tuning from './data/tuning.json';
 import { facing } from './players/aim';
+import { createBallistas } from './players/ballista';
 import { createBreath, isUnder } from './players/breath';
 import { aim, createBuilder, fits, type Hands, PLACEABLE, planFor, touchesPlayer, weaponIn } from './players/build';
 import { createDummies } from './players/dummies';
 import { createFight, type Foe } from './players/fight';
 import { comeBack, createDangers, createFalls, createLife, hurt } from './players/health';
 import { nameOf } from './players/keys';
+import { createNudge } from './players/nudge';
 import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './players/player';
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
@@ -32,15 +35,18 @@ import { createView } from './render/view';
 import { BIOME_NAMES } from './world/biomes';
 import { BLOCK } from './world/blocks';
 import { createCollapses } from './world/falling';
-import { HEIGHT } from './world/generate';
+import { CHUNK, HEIGHT } from './world/generate';
 import { beside, createHeartstone } from './world/heartstone';
 import { wildLand } from './world/land';
 import { createLight } from './world/light';
+import { postOf } from './world/places';
 import { createRaiders } from './world/raiders';
 import { World } from './world/world';
 
 /** How many raiders the testing key sends. */
 const RAIDERS = 5;
+/** A button nobody is touching. */
+const IDLE = { clicked: false, held: false };
 
 const asked = new URLSearchParams(location.search);
 
@@ -53,13 +59,14 @@ function refuse(opened: Opened, why: string, title: Title): void {
 function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title: Title, hotbar: Hotbar, settings: Settings): void {
   const { save } = opened;
   const land = wildLand(save.seed);
+  const ahead = createAhead(save.seed, land.places);
   const world = new World(land);
   const left = restoreInto(world, save);
   // For playtesting: add ?start=badlands to the address to begin in another biome, and ?time=night for another time of day.
   const biome = BIOME_NAMES.find((name) => name === asked.get('start'));
   /** Where a new world begins, and where players come back to. It isn't where a saved world left off. */
   const home = land.start(biome);
-  const start = left && !biome ? left : { ...home, yaw: 0, pitch: 0, slot: left?.slot ?? 0 };
+  const start = left && !biome ? left : { ...home, yaw: biome ? 0 : land.places.first(home), pitch: 0, slot: left?.slot ?? 0 };
   const hour = TIME_NAMES.find((name) => name === asked.get('time'));
   /** Seconds since the first sunrise. */
   let time = hour ? timeOf(hour, tuning) : save.time ?? timeOf('morning', tuning);
@@ -70,17 +77,20 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
   const breath = createBreath(tuning);
-  const dummies = createDummies(world, home, tuning);
+  const dummies = createDummies(world, home, tuning, land.places.byRuin);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
+  const ballistas = createBallistas(world, tuning, world.placed(BLOCK.ballista));
   const fight = createFight(world.isSolid, foes, tuning, world.boxes);
+  const post = land.places.ruin && postOf(land.places.ruin, land.places.made(land.places.ruin));
+  const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) === post.block, tuning);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
   // For playtesting: add ?storm=now to the address to start a storm straight away.
   const weather = createWeather(save.seed, (x, z) => land.column(x, z).biome, tuning, asked.get('storm') === 'now');
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, dummies.foes, raid.raiders, weather, effects, settings, start);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, weather, effects, settings, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -136,33 +146,43 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
           breath.refill();
         }
         const up = life.down === 0;
-        player = movePlayer(player, up ? input.moves() : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
+        const moves = input.moves();
         hands = input.hands();
-        const pointing = up ? target() : null;
+        ballistas.hold(player, hands.placing.clicked ? target()?.block ?? null : null, hands.placing, moves, up);
+        const gunning = ballistas.manned !== null;
+        player = movePlayer(player, up && !gunning ? moves : STILL, world.isSolid, tuning, dt, world.isWater, world.boxes);
+        const pointing = up && !gunning ? target() : null;
         // Lit TNT isn't a block, so the builder can't see it. It's nearer than whatever is behind it.
-        const doused = up && hands.breaking.clicked && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
+        const doused = up && !gunning && hands.breaking.clicked && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
         const aimed = doused ? null : pointing;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
+        // The buttons and keys belong to the ballista until it's let go.
+        const moved = heart.step({ key: ballistas.busy ? IDLE : hands.heart, placing: ballistas.busy ? IDLE : hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         if (heart.lost) raid.leave();
         if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
-        const built = builder.step(player, heart.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
+        const built = builder.step(player, heart.busy || ballistas.busy || moved.length ? null : aimed, hands, dt, input.look().yaw);
         const changed = built ? [...moved, built] : moved;
-        const weapon = up ? weaponIn(hands.slot) : null;
+        const weapon = up && !gunning ? weaponIn(hands.slot) : null;
         foes.splice(0, foes.length, ...dummies.foes, ...raid.raiders);
-        const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt);
+        const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
+        // Nobody can be hit by the ballista they're on.
+        const friends = up ? [body] : [];
+        const fire = hands.breaking.clicked || hands.breaking.held;
+        const volley = ballistas.step(raid.raiders, friends, foes, { ...input.look(), fire }, dt);
+        volley.shots.forEach(fight.loose);
+        const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt, gunning ? [] : friends);
+        if (blows.swung || blows.shot !== null || (gunning && fire)) life.attacked();
         changed.forEach(view.changed);
         collapses.changed(changed);
-        const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
-        const raided = raid.step(dt, heart.at, up ? [body] : []);
+        const raided = raid.step(dt, heart.at, friends);
         const happened = collapses.step(dt);
         const blasts = tnt.step(dt);
         const { x, y, z } = player;
         const landed = falls.step(player, world.isWater(Math.floor(x), Math.floor(y), Math.floor(z)));
         // Nobody breathes while they're down, so getting back up is the only thing that fills it.
         const choked = up ? breath.step(dt, isUnder(x, y + eyeOf(player, tuning), z, world.isWater)) : 0;
-        const struck = raided.blows.reduce((sum, { on, by }) => sum + (on === 'player' ? by : 0), 0);
+        const struck = raided.blows.reduce((sum, { on, by }) => sum + (on === 'player' ? by : 0), 0) + blows.hits.reduce((sum, { foe, by }) => sum + (foe === body ? by : 0), 0);
         const lost = struck + hurt(life.health, landed, 'fall') + hurt(life.health, choked, 'drown') + dangers(body, collapses.pieces, blasts, dt);
         for (const foe of foes) dangers(foe, collapses.pieces, blasts, dt);
         raid.thrown(blasts);
@@ -174,9 +194,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         weather.step(dt, time, player.x, player.z);
         view.step(dt, happened, blasts);
+        if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
+          view.hint(post);
+          sound.creak(post);
+        }
         const loosened = tnt.loosened();
         loosened.forEach(view.changed);
         const different = [...changed, ...loosened, ...happened.fell, ...happened.broken, ...blasts.flatMap(({ gone }) => gone)];
+        ballistas.changed(different, input.look().yaw);
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);
         view.fought(dt, weapon, blows, lost);
@@ -187,6 +212,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.breathe(breath.share);
         sound.play(happened);
         sound.fight(blows, fight.drawn, lost);
+        sound.ballistas(volley);
         sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
         const open = openSky(light, { x: player.x, y: player.y + 1.5, z: player.z });
@@ -194,6 +220,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (weather.thunder) sound.thunder(weather.thunder.far, open);
         saver.step(dt);
       }
+      ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
       world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
       light.forgetFarFrom(player.x, player.z, settings.view.far + 4);
     },
@@ -203,13 +230,14 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const look = downView.look(life.since, life.down, life.back);
       const eyes = between(eyeOf(before, tuning), eyeOf(player, tuning));
       const y = between(before.y - before.lag, player.y - player.lag) + eyes + (LYING - eyes) * look.sink;
-      const pointed = life.down ? null : target();
+      const { manned } = ballistas;
+      const pointed = life.down || manned ? null : target();
       const held = weaponIn(hands.slot) ? null : pointed;
       const aimed = held?.block ?? null;
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
-      heartWords.textContent = steadyWords(life.down ? '' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
-      view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time, look.tip);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);
@@ -220,7 +248,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   );
 
   // Lets playtest scripts see where the player is. Read only.
-  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
+  Object.assign(window, { towerBuilder: { state: () => ({ ...player, ...input.look(), playing: input.playing(), target: target(), holding: PLACEABLE[hands.slot] ?? weaponIn(hands.slot), shape: hands.shape, health: life.health.now, down: life.down, arrows: fight.arrows.length, ballistas: ballistas.all.map(({ x, y, z, yaw, wound }) => ({ x, y, z, yaw, wound })), manned: ballistas.manned !== null, dummies: dummies.foes.map(({ x, y, z, health }) => ({ x, y, z, health: health.now })), warnings: collapses.warnings.length, falling: collapses.pieces.length, lit: tnt.fuses.length, heart: heart.at && heart.strength, raiders: raid.raiders.map(({ x, y, z, health, swing, climbing }) => ({ x, y, z, health: health.now, swing, climbing })), seed: save.seed, trouble: saver.trouble }) } });
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');

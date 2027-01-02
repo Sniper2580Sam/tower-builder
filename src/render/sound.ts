@@ -1,4 +1,5 @@
 import type { Struck } from '../players/build';
+import type { Ballista } from '../players/ballista';
 import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
@@ -215,6 +216,8 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** Timber that's carrying too much. */
+    creak({ x, y, z }: { x: number; y: number; z: number }): void { groan(x, y, z, 0.9, 0.9); },
     /** The Heartstone settling into the ground: a thud, then a deep bell that fades slowly. */
     heart({ x, y, z }: { x: number; y: number; z: number }): void {
       burst(x, y, z, 1.2, 300, 0.5);
@@ -351,12 +354,23 @@ export function createSound() {
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }
       // A dull thud with a crack on top.
-      for (const { x, y, z, by } of hits.slice(0, 4)) {
+      for (const { x, y, z, by, foe } of hits.slice(0, 4)) {
         burst(x, y, z, 0.5 + by * 0.06, 260, 0.2);
         burst(x, y, z, 0.4, 1700, 0.06, 0, 2);
+        // Mail and plate ring.
+        if (foe.wears === 'mail' || foe.wears === 'plate') burst(x, y, z, 0.35, 4200, 0.22, 0, 9);
       }
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
+    },
+    /** Call every step, with the bolts that have just been shot and the ballistas that are now ready: a heavy twang with a thump, and a click. */
+    ballistas({ shots, loaded }: { shots: readonly { x: number; y: number; z: number }[]; loaded: readonly Ballista[] }): void {
+      for (const { x, y, z } of shots.slice(0, 4)) {
+        voice(x, y, z, 0.7, 92, 70, 0.4, 0, 4);
+        burst(x, y, z, 0.9, 420, 0.14, 0, 1.4);
+        burst(x, y, z, 0.5, 1900, 0.07, 0.03, 2);
+      }
+      for (const { x, y, z } of loaded.slice(0, 4)) for (const late of [0, 0.07]) burst(x + 0.5, y + 1, z + 0.5, 0.4, 1500 - late * 5000, 0.045, late, 5);
     },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {

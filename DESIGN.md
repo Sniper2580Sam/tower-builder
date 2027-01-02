@@ -39,7 +39,7 @@ It draws on the building, gear and enchanting of original Minecraft, the base-ag
 From Ben's visual design, 1 January 2027. A first pass: adjust it after playing. His full document and a concept picture of each biome are in [docs/art](docs/art/README.md). The Heartlands picture is the main one to aim for.
 
 - **The look:** blocky, diggable land next to more detailed medieval buildings. Rich, earthy colours and warm light. Not photorealistic, and not pixel art.
-- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Edges and corners may be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027. Ben had picked real slopes and hasn't agreed yet: see 1.46.)
+- **Land:** blocks stay easy to see, with exposed layers of earth and rock. Grass and small stones never hide the grid. Its edges and corners will be rounded and worn, as a change of look only, so the land is still steps. (Samuel's choice, 2 January 2027, and Ben agreed the same day. Ben wants it a little softer than the first pictures: the last one in 1.46. Coming in 1.51.)
 - **Textures:** natural colours with moderate detail. Nothing busy or noisy, and each material is recognisable at a glance.
 - **Trees:** simple, chunky, irregular crowns on branching trunks, different in each biome.
 - **Mood:** warm storybook, closest to the Heartlands picture: golden sunlight, soft shadows and rich, earthy colours. (Ben's decision, 1 January 2027)
@@ -94,8 +94,8 @@ Ben's request, 1 January 2027, in two stages. Samuel agreed on 2 January 2027 th
 
 Samuel's request, 1 January 2027, after reading a list of classic game design tricks. He chose the ideas. The details are *(proposed)*.
 
-- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. (Ben and Samuel, 1 January 2027)
-- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. They can be turned off in Settings. (Ben and Samuel, 2 January 2027)
+- **Show, don't tell.** Players learn from what the world does, not from pop-up text. They start beside a half-ruined tower with one post holding up its floor. Knocking out the post brings the floor down, so they see the rule before they need it. Being under it hurts a lot, but doesn't kill anyone at full health. *(last sentence proposed)* (Ben and Samuel, 1 January 2027)
+- **A nudge when someone's stuck.** Some players will still miss it. If they stay near something important without touching it, the world gives a quiet hint: at the ruined tower, the post creaks and drops a little dust. It starts after 15 seconds nearby, comes back every 14, and stops after six. *(numbers proposed)* Never text, arrows or flashing. Hints are for teaching only: weak spots in enemy bases stay for players to find. They can be turned off in Settings. (Ben and Samuel, 2 January 2027)
 - **A map that fills in.** Players have a map from the start, but it only shows where they've been, so finding places still matters. (Ben and Samuel, 2 January 2027)
 - **Forgiving jumps.** A jump still counts for a tenth of a second after stepping off a ledge, or if it's pressed just before landing. A sprinting player can just clear a gap five blocks wide this way, so a moat meant to stop players needs to be six. A jump is 1.35 blocks high, so that it clears a full block without clipping it. (Ben, 2 January 2027)
 - **Your own keys.** Players can change the key for every action in the settings, and the game remembers them on that computer. (Ben's request, 1 January 2027)
@@ -368,7 +368,7 @@ Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(propo
 - Slabs, stairs and half walls keep light out. Thinner shapes let it past.
 - New materials: iron, plaster, roof coverings (tiles, slate, shingles, thatch and bark) and cloth.
 - Thatch and hay blocks come from wheat that players grow, and roof tiles from clay dug out of rivers. (Ben's request, 2 January 2027. Samuel hasn't seen it yet. Coming in 3.14.)
-- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing.
+- Fittings: doors, windows, ladders, lamps, torches, banners and flags. They hold on to what they're fixed to and carry nothing. Furniture, rugs and hanging cloth count as fittings too. They hang on to whatever they touch, reach as far as iron, and come down when it goes.
 - Players can make and use every block that bases are made of.
 
 ### Furniture
@@ -400,7 +400,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 7, a fully drawn arrow 10 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so three sword hits beat one, and it takes ten hits to go down. Ben found them too strong at first. (2 January 2027)
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so it takes ten hits to go down. How many it takes to beat one depends on what it wears: see "Weapons". Ben found them too strong at first. (2 January 2027)
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -432,7 +432,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
 - **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's four cuts that always take turns: right to left, a backhand, a steep chop down to the left, and a flatter backhand. The whole arm swings, the blade leaves a faint streak, and the wrist never bends further than a real one can. Ben said the first version looked like stabbing with a dagger. (2 January 2027) Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
 - **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
-- New weapons add their swings in `src/render/swings.ts`.
+- **The spear** reaches 4.6 blocks, against 3.2 for the sword, and thrusts a bit more than once a second, slower than the sword. If a rail or a bar is in the way, it slides past. It's held in both hands. V takes it out. *(proposed)*
+- **The numbers for now** *(proposed)*: the right weapon does half as much again, and the wrong one a quarter less. The sword does 7 and the spear 8, and a raider has 20 health. So the sword beats one in leather in 2 hits, padding in 3 and mail in 4, and the spear takes 3, 3 and 2.
+- New weapons add their swings in `src/render/swings.ts`, and the kind of damage they do in `src/players/fight.ts`. What suits what is in `src/players/damage.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -490,9 +492,11 @@ Samuel's answers, 1 January 2027, except where marked.
 How TNT works *(proposed)*:
 
 - Press F to light it. The fuse is three seconds, and hitting the TNT puts it out.
-- It destroys wood and anything weaker within four blocks, stone within about two, and iron only where it touches the TNT. It also digs a hole in the ground: about three blocks out through soil, sand and snow, and two through rock. Whatever that leaves without support comes down at once.
+- It hits everything built within four blocks, harder the closer it is. Wood and anything weaker goes at once. Stone goes if it's right beside the TNT, fortified stone takes two blasts there and iron three. Further away they take more.
+- **Blast damage stays and adds up.** Cracks show how much a block has taken, and it never heals by itself: it has to be mended or replaced. (Ben's request, 2 January 2027, and Samuel agreed the same day. The numbers are proposed.) So a pile of TNT against one spot does more than it used to, and one at a time does less.
+- It also digs a hole in the ground: about three blocks out through soil, sand and snow, and two through rock. Whatever that leaves without support comes down at once.
 - So tougher walls take more of it: one for wood, two for stone three blocks thick, and four for solid iron that thick. Iron posts or rows in a stone wall about halve how much falls, unless the TNT is right against a post. Thin shapes, such as fences and bars, are weaker than full blocks. (Ben's request, 2 January 2027, so that strong bases can't be raided too easily. Samuel agreed on 2 January 2027.)
-- Holes are lumpy, with ragged edges, and no two are alike. Walls break less raggedly than the land does, so players can still tell how much TNT they need. TNT always breaks what it touches if it can, and always sets off other TNT within four blocks. (Ben's request, 2 January 2027, and Samuel agreed the same day.)
+- Holes are lumpy, with ragged edges, and no two are alike. Walls break less raggedly than the land does, so players can still tell how much TNT they need. TNT always hits what it touches as hard as it can, and always sets off other TNT within four blocks. (Ben's request, 2 January 2027, and Samuel agreed the same day.)
 - Once lit, TNT comes loose. It falls, bounces a little, stops against walls, and is thrown by other blasts. Whatever it was holding up loses its support. It goes off when its fuse runs out, wherever it has got to, not when it lands. (Ben's request, 2 January 2027, and agreed. The details are proposed.)
 - A blast sets off other TNT within four blocks half a second to a second later, which is long enough to throw it somewhere else first. Something heavy falling on lit TNT sets it off at once. Unlit TNT that falls just breaks.
 - It throws nearby players back. How much it hurts comes with health.
@@ -578,6 +582,8 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027, and Samuel agreed the same day.) Losing the Heartstone is the penalty.
 
+Raiders can't hurt anyone for two seconds after they get back up, while the screen clears. Their health bar is gold until it ends, and attacking ends it early. (Ben's decision, 2 January 2027.) Blasts, falls and falling blocks still hurt. *(proposed)*
+
 ## 8. Defending the base
 
 ### Random raids
@@ -621,6 +627,12 @@ For casual building and exploring. Details *(proposed)*:
 - **Middle:** walls, gates and arrow slits to hold them
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
+- **Ballista, for now** *(proposed)*: it's placed from the hotbar like any block, on something solid with a clear space above it, so it's saved, can be chopped down and falls like one. It sees over a wall one block high, and up to 32 blocks away.
+  - **By itself** it turns slowly to the nearest raider it can see and shoots every 6 seconds for 10. It aims ahead of someone who's running, and holds its fire while a player is in the way.
+  - **With a player on it** (right click), they look along it and shoot where they point, every 1.8 seconds for 20, which beats any raider with one bolt. Right click again or walk off to let go. Only the ballista is protected by being high up: whoever is using it can still be hurt where they stand.
+  - Bolts pierce, so they do half as much again to mail. They hurt players too, as other siege weapons do, but never whoever shot them.
+  - In the open with no walls, one ballista by itself loses the Heartstone to five raiders, and two only just save it.
+  - There's no limit on how many, and they don't cost anything, until the defence cap and crafting arrive.
 - **Guards:** archers, plus a mason who patches walls mid-raid
 
 ### How raiders behave *(proposed)*
@@ -635,7 +647,7 @@ These are the plain raiders from 2.3. The special roles below come later.
 - **The Heartstone:** it cracks and goes dull as it's hit, and it mends by itself: six seconds after the last hit, it gets back a fiftieth of its health every second, even if the raiders are still about. A bar at the top of the screen shows how much is left and whether it's under attack or mending. It stays up for the whole raid, and afterwards until the Heartstone is whole. (Ben's request, 2 January 2027) Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
 - **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
 - **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
-- **Looks:** Ben's raider from `concepts/people/`.
+- **Looks:** Ben's people from `concepts/people/`, in a mix of three: bare-headed in leather, padded with a red scarf, and in mail with a spiked helmet and a shield. What they wear decides which weapon is best: see "Weapons". *(the mix is proposed)*
 - **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*

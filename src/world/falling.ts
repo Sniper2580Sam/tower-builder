@@ -33,6 +33,11 @@ export interface Collapses {
   step(dt: number): Happenings;
   /** Hits a block with something other than a falling block, such as an axe. If that smashes it, the next step says so. */
   strike(cell: Cell, force: number): void;
+  /**
+   * The same, for a blast: returns the block if that smashed it, and leaves telling everyone to whoever did it. Otherwise
+   * the damage stays, and adds to whatever comes next.
+   */
+  batter(cell: Cell, force: number): FallingBlock | null;
   /** How much force it takes to smash what's here, from new. 0 for anything that can't be smashed. */
   toughnessAt(x: number, y: number, z: number): number;
   /** Lowest first. */
@@ -123,7 +128,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
     for (const cell of cells) if (isTree(cell)) felled.push({ x: cell.x, y: cell.y, z: cell.z, block: cell.block! });
   }
 
-  /** Hits the block under a landing. Returns it if that smashed it. */
+  /** Hits a block. Returns it if that smashed it. */
   function hit(cell: Cell, force: number): FallingBlock | null {
     const block = world.get(cell.x, cell.y, cell.z);
     const form = formAt(cell);
@@ -232,7 +237,7 @@ export function createCollapses(world: EditableBlocks, t: FallTuning): Collapses
   }
 
   return {
-    changed, step, damaged, resume, strike,
+    changed, step, damaged, resume, strike, batter: hit,
     toughnessAt: (x, y, z) => toughnessOf(world.get(x, y, z), formAt({ x, y, z })),
     unsettled: () => ({
       air: pieces.map((piece) => ({ ...piece })),
