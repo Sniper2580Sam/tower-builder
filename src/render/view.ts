@@ -11,6 +11,7 @@ import type { Blast, Tnt } from '../players/tnt';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
+import { isPlant } from '../world/materials';
 import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
@@ -27,7 +28,9 @@ import { createHeartView } from './heartstone';
 import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
 import { createSky, NOW, SKY_UNIFORMS } from './sky';
+import { stormAir, stormy, type Weather } from './storms';
 import { createTntView } from './tnt';
+import { createWeatherView } from './weather';
 import { clearOfLeaves, setWind } from './wind';
 
 /** How many degrees wider the view gets when sprinting. */
@@ -74,7 +77,7 @@ export interface View {
   fought(dt: number, weapon: Weapon | null, blows: Blows, hurt: number): void;
 }
 
-export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], raiders: readonly Raider[], effects: Effects, settings: Settings, start: { x: number; z: number }): View {
+export function createView(canvas: HTMLCanvasElement, world: World, light: Light, collapses: Collapses, tnt: Tnt, heart: Heartstone, fight: Fight, dummies: readonly Foe[], raiders: readonly Raider[], weather: Weather, effects: Effects, settings: Settings, start: { x: number; z: number }): View {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -121,7 +124,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   };
   let moment: Moment;
   const setTime = (time: number) => {
-    moment = momentAt(time, tuning);
+    moment = stormy(momentAt(time, tuning), weather.storm, weather.shares);
     const { colours, bright } = moment;
     sky.set(moment);
     ambient.color.setRGB(...colours.above, SRGBColorSpace);
@@ -167,6 +170,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
+  const storm = createWeatherView(scene, sky.add, (x, z) => {
+    const cells = world.chunk(x >> 4, z >> 4);
+    for (let y = HEIGHT - 1; y >= 0; y--) { const block = cells[blockIndex(x & 15, y, z & 15)]!; if (block !== BLOCK.air && !isPlant(block)) return y + 1; }
+    return 0;
+  }, weather);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
@@ -217,6 +225,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       for (const { x, y, z, force } of happened.landed) jolt += force / (20 + ((x - seen.x) ** 2 + (y - seen.y) ** 2 + (z - seen.z) ** 2) * 2);
       shake = Math.min(1, shake * Math.exp(-7 * dt) + jolt * 0.06);
       clock += dt;
+      storm.step(dt);
     },
     running(dt, fast) {
       rush += (Number(fast) - rush) * (1 - Math.exp(-8 * dt));
@@ -250,7 +259,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       // Bright red blocks would flash in and out behind the smoke.
       land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
       land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
-      setWind(effects.reduced ? 0 : tuning.wind, clock + ahead);
+      const gale = stormAir(weather.storm, weather.shares);
+      setWind(effects.reduced ? 0 : tuning.wind * gale.wind, effects.reduced ? 0 : weather.storm.fall * weather.shares.sea, clock + ahead);
+      air.near = haze * 0.5 * gale.near;
+      air.far = haze * gale.far;
+      storm.draw(seen, time, moment.bright, effects.reduced);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
       lookThrough(isUnder(from.x, from.y, from.z, world.isWater) ? underwater : air);

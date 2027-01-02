@@ -10,6 +10,8 @@ export interface Moment {
   bright: number;
   /** How much of the stars and moon shows, from 0 to 1. */
   stars: number;
+  /** How much of the sun can be seen, from 0 behind storm clouds to 1. */
+  clear: number;
   /** How much light comes from the whole sky, and its colours, from 0 to 1 for red, green and blue. */
   ambient: number;
   colours: Record<Name, Colour>;
@@ -94,6 +96,6 @@ export function momentAt(time: number, { dayMinutes, nightMinutes }: Lengths): M
   return {
     toSun, toMoon, by,
     strength: by === 'sun' ? SUNLIGHT * ease(-0.02, 0.3, high) : MOONLIGHT * ease(-0.08, -0.3, high),
-    bright: strength('bright'), stars: strength('stars'), ambient: strength('ambient'), colours,
+    clear: 1, bright: strength('bright'), stars: strength('stars'), ambient: strength('ambient'), colours,
   };
 }
