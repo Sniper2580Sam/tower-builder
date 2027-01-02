@@ -694,7 +694,7 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
 
