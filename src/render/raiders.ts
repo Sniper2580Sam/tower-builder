@@ -90,8 +90,10 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
           const chop = ease(Math.min(1, Math.max(0, (raider.swing - tuning.raiderSwing * 0.85) / (tuning.raiderSwing * 0.25))));
           const rest = ease(Math.min(1, Math.max(0, (raider.swing - tuning.raiderSwing * 1.3) / (tuning.raiderRest * 0.8))));
           limbs['right arm'].rotation.x = (-2 * back + 2.35 * chop) * (1 - rest);
-          limbs.body.rotation.x = (-0.18 * back + 0.5 * chop) * (1 - rest) - rock * 0.3;
+          limbs.body.rotation.x = (-0.18 * back + 0.4 * chop) * (1 - rest) - rock * 0.3;
         }
+        // The body leans from the feet, so the shoulders go with it.
+        for (const { limb, at } of parts) if (limb.endsWith('arm')) limbs[limb].position.copy(at).applyEuler(limbs.body.rotation);
         if (raider.beaten !== null) {
           const down = ease(Math.min(1, raider.beaten / 0.45));
           all.rotation.x = -down * 1.5;
