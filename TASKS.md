@@ -715,9 +715,10 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. Slower than the s
 
 ### 2.16 War hammer
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.14
+- Try: Press Z and hit a training dummy twice. Then put up a stone wall and smash the same block four times: it should break on the fourth. In a raid, hit a raider as it runs at you: it should fly back about two blocks.
 
 Samuel's request, 2 January 2027, and Ben agreed the same day. The slowest: an overhead smash that knocks people back, including off walls. The only weapon that can crack stone *(proposed)*, but much more slowly than a pickaxe (Ben's decision, 2 January 2027). See 1.35 and 3.15.
 
