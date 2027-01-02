@@ -22,7 +22,6 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Ben:** Samuel chose soft edges for smoother land (1.46), where only the look changes, not real slopes. Is that all right with you?
 
 ## Stage 1, step 1: collapse
 
@@ -377,7 +376,7 @@ Where it's at: built on branch `1.36-sea-bed`, with its recording. The second ag
 
 ### 1.37 Wilder TNT
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 1.33
 - Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
@@ -688,7 +687,7 @@ Since 2 January 2027 the limit is 75% (see DESIGN.md), and the figures here are 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 2.3
 - Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
@@ -723,7 +722,7 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
 - Try: Place the Heartstone and press G. Hit a raider with the sword and the bow. Can you read how hurt they are, and how the Heartstone is doing?
@@ -747,7 +746,7 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
 - Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
@@ -756,7 +755,7 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 ### 2.26 Ready-made walls, towers and houses
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.14, 1.22, 3.11
 
@@ -771,6 +770,14 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 - Needs: 2.19
 
 Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
+
+### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 2.8, 2.24
+
+Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
 
 ## Stage 1, step 3: the loop
 
