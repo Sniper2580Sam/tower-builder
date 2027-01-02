@@ -9,6 +9,7 @@ import { isUnder } from '../players/breath';
 import type { Plan, Struck } from '../players/build';
 import { type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
 import type { Blast, Tnt } from '../players/tnt';
+import { RANGES } from '../players/view';
 import { BLOCK } from '../world/blocks';
 import { blockIndex, CHUNK, HEIGHT } from '../world/generate';
 import type { Light } from '../world/light';
@@ -17,7 +18,7 @@ import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
 import { createBallistaView } from './ballista';
-import { brightness, certainDistance, createLandView, formShape, isLeafy, setOutdoors } from './blocks';
+import { brightness, createLandView, formShape, isLeafy, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
 import { type Moment, momentAt } from './day';
 import { TIPPED } from './down';
@@ -25,6 +26,7 @@ import type { Effects } from './effects';
 import { createFightView } from './fight';
 import { createFollow, PACES } from './follow';
 import { createGhost } from './ghost';
+import { createBars } from './bars';
 import { createHeartView } from './heartstone';
 import { createRaidersView } from './raiders';
 import type { Settings } from './settings';
@@ -34,7 +36,6 @@ import { clearOfLeaves, setWind } from './wind';
 
 /** How many degrees wider the view gets when sprinting. */
 const WIDER = 7;
-const VIEW = tuning.viewDistance;
 /** Shadows are drawn this far from the player, in blocks. */
 const SHADOWS = 64;
 const SHADOW_PIXELS = 2048;
@@ -46,6 +47,10 @@ const FULL_DAY = momentAt(tuning.dayMinutes * 30, tuning).ambient;
 const WATERY = '#2f6f8c';
 /** Each takes a few milliseconds. One a frame avoids a hitch, and is far more than walking needs. */
 const CHUNKS_PER_FRAME = 1;
+/** How far the land is drawn before a world opens, in chunks. */
+const FIRST = 8;
+/** The haze never comes closer than this, in blocks, and rolls back this many blocks a second. */
+const [HAZE, ROLLS] = [48, 50];
 
 // Three.js measures haze straight ahead, so land at the sides of the screen looks nearer than it is, and hills pop
 // into view there. This measures the real distance.
@@ -83,9 +88,17 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
 
   const scene = new Scene();
   const sky = createSky(renderer);
-  // Solid haze before the land runs out, so new land is never seen arriving.
-  const haze = certainDistance(VIEW) - 1;
-  const air = { colour: NOW.low, near: haze * 0.5, far: haze };
+  // Solid haze before the land runs out, so new land is never seen arriving. It rolls back as the land behind it gets ready.
+  const air = { colour: NOW.low, near: HAZE * 0.5, far: HAZE };
+  let hazeAt = -Infinity;
+  const spread = (land: number, time: number) => {
+    const ready = Math.max(HAZE, land - 1);
+    // Steadily outwards, and quickly inwards if the land can't keep up.
+    const passed = Math.min(0.1, Math.max(0, time - hazeAt));
+    hazeAt = time;
+    air.far = ready > air.far ? Math.min(ready, air.far + passed * ROLLS) : ready;
+    air.near = air.far * 0.5;
+  };
   const underwater = { colour: new Color(WATERY), near: 0, far: 18 };
   const fog = new Fog(NOW.low, air.near, air.far);
   scene.fog = fog;
@@ -98,7 +111,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fog.far = far;
   };
 
-  const camera = new PerspectiveCamera(settings.view.sees, 1, 0.05, VIEW * CHUNK * 1.5);
+  const camera = new PerspectiveCamera(settings.view.sees, 1, 0.05, RANGES.far.most * CHUNK * 1.5);
   camera.rotation.order = 'YXZ';
 
   const ambient = new HemisphereLight();
@@ -141,9 +154,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     along.crossVectors(toLight, across);
   };
 
-  const land = createLandView(world, light, VIEW);
+  const land = createLandView(world, light);
   scene.add(land.group);
-  land.follow(start.x, start.z, Infinity);
+  // The rest arrives while the player looks around, so seeing further doesn't make a world slower to open.
+  air.far = land.follow(start.x, start.z, Math.min(FIRST, settings.view.far), Infinity) - 1;
+  air.near = air.far * 0.5;
 
   // Slightly bigger than a block, so the lines don't sink into it.
   const onLeaves = { value: 0 };
@@ -170,6 +185,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
   const crowd = createRaidersView(scene, raiders, brightAt);
   const bows = createBallistaView(scene, ballistas, brightAt, air);
+  const bars = createBars(scene, settings.shows, world.boxes);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
@@ -228,6 +244,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     fought(dt, weapon, blows, hurt) {
       blades.step(dt, weapon, blows);
       crowd.step(dt);
+      bars.step(dt, [...dummies, ...raiders]);
       if (blows.hits.some((hit) => isHandheld(hit.with))) kick += 0.012;
       if (blows.shot) kick += 0.008 * blows.shot;
       kick = Math.min(0.05, kick + hurt * 0.004) * Math.exp(-11 * dt);
@@ -253,7 +270,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       }
       // Bright red blocks would flash in and out behind the smoke.
       land.calm(effects.reduced ? 'reduced' : clock < calmUntil ? 'chain' : 'usual');
-      land.follow(eye.x, eye.z, CHUNKS_PER_FRAME);
+      spread(land.follow(eye.x, eye.z, settings.view.far, CHUNKS_PER_FRAME), performance.now() / 1000);
       setWind(effects.reduced ? 0 : tuning.wind, clock + ahead);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
@@ -272,6 +289,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       blades.draw(clock + ahead, ahead, up, settings.view.sees, !effects.reduced);
       crowd.draw(ahead / STEP);
       bows.draw(camera.position, yaw, pitch);
+      bars.draw(ahead / STEP, camera, innerHeight);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
       bangs.draw(tnt.fuses, ahead / STEP);
       stone.draw(heart, camera.position, clock + ahead);
