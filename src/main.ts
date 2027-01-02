@@ -187,8 +187,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.blast(dt, tnt.fuses, blasts);
         saver.step(dt);
       }
-      world.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
-      light.forgetFarFrom(player.x, player.z, tuning.viewDistance + 4);
+      world.forgetFarFrom(player.x, player.z, settings.view.far + 4);
+      light.forgetFarFrom(player.x, player.z, settings.view.far + 4);
     },
     (blend) => {
       const between = (from: number, to: number) => from + (to - from) * blend;
