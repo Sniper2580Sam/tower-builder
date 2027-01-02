@@ -3,13 +3,14 @@ import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
 import { isPlant, MATERIAL, SOLID, WET } from '../world/materials';
-import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
+import { type Box, boxesAlone, boxesAt, type Formed, isFlipped, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
 import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
 import { fadeIntoSky } from './sky';
 import { type Bend, bendFor, bitFor, CUTS, fillFor, isNearEnough, MOST, roughAt, roundOff, softenFrom } from './soften';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 import { blow, SWAYS } from './wind';
+import { cellOf, eighth, type Face, LOW, SIDES, skinAt, WEARS } from './worn';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
 const same = (picture: Picture): Look => ({ side: picture, top: picture, bottom: picture });
@@ -98,15 +99,41 @@ const PINS = new Uint8Array(256);
 MATERIAL.forEach((m, block) => { PINS[block] = Number(!!m && SOLID[block] === 1 && !LAND[block]); });
 [THIN, THICK, BLOCK.heartstone, BLOCK.ballista].forEach((block) => { PINS[block] = 1; });
 
-/** Each side of a block: which way it faces, and its corners, anticlockwise from bottom left. */
-const SIDES = [
-  { to: [1, 0, 0], corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },
-  { to: [-1, 0, 0], corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
-  { to: [0, 1, 0], corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
-  { to: [0, -1, 0], corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
-  { to: [0, 0, 1], corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
-  { to: [0, 0, -1], corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] },
-] as const;
+/** How each block that can be built wears: see worn.ts. The darker planks are only ever used to edge a roof. */
+const wearsOf = (name: string) => (/^(terracotta|thatch|slate|shakes|clay|barkRoof|hideRoof|hide|snowCover)$|PlankDark$|Cloth$/.test(name) ? WEARS.roof
+  : /(Rough|Brick|Smooth|Small|Moss)$|^(stone|fortified|strappedStone)$/.test(name) ? WEARS.stone : WEARS.timber);
+const WORN = new Uint8Array(256);
+for (const [name, block] of Object.entries(BLOCK)) if (MATERIAL[block]?.kind === 'built' && HIDES[block] && block !== BLOCK.ballista) WORN[block] = wearsOf(name);
+/** Flights of wooden steps slope like a roof. */
+const wornFor = (block: number, form: number) => (WORN[block] === WEARS.timber && shapeOf(form) === SHAPE.stairs ? WEARS.roof : WORN[block]!);
+/** The shapes that wear. Anything finer stays crisp. */
+const PLUMP: readonly number[] = [SHAPE.full, SHAPE.lying, SHAPE.slab, SHAPE.stairs, SHAPE.half];
+/** True if this block is worn. */
+const isWorn = (block: number, form: number) => WORN[block] !== 0 && PLUMP.includes(shapeOf(form));
+/** What the corners need to know about each whole block. */
+const WHOLE = Uint32Array.from({ length: 256 }, (_, block) => (SOLID[block] ? cellOf(255, HIDES[block] ? 255 : 0, WORN[block] || WEARS.square) : 0));
+const filled = new Map<readonly Box[], number>();
+/** Which eighths of a block these boxes fill. */
+function eighthsOf(boxes: readonly Box[]): number {
+  let full = filled.get(boxes);
+  if (full !== undefined) return full;
+  full = 0;
+  for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
+    const [px, py, pz] = [x * 8 + 4, y * 8 + 4, z * 8 + 4];
+    if (boxes.some(([x0, y0, z0, x1, y1, z1]) => x0 < px && px < x1 && y0 < py && py < y1 && z0 < pz && pz < z1)) full |= eighth(x, y, z);
+  }
+  filled.set(boxes, full);
+  return full;
+}
+/** The same for a block of any form. */
+function cellFor(world: Formed, x: number, y: number, z: number, block: number, form: number): number {
+  if (!form) return WHOLE[block]!;
+  const full = eighthsOf(boxesAt(world, x, y, z, form));
+  return isWorn(block, form) ? cellOf(full, full, wornFor(block, form)) : cellOf(full, 0, WEARS.square);
+}
+/** Snow lying on something worn is painted on to it, or it would hang over the slope in steps. */
+const isPainted = (block: number, form: number, below: number, belowForm: number) => block === BLOCK.snowCover && shapeOf(form) === SHAPE.layer && !isFlipped(form) && isWorn(below, belowForm);
+
 const CORNER_UV = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 
 /** A copy of one chunk with a border one block wide from the chunks around it. */
@@ -114,6 +141,8 @@ const WIDE = CHUNK + 2;
 const nearby = new Uint8Array(WIDE * WIDE * (HEIGHT + 2));
 /** How bright each of those is: see Light. */
 const bright = new Uint8Array(WIDE * WIDE * (HEIGHT + 2));
+/** What cellOf says about each, if there's anything worn. */
+const worn = new Uint32Array(WIDE * WIDE * (HEIGHT + 2));
 const at = (x: number, y: number, z: number) => ((y + 1) * WIDE + z + 1) * WIDE + x + 1;
 const STEP = { x: 1, y: WIDE * WIDE, z: WIDE } as const;
 
@@ -155,14 +184,14 @@ class Shape {
     this.soft.push(0, 0, 0, 0);
     return this.position.length / 3 - 1;
   }
-  /** Moves the last corner added by this much, near the player: see soften.ts. `side` is the side of the block it's on. */
-  bend(x: number, y: number, z: number, side: number): void {
+  /** Moves the last corner added by this much: see soften.ts. `side` is the side of the block it's on. Only near the player, unless it's `always`. */
+  bend(x: number, y: number, z: number, side: number, always = false): void {
     const from = this.soft.length - 4;
     const share = (by: number) => Math.round(Math.max(-1, Math.min(1, by / MOST)) * 127);
     this.soft[from] = share(x);
     this.soft[from + 1] = share(y);
     this.soft[from + 2] = share(z);
-    this.soft[from + 3] = side + 1;
+    this.soft[from + 3] = side + (always ? 7 : 1);
   }
   /** Joins corners in threes, counting from `first`. */
   fill(first: number, threes: readonly number[]): void {
@@ -189,10 +218,11 @@ const UP = [0, 1, 0] as const;
 
 export type ChunkShapes = Record<'solid' | 'plants' | 'water', BufferGeometry | null>;
 
-/** Everything there is to see in one chunk. Sides that touch another solid block are left out, because nobody can see them. `soft` rounds the edges of the land, which is only worth it near the player. */
+/** Everything there is to see in one chunk. Sides that touch another solid block are left out, because nobody can see them. `soft` rounds the edges of the land, which is only worth it near the player. Whatever's built is always rounded, because its shape shows from far off. */
 export function chunkShapes(world: World, cx: number, cz: number, light?: Light, soft = false): ChunkShapes {
   const highest = copyNearby(world, cx, cz, light);
   const origin = soft ? { x: cx * CHUNK, z: cz * CHUNK } : null;
+  const wears = copyWorn(world, cx, cz, highest);
   const solid = new Shape();
   const plants = new Shape();
   const water = new Shape();
@@ -205,12 +235,13 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light,
         // The Heartstone and ballistas are drawn by themselves: see heartstone.ts and ballista.ts.
         if (block === BLOCK.air || block === BLOCK.heartstone || block === BLOCK.ballista || block >= THICK) continue;
         if (WET[block]) addWater(water, x, y, z, here);
-        else if (soft && LAND[block]) addShore(water, x, y, z, here);
+        else if (WORN[block] || (soft && LAND[block])) addShore(water, x, y, z, here);
         if (block === BLOCK.water) continue;
         if (block === BLOCK.shells) addFlat(plants, x, y, z, soft ? sinkOn(here - STEP.y) : 0, LAYERS[block * 3]!, bright[here]!);
         // Mushrooms are too stiff for the wind, and it can't reach plants under water.
         else if (isPlant(block)) addPlant(plants, x, y, z, soft ? sinkOn(here - STEP.y) : 0, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms && !WET[block]);
         // Glass is cut out like plants, so the gaps can be seen through.
+        else if (wears && WORN[block]) addWorn(solid, x, y, z, here, block, 0, paintOn(world, cx * CHUNK + x, y, cz * CHUNK + z));
         else addSides(HIDES[block] ? solid : plants, x, y, z, here, block, LAND[block] ? origin : null);
       }
     }
@@ -221,7 +252,9 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light,
     if (!form) return;
     const [x, y, z] = [index & 15, index >> 8, (index >> 4) & 15];
     const block = cells[index]!;
-    addBoxes(HIDES[block] ? solid : plants, x, y, z, at(x, y, z), block, form, boxesAt(world, cx * CHUNK + x, y, cz * CHUNK + z, form));
+    const [wx, wz] = [cx * CHUNK + x, cz * CHUNK + z];
+    if (wears && isWorn(block, form)) addWorn(solid, x, y, z, at(x, y, z), block, form, paintOn(world, wx, y, wz));
+    else if (!snowsOver(world, wx, y, wz)) addBoxes(HIDES[block] ? solid : plants, x, y, z, at(x, y, z), block, form, boxesAt(world, wx, y, wz, form));
   });
   return { solid: solid.finish(), plants: plants.finish(), water: water.finish() };
 }
@@ -255,6 +288,34 @@ function copyNearby(world: World, cx: number, cz: number, light?: Light): number
   let last = cells.length - 1;
   while (last > 0 && cells[last] === BLOCK.air) last--;
   return last >> 8;
+}
+
+/** Fills `worn`, if anything in the middle chunk is worn. Returns false if not. */
+function copyWorn(world: World, cx: number, cz: number, highest: number): boolean {
+  if (!world.chunk(cx, cz).some((block) => WORN[block] !== 0)) return false;
+  const top = Math.min(HEIGHT, highest + 2);
+  for (let i = 0; i < WIDE * WIDE * (top + 1); i++) worn[i] = WHOLE[nearby[i]!]!;
+  worn.fill(0, WIDE * WIDE * (top + 1));
+  const [ox, oz] = [cx * CHUNK, cz * CHUNK];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const forms = world.forms(cx + dx, cz + dz);
+    if (!forms) continue;
+    const cells = world.chunk(cx + dx, cz + dz);
+    for (let index = 0; index < forms.length; index++) {
+      const form = forms[index]!;
+      if (!form) continue;
+      const [x, y, z] = [dx * CHUNK + (index & 15), index >> 8, dz * CHUNK + ((index >> 4) & 15)];
+      if (y >= top || x < -1 || z < -1 || x > CHUNK || z > CHUNK) continue;
+      const below = index - 256;
+      worn[at(x, y, z)] = below >= 0 && isPainted(cells[index]!, form, cells[below]!, forms[below]!) ? 0 : cellFor(world, ox + x, y, oz + z, cells[index]!, form);
+    }
+  }
+  markLow(top);
+  return true;
+}
+/** Marks the spaces where somebody's head could be up against the ceiling. */
+function markLow(top: number): void {
+  for (let y = 1; y < top; y++) for (let i = (y + 1) * STEP.y; i < (y + 2) * STEP.y; i++) if (!worn[i] && ((worn[i - STEP.y]! | (y > 1 ? worn[i - 2 * STEP.y]! : 0)) & 255)) worn[i] = LOW;
 }
 
 const light = [0, 0, 0, 0];
@@ -304,19 +365,37 @@ function sinkOn(here: number): number {
 }
 
 const ANYWHERE = { x: 0, z: 0 };
-/** Just the sides of some blocks of land that can be seen, rounded off like the rest of it, with a picture to put on them: cracks. Places are in the world. */
-export function landSides(world: Pick<World, 'get' | 'form'>, cells: readonly { x: number; y: number; z: number }[]): BufferGeometry | null {
+/** A world that says what's in it, one block at a time. */
+type Places = Formed & Pick<World, 'get'>;
+const MIDDLE = at(1, 1, 1);
+/** Fills in the 27 blocks in and around one. Returns true if that one is worn. */
+function copyAround(world: Places, x: number, y: number, z: number): boolean {
+  const built = isWorn(world.get(x, y, z), world.form(x, y, z));
+  for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) {
+    const [bx, by, bz] = [x + dx, y + dy, z + dz];
+    const block = by < 0 ? BLOCK.rock : by >= HEIGHT ? BLOCK.air : world.get(bx, by, bz);
+    const form = world.form(bx, by, bz);
+    const spot = at(1 + dx, 1 + dy, 1 + dz);
+    nearby[spot] = form ? (formStopsLight(form) ? THICK : THIN) : block;
+    if (!built) continue;
+    worn[spot] = snowsOver(world, bx, by, bz) ? 0 : cellFor(world, bx, by, bz, block, form);
+    if (!worn[spot] && ((by > 0 && SOLID[world.get(bx, by - 1, bz)]) || (by > 1 && SOLID[world.get(bx, by - 2, bz)]))) worn[spot] = LOW;
+  }
+  return built;
+}
+/** True if this is snow that's painted on to what's under it. */
+export const snowsOver = (world: Places, x: number, y: number, z: number) => y > 0 && isPainted(world.get(x, y, z), world.form(x, y, z), world.get(x, y - 1, z), world.form(x, y - 1, z));
+/** The surface of one block, or null if it isn't worn. */
+export const wornFaces = (world: Places, x: number, y: number, z: number): readonly Face[] | null => (copyAround(world, x, y, z) ? skinAt(worn, MIDDLE, STEP) : null);
+
+/** Just the sides of some blocks that can be seen, rounded off like the rest of them, with a picture to put on them: cracks. Places are in the world. */
+export function roundSides(world: Places, cells: readonly { x: number; y: number; z: number }[]): BufferGeometry | null {
   const shape = new Shape();
-  const here = at(1, 1, 1);
   for (const { x, y, z } of cells) {
-    for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) {
-      const [bx, by, bz] = [x + dx, y + dy, z + dz];
-      const form = world.form(bx, by, bz);
-      nearby[at(1 + dx, 1 + dy, 1 + dz)] = by < 0 ? BLOCK.rock : by >= HEIGHT ? BLOCK.air : form ? (formStopsLight(form) ? THICK : THIN) : world.get(bx, by, bz);
-    }
-    if (!LAND[nearby[here]!]) continue;
+    const built = copyAround(world, x, y, z);
     shape.turn = (x * 7 + y * 13 + z * 5) & 3;
-    addSides(shape, x, y, z, here, nearby[here]!, ANYWHERE);
+    if (built) addWorn(shape, x, y, z, MIDDLE, world.get(x, y, z), world.form(x, y, z));
+    else if (LAND[nearby[MIDDLE]!]) addSides(shape, x, y, z, MIDDLE, nearby[MIDDLE]!, ANYWHERE);
   }
   const sides = shape.finish();
   // Where on the picture comes first in `look`.
@@ -324,8 +403,35 @@ export function landSides(world: Pick<World, 'get' | 'form'>, cells: readonly { 
   return sides;
 }
 
+const [skies, lamps] = [[0, 0, 0, 0], [0, 0, 0, 0]];
+/** Works out how light the corners of one side of a block are: `light` is how crowded they are, and `skies` and `lamps` how much light reaches them. */
+function lightSide(here: number, side: number): void {
+  const { to } = SIDES[side]!;
+  const front = here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z;
+  // A slab or a stair in front has no light of its own, so it takes the light from beside that.
+  const blocked = DIM[nearby[front]!]!;
+  let near = bright[front]!;
+  if (blocked) for (const step of AROUND[side]!) if (!DIM[nearby[here + step]!] && bright[here + step]! > near) near = bright[here + step]!;
+  for (let i = 0; i < 4; i++) {
+    const [one, two, diagonal] = SHADERS[side]![i]!;
+    const a = HIDES[nearby[here + one]!]!;
+    const b = HIDES[nearby[here + two]!]!;
+    light[i] = CROWDED[a && b ? 3 : a + b + HIDES[nearby[here + diagonal]!]!]!;
+    // The average of the open blocks around this corner, so light fades smoothly across a wall.
+    let [sky, lamp, open] = blocked ? [0, 0, 0] : [near >> 4, near & 15, 1];
+    for (const step of [one, two, diagonal]) {
+      if (DIM[nearby[here + step]!] || (step === diagonal && a && b)) continue;
+      sky += bright[here + step]! >> 4;
+      lamp += bright[here + step]! & 15;
+      open++;
+    }
+    if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
+    [skies[i], lamps[i]] = [sky / open / FULL, lamp / open / FULL];
+  }
+}
+
 /** True for blocks whose edges are rounded. */
-export const isLand = (block: number): boolean => LAND[block] === 1;
+export const isRound = (block: number, form: number): boolean => LAND[block] === 1 || isWorn(block, form);
 /** `origin` is where the chunk is in the world, for land whose edges should be rounded. */
 function addSides(shape: Shape, x: number, y: number, z: number, here: number, block: number, origin: { x: number; z: number } | null): void {
   for (let side = 0; side < 6; side++) {
@@ -336,27 +442,11 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
     const layer = LAYERS[block * 3 + (to[1] > 0 ? 1 : to[1] < 0 ? 2 : 0)]!;
     let first = 0;
     const bent = origin && bendAt(here, side);
-    // A slab or a stair in front has no light of its own, so it takes the light from beside that.
-    const blocked = DIM[nearby[front]!]!;
-    let near = bright[front]!;
-    if (blocked) for (const step of AROUND[side]!) if (!DIM[nearby[here + step]!] && bright[here + step]! > near) near = bright[here + step]!;
+    lightSide(here, side);
     for (let i = 0; i < 4; i++) {
-      const [one, two, diagonal] = SHADERS[side]![i]!;
-      const a = HIDES[nearby[here + one]!]!;
-      const b = HIDES[nearby[here + two]!]!;
-      light[i] = CROWDED[a && b ? 3 : a + b + HIDES[nearby[here + diagonal]!]!]!;
-      // The average of the open blocks around this corner, so light fades smoothly across a wall.
-      let [sky, lamp, open] = blocked ? [0, 0, 0] : [near >> 4, near & 15, 1];
-      for (const step of [one, two, diagonal]) {
-        if (DIM[nearby[here + step]!] || (step === diagonal && a && b)) continue;
-        sky += bright[here + step]! >> 4;
-        lamp += bright[here + step]! & 15;
-        open++;
-      }
-      if (!open) [sky, lamp, open] = [near >> 4, near & 15, 1];
-      if (bent) { [skies[i], lamps[i]] = [sky / open / FULL, lamp / open / FULL]; continue; }
+      if (bent) break;
       const [x1, y1, z1] = corners[i]!;
-      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, sky / open / FULL, SHINES[block] ? 2 : lamp / open / FULL, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
+      const number = shape.corner(x + x1, y + y1, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], layer, light[i]!, skies[i]!, SHINES[block] ? 2 : lamps[i]!, leafy && swings(here + x1 * STEP.x + y1 * STEP.y + z1 * STEP.z) ? SWAYS.leaves : 0);
       if (i === 0) first = number;
     }
     if (bent) { addBent(shape, x, y, z, side, layer, bent, origin); continue; }
@@ -366,7 +456,6 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
   }
 }
 
-const [skies, lamps] = [[0, 0, 0, 0], [0, 0, 0, 0]];
 const facing: [number, number, number] = [0, 0, 0];
 /** One side of a block of land that isn't flat. It's as light as its four corners say, in `light`, `skies` and `lamps`. */
 function addBent(shape: Shape, x: number, y: number, z: number, side: number, layer: number, { bend: { moves, faces, rough }, pins, edges }: NonNullable<ReturnType<typeof bendAt>>, origin: { x: number; z: number }): void {
@@ -389,6 +478,33 @@ function addBent(shape: Shape, x: number, y: number, z: number, side: number, la
   shape.fill(first, fillFor(edges));
 }
 
+/** The picture that lies on top of this block instead of its own, or -1: snow, on anything worn. */
+const paintOn = (world: Places, x: number, y: number, z: number) => (snowsOver(world, x, y + 1, z) ? LAYERS[BLOCK.snowCover * 3 + 1]! : -1);
+/** A roof is one smooth slope, so its steps don't darken each other more than this. */
+const ROOF_LIGHT = 0.93;
+/** Something that's built, with its edges worn: see worn.ts. */
+function addWorn(shape: Shape, x: number, y: number, z: number, here: number, block: number, form: number, paint = -1): void {
+  const roof = wornFor(block, form) === WEARS.roof;
+  const turned = isTurned(form);
+  for (const { side, atEdge, points, fill } of skinAt(worn, here, STEP)) {
+    lightSide(here, side);
+    // The blocks beside it only crowd the sides that are right up against them.
+    if (!atEdge) light.fill(1);
+    const layer = side === 2 && paint >= 0 ? paint : LAYERS[block * 3 + faceOf(form, side)]!;
+    let first = -1;
+    for (const { u, v, at, move, faces } of points) {
+      const [a, b, c, d] = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+      const crowded = light[0]! * a + light[1]! * b + light[2]! * c + light[3]! * d;
+      const sky = skies[0]! * a + skies[1]! * b + skies[2]! * c + skies[3]! * d;
+      const lamp = SHINES[block] ? 2 : lamps[0]! * a + lamps[1]! * b + lamps[2]! * c + lamps[3]! * d;
+      const number = shape.corner(x + at[0]!, y + at[1]!, z + at[2]!, faces as [number, number, number], turned(side) ? v : u, turned(side) ? u : v, layer, roof ? Math.max(ROOF_LIGHT, crowded) : crowded, sky, lamp);
+      shape.bend(move[0]!, move[1]!, move[2]!, side, true);
+      if (first < 0) first = number;
+    }
+    shape.fill(first, fill);
+  }
+}
+
 /** Where a point on one side of a block is on its picture. Goes with CORNER_UV. */
 const onPicture = (side: number, x: number, y: number, z: number): [number, number] =>
   (side === 0 ? [1 - z, y] : side === 1 ? [z, y] : side === 2 ? [x, 1 - z] : side === 3 ? [x, z] : side === 4 ? [x, y] : [1 - x, y]);
@@ -397,11 +513,14 @@ function faceOf(form: number, side: number): number {
   if (shapeOf(form) === SHAPE.lying) return side >> 1 === (wayOf(form) & 1 ? 0 : 2) ? 1 : 0;
   return side === 2 ? 1 : side === 3 ? 2 : 0;
 }
-/** The corners of one side of a box, as places in the block and on its picture. Wood grain runs along posts and beams. */
-function corners(box: Box, side: number, form: number): { x: number; y: number; z: number; u: number; v: number }[] {
+/** Says if the picture on a side is turned a quarter: wood grain runs along posts and beams, and the bark of a log on its side runs along it. */
+const isTurned = (form: number) => {
   const shape = shapeOf(form);
-  // The bark of a log on its side runs along it.
-  const turned = (shape === SHAPE.lying && faceOf(form, side) === 0 && !((side === 2 || side === 3) && !(wayOf(form) & 1))) || (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
+  return (side: number) => (shape === SHAPE.lying && faceOf(form, side) === 0 && !((side === 2 || side === 3) && !(wayOf(form) & 1))) || (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
+};
+/** The corners of one side of a box, as places in the block and on its picture. */
+function corners(box: Box, side: number, form: number): { x: number; y: number; z: number; u: number; v: number }[] {
+  const turned = isTurned(form)(side);
   return SIDES[side]!.corners.map(([cx, cy, cz]) => {
     const [x, y, z] = [box[cx ? 3 : 0]! / 16, box[cy ? 4 : 1]! / 16, box[cz ? 5 : 2]! / 16];
     const [u, v] = onPicture(side, x, y, z);
