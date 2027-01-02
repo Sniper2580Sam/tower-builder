@@ -221,7 +221,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (news?.what === 'horn') { siegeView.horn(news.wave); sound.horn(heart.at ?? player); }
         if (news?.what === 'over') { siegeView.over(news.outcome); sound.raidOver(raid.goal ?? player, news.outcome.won); }
         if (news?.what === 'nobody') heart.tell('No raiders can get here from anywhere nearby', 6);
-        siegeView.step(dt);
+        siegeView.step(dt, life.down > 0);
         ballistas.changed(different, input.look().yaw);
         if (different.length) { view.relit(light.changed(different)); raid.changed(different); }
         view.running(dt, up && !player.crouched && Math.hypot(player.vx, player.vz) > (tuning.walkSpeed + tuning.sprintSpeed) / 2);

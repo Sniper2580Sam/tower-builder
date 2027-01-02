@@ -29,7 +29,8 @@ export function createSiegeView(page: Document) {
     /** The horn has sounded for this wave. */
     horn(wave: number): void { [showing, age] = [{ wave }, 0]; },
     over(outcome: Outcome): void { [showing, age] = [{ outcome }, 0]; },
-    step(dt: number): void { age += dt; },
+    /** Call every step. The words wait for anyone who's down, so that they don't miss how it ended. */
+    step(dt: number, down: boolean): void { if (!down) age += dt; },
     /** `down` is true while the player is down, when other words have the middle of the screen. */
     draw(state: SiegeState, key: string, down: boolean): void {
       const words = raidLine(state, key);
