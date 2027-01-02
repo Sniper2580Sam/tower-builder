@@ -512,7 +512,7 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: World
 - Needs: 2.1
 - Try: Press H on hilly land and point at the edge of a step. The see-through copy should move to level ground close by. Does it go where you'd want it, and does the base look better for it?
