@@ -17,6 +17,16 @@ Everything still to build, and who is building what. This is the only list: don'
 
 If an item has been in progress for more than three days, ask the brothers before taking it over. Add new items at the end of their step.
 
+## Questions for the brothers
+
+One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
+
+- **Samuel:** Without the right pickaxe, a block still breaks, but very slowly, and gives nothing. Otherwise someone who falls into a stone pit would be stuck. Is that OK? Ben says yes.
+- **Samuel:** Shovels and axes only make soft ground and wood quicker, so nobody ever needs one. Is that OK? Ben says yes.
+- **Samuel:** Does gathering fortified stone need an iron pickaxe? Ben says yes.
+- **Samuel:** Storms come in two stages: first how they look and sound (1.23), then what they do. See "Storms" in DESIGN.md. Can Ben's Claude start the first? Ben says yes.
+- **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are waiting for it.
+
 ## Stage 1, step 1: collapse
 
 ### 1.1 3D view and first-person movement
@@ -380,7 +390,7 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 ### 1.40 Fix: reloading the page is a way out of trouble
 
-- Status: To do
+- Status: In progress, Samuel, 2027-01-01
 - Area: Core
 - Needs: 1.15
 
@@ -551,7 +561,7 @@ Samuel's request, 2 January 2027. Ben hasn't seen it yet. A flat, hard shot, the
 
 ### 2.18 Fix: the see-through Heartstone can flash
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-01
 - Area: Art and sound
 - Needs: 2.9
 
