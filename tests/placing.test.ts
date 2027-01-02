@@ -80,21 +80,34 @@ describe('putting down a ready-made building', () => {
     expect(at(world, 'wall')!.why).toBeNull();
     expect(at(world, 'wall', looking(20, 0, { keeps: () => true }))!.why).toBe('heart');
   });
-  it('carries on a wall from either end, even on ground that is a little higher', () => {
-    for (const step of [0, 2]) for (const side of [-1, 1]) {
+  it('carries on a wall when they point near its end, even up its side or on ground that is a little higher', () => {
+    for (const step of [0, 2]) for (const side of [-1, 1]) for (const up of [0, 5]) {
       const world = new World(flat);
       const first = at(world, 'wall')!;
       putDown(world, first);
-      const along = first.way % 2 ? 'z' : 'x';
-      if (step) for (let a = 7; a < 30; a++) for (let b = -8; b <= 8; b++) for (let y = 0; y < step; y++) world.set(along === 'x' ? first.x + side * a : first.x + b, FLOOR + y, along === 'x' ? first.z + b : first.z + side * a, BLOCK.dirt);
-      // Aimed two blocks wide of where it should go.
-      const eye = { x: first.x + side * 14 + 0.5, y: FLOOR + 30, z: first.z + 0.5 - 1, yaw: 0, pitch: -Math.PI / 2 + 0.001 };
-      const next = spotFor(world, 'wall', 0, { ...looking(1), eye, player: { ...me, x: eye.x, y: eye.y - 1.6, z: eye.z + 60 } }, tuning)!;
-      expect(next).toMatchObject({ joined: true, why: null, y: FLOOR, z: first.z });
-      expect(Math.abs(next.x - first.x)).toBe(12);
+      if (step) for (let a = 7; a < 30; a++) for (let b = -8; b <= 8; b++) for (let y = 0; y < step; y++) world.set(first.x + side * a, FLOOR + y, first.z + b, BLOCK.dirt);
+      // Standing off past the end: looking at the ground just beyond it, or at the end of the wall itself.
+      const end = first.x + side * 6;
+      const eye = { x: end + side * 12, y: FLOOR + step + 1.6, z: first.z + 14 };
+      const to = { x: end + (up ? -side : side * 2), y: FLOOR + (up || step), z: first.z + 0.5 };
+      const [dx, dy, dz] = [to.x - eye.x, to.y - eye.y, to.z - eye.z];
+      const aim = looking(1, 0, { eye: { ...eye, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }, player: { ...me, ...eye, y: FLOOR + step } });
+      const next = [0, 1, 2, 3].map((turns) => spotFor(world, 'wall', turns, aim, tuning)!).find((one) => one.way === first.way)!;
+      expect(next).toMatchObject({ joined: true, why: null, y: FLOOR, z: first.z, x: first.x + side * 12 });
       const changed = putDown(world, next);
       expect(falls(world, changed)).toBe(0);
     }
+  });
+  it.each(['corner', 'gate', 'tower'] as const)('joins a %s on to a wall', (kind) => {
+    const world = new World(flat);
+    const first = at(world, 'wall')!;
+    putDown(world, first);
+    const eye = { x: first.x + 22, y: FLOOR + 1.6, z: first.z + 16 };
+    const aim = looking(1, 0, { eye: { ...eye, yaw: Math.atan2(eye.x - first.x - 7.5, eye.z - first.z - 0.5), pitch: -0.08 }, player: { ...me, ...eye, y: FLOOR } });
+    const joins = [0, 1, 2, 3].map((turns) => spotFor(world, kind, turns, aim, tuning)!).filter(({ joined }) => joined);
+    expect(joins.length).toBeGreaterThan(0);
+    for (const join of joins) expect(join).toMatchObject({ y: FLOOR, why: null });
+    expect(falls(world, putDown(world, joins[0]!))).toBe(0);
   });
   it('puts down one for each click, and none while nothing is chosen', () => {
     const world = new World(flat);

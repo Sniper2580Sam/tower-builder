@@ -94,15 +94,29 @@ export function carriesOn(world: Pick<World, 'get'>, { x, z, way, out }: End, y:
   const [[dx, dz], [fx, fz]] = [WAYS[way]!, WAYS[out]!];
   const solid = (along: number, front: number, up: number) => SOLID[world.get(x + dx * along + fx * front, y + up, z + dz * along + fz * front)] === 1;
   // A walkway with room to walk on it, a front that stands up higher, and nothing on this side yet.
-  for (const front of [0, -1]) if (!solid(1, front, WALK - 1) || solid(1, front, WALK) || solid(1, front, WALK + 1) || solid(0, front, WALK - 1)) return false;
-  return solid(1, 1, WALK) && solid(1, 1, WALK + 1) && solid(1, 0, 0);
+  for (const front of [0, -1]) if (!solid(1, front, WALK - 1) || solid(1, front, WALK) || solid(1, front, WALK + 1) || solid(1, front, WALK + 2) || solid(0, front, WALK - 1)) return false;
+  // Its lowest layer is built, and not ground, or a slit in a wall's face can look like the end of a lower one.
+  if (isLand(world.get(x + dx, y, z + dz))) return false;
+  // And it has to be a whole wall, open to the outside, and not only a ledge on the side of one.
+  return solid(1, 1, WALK) && solid(1, 1, WALK + 1) && !solid(1, 2, WALK) && !solid(0, 1, WALK) && [0, 1, 2, 3, 4, 5].every((up) => solid(1, 0, up)) && !solid(0, 0, WALK - 2) && !solid(0, 0, WALK - 3);
 }
 
-/** How far over, and how far up or down, a piece moves to carry on a wall. The nearest come first. */
-const [PULL, LIFT] = [3, 4];
+/**
+ * Pointing this near the end of a wall, or anywhere up it, carries it on. The nearest come first. Walls are taller than they
+ * look from the top, so it searches further down than up.
+ */
+const [NEAR, BELOW, OVER] = [5, 10, 4];
 const NEARBY: Cell[] = [];
-for (let x = -PULL; x <= PULL; x++) for (let z = -PULL; z <= PULL; z++) for (let y = -LIFT; y <= LIFT; y++) NEARBY.push({ x, y, z });
-NEARBY.sort((a, b) => a.x ** 2 + a.y ** 2 + a.z ** 2 - b.x ** 2 - b.y ** 2 - b.z ** 2);
+for (let x = -NEAR; x <= NEAR; x++) for (let z = -NEAR; z <= NEAR; z++) for (let y = -BELOW; y <= OVER; y++) NEARBY.push({ x, y, z });
+NEARBY.sort((a, b) => a.x ** 2 + a.z ** 2 - b.x ** 2 - b.z ** 2 || Math.abs(a.y) - Math.abs(b.y));
+/** Where a piece has to go to carry on a wall that ends near `aim`, or null if none does. */
+function joining(world: World, { ends }: Kit, aim: Cell): Cell | null {
+  for (const by of NEARBY) for (const end of ends) {
+    const [x, y, z] = [aim.x + by.x, aim.y + by.y, aim.z + by.z];
+    if (y > 0 && carriesOn(world, { ...end, x, z }, y)) return { x: x - end.x, y, z: z - end.z };
+  }
+  return null;
+}
 /** Ground further above the aim than this is a cliff or a roof, not where it would stand. */
 const ABOVE = 6;
 /** How much room to leave between the player and the building. */
@@ -124,16 +138,16 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
   let { x, z } = target.front;
   const biome = biomeAt(x, z);
   const kit = kitFor(kind, biome, way);
+  const spot = (at: Cell, joined: boolean) => ({ kind, biome, way, ...at, joined, why: whyNot(world, kit, at, player, people, keeps, t) });
+  const join = joining(world, kit, target.front);
+  if (join) return spot(join, true);
   // Further off if it would be on top of them.
   const near = Math.min(...[0, 2].flatMap((i) => [1, 3].map((k) => kit.reach[i]! * flat.x + kit.reach[k]! * flat.z)));
   const short = ROOM - near - ((x + 0.5 - player.x) * flat.x + (z + 0.5 - player.z) * flat.z);
   if (short > 0) { x = Math.round(x + flat.x * short); z = Math.round(z + flat.z * short); }
   const from = Math.max(target.front.y, Math.floor(player.y)) + ABOVE;
   const floors = kit.feet.map((foot) => floorAt(world, x + foot.x, z + foot.z, from)).sort((a, b) => a - b);
-  let y = floors[floors.length >> 1]!;
-  const pull = NEARBY.find((by) => kit.ends.some((end) => carriesOn(world, { ...end, x: x + by.x + end.x, z: z + by.z + end.z }, y + by.y)));
-  if (pull) { x += pull.x; y += pull.y; z += pull.z; }
-  return { kind, biome, way, x, y, z, joined: !!pull, why: whyNot(world, kit, { x, y, z }, player, people, keeps, t) };
+  return spot({ x, y: floors[floors.length >> 1]!, z }, false);
 }
 
 /** What's wrong with putting one here, or null if nothing is. */
