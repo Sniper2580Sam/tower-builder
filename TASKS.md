@@ -333,7 +333,7 @@ Found by the playtesters in 1.16 and 3.11, and on `main` before them. A row of T
 
 ### 1.32 Sunbeams, glow, reflections and quality settings
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.17
 
