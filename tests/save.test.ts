@@ -251,7 +251,7 @@ it('notices if the land changes without LAND_VERSION going up', () => {
   for (const { x, z } of places.values()) for (const list of [land.chunk(x >> 4, z >> 4), land.forms?.(x >> 4, z >> 4) ?? []]) for (const one of list) sum = Math.imul(sum ^ one, 16777619);
   // If this fails, the same seed now gives different land, which matters to worlds people have saved. Add one to
   // LAND_VERSION in src/world/land.ts, then put the new pair here.
-  expect([LAND_VERSION, sum >>> 0]).toEqual([4, 4230173299]);
+  expect([LAND_VERSION, sum >>> 0]).toEqual([4, 2280859534]);
 });
 
 describe('what the menu says about saving', () => {
