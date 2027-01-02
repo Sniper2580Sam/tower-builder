@@ -555,9 +555,10 @@ Carry TNT to supports and bring walls down.
 
 ### 2.5 Ballista
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Put a ballista on a wall near the Heartstone and press G. Watch it by itself, then right click it and take over. Is it worth manning, or too strong?
 
 Fires slowly alone, and much better when a player aims it.
 
