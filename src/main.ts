@@ -41,6 +41,8 @@ import { World } from './world/world';
 
 /** How many raiders the testing key sends. */
 const RAIDERS = 5;
+/** A button nobody is touching. */
+const IDLE = { clicked: false, held: false };
 
 const asked = new URLSearchParams(location.search);
 
@@ -145,7 +147,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const doused = up && !gunning && hands.breaking.clicked && !weaponIn(hands.slot) ? tnt.douse({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z }, facing(input.look().yaw, input.look().pitch), pointing ? Math.hypot(pointing.at.x - player.x, pointing.at.y - player.y - eyeOf(player, tuning), pointing.at.z - player.z) : tuning.reach) : null;
         const aimed = doused ? null : pointing;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
+        // The buttons and keys belong to the ballista until it's let go.
+        const moved = heart.step({ key: ballistas.busy ? IDLE : hands.heart, placing: ballistas.busy ? IDLE : hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         if (heart.lost) raid.leave();
         if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
@@ -216,7 +219,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
-      view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
+      view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);

@@ -152,6 +152,17 @@ describe('a player on a ballista', () => {
     ballistas.hold(beside, null, up, walking, true);
     expect(ballistas.manned).toBeNull();
   });
+  it('keeps a quick click from doing anything else, even if the button is up again by the end of the step', () => {
+    const { ballistas, man } = field();
+    const beside = { x: 0.5, y: TOP, z: 1.8 };
+    man();
+    ballistas.hold(beside, null, up, still, true);
+    ballistas.hold(beside, null, { clicked: true, held: false }, still, true);
+    expect(ballistas.manned).toBeNull();
+    expect(ballistas.busy).toBe(true);
+    ballistas.hold(beside, null, up, still, true);
+    expect(ballistas.busy).toBe(false);
+  });
   it('lets go if they go down, are thrown off, or it breaks', () => {
     const beside = { x: 0.5, y: TOP, z: 1.8 };
     const [down, thrown, broken] = [field(), field(), field()];
