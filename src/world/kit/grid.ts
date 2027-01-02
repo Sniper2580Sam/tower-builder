@@ -85,6 +85,8 @@ export class Build {
   }
 }
 export type Spot = [number, number, number];
+/** Where to look at something from. */
+export interface Shot { /** Where to look, in blocks. */ at: [number, number, number]; /** Degrees round from the south, and up from level. */ turn: number; up: number; far: number; wide?: number }
 
 /** The same place always gives the same number from 0 to 1. */
 export function chance(x: number, y: number, z: number, salt = 0): number {

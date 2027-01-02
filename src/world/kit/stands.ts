@@ -1,8 +1,8 @@
 // Checks a concept build against the game's own collapse rule.
-import { BLOCK } from '../../src/world/blocks';
-import { findFalling } from '../../src/world/collapse';
-import { Build, type Kind, type Shape } from './kit/grid';
-import { type Box, boxesAt, isFull } from './kit/shapes';
+import { BLOCK } from '../blocks';
+import { findFalling } from '../collapse';
+import { Build, type Kind, type Shape } from './grid';
+import { type Box, boxesAt, isFull } from './shapes';
 
 const UP = 50;
 /** Lamps, flags, banners, glass and so on hang on to what they're fixed to, and carry nothing. */

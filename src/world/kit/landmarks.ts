@@ -1,14 +1,14 @@
 // Ten small landmarks for the wild land, item 1.26. Each is made from a seed, so no two are quite the same, and has
 // something tall that can be recognised from about 110 blocks away, where the haze starts.
-import { randomFrom } from '../../src/world/noise';
-import { chimney, hip, house } from './kit/buildings';
-import { Build, turn, WAYS } from './kit/grid';
-import { disc, facing, hang, pennant, props, rim, roof } from './kit/parts';
-import { climb, furnish } from './kit/rooms';
-import { ease, type Ground, hills, ledges, Site } from './kit/site';
-import type { Shot } from './kit/stage';
-import { type Region, REGIONS, styleFor, type Style, type Tier } from './kit/style';
-import * as yard from './kit/yard';
+import { randomFrom } from '../noise';
+import { chimney, hip, house } from './buildings';
+import { Build, turn, WAYS } from './grid';
+import { disc, facing, hang, pennant, props, rim, roof } from './parts';
+import { climb, furnish } from './rooms';
+import { ease, type Ground, hills, ledges, Site } from './site';
+import type { Shot } from './grid';
+import { type Region, REGIONS, styleFor, type Style, type Tier } from './style';
+import * as yard from './yard';
 
 type Random = () => number;
 type Spot = [number, number, number];

@@ -1,5 +1,5 @@
-import type { Grown } from '../concepts/bases/grow';
-import { Build, type Shape } from '../concepts/bases/kit/grid';
+import type { Grown } from '../src/world/kit/grow';
+import { Build, type Shape } from '../src/world/kit/grid';
 
 /** Things you can walk through or past. Everything else blocks the way. */
 const SOFT = new Set<Shape>(['plant', 'cloth', 'flag', 'hanging', 'layer', 'rug', 'panel', 'torch', 'candle', 'ladder', 'sill']);
