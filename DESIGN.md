@@ -363,7 +363,7 @@ A few basic ready-made buildings come first, free to place until materials arriv
 - **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
 - **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
 - **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
-- The gate stands open until doors work (3.13).
+- The gate stands open until doors work (3.13). Ideas for doors, gatehouses and windows are in `concepts/doors/`, and nothing is chosen yet.
 
 ### Block shapes
 
