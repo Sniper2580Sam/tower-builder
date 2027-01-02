@@ -43,6 +43,77 @@ describe('reaching a box', () => {
   });
 });
 
+describe('the crossbow', () => {
+  const click = { clicked: true, held: false };
+  const shots = (fight: ReturnType<typeof createFight>, weapon: Weapon | null, button: typeof up, seconds: number) => {
+    let count = 0;
+    for (let i = 0; i < Math.round(seconds / DT); i++) if (fight.step(eye, weapon, button, DT).shot !== null) count++;
+    return count;
+  };
+  it('shoots the moment you click, and then takes its time to load', () => {
+    const fight = createFight(ground, [], tuning);
+    expect(fight.loading).toBe(1);
+    expect(shots(fight, 'crossbow', click, DT)).toBe(1);
+    expect(fight.loading).toBe(0);
+    expect(shots(fight, 'crossbow', held, tuning.crossbowReload - 0.05)).toBe(0);
+    expect(shots(fight, 'crossbow', held, 0.1)).toBe(1);
+  });
+  it('hits much harder than a bow, and far enough away', () => {
+    expect(tuning.crossbowHurt).toBeGreaterThan(tuning.arrowHurt);
+    const far = foe(40);
+    const fight = createFight(ground, [far], tuning);
+    // Straight at their chest, with nothing allowed for the drop.
+    const blows = [play(fight, 'crossbow', click, DT, { ...eye, pitch: -0.005 }), play(fight, 'crossbow', up, 1)];
+    expect(blows.flatMap(({ hits }) => hits.map((hit) => hit.with))).toEqual(['crossbow']);
+    expect(far.health.now).toBe(20 - tuning.crossbowHurt);
+  });
+  it('flies flatter than an arrow', () => {
+    const wall: IsSolid = (_x, _y, z) => z === -30;
+    const drop = (weapon: 'bow' | 'crossbow') => {
+      const fight = createFight(wall, [], tuning);
+      if (weapon === 'bow') play(fight, 'bow', held, 1); else play(fight, 'crossbow', click, DT);
+      const [arrow] = play(fight, weapon, up, 2).struck;
+      return eye.y - arrow!.y;
+    };
+    expect(drop('crossbow')).toBeLessThan(drop('bow') / 5);
+    expect(drop('crossbow')).toBeGreaterThan(0);
+  });
+  it('only loads while it is out, and starts over if it was put away halfway', () => {
+    const fight = createFight(ground, [], tuning);
+    shots(fight, 'crossbow', click, DT);
+    shots(fight, 'crossbow', up, tuning.crossbowReload / 2);
+    expect(fight.loading).toBeCloseTo(0.5, 1);
+    shots(fight, 'sword', up, tuning.crossbowReload * 2);
+    expect(fight.loading).toBe(0);
+    shots(fight, 'crossbow', up, tuning.crossbowReload + DT);
+    expect(fight.loading).toBe(1);
+    // Once it's loaded, it stays loaded.
+    shots(fight, null, up, 1);
+    shots(fight, 'sword', up, 1);
+    expect(shots(fight, 'crossbow', click, DT)).toBe(1);
+  });
+  it('pausing does not lose the loading', () => {
+    const fight = createFight(ground, [], tuning);
+    shots(fight, 'crossbow', click, DT);
+    shots(fight, 'crossbow', up, 1);
+    const before = fight.loading;
+    fight.ease();
+    expect(fight.loading).toBe(before);
+  });
+  it("can't be used to get a free hit in with something else straight after", () => {
+    const near = foe(2);
+    const fight = createFight(ground, [near], tuning);
+    shots(fight, 'crossbow', click, DT);
+    const left = near.health.now;
+    for (let i = 0; i < Math.floor(tuning.crossbowSwap / DT) - 2; i++) fight.step(eye, 'sword', held, DT);
+    expect(near.health.now).toBeGreaterThanOrEqual(left - tuning.crossbowHurt);
+    // Nor the other way around.
+    const other = createFight(ground, [foe(2)], tuning);
+    play(other, 'sword', click, DT);
+    expect(shots(other, 'crossbow', held, DT)).toBe(0);
+  });
+});
+
 describe('the sword', () => {
   it('hits whoever is in reach, and nobody further off', () => {
     const near = foe(2);

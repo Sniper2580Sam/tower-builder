@@ -10,10 +10,10 @@ interface Place { x: number; y: number; z: number }
 export type Foe = Body;
 
 /** The war hammer is called a maul here, because the builder's hammer got the name first. */
-export type Weapon = 'sword' | 'bow' | 'spear' | 'axe' | 'maul';
+export type Weapon = 'sword' | 'bow' | 'spear' | 'axe' | 'maul' | 'crossbow';
 /** Anything that hits people. */
 export type Hitter = Weapon | 'ballista';
-export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', axe: 'cutting', maul: 'blunt', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
+export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', axe: 'cutting', maul: 'blunt', bow: 'piercing', crossbow: 'piercing', spear: 'piercing', ballista: 'piercing' };
 /** Weapons that hit someone within reach, straight away. The rest shoot something. */
 export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'axe' || weapon === 'spear' || weapon === 'maul';
 /** Seconds from the start of a war hammer's swing until it lands. It goes up and over first. The swing in render/swings.ts has to match. */
@@ -23,7 +23,7 @@ export const MAUL_LANDS = 0.25;
  * `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. A ballista's bolt
  * is a big arrow, and `out` is the block it came out of, which never stops it.
  */
-export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null; with: 'bow' | 'ballista'; out: Place | null }
+export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null; with: 'bow' | 'crossbow' | 'ballista'; out: Place | null }
 
 /** Someone was hit here, by this much. `push` is how hard it throws them, and which way. */
 export interface Hit extends Place { foe: Foe; by: number; with: Hitter; push?: Place }
@@ -31,7 +31,7 @@ export interface Hit extends Place { foe: Foe; by: number; with: Hitter; push?: 
 /** What happened in one step, for the graphics and sound. */
 export interface Blows {
   swung: boolean;
-  /** How hard the bow was drawn when it was let go, from 0 to 1, or null if it wasn't. */
+  /** How hard the bow was drawn when it was let go, from 0 to 1, or null if nothing was shot. It's always 1 for a crossbow. */
   shot: number | null;
   hits: Hit[];
   /** Arrows that have just hit a block. */
@@ -52,6 +52,8 @@ export interface Fight {
   ease(): void;
   /** How far the bow is drawn, from 0 to 1. */
   readonly drawn: number;
+  /** How far the crossbow is loaded, from 0 just after a shot to 1 when it's ready. */
+  readonly loading: number;
   readonly arrows: readonly Arrow[];
 }
 
@@ -92,12 +94,15 @@ const AROUND = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0
 
 /**
  * One player's weapons. Holding the button keeps swinging, smashing or thrusting. With the bow, holding draws
- * it and letting go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
+ * it and letting go shoots: the longer the draw, the further and harder the arrow flies. A crossbow shoots straight away
+ * and then loads itself, but only while it's out: put away halfway through, it starts over. Nothing goes through walls.
  */
 export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, boxes: BoxesAt = allFull(isSolid)): Fight {
+  const DROP: Record<Arrow['with'], number> = { bow: t.arrowDrop, crossbow: t.crossbowDrop, ballista: t.ballistaDrop };
   let arrows: Arrow[] = [];
   let wait = 0;
   let drawing = 0;
+  let loading = 1;
   /** Seconds until the war hammer comes down, or null. */
   let falling: number | null = null;
   const along = (from: Place, way: Place, far: number): Place => ({ x: from.x + way.x * far, y: from.y + way.y * far, z: from.z + way.z * far });
@@ -131,7 +136,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
       // It goes if what it's stuck in goes.
       return arrow.stuck < t.arrowStays && (!arrow.block || isSolid(arrow.block.x, arrow.block.y, arrow.block.z));
     }
-    const drop = ((arrow.with === 'ballista' ? t.ballistaDrop : t.arrowDrop) * dt) / 2;
+    const drop = (DROP[arrow.with] * dt) / 2;
     arrow.vy -= drop;
     const way = { x: arrow.vx * dt, y: arrow.vy * dt, z: arrow.vz * dt };
     const { out } = arrow;
@@ -182,6 +187,13 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
         if (foe) blows.hits.push({ ...at, foe, by: strike(foe, t.maulHurt, 'maul'), with: 'maul', push: { x: -Math.sin(from.yaw) * t.maulPush, y: t.maulLift, z: -Math.cos(from.yaw) * t.maulPush } });
         else if (block) blows.smashed = { cell: block, at };
       }
+      if (weapon !== 'crossbow') loading = loading < 1 ? 0 : 1;
+      else if (loading < 1) loading = Math.min(1, loading + dt / t.crossbowReload);
+      else if (wait === 0 && (button.clicked || button.held)) {
+        [loading, wait] = [0, t.crossbowSwap];
+        blows.shot = 1;
+        add({ x: from.x, y: from.y, z: from.z, vx: way.x * t.crossbowSpeed, vy: way.y * t.crossbowSpeed, vz: way.z * t.crossbowSpeed, hurt: t.crossbowHurt, stuck: null, block: null, with: 'crossbow', out: null });
+      }
       if (weapon !== 'bow') drawing = 0;
       else if (button.held) drawing = Math.min(t.bowDraw, drawing + dt);
       else if (drawing > 0) {
@@ -199,6 +211,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
     },
     ease() { drawing = 0; falling = null; },
     get drawn() { return drawing / t.bowDraw; },
+    get loading() { return loading; },
     get arrows() { return arrows; },
   };
 }

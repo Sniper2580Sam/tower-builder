@@ -1,6 +1,6 @@
 import type { Struck } from '../players/build';
 import type { Ballista } from '../players/ballista';
-import type { Blows } from '../players/fight';
+import type { Blows, Fight, Weapon } from '../players/fight';
 import type { Hammered } from '../players/hammer';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
@@ -8,6 +8,7 @@ import type { RaidStep } from '../world/raiders';
 import { MATERIAL } from '../world/materials';
 import { shareOf } from '../world/shapes';
 import { BUBBLES, bubblesFor } from './breath';
+import { DROPS, ticksAt } from './crossbow';
 import { CLINK, type Ring, ringOf, RINGS, STRAW, strike, SWISH, THWACK } from './ring';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
@@ -29,6 +30,7 @@ export function createSound() {
   let playing = 0;
   let fizz = 0;
   let drawing = false;
+  let loaded = 1;
 
   /** Somewhere to send a sound, quieter with distance and to the correct side. Null if it's too far or too busy. */
   function place(x: number, y: number, z: number, loudness: number, most = 24): { to: AudioNode; now: number; audio: AudioContext } | null {
@@ -364,12 +366,23 @@ export function createSound() {
       const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
       burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
     },
-    /** Call every step, with how far the bow is drawn and how much the player was hurt. Something `heavy` swings lower and slower. */
-    fight({ swung, shot, hits, struck, smashed }: Blows, drawn: number, hurt: number, heavy = false): void {
+    /** Call every step, with how much the player was hurt and the weapon that's out. */
+    fight({ swung, shot, hits, struck, smashed }: Blows, { drawn, loading }: Pick<Fight, 'drawn' | 'loading'>, hurt: number, weapon: Weapon | null): void {
+      const heavy = weapon === 'axe' || weapon === 'maul';
       if (swung) hit(ear.x, ear.y, ear.z, heavy ? 0.42 : 0.34, SWISH, heavy ? 0.66 : 1);
       if (drawn > 0 && !drawing) groan(ear.x, ear.y, ear.z, 0.35, 0.5);
       drawing = drawn > 0;
-      if (shot) {
+      // A crossbow's crank ticks as it winds, and the bolt drops into its groove with a click.
+      if (weapon === 'crossbow' && loading > loaded) {
+        if (ticksAt(loading) > ticksAt(loaded)) burst(ear.x, ear.y, ear.z, 0.3, 2300 + ticksAt(loading) * 45, 0.03, 0, 5);
+        if (loading >= DROPS && loaded < DROPS) for (const late of [0, 0.05]) burst(ear.x, ear.y, ear.z, 0.45, 1700 - late * 8000, 0.05, late, 4);
+      }
+      loaded = loading;
+      if (shot && weapon === 'crossbow') {
+        pluck(0.5, 120);
+        burst(ear.x, ear.y, ear.z, 0.7, 480, 0.11, 0, 1.4);
+        burst(ear.x, ear.y, ear.z, 0.5, 2600, 0.06, 0, 2);
+      } else if (shot) {
         pluck(0.35 * shot, 190);
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }

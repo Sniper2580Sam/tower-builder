@@ -43,8 +43,8 @@ function lightable(model: Group, copy = (material: MeshLambertMaterial) => mater
 
 /** Arrows in flight closer to the eyes than this aren't drawn. One shot softly starts right in your face, and a few in a row would flash like a strobe light. */
 const CLEAR = 2;
-/** How much bigger a ballista's bolt is than an arrow. */
-const BOLT = 2.1;
+/** How much bigger than an arrow a ballista's bolt is. A crossbow's is short and thick. */
+const BIG: Record<Arrow['with'], readonly [number, number, number]> = { bow: [1, 1, 1], crossbow: [1.3, 1.3, 0.85], ballista: [2.1, 2.1, 2.1] };
 /** How far the hands can trail behind a quick turn of the view, in radians. */
 const TRAIL = 0.11;
 const ease = (v: number) => v * v * (3 - 2 * v);
@@ -89,7 +89,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
 
   const fly = ({ x, y, z, vx, vy, vz, with: by }: Arrow, i: number, later: number) => {
     turn.setFromUnitVectors(ahead, way.set(vx, vy, vz).normalize());
-    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size.setScalar(by === 'ballista' ? BOLT : 1));
+    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size.set(...BIG[by]));
     shade.setScalar(brightOn({ x, y, z }));
     for (const mesh of flying) {
       mesh.setMatrixAt(i, matrix);
@@ -133,7 +133,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
       hands.all.visible = up;
       lightHands(glow);
       hands.all.rotation.set(trail.pitch, trail.yaw, 0);
-      hands.draw(clock, fight.drawn, later, streaks);
+      hands.draw(clock, fight, later, streaks);
       const arrows = fight.arrows.filter(({ x, y, z, stuck }) => stuck !== null || camera.position.distanceTo(way.set(x, y, z)) > CLEAR);
       arrows.forEach((arrow, i) => fly(arrow, i, arrow.stuck === null ? later : 0));
       for (const mesh of flying) {

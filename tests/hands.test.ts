@@ -31,13 +31,13 @@ function spotsOf(group: Object3D): Vector3[] {
 }
 
 /** Plays something and looks at the hands after every step. */
-function play(weapon: Weapon, seconds: number, did: (time: number, step: number) => { swung?: boolean; landed?: number; drawn?: number; shot?: boolean }, look: (hands: ReturnType<typeof createHands>, time: number) => void) {
+function play(weapon: Weapon, seconds: number, did: (time: number, step: number) => { swung?: boolean; landed?: number; drawn?: number; shot?: boolean; loading?: number }, look: (hands: ReturnType<typeof createHands>, time: number) => void) {
   const hands = createHands();
   for (let step = 0; step < seconds / STEP; step++) {
     const time = step * STEP;
-    const now = { swung: false, landed: 0, drawn: 0, shot: false, ...did(time, step) };
+    const now = { swung: false, landed: 0, drawn: 0, shot: false, loading: 1, ...did(time, step) };
     hands.step(STEP, weapon, now);
-    hands.draw(time, now.drawn, 0);
+    hands.draw(time, now, 0);
     hands.all.updateMatrixWorld(true);
     look(hands, time);
   }
@@ -233,6 +233,59 @@ describe('the war hammer', () => {
     // In the middle of the view from side to side.
     expect(Math.abs(landed.x / landed.z)).toBeLessThan(0.16);
     expect(Math.abs(landed.y / landed.z)).toBeLessThan(0.6);
+  });
+});
+
+describe('the crossbow', () => {
+  const load = Math.round(tuning.crossbowReload / STEP);
+  // Out, a shot, a full load, and then ready again.
+  const shooting = (_: number, step: number) => ({ shot: step === 40, loading: step < 40 ? 1 : Math.min(1, (step - 40) / load) });
+  const bent = (arm: { fist: Object3D; fore: Object3D }, side: number) => {
+    const way = new Vector3(0, 0, 1).applyQuaternion(arm.fore.quaternion).applyQuaternion(arm.fist.quaternion.clone().invert());
+    return (way.angleTo(new Vector3(0.056 * side, 0, 0.126).normalize()) * 180) / Math.PI;
+  };
+  const most: Record<string, [number, number]> = { right: [0, 0], left: [0, 0] };
+  const least: Record<string, [number, number]> = {};
+  const note = (what: string, much: number, time: number) => { if (much < (least[what]?.[0] ?? Infinity)) least[what] = [much, time]; };
+  const bolts: { time: number; tip: Vector3; drawn: number }[] = [];
+  play('crossbow', 3.5, shooting, ({ parts: { crossbow, bolt, cords, right, left } }, time) => {
+    if (time < 0.45) return;
+    for (const [who, arm, side] of [['right', right, 1], ['left', left, -1]] as const) {
+      const much = bent(arm, side);
+      // While it's fetching a bolt, the right hand is out of view.
+      const seen = arm.fist.position.y > arm.fist.position.z * 0.77 - 0.1;
+      if (seen && much > most[who]![0]) most[who] = [much, time];
+      const fist = spotsOf(arm.fist);
+      const stock = line(crossbow, [0, 0, 0.45], [0, 0, -0.66]);
+      note(`stock and ${who} arm`, room(stock, arm.fore) - 0.045, time);
+      for (const cord of cords) {
+        const one = line(cord, [0, 0, -0.5], [0, 0, 0.5]);
+        note(`string and ${who} arm`, room(one, arm.fore), time);
+        note(`string and ${who} hand`, gap(fist, one) - 0.007, time);
+      }
+      if (bolt.visible) {
+        const shaft = line(bolt, [0, 0, 0], [0, 0, 0.6]);
+        note(`bolt and ${who} arm`, room(shaft, arm.fore) - 0.014, time);
+        note(`bolt and ${who} hand`, gap(fist, shaft) - 0.004, time);
+      }
+      // The groove along the top, where the bolt and the string run.
+      note(`groove and ${who} hand`, gap(fist, line(crossbow, [0, 0.03, -0.05], [0, 0.03, -0.62])) - 0.02, time);
+    }
+    note('one hand and the other', Math.min(...spotsOf(right.fist).map((spot) => spot.distanceTo(left.fist.position))) - 0.1, time);
+    bolts.push({ time, tip: at(bolt, 0, 0, 0), drawn: bolt.visible ? 1 : 0 });
+  });
+  it('never lets anything go through anything else', () => {
+    expect(Object.keys(least).length).toBe(13);
+    for (const [what, [much, time]] of Object.entries(least)) expect(much, `${what} at ${time.toFixed(2)}`).toBeGreaterThan(0);
+  });
+  it('never bends a wrist further than a real one goes', () => {
+    for (const [who, [much, time]] of Object.entries(most)) expect(much, `${who} at ${time.toFixed(2)}`).toBeLessThan(55);
+  });
+  it('has no bolt on it until a new one is laid in, and the bolt never jumps', () => {
+    const shot = 40 * STEP;
+    expect(bolts.filter(({ time }) => time < shot - STEP / 2).every(({ drawn }) => drawn)).toBe(true);
+    expect(bolts.filter(({ time }) => time > shot && time < shot + tuning.crossbowReload * 0.6).some(({ drawn }) => drawn)).toBe(false);
+    for (let i = 1; i < bolts.length; i++) if (bolts[i]!.drawn && bolts[i - 1]!.drawn && bolts[i]!.time > shot) expect(bolts[i]!.tip.distanceTo(bolts[i - 1]!.tip), `at ${bolts[i]!.time.toFixed(2)}`).toBeLessThan(0.14);
   });
 });
 

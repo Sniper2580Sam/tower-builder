@@ -1,14 +1,14 @@
 /** Everything a key can do, in the order it's listed in the settings. The hotbar numbers and Esc never change. */
 export const ACTIONS = {
   forward: 'Forwards', back: 'Backwards', left: 'Left', right: 'Right', jump: 'Jump', sprint: 'Sprint', crouch: 'Crouch',
-  sword: 'Sword', bow: 'Bow', spear: 'Spear', axe: 'Battle axe', maul: 'War hammer', hammer: "Builder's hammer", light: 'Light TNT', shape: 'Shape', ready: 'Ready-made buildings', heart: 'Heartstone', raid: 'Start a raid',
+  sword: 'Sword', bow: 'Bow', spear: 'Spear', axe: 'Battle axe', maul: 'War hammer', crossbow: 'Crossbow', hammer: "Builder's hammer", light: 'Light TNT', shape: 'Shape', ready: 'Ready-made buildings', heart: 'Heartstone', raid: 'Start a raid',
 } as const;
 export type Action = keyof typeof ACTIONS;
 /** The key for each action, as the browser names it, such as KeyW. */
 export type Keys = Readonly<Record<Action, string>>;
 
 export const USUAL: Keys = {
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'Shift', crouch: 'KeyC', sword: 'KeyQ', bow: 'KeyE', spear: 'KeyV', axe: 'KeyX', maul: 'KeyZ', hammer: 'KeyT', light: 'KeyF', shape: 'KeyR', ready: 'KeyB', heart: 'KeyH', raid: 'KeyG',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'Shift', crouch: 'KeyC', sword: 'KeyQ', bow: 'KeyE', spear: 'KeyV', axe: 'KeyX', maul: 'KeyZ', crossbow: 'KeyY', hammer: 'KeyT', light: 'KeyF', shape: 'KeyR', ready: 'KeyB', heart: 'KeyH', raid: 'KeyG',
 };
 const all = Object.keys(ACTIONS) as Action[];
 

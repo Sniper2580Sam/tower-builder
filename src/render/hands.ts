@@ -3,6 +3,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullR
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MAUL_LANDS, type Weapon } from '../players/fight';
 import type { TOOLS } from '../players/build';
+import { FORE_GRIP, GRIP_WAY, makeCrossbow } from './crossbow';
 import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
 import { AXE, AXE_REST, createSwings, HAMMER, HAMMER_REST, MAUL, MAUL_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
@@ -347,6 +348,12 @@ const MAUL_LEFT_ARM = { shoulder: [new Vector3(0.66, -0.79, -0.21), new Vector3(
 const MAUL_RIGHT_ARM = { shoulder: [new Vector3(0.55, -0.87, 0.08), new Vector3(0.67, -0.87, -0.8)], elbow: [new Vector3(0.86, -0.35, 0.5), new Vector3(0.37, -0.78, 0.51)] } as const;
 /** Where the left hand likes to be, and how near to and far from the right hand it can hold the shaft. */
 const [STEADY, NEAR_HAND, FAR_HAND] = [new Vector3(0.1, -0.46, -1.2), 0.4, 0.85];
+/** How a crossbow is held: at the hip and pointing ahead, and tipped up towards the middle while it's loaded. */
+const CROSSBOW_REST = { at: new Vector3(0.36, -0.36, -0.95), turn: new Vector3(0.05, 0.1, 0) };
+const CROSSBOW_LOADS = { at: new Vector3(0.24, -0.4, -1.0), turn: new Vector3(0.42, 0.16, 0.22) };
+/** The right arm has one place to come from while it holds the grip, and another while it loads. */
+const CROSSBOW_RIGHT = { shoulder: [new Vector3(0.63, -0.84, 0.42), new Vector3(0.8, -0.38, 0.32)], elbow: [new Vector3(0.76, -0.71, 0.33), new Vector3(1.01, -0.59, 0.09)] } as const;
+const CROSSBOW_LEFT = { shoulder: new Vector3(0.5, -0.95, 0.05), elbow: new Vector3(0.5, -1, 0) };
 /** Where the hand goes for an arrow: down to the right, out of view. */
 const QUIVER = new Vector3(0.75, -1.25, -0.25);
 /** The right hand holds the string with its top finger just below the arrow. */
@@ -369,10 +376,11 @@ export function createHands() {
   const axe = makeAxe();
   const maul = makeMaul();
   const hammer = makeHammer();
+  const { crossbow, bolt, strings: cords, load } = makeCrossbow();
   const streak = makeStreak();
   const { bow, arrow, strings, pull } = makeBow();
   const [right, left] = [makeArm(1), makeArm(-1)];
-  all.add(sword, axe, maul, spear, hammer, bow, right.all, left.all, streak.mesh);
+  all.add(sword, axe, maul, spear, hammer, bow, crossbow, right.all, left.all, streak.mesh);
   const swings = createSwings(SWORD, REST, tuning.swordRepeat);
   const chops = createSwings(AXE, AXE_REST, tuning.axeRepeat);
   const smashes = createSwings(MAUL, MAUL_REST, tuning.maulRepeat, MAUL_LANDS);
@@ -457,11 +465,33 @@ export function createHands() {
     if (grab < 1 && arrow.visible) arrow.position.add(side.copy(spot).sub(nock.addScaledVector(string.set(0, LIMB, pulled).normalize(), -BELOW_ARROW).applyMatrix4(bow.matrix)).applyQuaternion(turn.invert()));
     right.all.visible = grab > 0;
   };
+  const placeCrossbow = (loading: number, low: number) => {
+    // The string shakes for a moment after a shot, and the whole thing kicks.
+    const { hand, way, away, carries, laid, tip } = load(loading, shot < 0.25 ? Math.sin(shot * 150) * 0.03 * (1 - shot / 0.25) : 0);
+    const kick = shot < 1 ? Math.exp(-shot * 9) * Math.min(1, shot * 40) : 0;
+    crossbow.position.copy(CROSSBOW_REST.at).lerp(CROSSBOW_LOADS.at, tip);
+    crossbow.position.y -= low - kick * 0.03;
+    crossbow.position.z += kick * 0.12;
+    const [aims, loads] = [CROSSBOW_REST.turn, CROSSBOW_LOADS.turn];
+    crossbow.rotation.set(aims.x + (loads.x - aims.x) * tip + kick * 0.07, aims.y + (loads.y - aims.y) * tip, aims.z + (loads.z - aims.z) * tip);
+    crossbow.updateMatrix();
+    turn.copy(crossbow.quaternion);
+    left.stand(CROSSBOW_LEFT.shoulder, CROSSBOW_LEFT.elbow);
+    left.hold(spot.copy(FORE_GRIP).applyMatrix4(crossbow.matrix), string.copy(GRIP_WAY).applyQuaternion(turn), back.set(-0.5, 0, 1).applyQuaternion(turn), 0.35);
+    spot.copy(hand).applyMatrix4(crossbow.matrix).lerp(side.copy(QUIVER).setY(QUIVER.y - low), away);
+    // Around the stock, and over it with a bolt.
+    spot.x += Math.sin(Math.PI * away) * 0.16;
+    if (carries) spot.y += Math.sin(Math.PI * away) * 0.3;
+    right.stand(nock.copy(CROSSBOW_RIGHT.shoulder[0]).lerp(CROSSBOW_RIGHT.shoulder[1], tip), lower.copy(CROSSBOW_RIGHT.elbow[0]).lerp(CROSSBOW_RIGHT.elbow[1], tip));
+    right.hold(spot, string.copy(way).applyQuaternion(turn), back.set(0.2, 0, 1), 0.35);
+    // The bolt comes up with the hand.
+    if (carries && !laid) bolt.position.add(side.copy(spot).sub(nock.copy(hand).applyMatrix4(crossbow.matrix)).applyQuaternion(turn.invert()));
+  };
 
   return {
     all,
     /** For checking that nothing goes through anything else. */
-    parts: { sword, axe, maul, spear, hammer, bow, arrow, strings, right, left },
+    parts: { sword, axe, maul, spear, hammer, bow, arrow, strings, crossbow, bolt, cords, right, left },
     /** Call every step, with the weapon or tool that's out. `landed` is how long the blade sticks in what it just hit. */
     step(dt: number, weapon: Held | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
       if (weapon !== held) {
@@ -484,8 +514,8 @@ export function createHands() {
       recoil = drawing ? 0 : Math.min(1, recoil + dt * 9);
       grab = clamp(grab + (drawing ? 7 : shot < 0.12 ? 0 : -3.5) * dt);
     },
-    /** `clock` is in seconds, `drawn` is how far the bow is drawn, and `later` is how many seconds after the last step this is. `streaks` is false to leave out the streak behind the blade. */
-    draw(clock: number, drawn: number, later: number, streaks = true): void {
+    /** `clock` is in seconds, `drawn` is how far the bow is drawn, `loading` is how far the crossbow is loaded, and `later` is how many seconds after the last step this is. `streaks` is false to leave out the streak behind the blade. */
+    draw(clock: number, { drawn, loading }: { drawn: number; loading: number }, later: number, streaks = true): void {
       streak.mesh.visible = false;
       sword.visible = held === 'sword';
       axe.visible = held === 'axe';
@@ -493,7 +523,8 @@ export function createHands() {
       spear.visible = held === 'spear';
       hammer.visible = held === 'hammer';
       bow.visible = held === 'bow';
-      left.all.visible = bow.visible || spear.visible || maul.visible;
+      crossbow.visible = held === 'crossbow';
+      left.all.visible = bow.visible || crossbow.visible || spear.visible || maul.visible;
       right.all.visible = held !== null;
       const low = (1 - ease(out)) * 0.95;
       if (held === 'sword' || held === 'axe') {
@@ -511,6 +542,7 @@ export function createHands() {
       if (held === 'maul') placeMaul(smashes.now(later), low);
       if (held === 'spear') placeSpear(thrusts.now(later), low);
       if (held === 'bow') placeBow(drawn, clock, low);
+      if (held === 'crossbow') placeCrossbow(loading < 1 ? Math.min(1, loading + later / tuning.crossbowReload) : 1, low);
     },
     /** How far the view leans into a cut, in radians. */
     get lean(): number { return held === 'sword' ? swings.lean : held === 'axe' ? chops.lean : held === 'maul' ? smashes.lean : 0; },
