@@ -182,10 +182,8 @@ Ben's request, 1 January 2027. The details are *(proposed)*.
 
 - Small places scattered through the wild land, so players can find their way and have a reason to wander: campsites, graveyards, little churches, trading posts, and the others below.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
-- To place them, split the map into squares of 256 blocks. About three in four get one where there is land that suits it, which makes roughly 250. They keep clear of enemy bases, villages and the start.
+- To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 190 blocks away at the usual setting, and a player can turn that down to 96, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
-- A landmark shapes the land under it a little, and eases back into it at the edges. It only goes where the ground suits it, at least 90 blocks from the start. (Built in 1.22.)
-- Doors stand open, and ladders, beds, chests, banners and lights are scenery until the items that make them work. *(proposed)*
 - Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
 - They're quiet places. Trading itself comes with villages.
 - They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.
@@ -400,7 +398,7 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
 - **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 7, a fully drawn arrow 10 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so three sword hits beat one, and it takes ten hits to go down. Ben found them too strong at first. (2 January 2027)
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so it takes ten hits to go down. How many it takes to beat one depends on what it wears: see "Weapons". Ben found them too strong at first. (2 January 2027)
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -432,7 +430,9 @@ Samuel's decision, 2 January 2027: these six, added one at a time, and types of 
 - **Quick for players, slow for enemies.** A player's attack starts the moment they click. Enemies pull back first, so players can react.
 - **Swings flow.** Clicking again carries on from where the last swing ended, instead of starting over. With the sword that's four cuts that always take turns: right to left, a backhand, a steep chop down to the left, and a flatter backhand. The whole arm swings, the blade leaves a faint streak, and the wrist never bends further than a real one can. Ben said the first version looked like stabbing with a dagger. (2 January 2027) Each cut crosses the view once and comes back below it, so that it doesn't flicker. *(proposed)*
 - **Two hands on the bow.** The left holds it and the right draws the string. Nothing in the player's hands passes through anything else.
-- New weapons add their swings in `src/render/swings.ts`.
+- **The spear** reaches 4.6 blocks, against 3.2 for the sword, and thrusts a bit more than once a second, slower than the sword. If a rail or a bar is in the way, it slides past. It's held in both hands. V takes it out. *(proposed)*
+- **The numbers for now** *(proposed)*: the right weapon does half as much again, and the wrong one a quarter less. The sword does 7 and the spear 8, and a raider has 20 health. So the sword beats one in leather in 2 hits, padding in 3 and mail in 4, and the spear takes 3, 3 and 2.
+- New weapons add their swings in `src/render/swings.ts`, and the kind of damage they do in `src/players/fight.ts`. What suits what is in `src/players/damage.ts`.
 - A battle axe isn't the axe under "Tools", which is for cutting wood.
 
 ### Inventory and weight
@@ -621,6 +621,12 @@ For casual building and exploring. Details *(proposed)*:
 - **Middle:** walls, gates and arrow slits to hold them
 - **Inner:** a keep around the Heartstone
 - **Turrets:** ballistas for single targets, catapults for groups, fire or frost throwers for gates. They fire slowly alone and much better when a player aims
+- **Ballista, for now** *(proposed)*: it's placed from the hotbar like any block, on something solid with a clear space above it, so it's saved, can be chopped down and falls like one. It sees over a wall one block high, and up to 32 blocks away.
+  - **By itself** it turns slowly to the nearest raider it can see and shoots every 6 seconds for 10. It aims ahead of someone who's running, and holds its fire while a player is in the way.
+  - **With a player on it** (right click), they look along it and shoot where they point, every 1.8 seconds for 20, which beats any raider with one bolt. Right click again or walk off to let go. Only the ballista is protected by being high up: whoever is using it can still be hurt where they stand.
+  - Bolts pierce, so they do half as much again to mail. They hurt players too, as other siege weapons do, but never whoever shot them.
+  - In the open with no walls, one ballista by itself loses the Heartstone to five raiders, and two only just save it.
+  - There's no limit on how many, and they don't cost anything, until the defence cap and crafting arrive.
 - **Guards:** archers, plus a mason who patches walls mid-raid
 
 ### How raiders behave *(proposed)*
@@ -635,7 +641,7 @@ These are the plain raiders from 2.3. The special roles below come later.
 - **The Heartstone:** it cracks and goes dull as it's hit, and it mends by itself: six seconds after the last hit, it gets back a fiftieth of its health every second, even if the raiders are still about. A bar at the top of the screen shows how much is left and whether it's under attack or mending. It stays up for the whole raid, and afterwards until the Heartstone is whole. (Ben's request, 2 January 2027) Until repairs are built, a broken Heartstone goes back in the player's pack and the raiders leave. It can't be packed up while there are raiders about.
 - **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
 - **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
-- **Looks:** Ben's raider from `concepts/people/`.
+- **Looks:** Ben's people from `concepts/people/`, in a mix of three: bare-headed in leather, padded with a red scarf, and in mail with a spiked helmet and a shield. What they wear decides which weapon is best: see "Weapons". *(the mix is proposed)*
 - **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
 
 ### Attacker roles *(proposed)*

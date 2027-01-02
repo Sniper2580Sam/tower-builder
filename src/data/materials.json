@@ -48,6 +48,7 @@
   "lamp": { "kind": "built", "weight": 1, "span": 2, "toughness": 3, "shines": 14 },
   "fortified": { "kind": "built", "weight": 3.5, "span": 2, "toughness": 36, "hits": 7 },
   "iron": { "kind": "built", "weight": 6, "span": 8, "toughness": 60, "hits": 8 },
+  "ballista": { "kind": "built", "weight": 2, "span": 1, "toughness": 6, "hits": 4, "clear": true },
   "heartstone": { "kind": "terrain", "weight": 8, "clear": true, "shines": 15 },
 
   "tallGrass": { "kind": "plant", "weight": 0 },

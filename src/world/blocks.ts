@@ -49,6 +49,8 @@ export const BLOCK = {
   strappedTimber: 134, strappedStone: 135,
   // Plants in fields and gardens.
   crop: 136, redFlowers: 137,
+  // One block, with a great bow on top: see players/ballista.ts. Numbers up to here are left for what the world is made of.
+  ballista: 180,
 } as const;
 
 export type BlockName = keyof typeof BLOCK;
