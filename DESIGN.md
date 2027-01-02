@@ -358,6 +358,13 @@ Lumber mills need trees nearby and mines need ore. *(proposed)*
 
 A few basic ready-made buildings come first, free to place until materials arrive: walls, a tower and a small house (2.26). (Ben's request, and Samuel agreed on 2 January 2027 that Ben's Claude builds it.)
 
+- **The first five:** a length of wall with a walkway, a corner with steps, a gate, a tower and a house. Each is built in the biome's own stone and timber.
+- **Placing:** B swaps the hotbar to the buildings. A see-through copy shows where one will go, up to 40 blocks away. R turns it, and right click puts it down. The copy turns red, with the reason in words, if it can't go there. *(details proposed)*
+- **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
+- **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
+- **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
+- The gate stands open until doors work (3.13).
+
 ### Block shapes
 
 Samuel agreed to add blocks for more detail, 1 January 2027. The list is *(proposed)*.
@@ -460,7 +467,7 @@ Weight is the limit, not slots. Players can carry any number of different items 
 - Always on screen for quick access to weapons, tools, blocks and consumables.
 - Nine positions, using keys 1 to 9 or the scroll wheel. *(proposed)*
 - Positions are shortcuts to carried items, so the hotbar adds no storage and doesn't limit what can be carried. *(proposed)*
-- Build mode swaps to a second hotbar for blocks and prefabs, so combat items stay where they are. *(proposed)*
+- Build mode swaps to a second hotbar for blocks and prefabs, so combat items stay where they are. *(proposed)* The ready-made buildings are on it first (2.26), on B.
 - Being on the hotbar doesn't make an item equipped. Most unequipped items still drop on death (see section 7), but their positions are remembered and refill when recovered. *(proposed)*
 
 **At the base** *(proposed)*
@@ -638,7 +645,7 @@ For casual building and exploring. Details *(proposed)*:
 
 ### How raiders behave *(proposed)*
 
-These are the plain raiders from 2.3. The special roles below come later.
+These are the plain raiders from 2.3, and the sappers from 2.4. The other roles below come later.
 
 - **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
 - **Breaking:** axes do the same damage to every block, so tougher blocks take longer: for one raider, about nine seconds a block for wood, 26 for stone, 53 for fortified stone and 88 for iron. A way through is two blocks high. Several can hit the same block, so five get through one thickness of wood in about 8 seconds, stone in 20, fortified stone in 45 and iron in 70. Ben found them far too quick at first. (2 January 2027) Cracks show how it's going, and the damage stays. Whatever was standing on a broken block comes down, on them as well.
@@ -649,7 +656,17 @@ These are the plain raiders from 2.3. The special roles below come later.
 - **Never stuck for long:** anyone getting nowhere for a few seconds breaks whatever is beside them, or tries another way. With no way in at all, such as from a very deep pit, they give up and leave after half a minute.
 - **Turning up:** in the open, 28 blocks or more from the Heartstone, and not close to a player if there's anywhere else.
 - **Looks:** Ben's people from `concepts/people/`, in a mix of three: bare-headed in leather, padded with a red scarf, and in mail with a spiked helmet and a shield. What they wear decides which weapon is best: see "Weapons". *(the mix is proposed)*
-- **For now:** G sends five raiders, to try it out. 2.6 replaces that with a proper raid.
+- **For now:** G sends five raiders, one of them a sapper, to try it out. 2.6 replaces that with a proper raid.
+
+**Sappers** *(details proposed)*:
+
+- **Who:** one in every five raiders. They're shorter, with a red scarf and a red TNT crate on their back, and carry three lots of TNT. The crate goes when they've used it all.
+- **What they do:** they take the same way in as everyone else. When something built is in the way, they stop, look over the spots they can walk to beside it, and work out what TNT at each would bring down, by the same rule that buildings collapse by. So they go for posts, corners and anything holding up a lot. Once there's a hole, they use another to widen it if that brings down the wall above. Against tougher walls, they use the next lot on what the first one cracked.
+- **When there's an open way in,** they don't waste any. With none left, or nowhere to put it, they fight and break things like everyone else, with their torch.
+- **Fair warning:** they grunt and kneel for a bit over a second to leave TNT, and then it has the usual three second fuse. Hit a sapper while it's kneeling and it has to start again. Hitting the lit TNT puts it out, as always. Once they're at a wall with TNT to use, they ignore people, so they're the ones to go for first.
+- **Keeping clear:** all the raiders run from TNT a sapper has left, and wait about seven blocks away until it goes off. They don't run from the players' TNT, so that still catches them.
+- **Water:** they keep their TNT dry. At a wall that stands in water, they use somewhere dry within reach or break in by hand. So a full moat a few blocks wide, right up against a wall, protects it. A dry ditch doesn't: they leave their TNT in the bottom of it. This doesn't settle whether TNT works under water.
+- The numbers are in `src/data/tuning.json`, and `src/world/sapping.ts` does the choosing.
 
 ### Attacker roles *(proposed)*
 

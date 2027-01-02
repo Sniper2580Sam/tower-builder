@@ -2,6 +2,7 @@ import { type Hands, PLACEABLE, shapesFor, WEAPONS } from '../players/build';
 import { type Action, keyOf, type Keys } from '../players/keys';
 import type { Moves } from '../players/player';
 import type { ViewChoice } from '../players/view';
+import { READY } from '../world/kit/ready';
 import { BLOCK } from '../world/blocks';
 import { SHAPE } from '../world/shapes';
 import { createScroll } from './scroll';
@@ -40,6 +41,9 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   /** True once the wheel has been turned while the shape key is down, so letting go doesn't also go to the next one. */
   let turned = false;
   const nextShape = (by: number) => { const most = shapesFor(slot).length; if (most > 1) shapes[slot] = (shapes[slot]! + by + most) % most; };
+  /** Ready-made buildings have a hotbar of their own, and the same keys choose and turn them. */
+  let [building, kind, turns] = [false, 0, 0];
+  const turn = (by: number) => { if (building) turns = (turns + by + 4) % 4; else nextShape(by); };
   const scroll = createScroll();
   let { yaw, pitch } = from;
   const playing = () => document.pointerLockElement === target;
@@ -72,7 +76,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
   addEventListener('wheel', (e) => {
     if (!playing()) return;
     const by = scroll(e.deltaY, e.deltaMode, e.timeStamp);
-    if (on('shape')) { if (by) { turned = true; nextShape(by); } } else slot = (slot + by + SLOTS) % SLOTS;
+    if (on('shape')) { if (by) { turned = true; turn(by); } } else if (building) kind = (kind + by + READY.length) % READY.length; else slot = (slot + by + SLOTS) % SLOTS;
   });
 
   addEventListener('keydown', (e) => {
@@ -87,14 +91,18 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     if (key === settings.keys.shape && !e.repeat) turned = false;
     // 1 to 9, and then 0 for the tenth.
     const number = Number(/^Digit(\d)$/.exec(e.code)?.[1]);
-    if (number >= 0) slot = (number + 9) % 10;
+    if (number >= 0 && !building) slot = (number + 9) % 10;
+    else if (number > 0 && number <= READY.length) kind = number - 1;
+    if (key === settings.keys.ready && !e.repeat) building = !building;
     const weapon = WEAPONS.findIndex((one) => settings.keys[one] === key);
     if (weapon >= 0) slot = PLACEABLE.length + weapon;
+    // Anything else to hold puts the building away.
+    if (weapon >= 0 || key === settings.keys.heart) building = false;
   });
   addEventListener('keyup', (e) => {
     const key = keyOf(e.code);
     // A tap goes to the next shape. Holding it and turning the wheel goes either way.
-    if (held.delete(key) && key === settings.keys.shape && !turned && playing()) nextShape(1);
+    if (held.delete(key) && key === settings.keys.shape && !turned && playing()) turn(1);
   });
 
   addEventListener('mousemove', (e) => {
@@ -118,7 +126,7 @@ export function createInput(target: HTMLElement, sensitivity: number, settings: 
     }),
     hands() {
       const button = (which: number) => ({ clicked: clicked.has(which), held: down.has(which) });
-      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot] ?? 0]!, lighting, heart: { clicked: heart, held: on('heart') }, raid };
+      const hands = { breaking: button(LEFT), placing: button(RIGHT), slot, shape: shapesFor(slot)[shapes[slot] ?? 0]!, lighting, heart: { clicked: heart, held: on('heart') }, raid, ready: building ? { kind: READY[kind]!, turns } : null };
       clicked.clear();
       lighting = heart = raid = false;
       return hands;
