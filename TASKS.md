@@ -25,6 +25,8 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
 - **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
 - **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
+- **Samuel:** May Ben's Claude build 2.20, damage that stays and tougher blocks? It's in your area. The builder's hammer (2.21) and slower bare hands (2.22) wait for it, and Ben asked for all three after playing the raids.
+- **Samuel:** Ben asked for smoother land, and has picked real slopes, where steps one block high become ramps, if you agree. Do you? The other choices are soft edges, or leaving it as it is. Real slopes are a big job, mostly in your area: walking, raiders, digging, water and building on a slope all change. There are pictures of all three at https://github.com/Sniper2580Sam/tower-builder/tree/1.46-softer-land/public/built/1.46
 
 ## Stage 1, step 1: collapse
 
@@ -743,6 +745,14 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 - Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
+
+### 2.27 Safe while you get back up
+
+- Status: To do
+- Area: Players
+- Needs: 2.19
+
+Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
 
 ## Stage 1, step 3: the loop
 
