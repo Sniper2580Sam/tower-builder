@@ -465,9 +465,10 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
+- Try: Look at the pictures. Is the slightly softer hill, the last one, how you want the land to look?
 
 Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so it feels less minecrafty - similar to enshrouded, still grid world but smoothed off terrain edges etc." Make pictures of two versions in the real game, for the brothers to choose from, without changing the game yet:
 
