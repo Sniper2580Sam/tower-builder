@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { healthy, hurt } from '../src/players/health';
 import { readShows, USUAL_SHOWS } from '../src/players/view';
-import { freshBar, stepBar } from '../src/render/bars';
+import { freshBar, keepBelow, stepBar } from '../src/render/bars';
 
 const STEP = 1 / 60;
 
@@ -54,4 +54,15 @@ describe('what the player chose to see', () => {
     expect(readShows('{"foes":false}')).toEqual({ ...USUAL_SHOWS, foes: false });
     for (const saved of [null, '', 'nonsense', '5', '[]', 'null', '{"foes":"no"}', '{"other":false}']) expect(readShows(saved)).toEqual(USUAL_SHOWS);
   });
+});
+
+describe('where a bar is drawn', () => {
+  it("stays below the Heartstone's health at the top of the screen", () => {
+    // 136 pixels down a window 720 high.
+    expect(keepBelow(0.9, 720)).toBeCloseTo(1 - 272 / 720);
+    expect(keepBelow(1.5, 720)).toBeCloseTo(1 - 272 / 720);
+    expect(keepBelow(0.1, 720)).toBe(0.1);
+  });
+  it('stays in the top half of a small window', () => expect(keepBelow(2, 260)).toBe(0.2));
+  it("doesn't show a bar for someone high out of view", () => expect(keepBelow(5, 720)).toBe(5));
 });
