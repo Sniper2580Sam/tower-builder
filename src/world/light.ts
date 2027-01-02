@@ -9,7 +9,7 @@ import { isForm, stopsLight as formStopsLight } from './shapes';
 // - Daylight falls straight down from the sky at full strength until something stops it.
 // - In every other direction, light loses 1 for each block it passes into. So daylight reaches up to 14 blocks into
 //   a dark room from a window.
-// - Glass, air and plants let it all through. Leaves and ice take a little, and water takes a bit more.
+// - Glass, air and plants let it all through. Leaves, ice and water each take a little.
 // - Everything else stops it. So do slabs, stairs and half walls, because they fill one whole side of their space.
 //   Thinner shapes, like posts and fences, let it all past.
 
@@ -21,9 +21,8 @@ export const SHINES = new Uint8Array(256);
 LOSES[BLOCK.air] = 0;
 MATERIAL.forEach((m, block) => {
   if (!m) return;
-  if (m.kind === 'plant' || m.clear) LOSES[block] = 0;
-  else if (m.kind === 'leaves') LOSES[block] = 1;
-  else if (m.kind === 'water') LOSES[block] = 2;
+  if (m.kind === 'leaves' || m.kind === 'water' || m.wet) LOSES[block] = 1;
+  else if (m.kind === 'plant' || m.clear) LOSES[block] = 0;
   SHINES[block] = m.shines ?? 0;
 });
 LOSES[BLOCK.ice] = 1;

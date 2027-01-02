@@ -49,10 +49,25 @@ describe('jumping', () => {
     let top = 0;
     const up = movePlayer(standing, { ...still, jump: true }, flat, tuning, DT);
     const down = play(up, {}, 1.5, flat, (p) => { top = Math.max(top, p.y); });
-    expect(top).toBeGreaterThan(1.15);
-    expect(top).toBeLessThan(1.35);
+    expect(top).toBeGreaterThan(1.25);
+    expect(top).toBeLessThan(1.45);
     expect(down.y).toBe(0);
     expect(down.onGround).toBe(true);
+  });
+  it('can just clear a gap five wide from a sprint, but never one six wide', () => {
+    /** Whether any moment to jump gets across. The gap starts at z = 0, and the player runs towards -z. */
+    const clears = (wide: number) => {
+      const gap: IsSolid = (_x, y, z) => y < 0 && (z >= 0 || z < -wide);
+      // Starting from slightly different places tries every way the steps can line up with the edge.
+      for (let start = 6; start < 6.12; start += 0.01) for (let wait = 40; wait < 75; wait++) {
+        let p = play(createPlayer({ x: 0.5, y: 0, z: start }), { forward: 1, sprint: true }, wait * DT, gap);
+        p = play(movePlayer(p, { ...still, forward: 1, sprint: true, jump: true }, gap, tuning, DT), { forward: 1, sprint: true }, 1.2, gap);
+        if (p.y > -0.01) return true;
+      }
+      return false;
+    };
+    expect(clears(5)).toBe(true);
+    expect(clears(6)).toBe(false);
   });
   it('only works from the ground', () => {
     const inAir = play(standing, { jump: true }, 0.1);

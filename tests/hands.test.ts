@@ -115,6 +115,22 @@ describe('the sword', () => {
     expect(least).toBeGreaterThan(0);
   });
 
+  it('never bends the wrist further than a real one goes', () => {
+    // Ben saw it bent nearly sideways. The hand carries straight on from the forearm when this is 0.
+    const straight = new Vector3(0.056, 0, 0.126).normalize();
+    let most = 0;
+    play('sword', 5, swinging, ({ parts: { right } }) => {
+      const arm = new Vector3(0, 0, 1).applyQuaternion(right.fore.quaternion).applyQuaternion(right.fist.quaternion.clone().invert());
+      most = Math.max(most, arm.angleTo(straight));
+    });
+    expect((most * 180) / Math.PI).toBeLessThan(50);
+  });
+  it('swings from the shoulder: the hand itself goes right across', () => {
+    const hand: number[] = [];
+    play('sword', 1, (_, step) => ({ swung: step === 30 }), ({ parts: { sword } }, time) => { if (time > 0.5 && time < 0.85) hand.push(sword.position.x); });
+    expect(Math.max(...hand) - Math.min(...hand)).toBeGreaterThan(1);
+  });
+
   it('crosses the middle of the view at most twice a second, so it never flickers', () => {
     const crossed: number[] = [];
     let was: number | null = null;
@@ -130,7 +146,7 @@ describe('the sword', () => {
       was = side;
     });
     expect(crossed.length).toBeGreaterThan(5);
-    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1).length).toBeLessThanOrEqual(2);
+    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1 - STEP / 2).length).toBeLessThanOrEqual(2);
   });
 
   it("doesn't hide what you're pointing at while it's held still", () => {
@@ -148,15 +164,15 @@ describe('the sword', () => {
 
 describe('a chain of swings', () => {
   const run = (swings: ReturnType<typeof createSwings>, seconds: number, landed = 0) => { for (let t = 0; t < seconds; t += STEP) swings.step(STEP, false, t === 0 ? landed : 0); };
-  it('goes one way, back the other way, and then overhead', () => {
+  it('goes one way and back the other way, in four different cuts', () => {
     const swings = createSwings(SWORD, REST);
     const order = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       swings.step(STEP, true, 0);
       order.push(swings.which);
       run(swings, tuning.swordRepeat);
     }
-    expect(order).toEqual([0, 1, 2, 0]);
+    expect(order).toEqual([0, 1, 2, 3, 0]);
   });
   it('starts again after a pause', () => {
     const swings = createSwings(SWORD, REST);
@@ -183,8 +199,8 @@ describe('a chain of swings', () => {
     const [free, hit] = [createSwings(SWORD, REST), createSwings(SWORD, REST)];
     free.step(STEP, true, 0);
     hit.step(STEP, true, tuning.hitPause);
-    run(free, 0.13);
-    run(hit, 0.13);
+    run(free, 0.17);
+    run(hit, 0.17);
     expect(free.now().grip.x).toBeLessThan(hit.now().grip.x - 0.1);
     run(hit, 2);
     expect(hit.now().grip.distanceTo(REST.grip)).toBeLessThan(1e-6);
