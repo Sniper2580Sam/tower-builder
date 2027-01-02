@@ -115,6 +115,9 @@
   "viewDistance": 12,
   "cloudSpeed": 1.5,
   "wind": 1,
+  "stormEvery": 16,
+  "stormMinutes": 3,
+  "stormChance": 0.46,
   "dayMinutes": 15,
   "nightMinutes": 5
 }

@@ -26,8 +26,8 @@ function corners(blocks: readonly (readonly [number, number, number, number])[],
 describe('things that sway in the wind', () => {
   it('sways leaves, but never where they touch anything else, so no gaps open up', () => {
     const leaves = corners([[5, 1, 5, BLOCK.oakLeaves], [5, 0, 5, BLOCK.oakLog], [6, 1, 5, BLOCK.pineLeaves]], 'solid');
-    expect(new Set(leaves.get('5,2,5'))).toEqual(new Set([Math.fround(SWAYS.leaves)]));
-    expect(new Set(leaves.get('7,1,5'))).toEqual(new Set([Math.fround(SWAYS.leaves)]));
+    expect(new Set(leaves.get('5,2,5'))).toEqual(new Set([Math.fround(-SWAYS.leaves)]));
+    expect(new Set(leaves.get('7,1,5'))).toEqual(new Set([Math.fround(-SWAYS.leaves)]));
     for (const corner of ['5,0,5', '5,1,5', '6,1,6']) expect(new Set(leaves.get(corner)), corner).toEqual(new Set([0]));
   });
   it('gives every block that meets at a corner the same sway, across the edge of a chunk too', () => {

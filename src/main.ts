@@ -33,6 +33,7 @@ import { createSettings, type Settings } from './render/settings';
 import { createSmokeView } from './render/smother';
 import { createSound } from './render/sound';
 import { createSteady } from './render/steady';
+import { createWeather, openSky } from './render/storms';
 import { createTitle, type Title } from './render/title';
 import { createView } from './render/view';
 import { BIOME_NAMES, BIOMES } from './world/biomes';
@@ -92,7 +93,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning, moving?.top);
   const light = createLight(world);
-  const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, effects, settings, start);
+  // For playtesting: add ?storm=now to the address to start a storm straight away.
+  const weather = createWeather(save.seed, (x, z) => land.column(x, z).biome, tuning, asked.get('storm') === 'now');
+  // So a world that's opened in a storm shows it from the start.
+  weather.step(0, time, start.x, start.z);
+  const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, weather, effects, settings, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
     document.body.classList.toggle('playing', playing);
@@ -101,6 +106,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       sound.wake();
       menu.forget();
     } else {
+      // Or it would rain on for as long as they're away.
+      sound.weather({ rain: 0, wind: 0, open: 0 }, time);
       title.say('Click to carry on');
       void saver.now();
       if (opened.store) askToKeep();
@@ -218,6 +225,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         if (put) sound.readyMade(put);
         if (hammered.mended) sound.mend(hammered.mended);
+        weather.step(dt, time, player.x, player.z);
         view.step(dt, happened, blasts);
         if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
           view.hint(post);
@@ -245,6 +253,10 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.ballistas(volley);
         sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
+        // Water dulls it as much as a closed room.
+        const open = isUnder(player.x, player.y + 1.5, player.z, world.isWater) ? 0 : openSky(light, { x: player.x, y: player.y + 1.5, z: player.z });
+        sound.weather({ ...weather.noise, open }, time);
+        if (weather.thunder) sound.thunder(weather.thunder.far, open);
         saver.step(dt);
       }
       ahead.look(Math.floor(player.x), Math.floor(player.z), settings.view.far * CHUNK);
@@ -295,9 +307,9 @@ if (problem) {
   document.body.classList.add('unsupported');
 } else {
   const effects = createEffects(reduce);
-  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start= and ?time= do the
-  // same, or they would move you far from home, or change the time of day, in your own world.
-  const seed = asked.get('seed') ?? (asked.has('start') || asked.has('time') ? '1' : null);
+  // For playtesting: add ?seed=1 to the address to look round a world that isn't saved. ?start=, ?time= and ?storm= do
+  // the same, or they would move you far from home, or change the time of day or the weather, in your own world.
+  const seed = asked.get('seed') ?? (asked.has('start') || asked.has('time') || asked.has('storm') ? '1' : null);
   // The settings fill in the keys shown on the hotbar, so the hotbar comes first.
   const hotbar = createHotbar(document.querySelector<HTMLElement>('#blocks')!);
   const settings = createSettings(menu);
