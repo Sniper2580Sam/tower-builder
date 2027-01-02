@@ -82,6 +82,7 @@ export const shareOf = (form: number) => SHARE[SHAPES[shapeOf(form)]!];
 const STOPS: readonly ShapeName[] = ['full', 'slab', 'stairs', 'half', 'lying', 'braceLeft', 'braceRight', 'cross', 'stud'];
 export const stopsLight = (form: number) => STOPS.includes(SHAPES[shapeOf(form)]!);
 
+const SLANTED: readonly ShapeName[] = ['braceLeft', 'braceRight', 'cross'];
 /** Things that hang on to whatever is beside, above or below them, and carry nothing but each other. */
 const HOLDS_ON: readonly ShapeName[] = ['layer', 'panel', 'tip', 'pole', 'ladder', 'sheet', 'table', 'seat', 'shelf', 'chest', 'bed', 'lantern', 'rod'];
 /** The ones fixed to what's behind them. The rest stand on what's below, or hang from what's above if they're upside down. */
@@ -113,7 +114,8 @@ function squares(boxes: readonly Box[], side: number): number {
 const GRIPS: Grip[][] = Array.from({ length: 256 }, (_, form) => {
   if (!isForm(form)) return [];
   const name = SHAPES[shapeOf(form)]!;
-  const boxes = place(BASE[name], form);
+  // Slanting timber on the front of a wall is only for show: what matters is the wall.
+  const boxes = place(SLANTED.includes(name) ? BASE[name].slice(0, 1) : BASE[name], form);
   // They reach whatever is there, on any side.
   if (FITTING[form]) return SIDE.map((): Grip => ({ inset: 0, reaches: true, touches: 0xffff }));
   return SIDE.map((_step, side): Grip => {
