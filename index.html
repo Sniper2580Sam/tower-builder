@@ -55,7 +55,21 @@
       #health svg { width: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / 60%)); }
       #health div { width: 190px; height: 9px; padding: 2px; background: rgb(18 24 32 / 65%); border-radius: 4px; }
       #health i { display: block; height: 100%; background: #d9694f; border-radius: 2px; }
-      #stone { position: fixed; left: 50%; top: 48px; transform: translateX(-50%); display: none; width: min(320px, calc(100vw - 48px)); padding: 4px 12px 8px; text-align: center; background: rgb(18 24 32 / 70%); border-radius: 4px; }
+      /* Everything along the top stacks up, so nothing ever covers anything else. */
+      #top { position: fixed; left: 0; right: 0; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+      #compass { position: relative; display: none; width: min(440px, calc(100vw - 48px)); height: 48px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+      #compass div { position: absolute; inset: 0 0 auto; height: 28px; overflow: hidden; background: linear-gradient(90deg, transparent, rgb(18 24 32 / 70%) 18% 82%, transparent); }
+      #compass::after { content: ''; position: absolute; left: 50%; top: 0; margin-left: -6px; border: 6px solid transparent; border-top: 7px solid #f0b45f; border-bottom: 0; }
+      #compass span { position: absolute; top: 50%; transform: translate(-50%, -50%); line-height: 1; }
+      #compass .main { font-weight: 700; font-size: 17px; }
+      #compass .between { font-size: 12px; }
+      #compass .tick { width: 2px; height: 7px; background: #fff; box-shadow: 0 0 2px #000; }
+      #compass .home { top: 39px; display: flex; align-items: center; gap: 4px; font-size: 13px; }
+      #compass .home[hidden] { display: none; }
+      #compass svg { width: 15px; filter: drop-shadow(0 0 2px #000); }
+      .playing #compass.shown { display: block; }
+      .playing.is-down #compass { display: none; }
+      #stone { display: none; width: min(320px, calc(100vw - 48px)); padding: 4px 12px 8px; text-align: center; background: rgb(18 24 32 / 70%); border-radius: 4px; }
       #stone div { height: 9px; margin-top: 3px; padding: 2px; background: rgb(0 0 0 / 45%); border-radius: 4px; }
       #stone i { display: block; height: 100%; background: #f3a27c; border-radius: 2px; transition: background-color .5s; }
       #stone.attacked i { background: #e0523a; }
@@ -89,7 +103,7 @@
       #world .others { display: flex; gap: 8px; flex: 1 1 100%; }
       #world select { flex: 1; min-width: 0; }
       #world [hidden] { display: none; }
-      #warning { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
+      #warning { max-width: 90vw; padding: 4px 12px; background: rgb(18 24 32 / 75%); color: #ffd28a; display: none; }
       .playing #warning:not(:empty) { display: block; }
       .unsupported #world { display: none; }
       #menu a, .unsupported dl, .unsupported label { display: none; }
@@ -117,8 +131,11 @@
     <div id="air" aria-hidden="true"></div>
     <div id="hint"><span data-keys="light"></span> to light</div>
     <div id="heart"></div>
-    <div id="stone"><span></span><div><i></i></div></div>
-    <div id="warning" role="status"></div>
+    <div id="top">
+      <div id="compass" aria-hidden="true"><div></div><span class="home" hidden><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#f3a27c" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><b></b></span></div>
+      <div id="stone"><span></span><div><i></i></div></div>
+      <div id="warning" role="status"></div>
+    </div>
     <div id="black"></div>
     <div id="down"><b></b><span></span></div>
     <div id="menu">
@@ -160,6 +177,7 @@
         </div>
         <div id="ticks">
           <label><input type="checkbox" name="foes" />Show enemies' health</label>
+          <label><input type="checkbox" name="compass" />Show the compass</label>
         </div>
         <h2>Keys</h2>
         <div id="keys"></div>

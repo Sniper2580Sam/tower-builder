@@ -16,6 +16,7 @@ import { createPlayer, eyeOf, hitsBlock, movePlayer, STILL, tallOf } from './pla
 import { createTnt, throwPlayer } from './players/tnt';
 import { TIME_NAMES, timeOf } from './render/day';
 import { createBreathView } from './render/breath';
+import { createCompass } from './render/compass';
 import { createDownView, LYING } from './render/down';
 import { createEffects, type Effects } from './render/effects';
 import { createHealthView } from './render/health';
@@ -104,6 +105,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const smokeView = createSmokeView(document);
   const downView = createDownView(document, canvas, effects);
   const breathView = createBreathView(document);
+  const compass = createCompass(document, settings.shows);
 
   const warning = document.querySelector('#warning')!;
   const saver = createSaver(save, {
@@ -195,6 +197,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       healthView.draw(life.health, heart, raid.about);
       smokeView.draw(time);
       breathView.draw(breath.share);
+      compass.draw(player, yaw, heart.at);
       downView.draw(look, life.since, life.down, life.health.from);
       hotbar.choose(hands.slot, hands.shape, nameOf(settings.keys.shape));
     },

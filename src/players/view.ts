@@ -37,8 +37,10 @@ export function readView(saved: string | null): ViewChoice {
 export interface ShowChoice {
   /** Health bars over anyone who has been hurt. */
   foes: boolean;
+  /** The compass along the top. */
+  compass: boolean;
 }
-export const USUAL_SHOWS: Readonly<ShowChoice> = { foes: true };
+export const USUAL_SHOWS: Readonly<ShowChoice> = { foes: true, compass: true };
 
 /** Reads what was saved earlier. Anything missing or broken goes back to the usual setting. */
 export function readShows(saved: string | null): ShowChoice {
