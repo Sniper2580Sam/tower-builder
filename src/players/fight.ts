@@ -10,15 +10,20 @@ interface Place { x: number; y: number; z: number }
 export type Foe = Body;
 
 export type Weapon = 'sword' | 'bow' | 'spear';
-export const DAMAGE: Record<Weapon, Damage> = { sword: 'cutting', bow: 'piercing', spear: 'piercing' };
+/** Anything that hits people. */
+export type Hitter = Weapon | 'ballista';
+export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
 /** Weapons that hit someone within reach, straight away. The rest shoot something. */
-export const isHandheld = (weapon: Weapon | null): boolean => weapon === 'sword' || weapon === 'spear';
+export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'spear';
 
-/** `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. */
-export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null }
+/**
+ * `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. A ballista's bolt
+ * is a big arrow, and `out` is the block it came out of, which never stops it.
+ */
+export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null; with: 'bow' | 'ballista'; out: Place | null }
 
 /** Someone was hit here, by this much. */
-export interface Hit extends Place { foe: Foe; by: number; with: Weapon }
+export interface Hit extends Place { foe: Foe; by: number; with: Hitter }
 
 /** What happened in one step, for the graphics and sound. */
 export interface Blows {
@@ -31,8 +36,13 @@ export interface Blows {
 }
 
 export interface Fight {
-  /** Call every step. `held` is the attack button, and `clicked` is true if it was pressed since the last step. */
-  step(from: Place & { yaw: number; pitch: number }, weapon: Weapon | null, button: { clicked: boolean; held: boolean }, dt: number): Blows;
+  /**
+   * Call every step. `held` is the attack button, and `clicked` is true if it was pressed since the last step. `friends`
+   * are people that swords and arrows pass through, but siege weapons don't.
+   */
+  step(from: Place & { yaw: number; pitch: number }, weapon: Weapon | null, button: { clicked: boolean; held: boolean }, dt: number, friends?: readonly Foe[]): Blows;
+  /** Sends off something that wasn't shot by hand. */
+  loose(arrow: Arrow): void;
   /** Eases the bow without shooting. Call when the game is paused or the player goes down. */
   ease(): void;
   /** How far the bow is drawn, from 0 to 1. */
@@ -58,7 +68,7 @@ export function reachBox(from: Place, way: Place, low: Place, high: Place): numb
 }
 
 /** The first thing along a line: someone, a block or nothing. `far` is how many lengths of `way` away it is. */
-function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[], boxes: BoxesAt): { far: number; foe: Foe | null; block: Place | null } {
+export function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[], boxes: BoxesAt): { far: number; foe: Foe | null; block: Place | null } {
   const met = findTarget(from, way, reach, boxes);
   const block = met?.block ?? null;
   let far = met ? Math.hypot(met.at.x - from.x, met.at.y - from.y, met.at.z - from.z) / Math.hypot(way.x, way.y, way.z) : reach;
@@ -86,7 +96,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
   const along = (from: Place, way: Place, far: number): Place => ({ x: from.x + way.x * far, y: from.y + way.y * far, z: from.z + way.z * far });
 
   /** Hits someone, and returns how much they really lost. */
-  const strike = (foe: Foe, by: number, weapon: Weapon) => hurt(foe.health, harm(by, DAMAGE[weapon], foe.wears, t));
+  const strike = (foe: Foe, by: number, weapon: Hitter) => hurt(foe.health, harm(by, DAMAGE[weapon], foe.wears, t));
 
   /**
    * A spear goes where the player points. If a bar or a rail is in the way, it slides past it. It only does that when
@@ -103,19 +113,27 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
     return null;
   }
 
-  function fly(arrow: Arrow, dt: number, blows: Blows): boolean {
+  function add(arrow: Arrow): void {
+    arrows.push(arrow);
+    if (arrows.length > ARROWS) arrows.shift();
+  }
+
+  function fly(arrow: Arrow, dt: number, blows: Blows, friends: readonly Foe[]): boolean {
     if (arrow.stuck !== null) {
       arrow.stuck += dt;
       // It goes if what it's stuck in goes.
       return arrow.stuck < t.arrowStays && (!arrow.block || isSolid(arrow.block.x, arrow.block.y, arrow.block.z));
     }
-    arrow.vy -= (t.arrowDrop * dt) / 2;
+    const drop = ((arrow.with === 'ballista' ? t.ballistaDrop : t.arrowDrop) * dt) / 2;
+    arrow.vy -= drop;
     const way = { x: arrow.vx * dt, y: arrow.vy * dt, z: arrow.vz * dt };
-    const { far, foe, block } = firstAlong(arrow, way, 1, foes, boxes);
+    const { out } = arrow;
+    const past: BoxesAt = out ? (x, y, z) => (x === out.x && y === out.y && z === out.z ? [] : boxes(x, y, z)) : boxes;
+    const { far, foe, block } = firstAlong(arrow, way, 1, arrow.with === 'ballista' ? [...foes, ...friends] : foes, past);
     Object.assign(arrow, along(arrow, way, far));
-    arrow.vy -= (t.arrowDrop * dt) / 2;
+    arrow.vy -= drop;
     if (foe) {
-      blows.hits.push({ x: arrow.x, y: arrow.y, z: arrow.z, foe, by: strike(foe, arrow.hurt, 'bow'), with: 'bow' });
+      blows.hits.push({ x: arrow.x, y: arrow.y, z: arrow.z, foe, by: strike(foe, arrow.hurt, arrow.with), with: arrow.with });
       return false;
     }
     if (block) {
@@ -127,7 +145,8 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
   }
 
   return {
-    step(from, weapon, button, dt) {
+    loose: add,
+    step(from, weapon, button, dt, friends = []) {
       const blows: Blows = { swung: false, shot: null, hits: [], struck: [] };
       const way = facing(from.yaw, from.pitch);
       wait = Math.max(0, wait - dt);
@@ -152,11 +171,10 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
         if (power >= 0.2) {
           blows.shot = power;
           const speed = t.arrowSpeed * power;
-          arrows.push({ x: from.x, y: from.y, z: from.z, vx: way.x * speed, vy: way.y * speed, vz: way.z * speed, hurt: t.arrowHurt * power, stuck: null, block: null });
-          if (arrows.length > ARROWS) arrows.shift();
+          add({ x: from.x, y: from.y, z: from.z, vx: way.x * speed, vy: way.y * speed, vz: way.z * speed, hurt: t.arrowHurt * power, stuck: null, block: null, with: 'bow', out: null });
         }
       }
-      arrows = arrows.filter((arrow) => fly(arrow, dt, blows));
+      arrows = arrows.filter((arrow) => fly(arrow, dt, blows, friends));
       return blows;
     },
     ease() { drawing = 0; },

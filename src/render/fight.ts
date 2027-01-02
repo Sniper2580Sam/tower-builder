@@ -43,6 +43,8 @@ function lightable(model: Group, copy = (material: MeshLambertMaterial) => mater
 
 /** Arrows in flight closer to the eyes than this aren't drawn. One shot softly starts right in your face, and a few in a row would flash like a strobe light. */
 const CLEAR = 2;
+/** How much bigger a ballista's bolt is than an arrow. */
+const BOLT = 2.1;
 /** How far the hands can trail behind a quick turn of the view, in radians. */
 const TRAIL = 0.11;
 const ease = (v: number) => v * v * (3 - 2 * v);
@@ -85,9 +87,9 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   /** How well lit the player's hands are. It changes smoothly, as they walk in and out of the light. */
   let glow = 1;
 
-  const fly = ({ x, y, z, vx, vy, vz }: Arrow, i: number, later: number) => {
+  const fly = ({ x, y, z, vx, vy, vz, with: by }: Arrow, i: number, later: number) => {
     turn.setFromUnitVectors(ahead, way.set(vx, vy, vz).normalize());
-    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size);
+    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size.setScalar(by === 'ballista' ? BOLT : 1));
     shade.setScalar(brightOn({ x, y, z }));
     for (const mesh of flying) {
       mesh.setMatrixAt(i, matrix);

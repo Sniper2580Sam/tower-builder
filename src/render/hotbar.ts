@@ -4,7 +4,7 @@ import { type Box, boxesAlone, formOf, SHAPE, type ShapeName } from '../world/sh
 import { blockPictures } from './blocks';
 
 const NAMES: Record<(typeof PLACEABLE)[number], string> = {
-  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone',
+  wood: 'Oak', stone: 'Stone', pineWood: 'Pine', oliveWood: 'Olive', spruceWood: 'Spruce', acaciaWood: 'Acacia', hardwood: 'Hardwood', tnt: 'TNT', glass: 'Glass', lamp: 'Lamp', iron: 'Iron', fortified: 'Fortified stone', ballista: 'Ballista',
 };
 /** Only the ones players can build. */
 const SHAPE_NAMES: Partial<Record<ShapeName, string>> = { full: '', slab: ' slab', stairs: ' stairs', half: ' half wall', post: ' post', beam: ' beam', fence: ' fence', wall: ' low wall', pane: ' pane', bars: ' bars' };
@@ -39,6 +39,30 @@ function drawIcon(icon: HTMLCanvasElement, block: number, boxes: readonly Box[])
       ctx.fillRect(0, 0, 1.01, 1.01);
     }
   }
+}
+
+/** A ballista from above one corner: the bow across a long stock, with a bolt on it. */
+function drawBallista(icon: HTMLCanvasElement): void {
+  const ctx = icon.getContext('2d');
+  if (!ctx) throw new Error('This browser cannot draw textures');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const line = (colour: string, wide: number, ...points: [number, number][]) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+  line('#4f3220', 9, [46, 58], [46, 84]);
+  line('#5f3d24', 8, [26, 86], [46, 72], [68, 86]);
+  line('#7d5230', 13, [18, 72], [72, 26]);
+  line('#a87347', 5, [18, 69], [70, 25]);
+  line('#e9e2d2', 2, [34, 14], [32, 60], [84, 56]);
+  line('#5b3a22', 8, [34, 14], [56, 24], [70, 32], [76, 42], [84, 56]);
+  line('#dfe5ea', 4, [34, 57], [80, 18]);
+  line('#8f989f', 8, [78, 20], [84, 14]);
 }
 
 /** What each weapon is called. */
@@ -106,7 +130,8 @@ export function createHotbar(box: HTMLElement) {
     const made = make(corner(i < 10 ? `${(i + 1) % 10}` : ''), icon, NAMES[kind]);
     return Object.assign(made, { draw(shape: ShapeName, key: string) {
       // Beams are turned so that their length shows.
-      drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
+      if (kind === 'ballista') drawBallista(icon);
+      else drawIcon(icon, BLOCK[kind], boxesAlone(formOf(SHAPE[shape], shape === 'beam' ? 1 : 0)));
       made.name = `${NAMES[kind]}${(SHAPE_NAMES[shape] ?? '')}${shapesFor(i).length > 1 ? `, ${key} to change shape` : ''}`;
     } });
   });
