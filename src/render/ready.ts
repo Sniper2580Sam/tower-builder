@@ -2,9 +2,10 @@ import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial,
 import { kitFor, kitKey, READY_NAMES, type Spot } from '../players/ready';
 import type { FallingBlock } from '../world/collapse';
 import { READY, type Ready } from '../world/kit/ready';
+import { BLOCK } from '../world/blocks';
 import { SOLID } from '../world/materials';
 import { type Box, boxesAt, type Formed, SIDE } from '../world/shapes';
-import { blockPictures } from './blocks';
+import { blockPictures, snowsOver, wornFaces } from './blocks';
 
 // Ready-made buildings on the screen: a see-through copy of the chosen one where it would go, and its little picture for the
 // hotbar. Both are drawn in each block's average colour.
@@ -25,6 +26,8 @@ function averageOf(block: number): readonly [Color, Color] {
   return both;
 }
 
+/** How far up it's put in a world of its own, to work out its shape. */
+const UP = 8;
 const place = (x: number, y: number, z: number) => `${x},${y},${z}`;
 /** Every box in a building, and which of its sides can be seen: nothing full is right up against them. */
 function partsOf(cells: readonly FallingBlock[]): { cell: FallingBlock; box: Box; shows: (side: number) => boolean }[] {
@@ -45,19 +48,35 @@ function partsOf(cells: readonly FallingBlock[]): { cell: FallingBlock; box: Box
 const LIGHT = [0.72, 0.58, 1, 0.45, 0.88, 0.5];
 /** Each side's corners, anticlockwise, as which end of the box each number comes from. */
 const CORNERS = [[1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1], [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0], [0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0], [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1], [1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0]];
+/** The same for anything that leans. */
+const lightFor = (faces: readonly number[]) => faces.reduce((sum, n, axis) => sum + n * n * LIGHT[axis * 2 + Number(n < 0)]!, 0);
 function shapeOf(cells: readonly FallingBlock[]): BufferGeometry {
   const [spots, colours, order]: [number[], number[], number[]] = [[], [], []];
-  for (const { cell, box, shows } of partsOf(cells)) for (let side = 0; side < 6; side++) {
-    if (!shows(side)) continue;
-    const from = spots.length / 3;
-    const colour = averageOf(cell.block)[side === 2 ? 1 : 0];
-    // Neighbouring blocks differ a little, so it looks built and not poured.
-    const light = LIGHT[side]! * (0.88 + 0.24 * (((cell.x * 7 + cell.y * 13 + cell.z * 29) % 8 + 8) % 8) / 7);
-    const corners = CORNERS[side]!;
-    for (let i = 0; i < 12; i += 3) {
-      spots.push(cell.x + box[corners[i]! * 3]! / 16, cell.y + box[corners[i + 1]! * 3 + 1]! / 16, cell.z + box[corners[i + 2]! * 3 + 2]! / 16);
-      colours.push(colour.r * light, colour.g * light, colour.b * light);
+  // Neighbouring blocks differ a little, so it looks built and not poured.
+  const varied = ({ x, y, z }: FallingBlock) => 0.88 + 0.24 * (((x * 7 + y * 13 + z * 29) % 8 + 8) % 8) / 7;
+  const add = (x: number, y: number, z: number, { r, g, b }: Color, light: number) => { spots.push(x, y, z); colours.push(r * light, g * light, b * light); };
+  // Kept off the bottom of the world, which is always solid.
+  const all = new Map(cells.map((cell) => [place(cell.x, cell.y + UP, cell.z), cell]));
+  const world = { get: (x: number, y: number, z: number) => all.get(place(x, y, z))?.block ?? (y < UP ? BLOCK.rock : BLOCK.air), form: (x: number, y: number, z: number) => all.get(place(x, y, z))?.form ?? 0, joinable: (x: number, y: number, z: number) => SOLID[all.get(place(x, y, z))?.block ?? 0] === 1 };
+  const done = new Set<FallingBlock>();
+  for (const cell of cells) {
+    const [x, y, z] = [cell.x, cell.y + UP, cell.z];
+    if (snowsOver(world, x, y, z)) { done.add(cell); continue; }
+    const worn = wornFaces(world, x, y, z);
+    if (!worn) continue;
+    done.add(cell);
+    const top = averageOf(snowsOver(world, x, y + 1, z) ? BLOCK.snowCover : cell.block)[1];
+    for (const { side, points, fill } of worn) {
+      const from = spots.length / 3;
+      for (const { at, move, faces } of points) add(cell.x + at[0]! + move[0]!, cell.y + at[1]! + move[1]!, cell.z + at[2]! + move[2]!, side === 2 ? top : averageOf(cell.block)[0], lightFor(faces) * varied(cell));
+      for (const one of fill) order.push(from + one);
     }
+  }
+  for (const { cell, box, shows } of partsOf(cells)) for (let side = 0; side < 6; side++) {
+    if (done.has(cell) || !shows(side)) continue;
+    const from = spots.length / 3;
+    const corners = CORNERS[side]!;
+    for (let i = 0; i < 12; i += 3) add(cell.x + box[corners[i]! * 3]! / 16, cell.y + box[corners[i + 1]! * 3 + 1]! / 16, cell.z + box[corners[i + 2]! * 3 + 2]! / 16, averageOf(cell.block)[side === 2 ? 1 : 0], LIGHT[side]! * varied(cell));
     order.push(from, from + 1, from + 2, from, from + 2, from + 3);
   }
   const shape = new BufferGeometry();

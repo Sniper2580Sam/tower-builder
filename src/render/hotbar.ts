@@ -69,7 +69,7 @@ function drawBallista(icon: HTMLCanvasElement): void {
 
 /** Everything that isn't a block: weapons, then tools. */
 const OTHERS = [...WEAPONS, ...TOOLS] as const;
-const OTHER_NAMES: Record<(typeof OTHERS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear', hammer: 'Hammer: left click takes down what you built, right click mends' };
+const OTHER_NAMES: Record<(typeof OTHERS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear', axe: 'Battle axe', hammer: 'Hammer: left click takes down what you built, right click mends' };
 /** One of them, drawn corner to corner. */
 function iconOf(weapon: (typeof OTHERS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
@@ -104,6 +104,17 @@ function iconOf(weapon: (typeof OTHERS)[number]): HTMLCanvasElement {
     line('#6d6a6b', 9, () => { ctx.moveTo(0, -14); ctx.lineTo(0, -20); });
     shape('#dfe5ea', [0, -20], [-9, -32], [0, -56]);
     shape('#a9b2ba', [0, -20], [0, -56], [9, -32]);
+  } else if (weapon === 'axe') {
+    line('#8a5a33', 7, () => { ctx.moveTo(0, 48); ctx.lineTo(0, -46); });
+    ctx.fillStyle = '#a9b2ba';
+    ctx.beginPath();
+    ctx.moveTo(4, -40);
+    ctx.quadraticCurveTo(-16, -38, -30, -54);
+    ctx.quadraticCurveTo(-42, -28, -28, -2);
+    ctx.quadraticCurveTo(-16, -18, 4, -18);
+    ctx.fill();
+    line('#eef2f5', 4, () => { ctx.moveTo(-30, -51); ctx.quadraticCurveTo(-41, -28, -28, -5); });
+    shape('#6d6a6b', [-4, -42], [12, -38], [12, -20], [-4, -16]);
   } else if (weapon === 'hammer') {
     line('#8a5a33', 8, () => { ctx.moveTo(0, 46); ctx.lineTo(0, -30); });
     shape('#6d6a6b', [-20, -44], [14, -44], [30, -33], [30, -29], [14, -18], [-20, -18]);

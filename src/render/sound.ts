@@ -364,9 +364,9 @@ export function createSound() {
       const nearest = fuses.reduce((a, b) => (Math.hypot(b.x - ear.x, b.y - ear.y, b.z - ear.z) < Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z) ? b : a), first);
       burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
     },
-    /** Call every step, with how far the bow is drawn and how much the player was hurt. */
-    fight({ swung, shot, hits, struck }: Blows, drawn: number, hurt: number): void {
-      if (swung) hit(ear.x, ear.y, ear.z, 0.34, SWISH);
+    /** Call every step, with how far the bow is drawn and how much the player was hurt. Something `heavy` swings lower and slower. */
+    fight({ swung, shot, hits, struck }: Blows, drawn: number, hurt: number, heavy = false): void {
+      if (swung) hit(ear.x, ear.y, ear.z, heavy ? 0.42 : 0.34, SWISH, heavy ? 0.66 : 1);
       if (drawn > 0 && !drawing) groan(ear.x, ear.y, ear.z, 0.35, 0.5);
       drawing = drawn > 0;
       if (shot) {
@@ -374,7 +374,7 @@ export function createSound() {
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }
       for (const { x, y, z, by, foe } of hits.slice(0, 4)) {
-        hit(x, y, z, 0.26 + by * 0.012, THWACK);
+        hit(x, y, z, 0.26 + by * 0.012, THWACK, heavy ? 0.78 : 1);
         if (foe.wears === 'mail' || foe.wears === 'plate') hit(x, y, z, 0.4, CLINK);
         else if (foe.wears === 'padding') hit(x, y, z, 0.4, STRAW);
       }

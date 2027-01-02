@@ -171,28 +171,29 @@ describe('generated land', () => {
 
 describe('drawing', () => {
   const count = (world: World, cx = 0, cz = 0, kind: 'solid' | 'plants' | 'water' = 'solid') => (chunkShapes(world, cx, cz)[kind]?.getIndex()!.count ?? 0) / 6;
+  // Land and trees, because they're square from far off. For anything built, see worn.test.ts.
   it('skips sides nobody can see, including between chunks', () => {
     const world = new World(empty);
-    world.set(15, 2, 2, BLOCK.stone);
+    world.set(15, 2, 2, BLOCK.rock);
     expect(count(world)).toBe(6);
-    world.set(15, 3, 2, BLOCK.wood);
+    world.set(15, 3, 2, BLOCK.oakLog);
     expect(count(world)).toBe(10);
-    world.set(16, 2, 2, BLOCK.stone);
+    world.set(16, 2, 2, BLOCK.rock);
     expect([count(world), count(world, 1)]).toEqual([9, 5]);
   });
-  it('shows water through glass, but not through stone', () => {
+  it('shows water through glass, but not through rock', () => {
     const world = new World(empty);
     world.set(4, 2, 4, BLOCK.water);
     // Each side is drawn twice, to be seen from in the water too.
     expect(count(world, 0, 0, 'water')).toBe(12);
     world.set(5, 2, 4, BLOCK.glass);
     expect(count(world, 0, 0, 'water')).toBe(12);
-    world.set(5, 2, 4, BLOCK.stone);
+    world.set(5, 2, 4, BLOCK.rock);
     expect(count(world, 0, 0, 'water')).toBe(10);
   });
   it('points every side outwards, in front of the block', () => {
     const world = new World(empty);
-    world.set(1, 1, 1, BLOCK.stone);
+    world.set(1, 1, 1, BLOCK.rock);
     const shape = chunkShapes(world, 0, 0).solid!;
     const [p, n, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getIndex()!];
     for (let i = 0; i < index.count; i += 3) {
@@ -220,7 +221,7 @@ describe('drawing', () => {
   });
   it('shows ground through water and plants, and water only where it meets the air', () => {
     const world = new World(empty);
-    world.set(5, 2, 5, BLOCK.stone);
+    world.set(5, 2, 5, BLOCK.rock);
     world.set(5, 3, 5, BLOCK.water);
     expect(count(world)).toBe(6);
     // Each side of water is drawn from both directions.

@@ -1,10 +1,11 @@
+import tuning from '../data/tuning.json';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Weapon } from '../players/fight';
 import type { TOOLS } from '../players/build';
 import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
-import { createSwings, HAMMER, HAMMER_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
+import { AXE, AXE_REST, createSwings, HAMMER, HAMMER_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -110,6 +111,46 @@ function makeSpear(): Group {
   return spear;
 }
 
+/** How far the top of the axe is from the hand, and how far its edge sticks out. */
+export const [AXE_TOP, AXE_EDGE] = [1.0, 0.3];
+/** One half of the head: a long curved edge that narrows to where it meets the shaft. It faces -z. Each ring is how far out it is, how low and high it reaches, and how thick it is. */
+function axeHead(): BufferGeometry {
+  const rings = [[0, 0.74, 0.9, 0.07], [0.1, 0.735, 0.905, 0.05], [0.2, 0.67, 0.95, 0.034], [0.265, 0.585, 1.0, 0.024]] as const;
+  const spots: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => spots.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const corners = ([out, low, high, thick]: typeof rings[number]) => [[thick / 2, low, -out], [thick / 2, high, -out], [-thick / 2, high, -out], [-thick / 2, low, -out]];
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const [a, b] = [corners(rings[i]!), corners(rings[i + 1]!)];
+    for (let j = 0; j < 4; j++) quad(a[j]!, b[j]!, b[(j + 1) % 4]!, a[(j + 1) % 4]!);
+  }
+  // The sharp edge bulges out between its two points.
+  const [, low, high, thick] = rings[3];
+  const edge = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [0, low + (high - low) * t, -0.265 - (AXE_EDGE - 0.265) * Math.sin(Math.PI * t) - 0.004]; });
+  for (let i = 0; i < 6; i++) {
+    const [y0, y1] = [low + ((high - low) * i) / 6, low + ((high - low) * (i + 1)) / 6];
+    quad([thick / 2, y0, -0.265], edge[i]!, edge[i + 1]!, [thick / 2, y1, -0.265]);
+    quad([-thick / 2, y1, -0.265], edge[i + 1]!, edge[i]!, [-thick / 2, y0, -0.265]);
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
+  shape.computeVertexNormals();
+  return shape;
+}
+/** Points up, with the hand near the bottom of a long shaft. One broad blade, and a short spike behind it. */
+function makeAxe(): Group {
+  const axe = new Group();
+  const bands = [0.56, 0.62].map((y) => part(new CylinderGeometry(0.032, 0.032, 0.018, 8), IRON, 0, y));
+  const winds = [-0.1, 0.1].map((y) => part(new CylinderGeometry(0.032, 0.032, 0.014, 8), ROPE, 0, y));
+  axe.add(
+    part(new CylinderGeometry(0.023, 0.028, AXE_TOP + 0.22, 8), WOOD, 0, (AXE_TOP - 0.22) / 2), ...bands,
+    part(new CylinderGeometry(0.03, 0.03, 0.25, 8), LEATHER), ...winds,
+    part(new RoundedBoxGeometry(0.082, 0.19, 0.1, 1, 0.014), IRON, 0, 0.82, 0), part(axeHead(), STEEL, 0, 0, -0.03),
+    part(new ConeGeometry(0.036, 0.14, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2), STEEL, 0, 0.82, 0.11),
+    part(new SphereGeometry(0.036, 8, 6), IRON, 0, -0.22),
+  );
+  return axe;
+}
+
 /** A square iron head on a short handle, held near the end. The flat face strikes, and the other end is a wedge. */
 function makeHammer(): Group {
   const hammer = new Group();
@@ -137,13 +178,13 @@ function makeStreak() {
   const [inner, tip, last] = [new Vector3(), new Vector3(), new Vector3()];
   return {
     mesh,
-    /** `where` gives the blade's pose this many seconds ago. */
-    draw(where: (ago: number) => { grip: Vector3; blade: Vector3 }): void {
+    /** `where` gives the blade's pose this many seconds ago. `from` and `to` are how far along it the streak begins and ends. */
+    draw(where: (ago: number) => { grip: Vector3; blade: Vector3 }, from = BLADE * 0.55, to = BLADE * 0.985): void {
       let fast = 0;
       for (let i = 0; i <= SLICES; i++) {
         const { grip, blade } = where(i * APART);
-        inner.copy(grip).addScaledVector(blade, BLADE * 0.55).toArray(spots, i * 6);
-        tip.copy(grip).addScaledVector(blade, BLADE * 0.985).toArray(spots, i * 6 + 3);
+        inner.copy(grip).addScaledVector(blade, from).toArray(spots, i * 6);
+        tip.copy(grip).addScaledVector(blade, to).toArray(spots, i * 6 + 3);
         // Only a blade that's really moving leaves one: nothing below 6 blocks a second, and all of it from 18.
         const speed = i ? tip.distanceTo(last) / APART : 0;
         fast = i === 1 ? speed : Math.min(fast, Math.max(speed, fast * 0.8));
@@ -303,14 +344,16 @@ export function createHands() {
   const all = new Group();
   const sword = makeSword();
   const spear = makeSpear();
+  const axe = makeAxe();
   const hammer = makeHammer();
   const streak = makeStreak();
   const { bow, arrow, strings, pull } = makeBow();
   const [right, left] = [makeArm(1), makeArm(-1)];
-  all.add(sword, spear, hammer, bow, right.all, left.all, streak.mesh);
-  const swings = createSwings(SWORD, REST);
-  const thrusts = createSwings(SPEAR, SPEAR_REST);
-  const taps = createSwings(HAMMER, HAMMER_REST);
+  all.add(sword, axe, spear, hammer, bow, right.all, left.all, streak.mesh);
+  const swings = createSwings(SWORD, REST, tuning.swordRepeat);
+  const chops = createSwings(AXE, AXE_REST, tuning.axeRepeat);
+  const thrusts = createSwings(SPEAR, SPEAR_REST, tuning.spearRepeat);
+  const taps = createSwings(HAMMER, HAMMER_REST, tuning.hammerRepeat);
   let held: Held | null = null;
   /** How far the weapon has come out, how far the bow is raised to aim, and how far the right hand is on its way to the string, from 0 to 1. */
   let [out, aim, grab] = [0, 0, 0];
@@ -319,7 +362,7 @@ export function createHands() {
   const [basis, back, side, string, nock, spot, turn] = [new Matrix4(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Quaternion()];
   const lower = new Vector3();
 
-  /** For anything swung with one hand: the sword and the hammer. */
+  /** For anything swung with one hand: the sword, the axe and the hammer. */
   const placeSword = ({ grip, blade, edge }: Pose, low: number, sword: Group) => {
     sword.position.copy(grip);
     right.stand(SWORD_SHOULDER, SWORD_ELBOW);
@@ -379,7 +422,7 @@ export function createHands() {
   return {
     all,
     /** For checking that nothing goes through anything else. */
-    parts: { sword, spear, hammer, bow, arrow, strings, right, left },
+    parts: { sword, axe, spear, hammer, bow, arrow, strings, right, left },
     /** Call every step, with the weapon or tool that's out. `landed` is how long the blade sticks in what it just hit. */
     step(dt: number, weapon: Held | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
       if (weapon !== held) {
@@ -387,11 +430,12 @@ export function createHands() {
         out = aim = grab = pulled = recoil = 0;
         shot = Infinity;
         swings.reset();
+        chops.reset();
         thrusts.reset();
         taps.reset();
       }
       out = Math.min(1, out + dt * 3.2);
-      (held === 'spear' ? thrusts : held === 'hammer' ? taps : swings).step(dt, did.swung, did.landed);
+      (held === 'spear' ? thrusts : held === 'axe' ? chops : held === 'hammer' ? taps : swings).step(dt, did.swung, did.landed);
       if (did.shot) shot = 0;
       shot += dt;
       const drawing = did.drawn > 0;
@@ -404,26 +448,29 @@ export function createHands() {
     draw(clock: number, drawn: number, later: number, streaks = true): void {
       streak.mesh.visible = false;
       sword.visible = held === 'sword';
+      axe.visible = held === 'axe';
       spear.visible = held === 'spear';
       hammer.visible = held === 'hammer';
       bow.visible = held === 'bow';
       left.all.visible = bow.visible || spear.visible;
       right.all.visible = held !== null;
       const low = (1 - ease(out)) * 0.95;
-      if (held === 'sword') {
-        if (streaks && swings.cutting) streak.draw((ago) => {
-          const then = swings.now(later - ago);
+      if (held === 'sword' || held === 'axe') {
+        const cuts = held === 'axe' ? chops : swings;
+        const before = (ago: number) => {
+          const then = cuts.now(later - ago);
           right.stand(SWORD_SHOULDER, SWORD_ELBOW);
           right.ease(then.grip, then.blade);
           return then;
-        });
-        placeSword(swings.now(later), low, sword);
+        };
+        if (streaks && cuts.cutting) { if (held === 'axe') streak.draw(before, AXE_TOP * 0.6, AXE_TOP); else streak.draw(before); }
+        placeSword(cuts.now(later), low, held === 'axe' ? axe : sword);
       }
       if (held === 'hammer') placeSword(taps.now(later), low, hammer);
       if (held === 'spear') placeSpear(thrusts.now(later), low);
       if (held === 'bow') placeBow(drawn, clock, low);
     },
     /** How far the view leans into a cut, in radians. */
-    get lean(): number { return held === 'sword' ? swings.lean : 0; },
+    get lean(): number { return held === 'sword' ? swings.lean : held === 'axe' ? chops.lean : 0; },
   };
 }

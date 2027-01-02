@@ -1,8 +1,8 @@
 import { type Group, Line3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Weapon } from '../src/players/fight';
-import { BLADE, createHands, handDepth, SPEAR_BUTT, SPEAR_TIP } from '../src/render/hands';
-import { CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
+import { AXE_EDGE, AXE_TOP, BLADE, createHands, handDepth, SPEAR_BUTT, SPEAR_TIP } from '../src/render/hands';
+import { AXE, AXE_REST, CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
 import tuning from '../src/data/tuning.json';
 
 const STEP = 1 / 60;
@@ -162,6 +162,41 @@ describe('the sword', () => {
   });
 });
 
+describe('the battle axe', () => {
+  const rate = Math.round(tuning.axeRepeat / STEP);
+  const chopping = (_: number, step: number) => ({ swung: step >= 30 && (step - 30) % rate === 0, landed: step === 30 + rate ? tuning.hitPause * 1.5 : 0 });
+  const straight = new Vector3(0.056, 0, 0.126).normalize();
+  let [least, most] = [Infinity, 0];
+  const heads: { time: number; x: number; y: number; z: number }[] = [];
+  play('axe', 6, chopping, ({ parts: { axe, right } }, time) => {
+    for (const one of [line(axe, [0, 0.16, 0], [0, AXE_TOP, 0]), line(axe, [0, 0.6, -AXE_EDGE], [0, 0.98, -AXE_EDGE]), line(axe, [0, -0.13, 0], [0, -0.24, 0])]) least = Math.min(least, room(one, right.fore) - 0.03);
+    const arm = new Vector3(0, 0, 1).applyQuaternion(right.fore.quaternion).applyQuaternion(right.fist.quaternion.clone().invert());
+    most = Math.max(most, (arm.angleTo(straight) * 180) / Math.PI);
+    const { x, y, z } = at(axe, 0, 0.8, -0.2);
+    heads.push({ time, x, y, z });
+  });
+  it('never goes through the arm, or bends the wrist further than a real one goes', () => {
+    expect(least).toBeGreaterThan(0);
+    expect(most).toBeLessThan(50);
+  });
+  it('comes down a long way, quickly', () => {
+    const chop = heads.filter(({ time }) => time >= 0.5 && time < 0.9);
+    expect(Math.max(...chop.map(({ y }) => y)) - Math.min(...chop.map(({ y }) => y))).toBeGreaterThan(1.2);
+    expect(chop.reduce((a, b) => (b.z < a.z ? b : a)).time - 0.5).toBeLessThan(0.25);
+  });
+  it('crosses the middle of the view at most twice a second, so it never flickers', () => {
+    const crossed: number[] = [];
+    let was = 0;
+    for (const { time, x, y, z } of heads) {
+      if (z > -0.05 || y / -z < -Math.tan((75 * Math.PI) / 360) || Math.abs(x / -z) < 0.1) continue;
+      if (was && Math.sign(x) !== was) crossed.push(time);
+      was = Math.sign(x);
+    }
+    expect(crossed.length).toBeGreaterThan(2);
+    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1 - STEP / 2).length).toBeLessThanOrEqual(2);
+  });
+});
+
 describe('the spear', () => {
   const rate = Math.round(tuning.spearRepeat / STEP);
   const thrusting = (_: number, step: number) => ({ swung: step >= 30 && (step - 30) % rate === 0, landed: step === 30 + rate ? tuning.hitPause : 0 });
@@ -203,7 +238,7 @@ describe('the spear', () => {
 describe('a chain of swings', () => {
   const run = (swings: ReturnType<typeof createSwings>, seconds: number, landed = 0) => { for (let t = 0; t < seconds; t += STEP) swings.step(STEP, false, t === 0 ? landed : 0); };
   it('goes one way and back the other way, in four different cuts', () => {
-    const swings = createSwings(SWORD, REST);
+    const swings = createSwings(SWORD, REST, tuning.swordRepeat);
     const order = [];
     for (let i = 0; i < 5; i++) {
       swings.step(STEP, true, 0);
@@ -212,15 +247,27 @@ describe('a chain of swings', () => {
     }
     expect(order).toEqual([0, 1, 2, 3, 0]);
   });
+  it('takes turns for people who click about once a second, as well as for those who hold the button', () => {
+    for (const between of [tuning.axeRepeat, 0.9, 1, 1.2]) {
+      const swings = createSwings(AXE, AXE_REST, tuning.axeRepeat);
+      const order = [];
+      for (let i = 0; i < 4; i++) {
+        swings.step(STEP, true, 0);
+        order.push(swings.which);
+        run(swings, between - STEP);
+      }
+      expect(order, `every ${between} seconds`).toEqual([0, 1, 0, 1]);
+    }
+  });
   it('starts again after a pause', () => {
-    const swings = createSwings(SWORD, REST);
+    const swings = createSwings(SWORD, REST, tuning.swordRepeat);
     swings.step(STEP, true, 0);
-    run(swings, CHAIN + 0.1);
+    run(swings, tuning.swordRepeat + CHAIN + 0.1);
     swings.step(STEP, true, 0);
     expect(swings.which).toBe(0);
   });
   it('carries on from where the blade already is, without a jump', () => {
-    const swings = createSwings(SWORD, REST);
+    const swings = createSwings(SWORD, REST, tuning.swordRepeat);
     for (let i = 0; i < 4; i++) {
       const before = swings.now().grip.clone();
       swings.step(0, true, 0);
@@ -229,12 +276,12 @@ describe('a chain of swings', () => {
     }
   });
   it('moves at once when clicked', () => {
-    const swings = createSwings(SWORD, REST);
+    const swings = createSwings(SWORD, REST, tuning.swordRepeat);
     swings.step(STEP * 2, true, 0);
     expect(swings.now().grip.distanceTo(REST.grip)).toBeGreaterThan(0.1);
   });
   it('sticks for a moment in what it hits, and always comes back to rest', () => {
-    const [free, hit] = [createSwings(SWORD, REST), createSwings(SWORD, REST)];
+    const [free, hit] = [createSwings(SWORD, REST, tuning.swordRepeat), createSwings(SWORD, REST, tuning.swordRepeat)];
     free.step(STEP, true, 0);
     hit.step(STEP, true, tuning.hitPause);
     run(free, 0.17);

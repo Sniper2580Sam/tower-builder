@@ -109,3 +109,23 @@ describe('the spear', () => {
     expect(behind(BLOCK.stone, 0)(tuning.spearSlides)).toBe(0);
   });
 });
+
+describe('the battle axe', () => {
+  const chops = (one: Foe, weapon: 'axe' | 'sword', seconds: number) => {
+    const fight = createFight(ground, [one], tuning);
+    let hits = 0;
+    for (let i = 0; i < Math.round(seconds / DT) - 1; i++) hits += fight.step(eye, weapon, { clicked: false, held: true }, DT).hits.length;
+    return { hits, by: 1000 - one.health.now };
+  };
+  it('is slower than the sword, and hits harder each time', () => {
+    const [axe, sword] = [chops(foe(2), 'axe', tuning.axeRepeat * 3), chops(foe(2), 'sword', tuning.axeRepeat * 3)];
+    expect(axe.hits).toBe(3);
+    expect(sword.hits).toBeGreaterThan(axe.hits);
+    expect(tuning.axeHurt).toBeGreaterThan(tuning.swordHurt * 1.4);
+  });
+  it('cuts, so it does more to leather and less to mail', () => {
+    const on = (wears: Foe['wears']) => { const one = { ...foe(2), wears }; createFight(ground, [one], tuning).step(eye, 'axe', click, DT); return 1000 - one.health.now; };
+    expect(on('leather')).toBeCloseTo(tuning.axeHurt * tuning.rightWeapon);
+    expect(on('mail')).toBeCloseTo(tuning.axeHurt * tuning.wrongWeapon);
+  });
+});

@@ -10,7 +10,7 @@ describe('choosing keys', () => {
     for (const key of Object.values(USUAL)) expect(whyNotKey(key)).toBeNull();
   });
   it('changes one action and leaves the rest', () => {
-    expect(changeKey(USUAL, 'crouch', 'KeyX')).toEqual({ ...USUAL, crouch: 'KeyX' });
+    expect(changeKey(USUAL, 'crouch', 'KeyZ')).toEqual({ ...USUAL, crouch: 'KeyZ' });
   });
   it('swaps with whatever already had the key', () => {
     const keys = changeKey(USUAL, 'sword', 'KeyE');
@@ -38,7 +38,7 @@ describe('remembering keys', () => {
   it('goes back to the usual keys for anything missing or broken', () => {
     for (const saved of [null, '', 'nonsense', '5', '[]', 'null', '{"jump":7}', '{"fly":"KeyZ"}']) expect(readKeys(saved)).toEqual(USUAL);
     expect(readKeys('{"jump":"KeyJ"}')).toEqual({ ...USUAL, jump: 'KeyJ' });
-    expect(readKeys('{"jump":"Escape","crouch":"KeyX"}')).toEqual({ ...USUAL, crouch: 'KeyX' });
+    expect(readKeys('{"jump":"Escape","crouch":"KeyZ"}')).toEqual({ ...USUAL, crouch: 'KeyZ' });
   });
   it('never ends up with one key for two things, whatever was saved', () => {
     for (const saved of ['{"jump":"KeyW"}', '{"jump":"KeyJ","crouch":"KeyJ"}', '{"forward":"KeyS","back":"KeyS","left":"KeyS"}']) expect(different(readKeys(saved))).toBe(true);
