@@ -167,6 +167,23 @@ export function createSound() {
     track(buzz);
   }
 
+  /** Two sounds that go on and on: the hiss of rain and the moan of the wind. Made when a storm first comes. */
+  let storm: Record<'rain' | 'wind', { volume: GainNode; filter: BiquadFilterNode }> | null = null;
+  function steady(type: BiquadFilterType, sharp: number, speed: number): { volume: GainNode; filter: BiquadFilterNode } {
+    const source = audio!.createBufferSource();
+    source.buffer = noise;
+    source.loop = true;
+    source.playbackRate.value = speed;
+    const filter = audio!.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = sharp;
+    const volume = audio!.createGain();
+    volume.gain.value = 0;
+    source.connect(filter).connect(volume).connect(out);
+    source.start();
+    return { volume, filter };
+  }
+
   const middle = (cells: readonly { x: number; y: number; z: number }[]) => {
     const sum = cells.reduce((a, c) => ({ x: a.x + c.x, y: a.y + c.y, z: a.z + c.z }), { x: 0, y: 0, z: 0 });
     return [sum.x / cells.length + 0.5, sum.y / cells.length + 0.5, sum.z / cells.length + 0.5] as const;
@@ -293,6 +310,44 @@ export function createSound() {
         burst(x, y, z, 0.7, 240, 0.2);
       }
       for (const { x, y, z } of beaten.slice(0, 3)) voice(x, y, z, 0.5, 140, 55, 0.5, 0, 6);
+    },
+    /**
+     * Call every step. `rain` and `wind` are how loud each is, from 0 to 1, and `open` is how open the sky is above the
+     * player: a storm is quieter and duller from indoors. `time` makes the wind rise and fall.
+     */
+    weather({ rain, wind, open }: { rain: number; wind: number; open: number }, time: number): void {
+      if (!audio || audio.state !== 'running' || (!storm && rain + wind === 0)) return;
+      storm ??= { rain: steady('bandpass', 0.4, 1), wind: steady('bandpass', 1.6, 0.7) };
+      const now = audio.currentTime;
+      const gust = 0.5 + 0.3 * Math.sin(time * 0.75) + 0.2 * Math.sin(time * 1.9);
+      storm.rain.volume.gain.setTargetAtTime(rain * 0.085 * (0.3 + 0.7 * open), now, 0.3);
+      storm.rain.filter.frequency.setTargetAtTime(700 + 2300 * open, now, 0.3);
+      storm.wind.volume.gain.setTargetAtTime(wind * 0.3 * (0.35 + 0.65 * open) * (0.5 + gust), now, 0.3);
+      storm.wind.filter.frequency.setTargetAtTime((220 + 260 * gust) * (0.6 + 0.4 * open), now, 0.3);
+    },
+    /** Thunder from this many blocks away: a long, low roll that swells and dies. */
+    thunder(far: number, open: number): void {
+      if (!audio || audio.state !== 'running') return;
+      const now = audio.currentTime;
+      const near = Math.max(0, 1 - far / 1100);
+      const source = audio.createBufferSource();
+      source.buffer = noise;
+      source.loop = true;
+      source.playbackRate.value = 0.5;
+      const filter = audio.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(90 + 190 * near * open, now);
+      filter.frequency.exponentialRampToValueAtTime(60, now + 4);
+      const shape = audio.createGain();
+      const loud = (0.5 + 1.1 * near) * (0.5 + 0.5 * open);
+      shape.gain.setValueAtTime(0.0001, now);
+      // A few rolls, each quieter than the last.
+      for (const [at, share] of [[0.15, 1], [0.7, 0.45], [1.1, 0.8], [1.9, 0.3], [2.3, 0.5]] as const) shape.gain.linearRampToValueAtTime(loud * share, now + at);
+      shape.gain.exponentialRampToValueAtTime(0.0001, now + 4.5);
+      source.connect(filter).connect(shape).connect(out);
+      source.start(now, Math.random());
+      source.stop(now + 4.6);
+      track(source);
     },
     /** Call every step, with the lit fuses and whatever has just blown up. */
     blast(dt: number, fuses: readonly Fuse[], blasts: readonly Blast[]): void {
