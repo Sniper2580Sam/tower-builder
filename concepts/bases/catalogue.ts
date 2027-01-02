@@ -1,8 +1,8 @@
-import { Build } from './kit/grid';
-import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
-import { roundTower } from './kit/parts';
-import type { Style } from './kit/style';
-import * as yard from './kit/yard';
+import { Build } from '../../src/world/kit/grid';
+import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from '../../src/world/kit/buildings';
+import { roundTower } from '../../src/world/kit/parts';
+import type { Style } from '../../src/world/kit/style';
+import * as yard from '../../src/world/kit/yard';
 
 const from = (make: (b: Build) => void) => { const b = new Build(); make(b); return b; };
 export const PIECES: Record<string, (s: Style) => Build> = {

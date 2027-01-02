@@ -33,9 +33,11 @@ export class World {
     let cells = this.chunks.get(key);
     if (!cells) {
       cells = this.land.chunk(cx, cz);
+      const forms = this.land.forms?.(cx, cz);
+      if (forms) this.shaped.set(key, forms);
       for (const [index, block] of this.changes.get(key) ?? []) {
         cells[index] = block & 255;
-        if (block > 255) this.formsIn(key)[index] = block >> 8;
+        if (block > 255 || this.shaped.has(key)) this.formsIn(key)[index] = block >> 8;
       }
       this.chunks.set(key, cells);
     }

@@ -66,9 +66,9 @@ export async function openWorld(seed: number | null): Promise<Opened> {
 }
 
 /** What to tell someone whose world was last played on an older version of the land, or null if nothing has changed. */
-export function landNews(from: number): string | null {
-  if (from === LAND_VERSION) return null;
-  const news = Array.from({ length: Math.max(0, LAND_VERSION - from) }, (_, i) => LAND_CHANGES[from + i + 1]);
+export function landNews(from: number, to = LAND_VERSION): string | null {
+  if (from === to) return null;
+  const news = Array.from({ length: Math.max(0, to - from) }, (_, i) => LAND_CHANGES[from + i + 1]);
   return news.length && news.every(Boolean) ? `New since you last played: ${news.join(' ')} What you built hasn't moved.`
     : 'The land has changed in an update since you last played, so parts of what you built might be buried or floating.';
 }

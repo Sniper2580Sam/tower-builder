@@ -2,12 +2,12 @@
 // one base can be shared. Add `bare` to hide the controls, for taking pictures.
 import { PIECES, pieceNames } from './catalogue';
 import { BASES } from './examples';
-import { grow } from './grow';
-import { Build } from './kit/grid';
-import { createStage, type Mood, type Shot } from './kit/stage';
-import { landmark, landmarkNames, LANDMARKS } from './landmarks';
-import { type Region, REGIONS, styleFor, type Tier, TIER_NAMES } from './kit/style';
-import { steady } from './stands';
+import { grow } from '../../src/world/kit/grow';
+import { Build, type Shot } from '../../src/world/kit/grid';
+import { createStage, type Mood} from './kit/stage';
+import { landmark, landmarkNames, LANDMARKS } from '../../src/world/kit/landmarks';
+import { type Region, REGIONS, styleFor, type Tier, TIER_NAMES } from '../../src/world/kit/style';
+import { steady } from '../../src/world/kit/stands';
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const asked = new URLSearchParams(location.search);
