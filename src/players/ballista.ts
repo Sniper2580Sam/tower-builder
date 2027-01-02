@@ -97,7 +97,7 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
   /** Where the eyes of someone using it are: behind it and a little above, or closer if something's in the way. */
   function eye(one: Ballista, yaw: number, pitch: number): Place {
     const from = pivotOf(one);
-    const way = facing(yaw, pitch);
+    const way = facing(yaw, clamp(pitch));
     const back = { x: -way.x * 1.25, y: -way.y * 1.25 + 0.5, z: -way.z * 1.25 };
     const far = Math.max(0, Math.min(1, firstAlong(from, back, 1.25, [], past(one)).far - 0.25));
     return { x: from.x + back.x * far, y: from.y + back.y * far, z: from.z + back.z * far };
@@ -123,6 +123,8 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
     get busy(): boolean { return busy || manned !== null; },
     get since(): number { return since; },
     eye,
+    /** How far up or down the view can go while using one: no further than the bow does, or it would fill the view. */
+    tilt: clamp,
     /** Call with the blocks that have changed. New ones face `yaw`. */
     changed(cells: readonly Cell[], yaw = 0): void {
       for (const cell of cells) {
@@ -141,7 +143,8 @@ export function createBallistas(world: { get(x: number, y: number, z: number): n
         const far = Math.hypot(player.x - manned.x - 0.5, player.y - manned.y, player.z - manned.z - 0.5);
         if (up && !placing.clicked && far <= ARM && !(still && walking)) return;
         manned = null;
-        busy = placing.held;
+        // For the rest of this step at least, even if the button has already come back up.
+        busy = true;
       } else if (up && placing.clicked && target) {
         manned = all.get(keyOf(target)) ?? null;
         if (!manned || Math.hypot(player.x - target.x - 0.5, player.y - target.y, player.z - target.z - 0.5) > ARM) { manned = null; return; }
