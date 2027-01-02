@@ -237,7 +237,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down || manned ? null : ready.spot;
       const offered = spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground';
-      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? offered : aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : manned ? (ballistas.since < 5 ? 'Left click to shoot, right click to step away' : '') : hands.ready ? heart.news || offered : aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.ballista ? 'Right click to use the ballista' : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw(manned ? ballistas.eye(manned, yaw, pitch) : { x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, manned ? ballistas.tilt(pitch) : pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0 && !manned, time, look.tip);
       healthView.draw(life.health, heart, raid.about);

@@ -45,9 +45,15 @@ function steps(b: Build, x: number, z: number, way: number, beside: number, s: S
 
 /** A wall with a rail along the back, but no piers there, so stairs can stand against it. */
 function length(b: Build, from: [number, number], to: [number, number], out: number, s: Style): void {
+  const before = new Map(b.cells);
   curtain(b, from, to, 0, WALK, out, s, { deep: 0, lamps: false });
   const [fx, fz] = ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const)[turn(out, 0)]!;
-  for (let x = Math.min(from[0], to[0]); x <= Math.max(from[0], to[0]); x++) for (let z = Math.min(from[1], to[1]); z <= Math.max(from[1], to[1]); z++) for (let y = -2; y < WALK; y++) b.cells.delete(Build.key(x - fx * 3, y, z - fz * 3));
+  for (let x = Math.min(from[0], to[0]); x <= Math.max(from[0], to[0]); x++) for (let z = Math.min(from[1], to[1]); z <= Math.max(from[1], to[1]); z++) for (let y = -2; y < WALK; y++) {
+    const key = Build.key(x - fx * 3, y, z - fz * 3);
+    // Anything that was there already stays, such as the other wall at a corner.
+    const old = before.get(key);
+    if (old) b.cells.set(key, old); else b.cells.delete(key);
+  }
 }
 
 function wall(b: Build, s: Style): void {
@@ -129,7 +135,7 @@ function tower(b: Build, s: Style): void {
     }
   };
   climb([[-3, 0, -3, 2], [-3, 1, -2, 2], [-3, 2, -1, 2], [-3, 3, 0, 2], [-3, 3, 1, null], [-2, 4, 1, 3], [-1, 5, 1, 3], [0, 6, 1, 3]]);
-  climb([[2, 7, -4, 1], [1, 8, -4, 1], [0, 9, -4, 1], [-1, 10, -4, 1], [-2, 11, -4, 1], [-3, 11, -4, null], [-3, 12, -3, 2], [-3, 13, -2, 2]]);
+  climb([[2, 7, -4, 0], [1, 8, -4, 1], [0, 9, -4, 1], [-1, 10, -4, 1], [-2, 11, -4, 1], [-3, 11, -4, null], [-3, 12, -3, 2], [-3, 13, -2, 2]]);
   // Solid under the lowest few, so it doesn't look as if they hang there.
   for (const [x, z, top] of [[-3, -2, 1], [-3, -1, 2], [-3, 0, 3], [-3, 1, 3]] as const) for (let y = 0; y < top; y++) b.put(x, y, z, s.plankDark);
   // Somewhere to shoot from, and a little light.
@@ -160,6 +166,8 @@ const MAKE = { wall, corner, gate, tower, house };
 /** Makes one in the style of a biome. The same one always comes out the same. */
 export function readyMade(kind: Ready, region: Region): Build {
   const b = new Build();
+  // Keeps a note of every space that has to be empty, so the ground and trees are cleared out of rooms and gateways.
+  b.cut = new Set();
   MAKE[kind](b, styleFor(region, 3));
   // Foundations are added to suit the ground it stands on.
   for (const key of [...b.cells.keys()]) if (Build.place(key)[1] < 0) b.cells.delete(key);

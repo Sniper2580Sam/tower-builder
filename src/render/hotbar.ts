@@ -144,15 +144,18 @@ export function createHotbar(box: HTMLElement) {
   box.style.setProperty('--slots', String(slots.length));
   box.replaceChildren(...slots.map(({ slot }) => slot), label);
   let [shown, shownShape, shownKey] = [-1, 'full', ''];
-  /** The other row, for ready-made buildings. It's drawn the first time it's wanted. */
+  /** The other row, for ready-made buildings. */
   let others: { slot: HTMLElement; name: string }[] | null = null;
+  const drawOthers = () => (others ??= readyIcons().map(({ icon, name }, i) => make(corner(`${i + 1}`), icon, name)));
+  // It takes a moment, so it's done behind the title and not the first time it's wanted.
+  setTimeout(drawOthers, 300);
   let building = '';
   return {
     /** Shows the ready-made buildings, with this one chosen, or goes back to the blocks. `turn` and `away` are the names of the keys that turn it and put it away. */
     build(kind: Ready | null, turn: string, away: string): void {
       const now = kind ? `${kind} ${turn} ${away}` : '';
       if (now === building) return;
-      others ??= readyIcons().map(({ icon, name }, i) => make(corner(`${i + 1}`), icon, name));
+      const others = drawOthers();
       if (!now !== !building) box.replaceChildren(...(kind ? others : slots).map(({ slot }) => slot), label);
       building = now;
       others.forEach(({ slot }, i) => slot.classList.toggle('chosen', READY[i] === kind));

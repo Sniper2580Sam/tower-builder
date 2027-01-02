@@ -264,6 +264,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
+    /** Something that has just happened, if there's anything to say about it. */
+    get news(): string { return news.left > 0 ? news.words : ''; },
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
       // The bar at the top of the screen says so when it's being hit, and it can't be packed up then.

@@ -66,7 +66,7 @@ export function kitFor(kind: Ready, biome: BiomeName, way: number): Kit {
 }
 
 const REASONS = {
-  built: "Something you've built is in the way", tree: 'A tree is in the way', water: "It can't stand in water", steep: 'The ground is too uneven here. Try somewhere flatter',
+  built: 'Something is in the way', tree: 'A tree is in the way', water: "It can't stand in water", steep: 'The ground is too uneven here. Try somewhere flatter',
   someone: "Someone's in the way", you: "You're standing in the way", edge: 'Too close to the edge of the world', heart: 'Too close to the Heartstone', high: 'Too high up', nowhere: 'Point at the ground',
 };
 export type Why = keyof typeof REASONS;
@@ -92,7 +92,8 @@ function floorAt(world: World, x: number, z: number, from: number): number {
 /** True if a wall stops just past this end of a piece, with its walkway and its front lined up. `y` is the height of its first layer. */
 export function carriesOn(world: Pick<World, 'get'>, { x, z, way, out }: End, y: number): boolean {
   const [[dx, dz], [fx, fz]] = [WAYS[way]!, WAYS[out]!];
-  const solid = (along: number, front: number, up: number) => SOLID[world.get(x + dx * along + fx * front, y + up, z + dz * along + fz * front)] === 1;
+  // Leaves don't count, because building clears them away.
+  const solid = (along: number, front: number, up: number) => { const block = world.get(x + dx * along + fx * front, y + up, z + dz * along + fz * front); return SOLID[block] === 1 && !isLoose(block); };
   // A walkway with room to walk on it, a front that stands up higher, and nothing on this side yet.
   for (const front of [0, -1]) if (!solid(1, front, WALK - 1) || solid(1, front, WALK) || solid(1, front, WALK + 1) || solid(1, front, WALK + 2) || solid(0, front, WALK - 1)) return false;
   // Its lowest layer is built, and not ground, or a slit in a wall's face can look like the end of a lower one.
@@ -153,9 +154,11 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
 /** What's wrong with putting one here, or null if nothing is. */
 function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning): Why | null {
   if (at.x + reach[0] <= -HALF || at.z + reach[1] <= -HALF || at.x + reach[2] >= HALF - 1 || at.z + reach[3] >= HALF - 1) return 'edge';
-  const inside = ({ x, y, z, wide, tall }: Standing) => cells.some((cell) => Math.abs(at.x + cell.x + 0.5 - x) < (1 + wide) / 2 && Math.abs(at.z + cell.z + 0.5 - z) < (1 + wide) / 2 && at.y + cell.y < y + tall && at.y + cell.y + 1 > y);
-  if (inside(player)) return 'you';
-  if (people.some(inside)) return 'someone';
+  const filled = (cell: Cell, { x, y, z, wide, tall }: Standing) => Math.abs(at.x + cell.x + 0.5 - x) < (1 + wide) / 2 && Math.abs(at.z + cell.z + 0.5 - z) < (1 + wide) / 2 && at.y + cell.y < y + tall && at.y + cell.y + 1 > y;
+  const whoIn = (some: readonly Cell[]) => (some.some((cell) => filled(cell, player)) ? 'you' : people.some((one) => some.some((cell) => filled(cell, one))) ? 'someone' : null);
+  const who = whoIn(cells);
+  if (who) return who;
+  const under: Cell[] = [];
   for (const list of [cells, hollow]) for (const cell of list) {
     const spot = { x: at.x + cell.x, y: at.y + cell.y, z: at.z + cell.z };
     if (spot.y >= HEIGHT) return 'high';
@@ -174,8 +177,10 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
     if (isTree(block)) return 'tree';
     if (!isLoose(block)) break;
     if (down > t.readyFills || at.y - down < 1) return 'steep';
+    under.push({ x, y: -down, z });
   }
-  return null;
+  // Nobody can be standing where the foundations go either.
+  return whoIn(under);
 }
 
 /** Puts it down, and returns every space that changed. Only for a spot with nothing wrong with it. */
