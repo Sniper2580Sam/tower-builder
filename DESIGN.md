@@ -381,8 +381,8 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 - **Friendly fire:** explosives, siege weapons and falling blocks hurt everyone and everything. Swords and arrows pass through teammates.
 - **Health:** slowly returns out of combat.
 - **Falling:** a fall of five blocks or more hurts, and the further, the worse. Landing in water never does. (Ben's decision, 1 January 2027. Samuel agreed on 2 January 2027.)
-- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 5, a fully drawn arrow 8 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
-- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 3.
+- **For now** *(proposed)*: 20 health. It starts coming back six seconds after the last hit. A sword takes 7, a fully drawn arrow 10 and TNT right beside you up to about 14. Falling blocks hurt for their weight times how far they fell, the same as when they hit a wall, so a stone block from five blocks up takes about 10. Falling five blocks yourself takes 2, and about 14 takes everything. The numbers are in `src/data/tuning.json`.
+- **For now** *(proposed)*: three straw dummies near the start to practise on. Raiders have 20 health and hit for 2, so three sword hits beat one, and it takes ten hits to go down. Ben found them too strong at first. (2 January 2027)
 - **Food:** a bonus, never a chore. Meals add extra health for a while, and nobody starves.
 - **Weapons:** six kinds, each with its own speed, attack and job: see "Weapons" below.
 - **Armour:** Minecraft-style material tiers, and it decides which weapons work best against whoever wears it.
@@ -609,7 +609,7 @@ For casual building and exploring. Details *(proposed)*:
 These are the plain raiders from 2.3. The special roles below come later.
 
 - **Getting in:** they take the quickest way to the Heartstone, counting walking, swimming, climbing and breaking. So they go round a short wall, through a door, and break through a long wall at its weakest place. If the way changes, they think again.
-- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: about one second for wood, three for stone and eleven for iron. Cracks show how it's going. Whatever was standing on a broken block comes down, on them as well.
+- **Breaking:** axes do the same damage to every block, so tougher blocks take longer: for one raider, about nine seconds for wood, 26 for stone, 53 for fortified stone and 88 for iron. Several can hit the same block, so five get through one thickness of wood in about 8 seconds, stone in 20, fortified stone in 45 and iron in 70. Ben found them far too quick at first. (2 January 2027) Cracks show how it's going, and the damage stays. Whatever was standing on a broken block comes down, on them as well.
 - **The land:** they never dig it or cut down trees. They drop into ditches and climb out slowly, and they can't swing while they climb. Being hit knocks them off. A moat buys time and a chance to hit them, but never stops them.
 - **Built walls:** they can't climb them, apart from hauling themselves up a block or so from something low beside them, such as a slab. Ladders are for climbers.
 - **Fighting:** they go for anyone within eight blocks that they can see and walk to, but only two at a time for any one person. The rest carry on to the Heartstone. They follow people up and down steps, slabs and small drops. They always pull back and grunt for half a second first, so stepping back, or putting a block in between, makes them miss.
