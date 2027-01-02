@@ -22,6 +22,8 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+- **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number, as many as you like. Looks are Ben's area and blocks are Samuel's, so 3.13 needs both answers. Samuel's Claude suggests starting with 3 (round-topped door), 8 (portcullis), 11 (round-topped window) and 16 (curved windows cut their shape out of the wall you've built).
+- **Samuel:** The same for doors, gatehouses and windows (1.53): which do you want? His Claude asked him on 2 January 2027.
 - **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
@@ -533,13 +535,14 @@ Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll 
 
 ### 1.53 Concepts: doors, windows and gatehouses
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/doors/ and look through the 18 ideas. Which doors, gatehouses and windows do you want, by number, and which way should curves fill in?
 
 Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
 
-This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13.
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13, which waits for their picks.
 
 ## Stage 1, step 2: raiders
 
@@ -948,7 +951,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them.
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them. The designs to choose from, with gatehouses and curved windows, are in `concepts/doors/` (1.53). Don't build doors or windows until both brothers have picked: see "Questions for the brothers".
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 
