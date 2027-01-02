@@ -33,9 +33,9 @@ function siege(base: (put: Put) => void, { ground = rock as number, players = []
   const keeps = ({ x, y, z }: { x: number; y: number; z: number }) => Math.abs(x) <= 3 && Math.abs(z) <= 3 && y < TOP;
   const tnt = createTnt(world, collapses, tuning, keeps, 5);
   const dangers = createDangers(tuning);
-  const count = { hits: 0, blasts: 0, axed: 0, fell: 0 };
+  const count = { hits: 0, blasts: 0, axed: 0, fell: 0, asked: 0 };
   let state = 7;
-  const raiders = createRaiders({ world, toughness: collapses.toughnessAt, strike: (cell, force) => { count.axed++; collapses.strike(cell, force); }, hitHeart: () => { count.hits++; }, sapping: { left: collapses.leftAt, keeps, tnt } }, tuning, () => (state = (state * 16807) % 2147483647) / 2147483647);
+  const raiders = createRaiders({ world, toughness: collapses.toughnessAt, strike: (cell, force) => { count.axed++; collapses.strike(cell, force); }, hitHeart: () => { count.hits++; }, sapping: { left: collapses.leftAt, keeps: (cell) => { count.asked++; return keeps(cell); }, tnt } }, tuning, () => (state = (state * 16807) % 2147483647) / 2147483647);
   const step = () => {
     raiders.step(DT, HEART, players);
     const happened = collapses.step(DT);
@@ -134,7 +134,7 @@ describe('sappers', () => {
     expect(one.count.hits).toBeGreaterThan(0);
   });
   it('fight on with what they have once they run out', () => {
-    const one = siege(wall(iron));
+    const one = siege(wall(iron, 5, 5, 7));
     const sapper = sapperAt(one);
     one.run(() => one.count.axed > 2, 60);
     expect(sapper.tnt).toBe(0);
@@ -146,6 +146,24 @@ describe('sappers', () => {
     one.run(() => one.count.hits > 3);
     expect(one.count.hits).toBeGreaterThan(3);
     expect(sapper.tnt).toBe(tuning.sapperTnt);
+  });
+  it.each([1, 2, 3])('use a dry ditch %i deep against the wall as a good place for it', (deep) => {
+    const one = siege((put) => { wall(stone)(put); ring(7, 7, (x, z) => { for (let y = 1; y <= deep; y++) put(x, -y, z, air); }); });
+    one.raiders.send(5);
+    one.run(() => one.count.hits > 3);
+    expect(one.count.hits).toBeGreaterThan(3);
+    expect(one.count.blasts).toBeGreaterThan(0);
+  });
+  it('take turns weighing up spots, so that several at once never hold up the game', () => {
+    const one = siege(wall(stone));
+    for (const x of [-4, -2, 0, 2, 4]) sapperAt(one, x, 11);
+    let [before, most] = [0, 0];
+    one.run(() => { most = Math.max(most, one.count.asked - before); before = one.count.asked; return one.tnt.fuses.length > 0; });
+    expect(most).toBeGreaterThan(0);
+    // One look asks about the ball of blocks within reach of a blast, at most, and that's 257 of them.
+    expect(most).toBeLessThanOrEqual(257);
+    one.run(() => one.count.blasts > 0);
+    expect(one.count.blasts).toBeGreaterThan(0);
   });
   it('keep their TNT dry: at a wall standing in water, they use their axes', () => {
     const one = siege((put) => { wall(wood)(put); ring(7, 11, (x, z) => { for (let y = 1; y < 4; y++) put(x, -y, z, water); }); });

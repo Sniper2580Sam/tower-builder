@@ -4,7 +4,6 @@ import { BLOCK } from './blocks';
 import { type Blocks, type Cell, findFalling } from './collapse';
 import { blockIndex, CHUNK, HEIGHT } from './generate';
 import { isPlant, MATERIAL, WET } from './materials';
-import { SIDE } from './shapes';
 
 // How sappers choose where to leave their TNT. They look over the spots they can walk to beside whatever's in the way, work
 // out what a blast at each would bring down, by the same rule the game collapses buildings with, and take the best.
@@ -12,7 +11,7 @@ import { SIDE } from './shapes';
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** The furthest they'll drop on the way to a spot. */
 const DROP = 3;
-/** How many spots to weigh up, the nearest to what's in the way first. */
+/** How many spots to weigh up: those right beside something built first, and then the nearest to what's in the way. */
 const SPOTS = 24;
 /** What opening the way in is worth, in blocks brought down, and what each step of walking costs. */
 const [OPENS, STEP] = [8, 0.25];
@@ -112,10 +111,14 @@ export function worthOf(world: Blocks, at: Cell, wall: Cell, { left, keeps }: Su
  */
 export function createSurvey(world: Blocks & Ground, from: Cell, wall: Cell, supports: Supports, t: Tuning, taken: (cell: Cell) => boolean, least = 0) {
   const near = ({ x, z }: Cell) => Math.max(Math.abs(x - wall.x), Math.abs(z - wall.z));
+  const touches = ({ x, y, z }: Cell) => SIDES.some(([dx, dz]) => (MATERIAL[world.get(x + dx, y, z + dz)]?.toughness ?? 0) > 0);
+  const rankOf = ({ x, y, z }: Cell) => Math.hypot(x - wall.x, y - wall.y, z - wall.z) + (touches({ x, y, z }) ? 0 : 100);
   const spots = walkable(world, from, (cell) => near(cell) <= t.sapperLooks && Math.abs(cell.y - wall.y) <= t.sapperLooks)
-    .filter((cell) => near(cell) <= t.sapperLooks && !WET[world.get(cell.x, cell.y, cell.z)] && !taken(cell) && isBeside(world, cell))
-    .sort((a, b) => Math.hypot(a.x - wall.x, a.y - wall.y, a.z - wall.z) - Math.hypot(b.x - wall.x, b.y - wall.y, b.z - wall.z))
-    .slice(0, SPOTS);
+    .filter((cell) => near(cell) <= t.sapperLooks && !WET[world.get(cell.x, cell.y, cell.z)] && !taken(cell) && isNearBuilt(world, cell))
+    .map((cell) => ({ cell, rank: rankOf(cell) }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, SPOTS)
+    .map(({ cell }) => cell);
   let best: Reached | null = null;
   let most = 0;
   return {
@@ -131,9 +134,13 @@ export function createSurvey(world: Blocks & Ground, from: Cell, wall: Cell, sup
 }
 export type Survey = ReturnType<typeof createSurvey>;
 
-/** True right beside something built that TNT could damage. */
-export const isBeside = (world: Pick<Blocks, 'get'>, { x, y, z }: Cell): boolean =>
-  SIDE.some(([dx, dy, dz]) => dy >= 0 && (MATERIAL[world.get(x + dx, y + dy, z + dz)]?.toughness ?? 0) > 0);
+/** True if something built that TNT could damage is within two blocks, such as a wall at the top of the ditch this is in. */
+export function isNearBuilt(world: Pick<Blocks, 'get'>, { x, y, z }: Cell): boolean {
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 0; dy <= 2; dy++) {
+    if (dx * dx + dy * dy + dz * dz <= 5 && (MATERIAL[world.get(x + dx, y + dy, z + dz)]?.toughness ?? 0) > 0) return true;
+  }
+  return false;
+}
 
 /** The shortest walk to somewhere at least `clear` blocks from lit TNT, or to as far from it as there is. Empty if this is it. */
 export function wayOut(world: Ground, from: Cell, tnt: { x: number; y: number; z: number }, clear: number): Cell[] {

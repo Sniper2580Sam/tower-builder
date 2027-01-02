@@ -5,7 +5,7 @@ import { createPlayer, hitsBlock, movePlayer, type Moves, type Player, STILL, ty
 import type { Cell } from './collapse';
 import { HEIGHT } from './generate';
 import { MATERIAL } from './materials';
-import { createSurvey, isBeside, type Spot, type Supports, type Survey, wayOut } from './sapping';
+import { createSurvey, isNearBuilt, type Spot, type Supports, type Survey, wayOut } from './sapping';
 import { DROPS, findWays, LOWER, type Ways } from './ways';
 import type { World } from './world';
 
@@ -100,6 +100,8 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
   let old = true;
   let goal: Cell | null = null;
   let coming = 0;
+  /** True once a sapper has weighed up a spot this step. It takes a few milliseconds in a big castle, so they take turns. */
+  let looked = false;
 
   const solid = (c: Cell) => world.isSolid(c.x, c.y, c.z);
   /** The space it's in. Standing on something low, such as a slab, counts as being on top of a whole block, as it does in ways.ts. */
@@ -308,7 +310,7 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
       const { spot, route, wall } = mind.job;
       const at = middle(spot);
       // Someone else may have got through first, or filled the spot in.
-      if ((wall && !solid(wall)) || solid(spot) || !isBeside(world, spot)) mind.job = null;
+      if ((wall && !solid(wall)) || solid(spot) || !isNearBuilt(world, spot)) mind.job = null;
       else if (Math.hypot(at.x - p.x, at.z - p.z) < 1.25 && Math.abs(at.y - p.y) < 1.2) {
         mind.idle = 0;
         raider.yaw = yawTo(p, at);
@@ -337,7 +339,8 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
       mind.survey = { wall, survey: createSurvey(world, cellOf(p), about, sapping, t, taken, hole ? t.sapperBrings : 0) };
     }
     const { wall, survey } = mind.survey;
-    const found = survey.look();
+    const found = looked ? undefined : survey.look();
+    looked = true;
     if (found !== undefined) {
       mind.survey = null;
       if (found) mind.job = { ...found, wall, left: HURRY };
@@ -547,6 +550,7 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
     },
     step(dt: number, heart: Cell | null, players: readonly Body[]): RaidStep {
       const out: RaidStep = { grunts: [], blows: [], beaten: [] };
+      looked = false;
       if (heart || !raiders.some(({ leaving }) => leaving)) plan(heart);
       arrive(players);
       for (const mind of minds) {
