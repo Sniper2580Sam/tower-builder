@@ -39,7 +39,7 @@
       dd { margin: 0; }
       #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; outline: 1px solid rgb(0 0 0 / 55%); display: none; }
       #hint { position: fixed; left: 50%; top: calc(50% + 24px); transform: translateX(-50%); padding: 2px 10px; background: rgb(18 24 32 / 70%); display: none; }
-      #heart { position: fixed; left: 50%; bottom: 152px; transform: translateX(-50%); padding: 3px 12px; background: rgb(18 24 32 / 70%); border-radius: 4px; display: none; }
+      #heart { position: fixed; left: 50%; bottom: 152px; width: max-content; max-width: calc(100vw - 48px); text-align: center; transform: translateX(-50%); padding: 3px 12px; background: rgb(18 24 32 / 70%); border-radius: 4px; display: none; }
       .playing #heart:not(:empty) { display: block; }
       #blocks { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: none; gap: 4px; padding: 4px; background: rgb(18 24 32 / 45%); border-radius: 6px;
         /* Smaller in narrow windows, so that everything fits. */
@@ -58,6 +58,7 @@
       #air .popped { transform: scale(.8); opacity: .45; background: rgb(0 0 0 / 35%); }
       .playing.no-breath #air { display: flex; }
       .no-breath #heart { bottom: 172px; }
+      #smoke { position: fixed; inset: 0; opacity: 0; pointer-events: none; }
       #hurt { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgb(58 12 8 / 0%) 45%, rgb(58 12 8 / 85%) 100%); }
       #black { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #0d0908; }
       #down { position: fixed; left: 0; right: 0; top: 32%; text-align: center; pointer-events: none; text-shadow: 0 2px 12px rgb(0 0 0 / 80%); display: none; }
@@ -101,6 +102,7 @@
   <body>
     <canvas id="game" aria-label="Game"></canvas>
     <div id="aim"></div>
+    <div id="smoke"></div>
     <div id="hurt"></div>
     <div id="blocks"></div>
     <div id="health"><svg viewBox="0 0 7 6" aria-hidden="true"><path fill="#d9694f" d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" /></svg><div><i></i></div></div>
