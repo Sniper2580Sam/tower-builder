@@ -33,6 +33,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Ben:** Should looted weapons have random perks, such as a spin, a fan of three arrows or a long-range shot? It's Samuel's idea. His Claude suggests yes, one on each weapon, and each with a cost, so that it's a new way to fight and not only more damage. The forge could put a perk you've found on your other weapons. Which ones would you want first?
 - **Ben:** Should armour have perks too, so that you can specialise as an archer, a front line fighter, a berserker or an engineer? It's also Samuel's idea. His Claude suggests yes, but after weapon perks have been played, and with each extra copy adding less, so that mixing is still good enough.
 - **Ben:** Should there be special arrows: fire with iron gear, frost with steel and lightning with diamond? Samuel likes magic but wasn't sure it fits, and hasn't chosen yet. His Claude suggests arrows, because they use a bow you already have. Full spells would be a second set of weapons that competes with TNT. A rare magic staff could still come much later.
+- **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
 
 ## Stage 1, step 1: collapse
 
@@ -1119,13 +1120,27 @@ The gates shut and trading stops for a while. Then the village repairs itself an
 
 Passes if you go back to the village without being told to.
 
+## Stage 3, step 1: playing together
+
+Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben still has to say what he thinks: see the questions at the top. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
+
+### 5.1 Two players in one world
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: Core
+- Needs: 1.3, 1.4, 1.6, 2.20, 2.21, 2.26
+
+A server holds the world and runs the rules, as "Worlds and saving" in DESIGN.md says. Two players see each other move, build, break and knock things down, and what falls is the same for both, even with a slow connection or for someone who joins afterwards.
+
+It stays out of the normal game: playing alone needs no server and doesn't change, and only a special address joins a shared world. Join codes, approving players, saving online, shared raids, health and fights, and putting the server on the internet all come later. Nothing here should make them harder.
+
 ## Later
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
 **Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, steel gear and frost arrows ("Gear tiers" in DESIGN.md), the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
-**Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
+**Stage 3, online** (two players in one world has been brought forward as 5.1)**:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, diamond gear, lightning arrows and perks on armour ("Gear tiers" in DESIGN.md), food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
 
