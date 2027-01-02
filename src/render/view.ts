@@ -20,6 +20,7 @@ import { type Heartstone, TALL } from '../world/heartstone';
 import type { Raider } from '../world/raiders';
 import type { World } from '../world/world';
 import type { Collapses, Happenings } from '../world/falling';
+import { createLandmarksView } from './landmarks';
 import { createBallistaView } from './ballista';
 import { brightness, createLandView, formShape, isLeafy, isRound, roundSides, setOutdoors } from './blocks';
 import { createCollapseView } from './collapse';
@@ -166,7 +167,8 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     along.crossVectors(toLight, across);
   };
 
-  const land = createLandView(world, light);
+  const far = createLandmarksView(scene, world, effects);
+  const land = createLandView(world, light, far);
   scene.add(land.group);
   // The rest arrives while the player looks around, so seeing further doesn't make a world slower to open.
   air.far = land.follow(start.x, start.z, Math.min(FIRST, settings.view.far), Infinity) - 1;
@@ -303,6 +305,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const under = isUnder(from.x, from.y, from.z, world.isWater);
       lookThrough(under ? underwater : air);
       storm.draw(seen, time, moment.bright, effects.reduced, under);
+      far.draw(from, clock + ahead, moment, { near: air.near, far: air.far, wind: gale.wind, fall: weather.storm.fall });
       camera.position.set(from.x, from.y, from.z);
       // Shaking or jolting the view over and over makes the edge between white snow and dark trees flicker.
       const still = effects.reduced || clock < calmUntil;

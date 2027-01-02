@@ -12,9 +12,9 @@ import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH }
  * changed, so if the land moves underneath it, parts of a base can end up buried or floating. Saves remember this
  * number, so the game can warn about it. tests/save.test.ts fails if the land changes and this doesn't.
  */
-export const LAND_VERSION = 4;
+export const LAND_VERSION = 5;
 /** What each version changed, if it couldn't bury or strand anything players have built. People opening an older world are told. */
-export const LAND_CHANGES: Readonly<Record<number, string>> = { 2: 'Plants, coral and rocks now grow under water.' };
+export const LAND_CHANGES: Readonly<Record<number, string>> = { 2: 'Plants, coral and rocks now grow under water.', 5: 'The sails of windmills now turn.' };
 
 const [FROST, HIGH, HEART, WOOD, BAD, COAST] = ['frostlands', 'highlands', 'heartlands', 'forest', 'badlands', 'coast'] as const;
 /**

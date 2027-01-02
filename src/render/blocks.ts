@@ -786,7 +786,8 @@ export interface LandView {
 }
 
 /** Draws the chunks around the player. */
-export function createLandView(world: World, light: Light): LandView {
+/** `watch` is told whenever a chunk is drawn, again or for the first time, and when one is dropped. */
+export function createLandView(world: World, light: Light, watch?: { drew(cx: number, cz: number): void; dropped(key: string): void }): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
   const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
@@ -821,6 +822,7 @@ export function createLandView(world: World, light: Light): LandView {
     });
     if (meshes.length) group.add(...meshes);
     drawn.set(`${cx},${cz}`, { cx, cz, meshes, soft });
+    watch?.drew(cx, cz);
   }
 
   function drop(key: string): void {
@@ -828,6 +830,7 @@ export function createLandView(world: World, light: Light): LandView {
     for (const mesh of meshes) mesh.geometry.dispose();
     group.remove(...meshes);
     drawn.delete(key);
+    watch?.dropped(key);
   }
 
   return {

@@ -198,6 +198,9 @@ Ben's request, 1 January 2027. The details are *(proposed)*.
 - Like enemy bases, their places are random but come from the world's seed, and they stay put.
 - To place them, split the map into squares of 256 blocks. About three in four get one, which makes roughly 300. They keep clear of enemy bases, villages and the start.
 - Haze hides anything more than about 190 blocks away at the usual setting, and a player can turn that down to 96, so each kind needs something tall or easy to recognise: a spire, a flag, a big dead tree or a thin line of smoke.
+- Fires give off a thin line of smoke, from the top of the chimney if they have one. It leans with the wind, and it's thinner in the rain. It stops if someone breaks the fire, and a player's own fireplace smokes too. *(proposed)*
+- A windmill's sails go round about once every 18 seconds, a little faster in a storm. They aren't blocks, so they can't be stood on, and breaking the brass end of the axle takes them away. In a world where that windmill was already changed, its old sails may stay as they were. *(proposed)*
+- At night the signal beacon glows orange, and the lighthouse has two soft beams that go round once every 26 seconds. With effects reduced, the sails and beams stand still. *(proposed)*
 - Some hold a little loot, better further from the start. It's a small reward for exploring, never as good as raiding.
 - They're quiet places. Trading itself comes with villages.
 - They use the same blocks and the same prefab kit as enemy bases, obey the collapse rule, and can be taken apart.

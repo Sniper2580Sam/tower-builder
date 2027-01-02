@@ -170,8 +170,11 @@ export const ballista = (s: Style): Build => make((b) => {
 export const target = (s: Style): Build => make((b) => { b.put(0, 1, 0, 'target').put(0, 0, 0, s.timber, 'post').put(1, 0, -1, s.timber, 'post'); });
 export const dummy = (s: Style): Build => make((b) => { b.put(0, 0, 0, s.timber, 'post').put(0, 1, 0, 'hay', 'post').put(0, 2, 0, 'hide', 'small').put(1, 1, 0, s.timber, 'beam', 1).put(-1, 1, 0, s.timber, 'beam', 1); });
 
-/** A stone windmill with a turning timber cap. */
-export const windmill = (s: Style): Build => make((b) => {
+/**
+ * A stone windmill with a turning timber cap. In the game its sails turn, so they can't be blocks: the brass end of the axle
+ * is there instead, and `src/render/signs.ts` looks for it.
+ */
+export const windmill = (s: Style, turns = false): Build => make((b) => {
   const tall = 15;
   for (let y = -4; y < tall; y++) { const r = 4.4 - Math.max(0, y) * 0.1; const edge = new Set(rim(r).map((c) => `${c.x},${c.z}`)); for (const c of disc(r)) if (y < 0 || edge.has(`${c.x},${c.z}`)) b.put(c.x, y, c.z, y < 4 ? s.wall(c.x, y, c.z, y, 10) : s.fill); else if (y % 5 === 0) b.put(c.x, y, c.z, s.plank); else if (!c.x && !c.z) b.put(0, y, 0, s.timber); }
   for (const c of rim(5)) b.put(c.x, 4, c.z, s.timber, 'stairsTop', facing(c.x, c.z)).put(c.x, 5, c.z, s.plank).put(c.x, 6, c.z, s.timber, 'fence');
@@ -184,6 +187,7 @@ export const windmill = (s: Style): Build => make((b) => {
   b.put(0, tall - 1, 7, 'iron', 'rod', 0);
   for (let z = 1; z <= 6; z++) b.put(0, tall - 1, z, 'iron', 'lying', 0);
   for (let y = 15; y < 22; y++) b.add(0, y, 0, s.timber);
+  if (turns) { b.put(0, tall - 1, 6, 'brass', 'rod', 0); return; }
   // Four sails, set like a plus sign.
   for (let w = 0; w < 4; w++) for (let i = 1; i <= 9; i++) {
     const [u, v] = [[0, 1], [1, 0], [0, -1], [-1, 0]][w]! as [number, number];

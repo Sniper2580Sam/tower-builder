@@ -14,7 +14,7 @@ import * as yard from './yard';
 type Random = () => number;
 type Spot = [number, number, number];
 /** What a landmark needs while it's being made. */
-interface Making { site: Site; s: Style; random: Random; /** 1 or -1, so half of them are the other way round. */ flip: number; /** Whether its door is round the side. */ side: boolean; rooms: { name: string; at: Spot }[] }
+interface Making { site: Site; s: Style; random: Random; /** 1 or -1, so half of them are the other way round. */ flip: number; /** Whether its door is round the side. */ side: boolean; /** True in the game itself, and not in a picture of it. */ live: boolean; rooms: { name: string; at: Spot }[] }
 export interface Plan {
   name: string;
   /** The biome it belongs to, or null for anywhere. */
@@ -281,10 +281,10 @@ const windmill: Plan = {
   name: 'Windmill', home: 'heartlands', tier: 3, about: 'Turning sails above a wheat field. The easiest landmark to spot in the Heartlands.',
   reach: [-28, -24, 28, 28], land: (seed) => (x, z) => 3 - ease(9, 26, Math.hypot(x, z + 2)) * 4.4 + hills(x, z, 19, seed % 997) * 1.4 * ease(9, 16, Math.hypot(x, z)), pad: [13, 9, 8], paths: (flip, side) => [[[4, 28], [1, 16], ...(side ? [[6 * flip, 6], [7 * flip, -4], [5 * flip, -4]] : [[0, 5]]) as [number, number][]], [[1, 14], [8 * flip, 9]]], shot: { up: 10, far: 96 },
   trees: (x, z) => Math.hypot(x, z) > 23 && z < 18,
-  make({ site, s, random, flip, side, rooms }) {
+  make({ site, s, random, flip, side, live, rooms }) {
     // Its door faces the road, or the miller's house.
     const way = side ? flip : 0;
-    site.set(yard.windmill(s), 0, -4, turn(way, 0));
+    site.set(yard.windmill(s, live), 0, -4, turn(way, 0));
     const [dx, dz] = WAYS[turn(way, 0)]!;
     rooms.push({ name: 'mill', at: [dx * 2, site.ground(0, -4), -4 + dz * 2] });
     site.set(yard.field(s, 9, 11), flip > 0 ? 9 : -18, -13).set(yard.field(s, 7, 9, pick(random, ['crop', 'cabbage'])), flip > 0 ? -18 : 11, -12);
@@ -620,7 +620,7 @@ export function landmark(kind: string, seed: number, region: Region, real?: Grou
   for (const path of paths) site.lane(path, 1.3);
   site.lay();
   const rooms: Landmark['rooms'] = [];
-  plan.make({ site, s, random, flip, side, rooms });
+  plan.make({ site, s, random, flip, side, live: real !== undefined, rooms });
   const [, , x1, z1] = plan.reach;
   if (plan.trees) site.woods(Math.round((x1 * z1) / 45), 6, plan.trees, seed + 3);
   const { b } = site.plants();
