@@ -2,7 +2,7 @@ import type { Tuning } from './player';
 import type { BiomeName } from '../world/biomes';
 import { BLOCK } from '../world/blocks';
 import type { Cell, FallingBlock } from '../world/collapse';
-import { HALF, HEIGHT } from '../world/generate';
+import { blockIndex, HALF, HEIGHT } from '../world/generate';
 import { stored } from '../world/kit/convert';
 import { Build } from '../world/kit/grid';
 import { CLIMB, type End, endsOf, FULL, LEAST, type Ready, readyMade, type Size, WALK } from '../world/kit/ready';
@@ -136,17 +136,29 @@ const [NEAR, BELOW, OVER] = [5, 10, 4];
 const NEARBY: Cell[] = [];
 for (let x = -NEAR; x <= NEAR; x++) for (let z = -NEAR; z <= NEAR; z++) for (let y = -BELOW; y <= OVER; y++) NEARBY.push({ x, y, z });
 NEARBY.sort((a, b) => a.x ** 2 + a.z ** 2 - b.x ** 2 - b.z ** 2 || Math.abs(a.y) - Math.abs(b.y));
+/** 1 for anything solid that isn't part of the land or a tree's leaves. */
+const STANDS = Uint8Array.from({ length: 256 }, (_, block) => Number(SOLID[block] === 1 && !isLoose(block) && !isLand(block)));
+/** False if there's nothing round here that could be a wall's walkway. It's far quicker than looking for the end of one. */
+function anythingBuilt(world: World, { x, y, z }: Cell): boolean {
+  const [low, high] = [Math.max(0, y - BELOW + WALK - 1), Math.min(HEIGHT - 1, y + OVER + WALK - 1)];
+  for (let px = x - NEAR - 1; px <= x + NEAR + 1; px++) for (let pz = z - NEAR - 1; pz <= z + NEAR + 1; pz++) {
+    const cells = world.chunk(px >> 4, pz >> 4);
+    for (let i = blockIndex(px & 15, low, pz & 15); i <= blockIndex(px & 15, high, pz & 15); i += 256) if (STANDS[cells[i]!]) return true;
+  }
+  return false;
+}
 /** The place just past the end of a wall that's nearest to `aim`, with the way back to that wall, or null if there isn't one near. */
 function endNear(world: World, aim: Cell): (End & { y: number }) | null {
   // Leaves don't count.
   const solid = (x: number, y: number, z: number) => { const block = world.get(x, y, z); return SOLID[block] === 1 && !isLoose(block); };
+  if (!anythingBuilt(world, aim)) return null;
   for (const by of NEARBY) {
     const [x, y, z] = [aim.x + by.x, aim.y + by.y, aim.z + by.z];
     if (y <= 0 || solid(x, y + WALK - 1, z)) continue;
     for (let way = 0; way < 4; way++) {
       const [dx, dz] = WAYS[way]!;
       // Most places are nowhere near a wall, and this finds that out quickly.
-      if (!solid(x + dx, y + WALK - 1, z + dz) || solid(x + dx, y + WALK, z + dz)) continue;
+      if (!STANDS[world.get(x + dx, y + WALK - 1, z + dz)] || solid(x + dx, y + WALK, z + dz)) continue;
       for (const out of [(way + 1) & 3, (way + 3) & 3]) if (carriesOn(world, { x, z, way, out }, y)) return { x, y, z, way, out };
     }
   }
@@ -177,11 +189,9 @@ const inWall = ({ x, z, way, out }: End, deep: number) => (px: number, pz: numbe
   const [along, front] = [(px - x) * wx + (pz - z) * wz, (px - x) * fx + (pz - z) * fz];
   return along >= 1 && along <= deep && front >= -3 && front <= 2;
 };
-/** True for what ready-made walls are built of, and not for anything that players place one at a time. */
-function isWalling(world: World, { x, y, z }: Cell): boolean {
-  const block = world.get(x, y, z);
-  return MATERIAL[block]?.kind === 'built' && !PLACEABLE.some((name) => BLOCK[name] === block);
-}
+/** 1 for what ready-made walls are built of, and not for anything that players place one at a time. */
+const WALLING = Uint8Array.from({ length: 256 }, (_, block) => Number(MATERIAL[block]?.kind === 'built' && !PLACEABLE.some((name) => BLOCK[name] === block)));
+const isWalling = (world: World, { x, y, z }: Cell): boolean => WALLING[world.get(x, y, z)] === 1;
 /** True if anything stands on top of the last few blocks of this wall, or right beside them: a tower, which would fall if they were taken away. */
 function underTower(world: World, { x, y, z, way, out }: End & { y: number }, deep: number): boolean {
   const [[wx, wz], [fx, fz]] = [WAYS[way]!, WAYS[out]!];
@@ -236,7 +246,7 @@ function nextWall(world: World, end: End & { y: number }): { here: number; there
 /** The height of the first layer of the nearest wall to here, or null if there isn't one. `y` is about how high it should be. */
 function wallNear(world: World, { x, y, z }: Cell): number | null {
   let [nearest, found]: [number, number | null] = [Infinity, null];
-  const built = (px: number, py: number, pz: number) => { const block = world.get(px, py, pz); return SOLID[block] === 1 && !isLoose(block) && !isLand(block); };
+  const built = (px: number, py: number, pz: number) => STANDS[world.get(px, py, pz)] === 1;
   const [low, high] = [Math.max(1, y - LEVELS), Math.min(HEIGHT - WALK - 1, y + LEVELS)];
   for (let cx = (x - AHEAD) >> 4; cx <= (x + AHEAD) >> 4; cx++) for (let cz = (z - AHEAD) >> 4; cz <= (z + AHEAD) >> 4; cz++) {
     const cells = world.chunk(cx, cz);
@@ -248,7 +258,7 @@ function wallNear(world: World, { x, y, z }: Cell): number | null {
       if (far >= nearest || Math.abs(px - x) > AHEAD || Math.abs(pz - z) > AHEAD) continue;
       for (let at = low; at <= high; at++) {
         // Most places are nowhere near a wall, and this finds that out quickly.
-        if (MATERIAL[cells[i + ((at + WALK - 1) << 8)]!]?.kind !== 'built' || built(px, at + WALK, pz)) continue;
+        if (!WALLING[cells[i + ((at + WALK - 1) << 8)]!] || built(px, at + WALK, pz)) continue;
         // It has a front that stands up higher, with a foot that sticks out, and it's a wall all the way down.
         const isWall = WAYS.some(([fx, fz]) => [0, 1].some((by) => {
           const there = (front: number, up: number) => built(px + fx * (front + by), at + up, pz + fz * (front + by));
