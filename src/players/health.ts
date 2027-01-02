@@ -9,8 +9,8 @@ import type { Blast } from './tnt';
 /** What can hurt someone. */
 export type Cause = 'fall' | 'blast' | 'crush' | 'raider' | 'drown';
 
-/** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit, and `from` is what it was, if known. */
-export interface Health { now: number; readonly most: number; calm: number; from: Cause | null }
+/** `now` runs from `most` down to 0. `calm` is how many seconds it's been since the last hit, and `from` is what it was, if known. Raiders can't hurt someone for their `safe` seconds. */
+export interface Health { now: number; readonly most: number; calm: number; from: Cause | null; safe?: number }
 
 /** Someone who can be hit. x, y and z are the middle of their feet. `wears` decides which weapons hurt them most. */
 export interface Body { x: number; y: number; z: number; wide: number; tall: number; health: Health; wears?: Wears }
@@ -20,9 +20,9 @@ const SOFT = 1;
 
 export const healthy = (most: number): Health => ({ now: most, most, calm: Infinity, from: null });
 
-/** Takes health away, and remembers what did it. Returns how much was really lost. */
+/** Takes health away, and remembers what did it. Returns how much was really lost. Being safe only stops raiders. */
 export function hurt(health: Health, by: number, from: Cause | null = null): number {
-  const lost = Math.min(health.now, Math.max(0, by));
+  const lost = from === 'raider' && health.safe ? 0 : Math.min(health.now, Math.max(0, by));
   if (!lost) return 0;
   health.now -= lost;
   health.calm = 0;
@@ -33,6 +33,7 @@ export function hurt(health: Health, by: number, from: Cause | null = null): num
 /** Call every step. Health slowly comes back after a while without being hit, but nobody gets up from 0 this way. */
 export function heal(health: Health, dt: number, t: Tuning): void {
   health.calm += dt;
+  if (health.safe) health.safe = Math.max(0, health.safe - dt);
   if (health.now > 0 && health.calm > t.healAfter) health.now = Math.min(health.most, health.now + t.healSpeed * dt);
 }
 
@@ -106,6 +107,8 @@ export function createLife(t: Tuning) {
     get since(): number { return health.now > 0 ? 0 : t.downFor - left; },
     /** Seconds since they last got back up. */
     get back(): number { return back; },
+    /** Call when they attack, so that nobody can fight while raiders can't hurt them. */
+    attacked(): void { health.safe = 0; },
     /** Call every step. Returns true on the step they get back up, with full health. */
     step(dt: number): boolean {
       heal(health, dt, t);
@@ -113,7 +116,7 @@ export function createLife(t: Tuning) {
       if (health.now > 0) return false;
       left -= dt;
       if (left > 0) return false;
-      health = healthy(t.health);
+      health = { ...healthy(t.health), safe: t.safeFor };
       left = t.downFor;
       back = 0;
       return true;

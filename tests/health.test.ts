@@ -41,6 +41,22 @@ describe('health', () => {
     expect(life.health.now).toBe(tuning.health);
     expect(life.down).toBe(0);
   });
+  it("keeps them safe from raiders, and nothing else, for a moment after they get back up", () => {
+    const again = () => {
+      const life = createLife(tuning);
+      expect(hurt(life.health, 99, 'raider')).toBe(tuning.health);
+      while (!life.step(DT));
+      return life;
+    };
+    const life = again();
+    for (let s = 0; s < tuning.safeFor - 0.05; s += DT) { expect(hurt(life.health, 2, 'raider')).toBe(0); life.step(DT); }
+    for (let s = 0; s < 0.1; s += DT) life.step(DT);
+    expect(hurt(life.health, 2, 'raider')).toBe(2);
+    for (const other of ['fall', 'blast', 'crush', 'drown'] as const) expect(hurt(again().health, 2, other)).toBe(2);
+    const fighting = again();
+    fighting.attacked();
+    expect(hurt(fighting.health, 2, 'raider')).toBe(2);
+  });
   it('brings them back on top of whatever was built there', () => {
     expect(comeBack({ x: 0.5, y: 3, z: 0.5 }, (_x, y) => y < 3).y).toBe(3);
     expect(comeBack({ x: 0.5, y: 3, z: 0.5 }, (_x, y) => y < 6).y).toBe(6);

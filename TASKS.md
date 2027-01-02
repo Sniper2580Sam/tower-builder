@@ -767,9 +767,10 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.27 Safe while you get back up
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.19
+- Try: Let some raiders (G) beat you beside the Heartstone. When you get back up, do you have long enough to get away?
 
 Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
 

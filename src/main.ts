@@ -161,9 +161,11 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         const body = { x: player.x, y: player.y, z: player.z, wide: tuning.playerWidth, tall: tallOf(player, tuning), health: life.health };
         // Nobody can be hit by the ballista they're on.
         const friends = up ? [body] : [];
-        const volley = ballistas.step(raid.raiders, friends, foes, { ...input.look(), fire: hands.breaking.clicked || hands.breaking.held }, dt);
+        const fire = hands.breaking.clicked || hands.breaking.held;
+        const volley = ballistas.step(raid.raiders, friends, foes, { ...input.look(), fire }, dt);
         volley.shots.forEach(fight.loose);
         const blows = fight.step({ x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, weapon, hands.breaking, dt, gunning ? [] : friends);
+        if (blows.swung || blows.shot !== null || (gunning && fire)) life.attacked();
         changed.forEach(view.changed);
         collapses.changed(changed);
         const raided = raid.step(dt, heart.at, friends);
