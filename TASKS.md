@@ -772,7 +772,7 @@ Found by the playtester in 2.19: raiders can hit you while the screen is still c
 
 ### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8, 2.24
 
