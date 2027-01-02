@@ -508,11 +508,14 @@ Found by Ben playing 2.1, 2 January 2027. The see-through copy is red, so a good
 
 ### 2.10 The Heartstone needs flat ground
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 2.1
+- Try: Press H on hilly land and point at the edge of a step. The see-through copy should move to level ground close by. Does it go where you'd want it, and does the base look better for it?
 
 Ben's request after playing 2.1, 2 January 2027, and Samuel agreed the same day. It can go on the edge of a step now, which looks wrong. Starting point: the 3 by 3 blocks under and around it must be level, and the message says so when they aren't. Check how often that refuses a fair spot in each biome, especially the Highlands, because players can build where they choose. They can dig bumps away, but can't fill dips with natural ground.
+
+Measured in three worlds, 2 January 2027: refusing every uneven place would have turned away over half the Highlands and about two fifths of the Coast, Frostlands and Badlands. Moving to the nearest level place brings that down to 26% of the Highlands, and 4 to 12% elsewhere, if the player is standing where they can see it.
 
 ### 2.11 Blocks that burn and blocks that don't
 
