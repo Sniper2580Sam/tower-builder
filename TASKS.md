@@ -23,6 +23,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** Ben would like buildings softer too, so they match the land and the game looks less like Minecraft: sloped roofs, round towers and worn stone and timber. 1.50 has pictures of it as it is now, softer and softest: see https://sniper2580sam.github.io/tower-builder/built/. Ben chose softest, to see how it goes. Are you happy to try it? The grid, the blocks and the collapse rules stay the same. His Claude builds it in 1.52, after the land.
+- **Samuel and Ben:** Should undermined rock fall? Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
 
@@ -262,15 +263,16 @@ Samuel's request, 1 January 2027. Follow "How it should feel" in DESIGN.md. `mov
 
 ### 1.25 A ruined tower at the start
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.14
+- Try: Start a new world. Walk to the ruined tower, hit the post that holds up its floor until it breaks, and step back. Is it clear why the floor came down? Then start another world and just stand beside the tower for a while: after 15 seconds the post creaks and drops a little dust. If you can, watch someone who hasn't played before, and don't tell them anything.
 
-Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. If Samuel agrees to "A nudge when someone's stuck", the post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
+Samuel's request, 1 January 2027. Ben agreed the same day. Follow "Show, don't tell" in DESIGN.md. A small, half-ruined tower close to where players start, in every world, with one post clearly holding up its floor. Make it from the kit in 1.14. No text and no arrows. The post creaks and drops a little dust when a player stays nearby without touching it. Check it with someone who hasn't played before, if you can.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
-Where it's at: built on branch `1.25-ruined-tower`, on top of 1.22. Still needs its second agent and pictures. Merge 1.22 first.
+How it works: `src/world/kit/ruin.ts` is the design, and `places.ts` puts it 21 to 33 blocks from the start, on the most level ground that can be seen from there. If there's water all round, it stands on a bank of its own. New players start with it in view. The hint is `src/players/nudge.ts`, with its times in `tuning.json`, and a tick box in the settings turns it off. Practice dummies keep 8 blocks away from it. In worlds from before this, the tower appears over whatever was built there, and the blocks players placed stay. Standing under the floor costs up to 17 of 20 health, so nobody at full health dies of their first lesson.
 
 ### 1.26 Concepts: small landmarks
 
@@ -376,7 +378,7 @@ Where it's at: built on branch `1.36-sea-bed`, with its recording. The second ag
 
 ### 1.37 Wilder TNT
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 1.33
 - Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
@@ -465,9 +467,10 @@ Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we 
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
+- Try: Look at the pictures. Is the slightly softer hill, the last one, how you want the land to look?
 
 Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so it feels less minecrafty - similar to enshrouded, still grid world but smoothed off terrain edges etc." Make pictures of two versions in the real game, for the brothers to choose from, without changing the game yet:
 
@@ -571,9 +574,10 @@ Carry TNT to supports and bring walls down.
 
 ### 2.5 Ballista
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Put a ballista on a wall near the Heartstone and press G. Watch it by itself, then right click it and take over. Is it worth manning, or too strong?
 
 Fires slowly alone, and much better when a player aims it.
 
@@ -660,9 +664,10 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 
 ### 2.14 Damage types, and the spear
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3, 2.8
+- Try: Press G for raiders, then fight one in mail with the sword and another with the spear (V). Does it feel worth changing weapons?
 
 Samuel's request, 2 January 2027, and Ben agreed the same day. Follow "Weapons" in DESIGN.md. Cutting, piercing and blunt damage, and what each raider wears deciding how much it hurts, in plain functions with tests. Then the first new weapon: a spear with a long thrust that goes through fences, bars and arrow slits, as arrows already do. Ask both brothers about the numbers after they've played it.
 
@@ -703,7 +708,7 @@ Since 2 January 2027 the limit is 75% (see DESIGN.md), and the figures here are 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 2.3
 - Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
@@ -738,7 +743,7 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
 - Try: Place the Heartstone and press G. Hit a raider with the sword and the bow. Can you read how hurt they are, and how the Heartstone is doing?
@@ -762,7 +767,7 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
 - Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
@@ -771,7 +776,7 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 ### 2.26 Ready-made walls, towers and houses
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.14, 1.22, 3.11
 
@@ -781,11 +786,28 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.27 Safe while you get back up
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.19
+- Try: Let some raiders (G) beat you beside the Heartstone. When you get back up, do you have long enough to get away?
 
 Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
+
+### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 2.8, 2.24
+
+Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
+
+### 2.29 Fix: the view sticks after looking too far up on a ballista
+
+- Status: To do
+- Area: Players
+- Needs: 2.5
+
+Found while checking 2.5. On a ballista the view stops where the bow does, but the mouse keeps counting. After looking all the way up, you have to bring the mouse back a fair way before the view moves, and letting go makes the view jump. Stop the look itself at the bow's limit while someone is on one.
 
 ## Stage 1, step 3: the loop
 

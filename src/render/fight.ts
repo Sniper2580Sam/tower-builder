@@ -1,5 +1,5 @@
 import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type PerspectiveCamera, Quaternion, type Scene, SphereGeometry, Vector3 } from 'three';
-import type { Arrow, Blows, Fight, Foe, Weapon } from '../players/fight';
+import { type Arrow, type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
 import tuning from '../data/tuning.json';
 import { createHands, handDepth } from './hands';
 import { arrowShape, FEATHER, IRON, LEATHER, part, ROPE, STRAW, WOOD } from './pieces';
@@ -43,6 +43,8 @@ function lightable(model: Group, copy = (material: MeshLambertMaterial) => mater
 
 /** Arrows in flight closer to the eyes than this aren't drawn. One shot softly starts right in your face, and a few in a row would flash like a strobe light. */
 const CLEAR = 2;
+/** How much bigger a ballista's bolt is than an arrow. */
+const BOLT = 2.1;
 /** How far the hands can trail behind a quick turn of the view, in radians. */
 const TRAIL = 0.11;
 const ease = (v: number) => v * v * (3 - 2 * v);
@@ -85,9 +87,9 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
   /** How well lit the player's hands are. It changes smoothly, as they walk in and out of the light. */
   let glow = 1;
 
-  const fly = ({ x, y, z, vx, vy, vz }: Arrow, i: number, later: number) => {
+  const fly = ({ x, y, z, vx, vy, vz, with: by }: Arrow, i: number, later: number) => {
     turn.setFromUnitVectors(ahead, way.set(vx, vy, vz).normalize());
-    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size);
+    matrix.compose(place.set(x + vx * later, y + vy * later, z + vz * later), turn, size.setScalar(by === 'ballista' ? BOLT : 1));
     shade.setScalar(brightOn({ x, y, z }));
     for (const mesh of flying) {
       mesh.setMatrixAt(i, matrix);
@@ -102,7 +104,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     step(dt: number, weapon: Weapon | null, { swung, shot, hits }: Blows): void {
       glow += (brightOn(camera.position) - glow) * (1 - Math.exp(-8 * dt));
       // The blade sticks for a moment when it lands, which is what makes a hit feel heavy. Nothing else stops.
-      const landed = hits.some((hit) => hit.with === 'sword') ? tuning.hitPause : 0;
+      const landed = hits.some((hit) => isHandheld(hit.with)) ? tuning.hitPause : 0;
       hands.step(dt, weapon, { swung, landed, drawn: fight.drawn, shot: shot !== null });
       const { x: pitch, y: yaw } = camera.rotation;
       if (last) {
