@@ -2,6 +2,7 @@ import { BLOCK } from '../world/blocks';
 import { HALF } from '../world/generate';
 import { isPlant, MATERIAL, SOLID } from '../world/materials';
 import { type Box, boxesAt, DOWN, formOf, isFlipped, SHAPE, type ShapeName, shapeOf, shareOf, SIDE, UP, WAYS } from '../world/shapes';
+import { type Ready } from '../world/kit/ready';
 import { allFull } from '../world/solid';
 import type { World } from '../world/world';
 import { facing, findTarget, type Target } from './aim';
@@ -29,9 +30,10 @@ export interface Button { clicked: boolean; held: boolean }
 
 /**
  * `slot` picks from PLACEABLE, and then from WEAPONS. `shape` is the shape to make a block in. `lighting` is true on the
- * step the key is pressed. `heart` is the key for the Heartstone.
+ * step the key is pressed. `heart` is the key for the Heartstone. `ready` is the ready-made building they've chosen and how
+ * many times they've turned it, or null if they aren't placing one: see ready.ts.
  */
-export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button; raid: boolean }
+export interface Hands { breaking: Button; placing: Button; slot: number; shape: ShapeName; lighting: boolean; heart: Button; raid: boolean; ready?: { kind: Ready; turns: number } | null }
 
 export function aim(player: Player, yaw: number, pitch: number, world: World, t: Tuning): Target | null {
   const eye = { x: player.x, y: player.y + eyeOf(player, t), z: player.z };
