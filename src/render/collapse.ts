@@ -382,6 +382,8 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
       cloud.setDrawRange(0, puffs.length);
       position.needsUpdate = colour.needsUpdate = look.needsUpdate = true;
       dust.material.uniforms.tall!.value = tall;
+      dust.material.uniforms.near!.value = haze.near;
+      dust.material.uniforms.far!.value = haze.far;
     },
   };
 }

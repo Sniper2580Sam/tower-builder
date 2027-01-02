@@ -26,7 +26,7 @@ const RUIN_FAR = [21, 24, 28, 33];
 const RUIN_WAYS = [0.5, -0.5, 0.75, -0.75, 0.3, -0.3, 1, -1, 1.4, -1.4, 2, -2, 2.6, -2.6, 3.1];
 const RUIN_REACH = 17;
 /** How many spots to try in a square before leaving it wild. */
-const TRIES = 12;
+const TRIES = 48;
 /** The most the land can rise and fall across a place, unless it suits rougher ground. */
 const LEVEL = 7;
 const ROUGHER: Record<string, number> = { beacon: 16, archway: 11, lodge: 9, treehouse: 9 };

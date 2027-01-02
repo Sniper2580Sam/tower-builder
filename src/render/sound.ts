@@ -4,6 +4,7 @@ import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import type { RaidStep } from '../world/raiders';
 import { MATERIAL } from '../world/materials';
+import { shareOf } from '../world/shapes';
 import { BUBBLES, bubblesFor } from './breath';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
@@ -160,6 +161,14 @@ export function createSound() {
   };
   const weigh = (block: number) => MATERIAL[block]?.weight ?? 1;
 
+  /** How a block sounds: a knock for wood, a tick for stone and glass, and a soft thump for the ground. */
+  function ringOf(block: number): { wooden: boolean; hard: boolean; pitch: number } {
+    const { kind = 'terrain', weight = 1, clear, hits = 1 } = MATERIAL[block] ?? {};
+    const wooden = kind === 'log' || (kind === 'built' && weight < 2 && hits > 1);
+    const hard = !wooden && (!!clear || hits > 1);
+    return { wooden, hard, pitch: (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16) };
+  }
+
   return {
     /** Browsers only allow sound after a click, so call this when the game starts. */
     wake(): void {
@@ -236,13 +245,18 @@ export function createSound() {
     /** A block the player has just hit: a knock for wood, a tick for stone and a soft thump for the ground. Breaking it is deeper. */
     dig({ cell, block, done }: Struck): void {
       const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
-      const { kind = 'terrain', weight = 1, clear } = MATERIAL[block] ?? {};
       const last = done >= 1;
-      const wooden = kind === 'log' || (kind === 'built' && weight < 2 && (MATERIAL[block]?.hits ?? 1) > 1);
-      const hard = !wooden && (clear || (MATERIAL[block]?.hits ?? 1) > 1);
-      const pitch = (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16);
+      const { wooden, hard, pitch } = ringOf(block);
       burst(x, y, z, 0.45 + done * 0.15, pitch, wooden ? 0.08 : hard ? 0.05 : 0.11, 0, hard ? 4 : 2);
       if (last) burst(x, y, z, 0.5, pitch * 0.45, 0.16);
+    },
+    /** A block the player has just put down: a solid knock, lower and rounder than hitting one, with a little of what it's made of on top. Thin shapes are lighter. Nothing sounds if the block was taken away. */
+    build({ x, y, z }: { x: number; y: number; z: number }, block: number, form: number): void {
+      if (!block) return;
+      const { wooden, hard, pitch } = ringOf(block);
+      const size = 0.55 + 0.45 * shareOf(form);
+      burst(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, (wooden ? 320 : hard ? 260 : 210) / size, 0.11, 0, 1.6);
+      burst(x + 0.5, y + 0.5, z + 0.5, (wooden ? 0.4 : hard ? 0.28 : 0.3) * size, pitch * 0.7, wooden ? 0.06 : 0.04, 0.012, hard ? 4 : 2);
     },
     /** Raiders are coming: two long notes on a horn. */
     horn({ x, y, z }: { x: number; y: number; z: number }): void {

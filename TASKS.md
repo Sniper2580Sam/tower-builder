@@ -22,9 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
-- **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
-- **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
+- **Ben:** Samuel chose soft edges for smoother land (1.46), where only the look changes, not real slopes. Is that all right with you?
 
 ## Stage 1, step 1: collapse
 
@@ -230,7 +228,7 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.12, 1.26
 - Try: Start a new world, pick a direction and walk. There's a landmark every few minutes. Go up to one, walk in through the door, and knock a wall out. Would you change direction to go and look at one? Do any look out of place where they stand? Ladders, beds, chests and banners don't do anything yet.
@@ -313,11 +311,14 @@ Ben's request, 1 January 2027. A settings page, opened from the start and pause 
 
 ### 1.30 Fix: the game stops for a moment when something huge falls
 
-- Status: In progress, Samuel, 2027-01-01
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.5
+- Try: Build something big and top-heavy, with floors, then blow out a whole storey halfway up with TNT. Does it all come down without the game stopping for a moment?
 
 Found by the playtester in 1.15, and there before it. When a very large castle fell, one step of the collapse rules took 2.4 seconds on a slow machine with no graphics card. Measure it, then share the work out over several steps or make it cheaper, without changing what falls.
+
+Measured on a slow machine, 2 January 2027, with a keep of 30,000 blocks cut at half its height: the worst step went from 92 to 21 milliseconds, and from 141 to 35 with iron walls. The same blocks fall. Three things did it: reading the world a chunk at a time, looking only near new gaps instead of at everything already falling, and working out at most about 200 columns of smashed blocks in a step.
 
 ### 1.31 Fix: a few things may still flash too much
 
@@ -372,11 +373,14 @@ Found by Ben playing 1.4, 2 January 2027: "single click digging and chopping of 
 
 Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "Under the sea" in DESIGN.md. A first step that only changes how it looks: seaweed, kelp, coral, shells, rocks and patches of sand, different in warm and cold seas and deep and shallow water, and worked out from the seed. Nothing that moves yet. Keep it running smoothly, and check that plants under water don't leave pockets of air.
 
+Where it's at: built on branch `1.36-sea-bed`, with its recording. The second agent passed everything except flicker beside thick coral. That's fixed (48% down to 19%), and it only needs to confirm that.
+
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 1.33
+- Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
 
 Ben's request after playing 1.6, 2 January 2027, and Samuel agreed the same day. Two parts, and they can be two pull requests:
 
@@ -413,6 +417,8 @@ Found by the playtester in 1.31, and on `main` before it. A tall building with o
 
 Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second wait after going down, and gives back full health. It also ends a raid and mends the Heartstone. Save the player's health and any wait that's left, how much of the Heartstone is left, and the raiders and where they are, with a new save version, and keep old saves opening. Remember the chosen shape too: it goes back to a full block after a reload, although the chosen block is kept.
 
+Where it's at: built on branch `1.40-reload`. Still needs its second agent and pictures in `public/built/1.40/`.
+
 ### 1.41 Fix: TNT at your feet on snow flashes too much
 
 - Status: Ready to play, 2027-01-01
@@ -426,9 +432,10 @@ While there: in a small window, the words under the Heartstone wrap onto two lin
 
 ### 1.42 See further, with a slider
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.34
+- Try: Climb a hill and move the 'See how far' slider in the settings. Is the usual distance right? Does the game stay smooth at the furthest?
 
 Ben's request after playing, 2 January 2027: "Can we extend the fog a bit further out when on land so we can see a bit further, can we get this on an adjustable slider". Everything fades into the sky at 128 blocks now (`viewDistance` in `src/data/tuning.json`, in chunks). Add a slider beside the other two in the settings, remembered on that computer, and make the usual distance a bit further if the game stays smooth. Measure how long frames take and how much memory it uses at each end of the slider. Under water stays as it is.
 
@@ -450,15 +457,16 @@ Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra bi
 
 ### 1.45 A compass
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.1
+- Try: Place the Heartstone, walk well away from it, then use the compass to find your way home. Is it easy to read, and does it get in the way?
 
 Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
 
 ### 1.46 Mock-ups: land with softer edges
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 1.11
 
@@ -492,6 +500,14 @@ Samuel's request, 2 January 2027: put all the buildings into the world now, with
 - Needs: 1.22
 
 Samuel's request, 2 January 2027, with 1.48. Villages with nobody in them, placed by the rules under "Villages" in DESIGN.md. There's only one village design so far, `BASES.village` in `concepts/bases/examples.ts`, so it needs to come out different from each seed first, as the enemy bases do. People, trade and jobs come later.
+
+### 1.50 Mock-ups: softer buildings
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 1.14
+
+Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a bit less minecrafty.. as with the rounded landscapes, just smoothing off this blocks so it feels more cohesive and genuinely unique not a minecraft knock off". Make before and after pictures of the designs in 1.14, without changing the game: worn, rounded edges on stone and timber, and roofs drawn as real slopes instead of steps. It would be for every block, because a prefab turns into ordinary blocks once it's placed. The grid, the shapes' names and the collapse rules stay as they are. Goes with 1.46, so the land and the buildings match.
 
 ## Stage 1, step 2: raiders
 
@@ -540,7 +556,7 @@ Carry TNT to supports and bring walls down.
 
 ### 2.5 Ballista
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3
 
@@ -629,7 +645,7 @@ Found by Ben playing 2.2, 2 January 2027: the death notice is "a bit anticlimact
 
 ### 2.14 Damage types, and the spear
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.3, 2.8
 
@@ -668,21 +684,26 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
 
+Since 2 January 2027 the limit is 75% (see DESIGN.md), and the figures here are under it. Ask Samuel whether it still needs fixing.
+
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
 
 Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get immediately in, swords barely hurt them yet they insta break wood, 4-5 hit iron", and "I also got killed after only 3 hits". One blow does 6 damage, which is all that wood can take. Make their axes much weaker against walls, the sword and bow stronger against them, and their hits on players lighter. Check how long five of them take to get through one thickness of each material, and that they still get in everywhere in the end. Also make getting back up quicker: Ben asked for 3 to 5 seconds instead of 10. The numbers are in `src/data/tuning.json`.
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
 
 Ben's request after playing, 2 January 2027: "the durability of the more developed/harder blocks needs to be tougher too, its still a bit light. even if the blast radius is the same but blocks slowly deteriorate with each blast and instead of resetting they stay at that durability unless repaired". A blast now either destroys a block or leaves it untouched. Instead, every built block within the blast radius takes damage, more the closer it is, and the damage adds up and stays. Starting point: one TNT right beside it still breaks stone, fortified stone takes two and iron three. The cracks show how much is left. The damage is kept in `src/world/falling.ts` already, for landings and raiders' axes, and is saved. Check 1.7's collapses still feel the same, because toughness also decides what a landing smashes.
+
+Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 
 ### 2.21 A builder's hammer
 
@@ -702,9 +723,10 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
+- Try: Place the Heartstone and press G. Hit a raider with the sword and the bow. Can you read how hurt they are, and how the Heartstone is doing?
 
 Ben's request, 2 January 2027: "a togglable setting to view an enemies health when they're damaged". A small bar over the head of anyone who's been hurt, which fades away after a few seconds without a hit. A switch in the settings turns it off, and the game remembers it on that computer.
 
@@ -712,9 +734,10 @@ The Heartstone needs the same. Ben asked for "a health status of the heartstone"
 
 ### 2.24 Fix: backwards axes, silent blocks and a jump that clips
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Players
 - Needs: 2.3
+- Try: Place a few different blocks and jump up onto them. Then press G and watch a raider swing. Do the blocks sound right, does the jump still clip, and do the axes look right?
 
 Three small things Ben found while playing, 2 January 2027:
 
@@ -724,9 +747,10 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
+- Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
 
 Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite right it looks like he's trying to stab someone with a dagger.. not swiftly swing a sword... also his wrist.... that does not look healthy". At rest, the forearm runs into the back of the hand at a sharp angle instead of lining up behind the grip. Give the arm a natural pose, both at rest and all the way through each cut, and measure how far the wrist bends. Each cut should be wide, led by the edge, with the blade trailing behind the hand and then whipping through. It has to stay within "No strobing" in DESIGN.md, and swing as quickly as it does now.
 
@@ -734,11 +758,23 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 - Status: To do
 - Area: World
-- Needs: 1.14, 3.11
+- Needs: 1.14, 1.22, 3.11
 
 Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
+Samuel agreed on 2 January 2027 that Ben's Claude builds this.
+
+### 2.27 Safe while you get back up
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Players
+- Needs: 2.19
+
+Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
+
 ## Stage 1, step 3: the loop
+
+From 1.22, which is nearly finished: it moves the designs into `src/world/kit/`, adds game blocks for everything in them, and `stored` in `convert.ts` there turns a design into blocks that stand up under the game's rule. Build this on top of that.
 
 ### 3.1 Inventory and weight
 
@@ -974,4 +1010,3 @@ Claude: ask the brothers about these, don't choose for them. Once decided, write
 
 1. What order is everything crafted in? Which pickaxe gathers what is settled: see "Tools" in DESIGN.md. The point marked *(proposed)* there is still open, and Samuel hasn't seen the two above it.
 2. What should the game be called in the end? Keepfall is the name for now. Choose the real one before sharing the game widely.
-3. Should water flow into holes beside it? Now it stays where it is, so digging or using TNT under water leaves a hole full of air. Flowing in would fill moats dug beside a river, and would flood tunnels.

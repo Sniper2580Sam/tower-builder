@@ -1,5 +1,5 @@
 // Ten small landmarks for the wild land, item 1.26. Each is made from a seed, so no two are quite the same, and has
-// something tall that can be recognised from about 110 blocks away, where the haze starts.
+// something tall that can be recognised from far off, before the haze hides it.
 import { randomFrom } from '../noise';
 import { chimney, hip, house } from './buildings';
 import { Build, turn, WAYS } from './grid';

@@ -1,8 +1,8 @@
 import type { Place, Places } from '../world/places';
 import type { Answer, Ask } from '../world/places.worker';
 
-/** How far ahead of the player to start making places, in blocks. Land is drawn from about 130 blocks away. */
-const AHEAD = 260;
+/** How far beyond the land that's drawn to start making places, in blocks. */
+const AHEAD = 130;
 
 /**
  * Has nearby places made in the background before the player can see them. If one isn't ready in time, or the browser can't
@@ -19,12 +19,12 @@ export function createAhead(seed: number, places: Places) {
   worker?.addEventListener('error', () => { worker = null; });
   let last = '';
   return {
-    /** Call often, with where the player is. */
-    look(x: number, z: number): void {
-      const here = `${x >> 4},${z >> 4}`;
+    /** Call often, with where the player is and how far away the land is drawn, in blocks. */
+    look(x: number, z: number, far: number): void {
+      const here = `${x >> 4},${z >> 4},${far}`;
       if (!worker || here === last) return;
       last = here;
-      for (const place of places.near(x, z, AHEAD)) {
+      for (const place of places.near(x, z, far + AHEAD)) {
         const key = `${place.x},${place.z}`;
         if (asked.has(key) || places.isMade(place)) continue;
         asked.set(key, place);

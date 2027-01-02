@@ -1,5 +1,5 @@
 import { BLOCK } from './blocks';
-import { blockIndex, HEIGHT } from './generate';
+import { blockIndex, CHUNK, HALF, HEIGHT } from './generate';
 import { MATERIAL, WET } from './materials';
 import { FITTING, joins, UP } from './shapes';
 
@@ -31,6 +31,8 @@ export interface Blocks {
   get(x: number, y: number, z: number): number;
   form?(x: number, y: number, z: number): number;
   forms?(cx: number, cz: number): Uint8Array | undefined;
+  /** A whole chunk at once, in the order of blockIndex. Much quicker than get(), if there is one. */
+  chunk?(cx: number, cz: number): Uint8Array;
 }
 export interface EditableBlocks extends Blocks { set(x: number, y: number, z: number, block: number, form?: number): boolean }
 
@@ -48,9 +50,11 @@ const REACH = spans.reduce((a, b) => (a * b) / divisor(a, b), 1);
 /** How much reach one step sideways uses, by block number. 0 for anything that isn't built. */
 const STEP = new Uint16Array(256);
 MATERIAL.forEach((m, block) => { if (m?.span) STEP[block] = REACH / m.span; });
-const isTerrain = (block: number) => MATERIAL[block]?.kind === 'terrain' || MATERIAL[block]?.kind === 'log';
-const isLog = (block: number) => MATERIAL[block]?.kind === 'log';
-const isLeaves = (block: number) => MATERIAL[block]?.kind === 'leaves';
+/** 1 for each kind, by block number. These are asked about so often that looking up the material each time is slow. */
+const [TERRAIN, LOG, LEAVES] = [['terrain', 'log'], ['log'], ['leaves']].map((kinds) => Uint8Array.from({ length: 256 }, (_, block) => Number(kinds.includes(MATERIAL[block]?.kind ?? '')))) as [Uint8Array, Uint8Array, Uint8Array];
+const isTerrain = (block: number) => TERRAIN[block] === 1;
+const isLog = (block: number) => LOG[block] === 1;
+const isLeaves = (block: number) => LEAVES[block] === 1;
 
 /** Fittings weigh so little that they reach as far as iron, whatever they're made of. */
 const FITTING_STEP = REACH / 8;
@@ -66,6 +70,8 @@ interface Column {
   used: Uint16Array;
   /** Terrain below this height runs unbroken down to the bottom of the world. */
   groundTop: number;
+  /** There's nothing but air from this height up. */
+  top: number;
   /** Steps from the nearest change. */
   far: number;
   sides: (Column | undefined)[];
@@ -96,13 +102,18 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
     let column = columns.get(key);
     if (!column) {
       const blocks = new Uint8Array(HEIGHT);
-      for (let y = 0; y < HEIGHT; y++) blocks[y] = world.get(x, y, z);
+      // Outside the world it's all air.
+      const cells = Math.max(x, -x - 1, z, -z - 1) < HALF ? world.chunk?.(x >> 4, z >> 4) : undefined;
+      if (cells) for (let y = 0, at = blockIndex(x & 15, 0, z & 15); y < HEIGHT; y++, at += CHUNK * CHUNK) blocks[y] = cells[at]!;
+      else for (let y = 0; y < HEIGHT; y++) blocks[y] = world.get(x, y, z);
       let groundTop = 0;
-      while (groundTop < HEIGHT && isTerrain(blocks[groundTop]!)) groundTop++;
+      while (groundTop < HEIGHT && TERRAIN[blocks[groundTop]!]) groundTop++;
+      let top = HEIGHT;
+      while (top > groundTop && blocks[top - 1] === BLOCK.air) top--;
       const all = world.forms?.(x >> 4, z >> 4);
       const forms = all ? new Uint8Array(HEIGHT) : null;
       if (forms) for (let y = 0; y < HEIGHT; y++) forms[y] = all![blockIndex(x & 15, y, z & 15)]!;
-      column = { x, z, blocks, forms, used: new Uint16Array(HEIGHT).fill(UNSUPPORTED), groundTop, far: Infinity, sides: [] };
+      column = { x, z, blocks, forms, used: new Uint16Array(HEIGHT).fill(UNSUPPORTED), groundTop, top, far: Infinity, sides: [] };
       columns.set(key, column);
     }
     return column;
@@ -184,7 +195,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   let edge: Column[] = [];
   for (let i = 0; i < queue.length; i++) {
     const column = queue[i]!;
-    for (let y = column.groundTop; y < HEIGHT; y++) {
+    for (let y = column.groundTop; y < column.top; y++) {
       const step = stepAt(column, y);
       if (!step) continue;
       if (step * span < REACH) {
@@ -239,7 +250,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   const isGround = (column: Column, y: number) => isTerrain(column.blocks[y]!) && !lumpAt(column, y);
   function spreadSupport(): void {
     for (const column of inReach) {
-      for (let y = column.groundTop; y < HEIGHT; y++) {
+      for (let y = column.groundTop; y < column.top; y++) {
         const step = stepAt(column, y);
         if (!step) continue;
         if (y === 0 || (isGround(column, y - 1) && touching(column, y - 1, column, y, UP))) support(column, y, 0);
@@ -301,7 +312,7 @@ export function findFalling(world: Blocks, changed: Iterable<Changed>): FallingB
   const fall = (column: Column, y: number) => falling.push({ x: column.x, y, z: column.z, block: column.blocks[y]!, form: column.forms?.[y] || undefined });
   for (const column of inReach) {
     if (column.far > span) continue;
-    for (let y = column.groundTop; y < HEIGHT; y++) {
+    for (let y = column.groundTop; y < column.top; y++) {
       if (STEP[column.blocks[y]!] && column.used[y] === UNSUPPORTED) fall(column, y);
     }
   }
