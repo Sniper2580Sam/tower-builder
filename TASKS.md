@@ -516,9 +516,10 @@ Ben's request, 2 January 2027: "Can we adjust the prefabs slightly so they're a 
 
 ### 1.51 Softer edges on the land
 
-- Status: In progress, Ben, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Art and sound
 - Needs: 1.46
+- Try: Walk up some hills, dig a few holes and look at the shore. Is this the right amount of soft, and does the game still run smoothly?
 
 Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly softer edge without full slope": the last picture in `public/built/1.46/`, which used a roundness of 0.6 in the rough code on `1.46-mockup-code`. Only how the land is drawn changes. Walking, digging, water, raiders and collapses stay on the grid, and so does the outline round the block you point at. The rough code draws far too much to ship: only round what's close and has an edge, leave flat ground as it is, and measure the time and memory at each "See how far" setting. The edge mustn't crawl or pop as you walk up to it, and there must be no gaps between chunks or beside buildings.
 
