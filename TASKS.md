@@ -23,6 +23,8 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
+- **Samuel:** Ben would like water that flows, with the same rules as Minecraft (1.43), saplings that grow into new trees (3.18), and a few giant trees in a thicker Ancient Forest (1.44). All three are in your area. Are you happy with them?
+- **Samuel:** Ben wants a few ready-made walls, towers and houses that players can place now, from your designs in 1.14, instead of waiting for 3.3. See 2.26. Would your Claude like to build it, or may Ben's?
 
 ## Stage 1, step 1: collapse
 
@@ -365,7 +367,7 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.33
 
@@ -373,6 +375,8 @@ Ben's request after playing 1.6, 2 January 2027, and Samuel agreed the same day.
 
 - **Rougher holes.** A blast leaves a perfectly round hole, which "looks too uniform". Make the edge ragged and a little different each time.
 - **Lit TNT moves.** Once lit, it stops being a fixed block and becomes a loose object, so an earlier blast throws it before it goes off, "creating more chaos". It falls, bounces a little and stops against walls. It goes off when its fuse runs out, not when it lands, which replaces "Lit TNT that falls goes off where it lands" in DESIGN.md. That's Claude's reading of Ben's request, so check it with him when he plays it. TNT set off by another blast goes off within 0.26 seconds now, too soon to travel far, so give it a longer, slightly varied fuse. Starting point: 0.5 to 1 second, in `src/data/tuning.json`. Whatever it was holding up loses its support when it's lit.
+
+Ben played it again on 2 January 2027: "TNT explosions are still creating perfect holes there's no randomness to the explosions at all. Also dirt should be less blast tolerant than stone etc." So a blast digs further into dirt, sand and snow than into rock. Both are 2.3 blocks now (`blastDigs`).
 
 Work out the differences from the place and the world's seed, not `Math.random`, so that every player in stage 3 sees the same blast. Keep the size of a blast about the same, so players can still judge a safe distance. Hitting lit TNT still puts it out, and something heavy landing on it still sets it off. `createTnt` needs the world's seed passed in. Loose TNT isn't a block, so make sure a save (1.15) doesn't lose it. A row no longer goes off in a neat wave, so once 1.31 is in, measure it again against "No strobing" in DESIGN.md, and keep it running smoothly with many lit at once.
 
@@ -412,6 +416,51 @@ Found by the playtester in 1.15, 2 January 2027. Reloading skips the 10 second w
 Found by the playtester in 2.13, and on `main` before it. Three TNT going off beside the player on snow by day measured 27 to 78% of the worst part of the screen, depending on which way they were thrown. At night it was 13 to 14%. The player is thrown about, so white snow, dark dirt and sky swap places quickly. The limit is 25%: see "No strobing" in DESIGN.md. Try one TNT as well, and sand. Letting the view follow gently, as it already does for longer chains, may be enough.
 
 While there: in a small window, the words under the Heartstone wrap onto two lines and change with every waggle of the mouse. Steady them the way `src/render/steady.ts` steadies the see-through copy.
+
+### 1.42 See further, with a slider
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 1.34
+
+Ben's request after playing, 2 January 2027: "Can we extend the fog a bit further out when on land so we can see a bit further, can we get this on an adjustable slider". Everything fades into the sky at 128 blocks now (`viewDistance` in `src/data/tuning.json`, in chunks). Add a slider beside the other two in the settings, remembered on that computer, and make the usual distance a bit further if the game stays smooth. Measure how long frames take and how much memory it uses at each end of the slider. Under water stays as it is.
+
+### 1.43 Water that flows
+
+- Status: To do
+- Area: World
+- Needs: 1.8
+
+Ben's request after playing, 2 January 2027: "Problably need to add some water mechanics here too - can you copy minecraft's water mechanic for simplicity". Dig beside a lake now and the water stands there like a wall. Starting point, the same rules as Minecraft: water falls straight down, spreads up to seven blocks sideways over flat ground, getting shallower, goes towards the nearest drop first, and dries up when it's cut off from its source. The sea, lakes and rivers never run out. Work out what this means for moats, which could now be filled or drained, for raiders who cross them, for TNT beside water, for swimming and for saving. Only a limited number of blocks should change each step, so that a flood never slows the game down. This replaces "Water is still at first" in DESIGN.md. *(details proposed)*
+
+### 1.44 Giant trees, and a thicker Ancient Forest
+
+- Status: To do
+- Area: World
+- Needs: 1.8, 1.30
+
+Ben's request, 2 January 2027: "can we add a few ginourmous trees or an extra biome that's ultra dense with vegetation. the big trees can act like a land mark. think the big tree in the avatar movies - or close to that scale". Starting point: instead of a seventh biome, make the Ancient Forest the overgrown one, with more trees, ferns, hanging vines and undergrowth, and keep its clearings to build in. A few giant trees grow there, and very rarely one stands alone elsewhere. The world is 128 blocks tall and the ground is at about 60, so a giant can be 50 to 60 blocks high, with a trunk 8 to 10 across, roots to walk under, and a crown about 50 across with branches wide enough to build on. Something must show that it's there from far beyond the fog, or it's no use as a landmark. Nobody should be able to bring one down by accident, and a giant that does fall mustn't stop the game: see 1.30. Trees reach into the next chunk, so look at the limit at the top of `src/world/trees.ts`. *(details proposed)*
+
+### 1.45 A compass
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 2.1
+
+Ben's request, 2 January 2027: "Can we add a togglable compass at the top so we can help keep track of where we are?" A slim strip along the top of the screen that slides as the player turns, with N, E, S and W. It also marks the way home to the Heartstone and how far it is. A switch in the settings turns it off, and the game remembers it on that computer. Ben chose markers first and a map later: 3.16 is the map. It must still be readable over snow, at night and in a storm, and mustn't cover the Heartstone's warning. *(the Heartstone marker is proposed)*
+
+### 1.46 Mock-ups: land with softer edges
+
+- Status: To do
+- Area: Art and sound
+- Needs: 1.11
+
+Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so it feels less minecrafty - similar to enshrouded, still grid world but smoothed off terrain edges etc." Make pictures of two versions in the real game, for the brothers to choose from, without changing the game yet:
+
+1. **Soft edges.** The land is still steps, with its corners and lips rounded and worn. Only how it looks changes.
+2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
+
+What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
 
 ## Stage 1, step 2: raiders
 
@@ -620,13 +669,43 @@ Ben's request, 2 January 2027: a way to take out a misplaced block without TNT o
 
 Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a tool "feels too quick. defeats the purpose of grinding for the tools", and "idealy iron should only be breakable by tnt or higher level tools". Ben chose 3 hits for wood and 5 for stone earlier the same day, so this replaces that. Make wood take a couple of seconds and stone several. Iron can't be broken by hand at all: the hammer (2.21) takes back a misplaced one. Soft ground and leaves stay quick. 3.15 adds the tools.
 
-### 2.23 Health shown over enemies
+### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
 
 Ben's request, 2 January 2027: "a togglable setting to view an enemies health when they're damaged". A small bar over the head of anyone who's been hurt, which fades away after a few seconds without a hit. A switch in the settings turns it off, and the game remembers it on that computer.
+
+The Heartstone needs the same. Ben asked for "a health status of the heartstone", and "how does it heal when the raid is complete?" Its health only shows for a few seconds after it's hit. Show it until the Heartstone is whole again, and make it clear when it's mending.
+
+### 2.24 Fix: backwards axes, silent blocks and a jump that clips
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Players
+- Needs: 2.3
+
+Three small things Ben found while playing, 2 January 2027:
+
+- "raiders are holding their axes the wrong way when attaching [attacking]". The blade should lead the swing.
+- "there's no sound when placing blocks everything else is good". Breaking has sounds for each kind of block, and placing has none.
+- "Can we increase the jump heigh by .1 of a block. just feel it clipping slightly and feels a bit unnatural". It's `jumpHeight` in `src/data/tuning.json`, 1.25 now. Raiders jump with the same number.
+
+### 2.25 Fix: the sword looks like a dagger stab
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 2.8
+
+Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite right it looks like he's trying to stab someone with a dagger.. not swiftly swing a sword... also his wrist.... that does not look healthy". At rest, the forearm runs into the back of the hand at a sharp angle instead of lining up behind the grip. Give the arm a natural pose, both at rest and all the way through each cut, and measure how far the wrist bends. Each cut should be wide, led by the edge, with the blade trailing behind the hand and then whipping through. It has to stay within "No strobing" in DESIGN.md, and swing as quickly as it does now.
+
+### 2.26 Ready-made walls, towers and houses
+
+- Status: To do
+- Area: World
+- Needs: 1.14, 3.11
+
+Ben's request, 2 January 2027: "what ever happened to the prefab buildings too? Would be good to have basic houses, walls etc pre-done". The designs are in `concepts/bases/` (1.14), but placing one in the game only comes with the forge and lumber mill (3.3), after the inventory. This brings a few basic ones forward, free to place until materials arrive: a length of wall with a walkway, a corner, a gate, a tower and a small house. Choose one, see a see-through copy snap to the grid, turn it with a key, and place it. It won't go where it can't stand up, or where something's in the way. Once it's placed, it's ordinary blocks: it can be added to, taken apart, damaged and knocked down. It makes raids much quicker to try out, so it's worth having before 2.7. *(details proposed)*
 
 ## Stage 1, step 3: the loop
 
@@ -771,6 +850,14 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 - Try: Build a wall two thick from stone and one from fortified stone, and set off one TNT against each. Is it worth having, and can you tell the two apart at a glance?
 
 Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
+
+### 3.18 Saplings, and trees that grow
+
+- Status: To do
+- Area: World
+- Needs: 3.1, 3.9
+
+Ben's request, 2 January 2027: "We also need tree replantability - ie sapling drops and growing mechanisms". Leaves sometimes drop a sapling of their own kind of tree. Plant it on soil with open sky above and it grows into that tree after a while, if there's room. A growing tree never pushes through something that players built. Trees grow while the players are away too. *(details proposed)*
 
 ## Stage 1, step 4: villages
 
