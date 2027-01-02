@@ -706,7 +706,7 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. Follow "Weapons" 
 
 ### 2.15 Battle axe
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.14
 
