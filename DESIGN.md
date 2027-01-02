@@ -506,7 +506,7 @@ The rest of this part is *(proposed)*, from a review on the same day. Samuel ask
 - **How rare:** 10% at Frontier bases, 25% at Strongholds, 40% at Citadels and always at Dominions, with "Luck evens out" from section 6. Players pick one of two.
 - **Enchanting** stays separate: it's made, not found, and gives quiet, lasting things instead of damage.
 
-**Special arrows** *(proposed)*, instead of magic spells: one kind for each upgrade, ten carried at most.
+**Special arrows** instead of magic: fire with iron gear, frost with steel and lightning with diamond. (Samuel's decision, 2 January 2027. Ben hasn't answered yet.) The details are *(proposed)*, and so is carrying ten at most.
 
 - **Fire** with iron, once blocks burn (2.11). It burns a few blocks and goes out, and never burns loot, because Frontier bases are all logs.
 - **Frost** with steel: slows one enemy for three seconds, and doesn't add up.
