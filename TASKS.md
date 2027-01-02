@@ -22,6 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+- **Samuel and Ben:** Should undermined rock fall? Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
 
@@ -777,6 +778,14 @@ Found by the playtester in 2.19: raiders can hit you while the screen is still c
 - Needs: 2.8, 2.24
 
 Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
+
+### 2.29 Fix: the view sticks after looking too far up on a ballista
+
+- Status: To do
+- Area: Players
+- Needs: 2.5
+
+Found while checking 2.5. On a ballista the view stops where the bow does, but the mouse keeps counting. After looking all the way up, you have to bring the mouse back a fair way before the view moves, and letting go makes the view jump. Stop the look itself at the bow's limit while someone is on one.
 
 ## Stage 1, step 3: the loop
 
