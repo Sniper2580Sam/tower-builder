@@ -267,6 +267,10 @@ Samuel's answers, 1 January 2027, except where marked.
 - A save is the seed plus everything that has changed: blocks, and later players, storage and bases. *(proposed)*
 - Reloading the page changes nothing: a save also keeps the player's health, air and any wait to get back up, a fall that hasn't landed, how much of the Heartstone is left, and a raid that's going on. *(proposed)*
 - Online, the server holds the real world and runs the rules. Browsers send what their player does and show the result. *(proposed)*
+  - What you build or break shows straight away on your own screen. If someone else got there first, the server's answer wins and yours is undone. *(proposed)*
+  - The server decides what falls and what a blast destroys, and everyone is told the same, so it never depends on whose computer is faster. *(proposed)*
+  - The world stands still while nobody is in it, and carries on while you're looking at the menu. *(proposed)*
+  - The server runs on a PC of Samuel's that's always on, so there's nothing to pay for (Samuel, 2 January 2027).
 - Worlds aren't saved in GitHub: the game would need a key that anyone could take from the page. GitHub holds the server's code and sets it up. *(proposed)*
 - Before then, a solo world is saved in the player's own browser, and can be downloaded as a file and opened on another computer. *(proposed)*
 - A player can have several worlds and switch between them. Each gets a made-up name from its seed, such as Falconstead. A new world can be given a seed, which can be words, or left to chance. *(proposed)*

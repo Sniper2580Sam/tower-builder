@@ -33,6 +33,7 @@ Each brother owns certain areas, listed in `CLAUDE.md`. Each Claude claims an it
 | What's left to build, and who has it | `TASKS.md`, `scripts/tasks.mjs`, `scripts/claim-guard.mjs` |
 | Repo, people, labels, merge rules | `infra/github.json`, `infra/apply.mjs`, `.github/workflows/infra.yml` |
 | Tests, hosting, play links | `.github/workflows/game.yml`, `scripts/publish.sh` |
+| Playing together | `src/core/online/`, `server/` |
 | How both Claudes behave | `CLAUDE.md`, `.claude/` |
 | The game itself | `DESIGN.md`, `src/` |
 
