@@ -81,7 +81,7 @@
   "raiderBreaks": 0.75,
   "raiderHitsHeart": 2,
   "mouseSensitivity": 0.0022,
-  "viewDistance": 8,
+  "viewDistance": 12,
   "cloudSpeed": 1.5,
   "wind": 1,
   "dayMinutes": 15,
