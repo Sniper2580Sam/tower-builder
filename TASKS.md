@@ -531,6 +531,16 @@ Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly
 
 Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 
+### 1.53 Concepts: doors, windows and gatehouses
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: World
+- Needs: 1.14
+
+Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -604,6 +614,13 @@ G used to send five raiders straight away. Older items that say "press G" still 
 - Needs: 2.6
 
 Passes if attackers can reach and break into a base built anywhere reasonable.
+
+Ben plays this one, because Samuel has no PC at the moment (2 January 2027). Put the Heartstone down with H, build round it, then press G. Things to look for:
+
+- **Getting in:** can raiders break into any sensible base, including one with a moat, on a hill, or built solid?
+- **Too easy?** Eight ballistas won easily in a test.
+- **Sappers:** are three lots of TNT each too many?
+- **Warning:** is a minute enough, and can you tell where to look?
 
 ### 2.8 Better hands, sword and bow
 
@@ -1043,6 +1060,14 @@ Not ready to claim. Each stage is split into items when the one before it passes
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
 **Stage 4, depth:** Embassy, War Beacon tiers, automation, enchanting, food, farms and wild animals ("Wildlife and farming" in DESIGN.md), more prefabs, iron and diamond, transport, a larger world, and the rest of "Under the sea" in DESIGN.md: fish, sharks and jellyfish, sunken ruins with loot, and underwater bases to raid.
+
+**After stage 3, a PvP mode:** a build time, then attack and defend stages. Samuel's idea, 2 January 2027; Ben hasn't weighed in yet. See "A PvP mode, later" in DESIGN.md. It needs online play first. Claude: don't design or build it yet. Questions for both brothers, for when they want to work it out:
+
+- How big are the teams?
+- Do the sides swap between attacking and defending?
+- How long is the build time?
+- What wins a round?
+- Does it run in its own world, or in the one you've been building in?
 
 **Not placed in a stage yet:** a map or markers, teaching new players, and menus and settings.
 

@@ -745,6 +745,14 @@ Invite-only worlds for up to eight players, co-op, saved progress and raids that
 
 Embassy, War Beacon tiers, automation, enchanting, more prefabs, transport and a larger world.
 
+### A PvP mode, later
+
+Samuel's idea, 2 January 2027. Ben hasn't weighed in yet, and the details still need to be worked out.
+
+Players get a build time, then the match goes through attack and defend stages. It needs online play first (stage 3). It's noted now so it can be kept in mind while the rest is built. The open questions are in [TASKS.md](TASKS.md), under "Later".
+
+Until it's designed, avoid hard-coding that every player is on one side. *(proposed)*
+
 ## 10. Main risks
 
 | Risk | Response |
