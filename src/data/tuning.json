@@ -6,7 +6,7 @@
   "crouchEye": 1.2,
   "groundGrip": 14,
   "airGrip": 3,
-  "jumpHeight": 1.25,
+  "jumpHeight": 1.35,
   "lateJump": 0.1,
   "stepUp": 0.55,
   "stepSmooth": 14,
