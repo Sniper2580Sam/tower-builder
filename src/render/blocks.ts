@@ -279,7 +279,7 @@ function bendAt(here: number, side: number): { bend: Bend; pins: number; edges: 
     land |= HIDES[block]! << i;
     pins |= PINS[block]! << i;
   }
-  const bend = bendFor(land);
+  const bend = bendFor(land, side === 2 ? 1 : side === 3 ? -1 : 0);
   if (!bend.edges || pins & bitFor(0, 0, 1)) return null;
   let { edges } = bend;
   if (pins) for (let edge = 0; edge < 4; edge++) if (pins & BESIDE[edge]!) edges &= ~(1 << edge);

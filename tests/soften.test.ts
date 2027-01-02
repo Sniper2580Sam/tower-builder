@@ -1,3 +1,4 @@
+import { Box3, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { chunkShapes } from '../src/render/blocks';
 import { bendFor, bitFor, CUTS, fillFor, MOST } from '../src/render/soften';
@@ -12,11 +13,11 @@ const from = (height: (u: number, v: number) => number) => {
   return land;
 };
 const many = CUTS.length;
-const moveAt = (land: number, row: number, column: number) => [...bendFor(land).moves.slice((row * many + column) * 3, (row * many + column) * 3 + 3)];
+const moveAt = (land: number, row: number, column: number) => [...bendFor(land, 1).moves.slice((row * many + column) * 3, (row * many + column) * 3 + 3)];
 
 describe('softer land', () => {
   it('leaves flat ground alone', () => {
-    const { edges, moves, rough } = bendFor(from(() => 0));
+    const { edges, moves, rough } = bendFor(from(() => 0), 1);
     expect(edges).toBe(0);
     expect([...moves].every((by) => by === 0)).toBe(true);
     expect([...rough].every((one) => one === 0)).toBe(true);
@@ -27,13 +28,13 @@ describe('softer land', () => {
     expect(moveAt(lip, 2, many - 1)[2]).toBeLessThan(-0.1);
     expect(moveAt(foot, 2, many - 1)[2]).toBeGreaterThan(0.1);
     // The left edge is further from the step than the box reaches, but the top and bottom run into it.
-    expect(bendFor(lip).edges).toBe(1 | 2 | 4);
+    expect(bendFor(lip, 1).edges).toBe(1 | 2 | 4);
   });
   it('never moves an edge that carries on flat, or anything too far, in any arrangement', () => {
     for (let heights = 0; heights < 3 ** 8; heights += 7) {
       const around = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (Math.floor(heights / 3 ** i) % 3) - 1);
       const land = from((u, v) => (u || v ? around[((v + 1) * 3 + u + 1) - Number(v * 3 + u > 0)]! : 0));
-      const { edges, moves } = bendFor(land);
+      const { edges, moves } = bendFor(land, 1);
       expect(Math.max(...moves.map(Math.abs))).toBeLessThanOrEqual(MOST + 1e-5);
       for (let i = 0; i < many; i++) for (const [edge, row, column] of [[0, 0, i], [1, i, many - 1], [2, many - 1, i], [3, i, 0]] as const) if (!(edges & (1 << edge))) expect(moveAt(land, row, column).every((by) => by === 0)).toBe(true);
     }
@@ -99,5 +100,63 @@ describe('the softened land', () => {
     // The outside of the nine chunks is open, because the next ones aren't drawn.
     const inside = (key: string) => key.split(' ').every((at) => { const [x, , z] = at.split(',').map(Number); return x! > -CHUNK + 1 && x! < CHUNK * 2 - 1 && z! > -CHUNK + 1 && z! < CHUNK * 2 - 1; });
     expect([...open].filter(([key, left]) => left !== 0 && inside(key)).map(([key]) => key).slice(0, 5)).toEqual([]);
+  });
+
+  it('never comes near anyone\'s eyes, however tightly they dig', () => {
+    // A lump of rock, full of small holes, tunnels and shafts.
+    const holes: Land = {
+      chunk: (cx, cz) => {
+        const cells = new Uint8Array(CHUNK * CHUNK * HEIGHT);
+        for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) for (let y = 0; y < 24; y++) {
+          const [wx, wz] = [cx * CHUNK + x, cz * CHUNK + z];
+          const open = y > 1 && (chance(wx, wz, Math.floor(y / 2)) < 0.3 || chance(wx, wz * 3, y + 40) < 0.12 || chance(Math.floor(wx / 3), Math.floor(wz / 3), Math.floor(y / 3) + 90) < 0.15);
+          cells[blockIndex(x, y, z)] = open ? BLOCK.air : BLOCK.rock;
+        }
+        return cells;
+      },
+      start: () => ({ x: 0.5, y: 30, z: 0.5 }),
+    };
+    const world = new World(holes);
+    const shape = chunkShapes(world, 0, 0, undefined, true).solid!;
+    const [position, soft, index] = [shape.getAttribute('position').array, shape.getAttribute('soft').array, shape.getIndex()!.array];
+    const near = new Map<string, Triangle[]>();
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => new Vector3(...[0, 1, 2].map((axis) => position[index[i + k]! * 3 + axis]! + soft[index[i + k]! * 4 + axis]! / 127 * MOST) as [number, number, number]));
+      const box = new Box3().setFromPoints([a!, b!, c!]).expandByScalar(0.6);
+      for (let x = Math.floor(box.min.x); x <= box.max.x; x++) for (let y = Math.floor(box.min.y); y <= box.max.y; y++) for (let z = Math.floor(box.min.z); z <= box.max.z; z++) {
+        const key = `${x},${y},${z}`;
+        if (!near.has(key)) near.set(key, []);
+        near.get(key)!.push(new Triangle(a, b, c));
+      }
+    }
+    const clear = (x: number, y: number, z: number, under: number) => {
+      for (const dx of [-0.299, 0.299]) for (const dz of [-0.299, 0.299]) for (let h = -under + 0.001; ; h += 0.9) {
+        const up = Math.min(h, 0.179);
+        if (world.get(Math.floor(x + dx), Math.floor(y + up), Math.floor(z + dz))) return false;
+        if (up === 0.179) break;
+      }
+      return true;
+    };
+    let [looked, least, where] = [0, 1, ''];
+    const spot = new Vector3();
+    for (let x = 1; x < CHUNK - 1; x++) for (let z = 1; z < CHUNK - 1; z++) for (let y = 2; y < 24; y++) {
+      if (world.get(x, y, z)) continue;
+      for (const fx of [0.3, 0.5, 0.7]) for (const fz of [0.3, 0.5, 0.7]) for (const [eye, under] of [[0.62, 1.62], [0.82, 1.8], [0.2, 1.2], [0.45, 0.45]] as const) {
+        const at = new Vector3(x + fx, y + eye, z + fz);
+        if (!clear(at.x, at.y, at.z, under)) continue;
+        looked++;
+        const middle = new Vector3(x + 0.5, y + 0.5, z + 0.5);
+        const way = at.clone().sub(middle);
+        const ray = new Ray(middle, way.clone().normalize());
+        for (const side of near.get(`${x},${y},${z}`) ?? []) {
+          const far = side.closestPointToPoint(at, spot).distanceTo(at);
+          // Past the surface is as bad as on it.
+          const through = way.length() > 0 && (ray.intersectTriangle(side.a, side.b, side.c, false, spot)?.distanceTo(middle) ?? 9) < way.length();
+          if ((through ? 0 : far) < least) [least, where] = [through ? 0 : far, `${x},${y},${z} ${fx} ${eye} ${fz}`];
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(3000);
+    expect(least, where).toBeGreaterThan(0.1);
   });
 });

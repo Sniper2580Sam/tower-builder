@@ -65,10 +65,19 @@ function fullness(land: number, [u, v, out]: readonly number[]): [number, number
   return sum;
 }
 
-const bends = new Map<number, Bend>();
-/** How a side bends, from which of the blocks around it are solid: see bitFor. */
-export function bendFor(land: number): Bend {
-  const found = bends.get(land);
+/**
+ * How much of its way a point goes when land fills in an inside corner, from which way it faces up or down. Players' eyes can
+ * come within 0.3 of a wall and 0.18 of a ceiling, so there the land can't fill in as far as it does at their feet. Otherwise
+ * they'd see into it in a tunnel.
+ */
+const fillsIn = (up: number) => (up < -0.05 ? 0 : Math.min(1, 0.5 + 0.7 * up));
+/** And it never fills in further than this up from the ground, or out from a wall, for anyone lying there. */
+const [FOOT, SIDEWAYS] = [0.28, 0.17];
+
+const bends = [-1, 0, 1].map(() => new Map<number, Bend>());
+/** How a side bends, from which of the blocks around it are solid: see bitFor. `tilt` is 1 for the top of a block, -1 for the bottom and 0 for the rest, which go up from edge 0 to edge 2. */
+export function bendFor(land: number, tilt: -1 | 0 | 1): Bend {
+  const found = bends[tilt + 1]!.get(land);
   if (found) return found;
   const many = CUTS.length ** 2;
   const bend: Bend = { moves: new Float32Array(many * 3), faces: new Float32Array(many * 3), rough: new Uint8Array(many), middle: 0, edges: 0 };
@@ -77,8 +86,9 @@ export function bendFor(land: number): Bend {
     const i = row * CUTS.length + column;
     const from = [u, v, 0];
     const to = [...from];
-    const before = fullness(land, from)[0];
-    let now = fullness(land, to);
+    const was = fullness(land, from);
+    const before = was[0];
+    let now = was;
     for (let go = 0; go < 6; go++) {
       const steep = now[1] ** 2 + now[2] ** 2 + now[3] ** 2;
       if (steep < 0.02) break;
@@ -87,6 +97,15 @@ export function bendFor(land: number): Bend {
       now = fullness(land, to);
     }
     const size = Math.hypot(now[1], now[2], now[3]);
+    if (before > 0.5 + HAIR) {
+      const rises = tilt ? 2 : 1;
+      // From where it began, because which way it faces can turn sharply on the way.
+      const by = fillsIn(-was[rises + 1]! / Math.max(1e-3, Math.hypot(was[1], was[2], was[3])) * (tilt || 1));
+      for (let axis = 0; axis < 3; axis++) {
+        const most = axis === rises ? FOOT : SIDEWAYS;
+        to[axis] = from[axis]! + Math.max(-most, Math.min(most, (to[axis]! - from[axis]!) * by));
+      }
+    }
     for (let axis = 0; axis < 3; axis++) {
       bend.moves[i * 3 + axis] = Math.round((to[axis]! - from[axis]!) * 1e5) / 1e5;
       bend.faces[i * 3 + axis] = size > 0.1 ? -now[axis + 1]! / size : Number(axis === 2);
@@ -95,7 +114,7 @@ export function bendFor(land: number): Bend {
   }));
   const inner = CUTS.length + 1;
   bend.middle = [inner, inner + 1, inner * 2 - 1, inner * 2].reduce((sum, i) => sum + bend.moves[i * 3 + 2]!, 0) / 4;
-  bends.set(land, bend);
+  bends[tilt + 1]!.set(land, bend);
   return bend;
 }
 
