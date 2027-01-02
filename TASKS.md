@@ -23,7 +23,7 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** The enemy clans (2.30): which do you want? Ben has answered (2 January 2027): he's happy with how the clans look, wants them to hold the enemy bases too, and would build 4 (archer), 2 (shield-bearer) and 8 (ram crew) first. Is that a good place to start, and is there anything you'd change? Once you've said yes, add an item for each.
-- **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
+- **Ben:** In a shared world, how should other players look? For now they take turns as your player, archer, guard and mason from 1.21, and they swing when they hit or build. Would you want names over their heads, something in their hands that matches what they're holding, or a different figure for each of you? It's in your area, so add an item for whatever you'd like (2 January 2027).
 
 ## Stage 1, step 1: collapse
 
@@ -713,7 +713,7 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. Slower than the s
 
 ### 2.16 War hammer
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 2.14
 
@@ -1130,17 +1130,20 @@ Passes if you go back to the village without being told to.
 
 ## Stage 3, step 1: playing together
 
-Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben still has to say what he thinks: see the questions at the top. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
+Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben agreed the same day that Samuel can start on the first step, 5.1. Ask them both again before building any more of it, because it takes time away from raids and gathering. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
 
 ### 5.1 Two players in one world
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.3, 1.4, 1.6, 2.20, 2.21, 2.26
+- Try: Open https://sniper2580sam.github.io/tower-builder/?shared=here&name=Ben in two windows side by side in the same browser. Build a tower in one and knock its legs out in the other. The same blocks should fall in both, and each window should show the other player. Press Esc to let go of the mouse and move to the other window.
 
 A server holds the world and runs the rules, as "Worlds and saving" in DESIGN.md says. Two players see each other move, build, break and knock things down, and what falls is the same for both, even with a slow connection or for someone who joins afterwards.
 
 It stays out of the normal game: playing alone needs no server and doesn't change, and only a special address joins a shared world. Join codes, approving players, saving online, shared raids, health and fights, and putting the server on the internet all come later. Nothing here should make them harder.
+
+How it works is in `src/core/online/`, and `server/README.md` says how to run the server. What isn't shared yet: the Heartstone and raids, which are switched off there, other players' arrows and ballistas, and everyone's health, which each player's own game still looks after.
 
 ## Later
 

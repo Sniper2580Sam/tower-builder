@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build && node scripts/gallery.mjs",
+    "build": "vite build && node scripts/gallery.mjs && vite build --config server/vite.config.ts",
+    "server": "npm run build && node dist/server/server.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "task": "node scripts/tasks.mjs",

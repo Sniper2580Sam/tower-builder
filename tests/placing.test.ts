@@ -200,7 +200,7 @@ describe('putting down a ready-made building', () => {
     const wide = new World(flat);
     putDown(wide, first);
     putDown(wide, { ...first, x: first.x + 27 });
-    expect(spotFor(wide, 'wall', 0, towards(first.x + 7, first.z), tuning)).toMatchObject({ size: [12, 12], closes: false, why: null });
+    expect(spotFor(wide, 'wall', 0, towards(first.x + 7, first.z), tuning)).toMatchObject({ size: [12, 12], closes: false, why: null, over: null });
   });
   it('stops a wall short of anything else that has been built', () => {
     const world = new World(flat);
@@ -208,7 +208,7 @@ describe('putting down a ready-made building', () => {
     putDown(world, first);
     for (let y = 0; y < 4; y++) for (let z = -4; z <= 4; z++) world.set(first.x + 16, FLOOR + y, first.z + z, BLOCK.stone);
     const next = spotFor(world, 'wall', 0, towards(first.x + 8, first.z), tuning)!;
-    expect(next).toMatchObject({ size: [9, 12], closes: false, why: null });
+    expect(next).toMatchObject({ size: [9, 12], closes: false, why: null, over: null });
     putDown(world, next);
     expect(world.get(first.x + 15, FLOOR, first.z)).not.toBe(BLOCK.air);
   });
@@ -217,7 +217,7 @@ describe('putting down a ready-made building', () => {
     for (const way of [0, 1, 2, 3]) {
       const world = new World(flat);
       const middle = { x: 30, y: FLOOR, z: -30 };
-      const corner = { kind: 'corner', biome: 'heartlands', way, size: [a, b], ...middle, joined: null, closes: false, why: null } satisfies Spot;
+      const corner = { kind: 'corner', biome: 'heartlands', way, size: [a, b], ...middle, joined: null, closes: false, why: null, over: null } satisfies Spot;
       const spin = (x: number, z: number): [number, number] => (way === 1 ? [z, -x] : way === 2 ? [-x, -z] : way === 3 ? [-z, x] : [x, z]);
       // One carries on to the west of it, and the other to the north.
       for (const [x, z, by] of [[6 - a - 6, 5, 0], [5, 6 - b - 7, 1]] as const) { const [dx, dz] = spin(x, z); putDown(world, { ...corner, kind: 'wall', size: [12, 12], way: (way + by) & 3, x: middle.x + dx, z: middle.z + dz }); }
@@ -250,7 +250,7 @@ describe('putting down a ready-made building', () => {
   it.each([[1, 9], [3, 4], [0, 12], [2, 7], [9, 1], [4, 12], [12, 4], [12, 2], [1, 3], [3, 1], [2, 2], [0, 3]])('closes a corner even where the walls end only %i and %i from it', (a, b) => {
     const world = new World(flat);
     const middle = { x: 30, y: FLOOR, z: -30 };
-    const wall = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null } as const;
+    const wall = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null, over: null } as const;
     putDown(world, { ...wall, way: 0, x: middle.x - a, z: middle.z + 5 });
     putDown(world, { ...wall, way: 1, x: middle.x + 5, z: middle.z - b - 1 });
     const next = spotFor(world, 'corner', 0, towards(middle.x + 6, middle.z + 7), tuning)!;
@@ -263,9 +263,27 @@ describe('putting down a ready-made building', () => {
       for (let y = 0; y < 6; y++) expect(world.get(at[0], FLOOR + y, at[1])).not.toBe(BLOCK.air);
     }
   });
+  const first = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null, over: null, way: 0, x: 30, z: -30 } as const;
+  it('only ever takes the place of the walls it joins, never of TNT or anything else that was built there', () => {
+    for (const block of [BLOCK.air, BLOCK.tnt, BLOCK.ballista, BLOCK.wood, BLOCK.stone, BLOCK.lamp]) {
+      const world = new World(flat);
+      putDown(world, { ...first, way: 0, x: 28, z: -25 });
+      putDown(world, { ...first, way: 1, x: 35, z: -33 });
+      // On the walkway of the first wall, one block in from its end.
+      world.set(32, FLOOR + 7, -26, block);
+      expect(spotFor(world, 'corner', 0, towards(36, -23), tuning)).toMatchObject({ closes: true, why: block === BLOCK.air ? null : 'built' });
+    }
+    // With no second wall, whatever stands past the far end of a corner is in the way or isn't touched.
+    const world = new World(flat);
+    putDown(world, { ...first, way: 0, x: 24, z: -25 });
+    for (let y = 0; y < 9; y++) for (let x = 31; x < 40; x++) world.set(x, FLOOR + y, -31, BLOCK.wood);
+    const next = spotFor(world, 'corner', 0, towards(31, -23), tuning)!;
+    const before = Array.from({ length: 81 }, (_, i) => world.get(31 + (i % 9), FLOOR + Math.floor(i / 9), -31));
+    if (!next.why) putDown(world, next);
+    expect(Array.from({ length: 81 }, (_, i) => world.get(31 + (i % 9), FLOOR + Math.floor(i / 9), -31))).toEqual(before);
+  });
   it.each([3, 8, 13, 14, 18, 30])('a wall and then a corner always close up with another wall that is %i away', (away) => {
     const world = new World(flat);
-    const first = { kind: 'wall', biome: 'heartlands', size: [12, 12], y: FLOOR, joined: null, closes: false, why: null, way: 0, x: 30, z: -30 } as const;
     putDown(world, first);
     // It runs north from nine blocks up, along a line this far past the end of the first.
     putDown(world, { ...first, way: 1, x: 35 + away, z: -30 - 9 - 6 });
@@ -281,7 +299,7 @@ describe('putting down a ready-made building', () => {
     throw new Error('It never closed');
   });
   it('says what it will do', () => {
-    const spot: Spot = { kind: 'wall', biome: 'heartlands', way: 0, size: [7, 12], x: 0, y: FLOOR, z: 0, joined: 'here', closes: true, why: null };
+    const spot: Spot = { kind: 'wall', biome: 'heartlands', way: 0, size: [7, 12], x: 0, y: FLOOR, z: 0, joined: 'here', closes: true, why: null, over: null };
     expect(spotWords(spot, 'R')).toBe('Fits the gap, 7 long');
     expect(spotWords({ ...spot, closes: false }, 'R')).toBe('Joins the end of the wall, 7 long. R makes it shorter');
     expect(spotWords({ ...spot, kind: 'corner', size: [7, 10] }, 'R')).toBe('Closes the corner. Too short for steps');

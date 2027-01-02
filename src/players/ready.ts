@@ -12,6 +12,7 @@ import { isPlant, MATERIAL, SOLID, WET } from '../world/materials';
 import { WAYS } from '../world/shapes';
 import { allFull } from '../world/solid';
 import type { World } from '../world/world';
+import { PLACEABLE } from './build';
 import { facing, findTarget } from './aim';
 
 // Putting down a whole building at once. The rules, from "Prefab buildings" in DESIGN.md:
@@ -77,8 +78,9 @@ export const whyWords = (why: Why): string => REASONS[why];
 /**
  * Where one would go: its middle, and the height of its first layer. `why` is what's wrong with that place, if anything is.
  * `joined` says which end of which wall it carries on, if it does, and `closes` if it meets another one at its far end too.
+ * `over` is the size a corner would be if it could be that small: see takes().
  */
-export interface Spot extends Cell { kind: Ready; biome: BiomeName; way: number; size: Size; joined: string | null; closes: boolean; why: Why | null }
+export interface Spot extends Cell { kind: Ready; biome: BiomeName; way: number; size: Size; joined: string | null; closes: boolean; why: Why | null; over: Size | null }
 /** What to say about a spot. `turn` is the name of the key that turns a building. */
 export function spotWords({ kind, size: [long, other], joined, closes, why }: Spot, turn: string): string {
   if (why) return whyWords(why);
@@ -168,6 +170,21 @@ const inWall = ({ x, z, way, out }: End, deep: number) => (px: number, pz: numbe
   const [along, front] = [(px - x) * wx + (pz - z) * wz, (px - x) * fx + (pz - z) * fz];
   return along >= 1 && along <= deep && front >= -3 && front <= 2;
 };
+/** True for what ready-made walls are built of, and not for anything that players place one at a time. */
+function isWalling(world: World, { x, y, z }: Cell): boolean {
+  const block = world.get(x, y, z);
+  return MATERIAL[block]?.kind === 'built' && !PLACEABLE.some((name) => BLOCK[name] === block);
+}
+/**
+ * The blocks a corner can take the place of: the ends of the walls it joins, where those were put down too close together.
+ * `over` is the size it would have been if it could be that small. Its steps need the rail open one block further along.
+ */
+function takes(world: World, way: number, { x, y, z }: Cell, over: Size | null): ((cell: Cell) => boolean) | undefined {
+  if (!over) return undefined;
+  const ends = endsAt('corner', way, over).map((end) => ({ ...end, x: end.x + x, z: end.z + z }));
+  const walls = ends.filter((end, i) => carriesOn(world, end, y, inWall(ends[1 - i]!, LEAST.corner + 1))).map((end) => inWall(end, LEAST.corner + 1 - over[ends.indexOf(end)]!));
+  return (cell) => walls.some((within) => within(cell.x, cell.z)) && isWalling(world, cell);
+}
 /** The biggest corner on from this end that meets another wall too, or null. `fits` says which sizes of its two sides will do: the one on this wall, and the other. */
 function cornerTo(world: World, end: End & { y: number }, fits: (here: number, there: number) => boolean): Size | null {
   const { other, side } = against('corner', FULL, end)!;
@@ -253,10 +270,9 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
   const end = kind === 'house' ? null : endNear(world, target.front);
   if (end) {
     let { size, closes } = sizeAt(world, kind, end, most);
-    let { way, at, other, side } = against(kind, size, end)!;
-    // Where a corner takes the place of the ends of the walls it joins. Its steps need the rail open one block further along.
-    const over = kind === 'corner' ? [inWall(end, LEAST.corner + 1 - size[side]!), inWall(other, LEAST.corner + 1 - size[1 - side]!)] : [];
-    const mine = ({ x, y, z }: Cell) => over.some((within) => within(x, z)) && ![BLOCK.tnt, BLOCK.heartstone, BLOCK.ballista].some((block) => world.get(x, y, z) === block);
+    let { way, at } = against(kind, size, end)!;
+    const over = kind === 'corner' ? size : null;
+    const mine = takes(world, way, { ...at }, over);
     if (kind === 'corner') size = [Math.max(LEAST.corner, size[0]), Math.max(LEAST.corner, size[1])];
     const check = () => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, t, mine);
     let why = check();
@@ -267,7 +283,7 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
       why = check();
     }
     const narrow = why === 'built' && (kind === 'gate' || kind === 'tower') && sizeAt(world, 'wall', end, FULL[0]).closes;
-    return { kind, biome, way, size, ...at, joined: `${end.x} ${end.y} ${end.z} ${end.way}`, closes, why: narrow ? 'narrow' : why };
+    return { kind, biome, way, size, ...at, joined: `${end.x} ${end.y} ${end.z} ${end.way}`, closes, why: narrow ? 'narrow' : why, over };
   }
   const kit = kitFor(kind, biome, way);
   // Further off if it would be on top of them.
@@ -277,7 +293,7 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
   const from = Math.max(target.front.y, Math.floor(player.y)) + ABOVE;
   const floors = kit.feet.map((foot) => floorAt(world, x + foot.x, z + foot.z, from)).sort((a, b) => a - b);
   const at = { x, y: floors[floors.length >> 1]!, z };
-  return { kind, biome, way, size: FULL, ...at, joined: null, closes: false, why: whyNot(world, kit, at, player, people, keeps, t) };
+  return { kind, biome, way, size: FULL, ...at, joined: null, closes: false, why: whyNot(world, kit, at, player, people, keeps, t), over: null };
 }
 
 /** What's wrong with putting one here, or null if nothing is. `mine` says which blocks it can take the place of. */
@@ -310,6 +326,16 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
   }
   // Nobody can be standing where the foundations go either.
   return whoIn(under);
+}
+
+/** Checks a place again with what's there now: what's wrong with it, or null if nothing is. It's for a server, which can't take a player's word for it. */
+export const stillWrong = (world: World, { kind, biome, way, size, over, ...at }: Spot, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning): Why | null => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, t, takes(world, way, at, over));
+
+/** True if one of these can come in this size. `over` is the size a corner would have been, before making it big enough to stand. */
+export function isSize(kind: Ready, size: unknown, over: unknown): boolean {
+  const whole = (one: unknown, least: number): one is Size => Array.isArray(one) && one.length === 2 && one.every((side, i) => Number.isInteger(side) && side >= least && side <= FULL[i]!);
+  if (kind === 'corner') return whole(size, LEAST.corner) && (over === null || (whole(over, 0) && size.every((side, i) => side === Math.max(LEAST.corner, over[i]!))));
+  return over === null && whole(size, kind === 'wall' ? LEAST.wall : FULL[0]) && size[1] === FULL[1];
 }
 
 /** Puts it down, and returns every space that changed. Only for a spot with nothing wrong with it. */
