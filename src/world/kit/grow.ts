@@ -1,12 +1,12 @@
 // Makes a whole base from a seed. The same seed always gives the same base, and no two seeds give the same one. The
 // region only changes what it is made of, so the same seed somewhere else is the same base in other materials.
-import { randomFrom } from '../../src/world/noise';
-import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './kit/buildings';
-import { Build, type Spot, turn, type Way, WAYS } from './kit/grid';
-import { palisade, roundTower } from './kit/parts';
-import { ease, hills, ledges, outside, Site } from './kit/site';
-import { REGIONS, type Region, type Style, styleFor, type Taste, type Tier } from './kit/style';
-import * as yard from './kit/yard';
+import { randomFrom } from '../noise';
+import { curtain, gatehouse, greatHall, house, keep, squareTower, towerHouse } from './buildings';
+import { Build, type Spot, turn, type Way, WAYS } from './grid';
+import { palisade, roundTower } from './parts';
+import { ease, hills, ledges, outside, Site } from './site';
+import { REGIONS, type Region, type Style, styleFor, type Taste, type Tier } from './style';
+import * as yard from './yard';
 
 type Flat = [number, number];
 export interface Grown { build: Build; /** How far it reaches each way, for pointing a camera at it. */ size: Flat; facts: string[]; /** Where the road comes in from, and a place to stand just inside each building. */ road: Spot; inside: { name: string; at: Spot }[] }

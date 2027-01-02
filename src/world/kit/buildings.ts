@@ -162,7 +162,7 @@ export function house(s: Style, { a = 4, c = 6, chimneys = [], porch = true, doo
   }
   // The front door, under an arch, with a lantern each side.
   for (const dx of [-1, 0, 1]) for (let y = 0; y < 4; y++) b.clear(door + dx, y, c);
-  for (let y = 0; y < 3; y++) { b.put(door, y, c - 1, s.plankDark, 'panel', 0); if (y === 2) b.put(door, y, c - 1, s.timber, 'slabTop'); b.put(door - 1, y, c - 1, s.timber).put(door + 1, y, c - 1, s.timber); }
+  for (let y = 0; y < 3; y++) { b.put(door, y, c - 1, s.plankDark, 'door', 0); if (y === 2) b.put(door, y, c - 1, s.timber, 'slabTop'); b.put(door - 1, y, c - 1, s.timber).put(door + 1, y, c - 1, s.timber); }
   b.put(door, 0, c, s.smooth, 'slab').put(door, -1, c + 1, s.smooth, 'slab').put(door, -1, c, s.smooth);
   bracket(b, [door - 2, 2, c - (Math.abs(door - 2 + a) % 4 === 0 ? 0 : 1)], 0);
   bracket(b, [door + 2, 2, c - (Math.abs(door + 2 + a) % 4 === 0 ? 0 : 1)], 0);
@@ -310,7 +310,7 @@ export function towerHouse(s: Style): Build {
   // A stair up to a door on the first floor.
   for (let i = 0; i < 6; i++) for (let x = -1; x <= 1; x++) { for (let y = -10; y < i; y++) b.put(x - 2, y, a + 7 - i, s.wall(x, y, a + 7 - i, y, 8)); b.put(x - 2, i, a + 7 - i, s.rough, 'stairs', 0); }
   for (let x = -3; x <= -1; x++) for (let y = 2; y < 6; y++) b.put(x, y, a + 1, s.wall(x, y, a + 1, y, 8));
-  for (let y = 6; y < 9; y++) b.put(-2, y, a, s.plankDark, 'panel', 0);
+  for (let y = 6; y < 9; y++) b.put(-2, y, a, s.plankDark, 'door', 0);
   for (const x of [-4, 0]) b.put(x, 6, a + 1, s.timber, 'post').put(x, 7, a + 1, s.timber, 'post').put(x, 5, a + 1, s.rough);
   bracket(b, [-4, 8, a], 0); hang(b, 5, 9, 0, a + 1, 0, s); hang(b, -5, 9, 0, a + 1, 0, s);
   return b;
