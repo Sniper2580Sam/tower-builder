@@ -2,7 +2,7 @@ import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, t
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
-import { isPlant, MATERIAL, SOLID } from '../world/materials';
+import { isPlant, MATERIAL, SOLID, WET } from '../world/materials';
 import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
 import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
@@ -33,6 +33,8 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
+  seaGrass: same('seaGrass'), kelp: same('kelp'), kelpTop: same('kelpTop'), redWeed: same('redWeed'), shells: same('shells'),
+  pinkCoral: same('pinkCoral'), purpleCoral: same('purpleCoral'), yellowCoral: same('yellowCoral'), coralRock: same('coralRock'),
 };
 /**
  * Blocks that look different while they fall. Bands of snow streaming past would flash like a strobe light, so spruce
@@ -153,8 +155,11 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
         const block = nearby[here]!;
         // The Heartstone is drawn by itself: see heartstone.ts.
         if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
-        if (block === BLOCK.water) addWater(water, x, y, z, here);
-        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms);
+        if (WET[block]) addWater(water, x, y, z, here);
+        if (block === BLOCK.water) continue;
+        if (block === BLOCK.shells) addFlat(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
+        // Mushrooms are too stiff for the wind, and it can't reach plants under water.
+        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms && !WET[block]);
         // Glass is cut out like plants, so the gaps can be seen through.
         else addSides(HIDES[block] ? solid : plants, x, y, z, here, block);
       }
@@ -296,10 +301,10 @@ export function formShape(form: number): BufferGeometry {
 }
 
 function addWater(shape: Shape, x: number, y: number, z: number, here: number): void {
-  const top = nearby[here + STEP.y] === BLOCK.water ? 1 : WATER_TOP;
+  const top = WET[nearby[here + STEP.y]!] ? 1 : WATER_TOP;
   for (const { to, corners } of SIDES) {
     const next = nearby[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
-    if (next === BLOCK.water || (HIDES[next] && to[1] <= 0)) continue;
+    if (WET[next] || (HIDES[next] && to[1] <= 0)) continue;
     const level = bright[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     const [a, b, c, d] = corners.map(([x1, y1, z1], i) =>
       shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL, y1 && top < 1 ? 1 : 0)) as [number, number, number, number];
@@ -321,6 +326,13 @@ function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, 
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
   }
+}
+
+/** A picture lying on the ground, turned one of four ways. */
+function addFlat(shape: Shape, x: number, y: number, z: number, layer: number, level: number): void {
+  const turn = (x * 7 + z * 11 + (x >> 1)) & 3;
+  const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz], i) => shape.corner(x + cx, y + 0.03, z + cz, UP, CORNER_UV[(i + turn) & 3]![0], CORNER_UV[(i + turn) & 3]![1], layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+  shape.join(a, b, c, d);
 }
 
 const SUN = 'getDirectionalLightInfo( directionalLight, directLight );';

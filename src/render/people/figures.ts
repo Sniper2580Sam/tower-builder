@@ -360,11 +360,15 @@ export function person(style: Style, who: Person): Group {
     make.ball(right, 0.03, BRASS, [0, -0.11, 0], [1, 1, 0.7]);
   }
   if (who.right === 'axe') {
-    make.rod(right, 0.017, 0.86, WOOD, [0, 0.16, 0]);
-    make.cut(right, [[0.03, 0.04], [0.03, 0.04], [-0.06, 0.06], [-0.17, 0.15], [-0.2, 0], [-0.17, -0.17], [-0.07, -0.055], [0.03, -0.04]], 0.008, DARK_IRON, [0, 0.5, 0], true, 0.008);
-    make.cut(right, [[-0.16, 0.14], [-0.16, 0.14], [-0.205, 0.07], [-0.217, 0], [-0.205, -0.08], [-0.16, -0.16], [-0.187, 0]], 0.003, STEEL, [0, 0.5, 0], true, 0.005);
-    make.rod(right, 0.028, 0.1, DARK_IRON, [0, 0.5, 0]);
-    for (const y of [-0.12, 0.3, 0.33]) make.rod(right, 0.021, 0.02, DARK_LEATHER, [0, y, 0]);
+    // The edge faces the way they're looking, and the axe leans forward, so that a chop lands with the edge and out in front.
+    const axe = new Group();
+    axe.rotation.set(0.6, 1.45, 0, 'XYZ');
+    right.add(axe);
+    make.rod(axe, 0.017, 0.86, WOOD, [0, 0.16, 0]);
+    make.cut(axe, [[0.03, 0.04], [0.03, 0.04], [-0.06, 0.06], [-0.17, 0.15], [-0.2, 0], [-0.17, -0.17], [-0.07, -0.055], [0.03, -0.04]], 0.008, DARK_IRON, [0, 0.5, 0], true, 0.008);
+    make.cut(axe, [[-0.16, 0.14], [-0.16, 0.14], [-0.205, 0.07], [-0.217, 0], [-0.205, -0.08], [-0.16, -0.16], [-0.187, 0]], 0.003, STEEL, [0, 0.5, 0], true, 0.005);
+    make.rod(axe, 0.028, 0.1, DARK_IRON, [0, 0.5, 0]);
+    for (const y of [-0.12, 0.3, 0.33]) make.rod(axe, 0.021, 0.02, DARK_LEATHER, [0, y, 0]);
   }
   if (who.right === 'spear') {
     make.rod(right, 0.0165, 2, WOOD, [0, -0.06, 0]);

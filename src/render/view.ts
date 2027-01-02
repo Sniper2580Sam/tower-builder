@@ -181,7 +181,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     return at < 0 || at >= HEIGHT ? 1 : brightness(light.chunk(x >> 4, z >> 4)[blockIndex(x & 15, at, z & 15)]!);
   };
   const falls = createCollapseView(scene, land.faces, formShape, world.isSolid, (x, y, z) => isLeafy(world.get(x, y, z)), brightAt, air, effects);
-  const bangs = createTntView(scene, tuning.blastRadius, effects);
+  const bangs = createTntView(scene, tuning.blastRadius, effects, land.faces(BLOCK.tnt), brightAt);
   const ghost = createGhost(scene, world);
   const stone = createHeartView(scene, world, tuning.heartGround, air, effects);
   const blades = createFightView(scene, camera, fight, dummies, brightAt);
@@ -191,7 +191,7 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
     for (let y = HEIGHT - 1; y >= 0; y--) { const block = cells[blockIndex(x & 15, y, z & 15)]!; if (block !== BLOCK.air && !isPlant(block)) return y + 1; }
     return 0;
   }, weather);
-  const bars = createBars(scene, settings.shows);
+  const bars = createBars(scene, settings.shows, world.boxes);
   let cracked: readonly Struck[] = [];
   /** How hard the view is shaking. */
   let shake = 0;
@@ -295,11 +295,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      blades.draw(clock + ahead, ahead, up, settings.view.sees);
+      blades.draw(clock + ahead, ahead, up, settings.view.sees, !effects.reduced);
       crowd.draw(ahead / STEP);
-      bars.draw(ahead / STEP, camera);
+      bars.draw(ahead / STEP, camera, innerHeight);
       falls.draw(collapses, cracked, ahead, canvas.height, moment.bright);
-      bangs.draw(tnt.fuses);
+      bangs.draw(tnt.fuses, ahead / STEP);
       stone.draw(heart, camera.position, clock + ahead);
       sky.paint(camera, clock);
       renderer.render(scene, camera);
