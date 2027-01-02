@@ -593,7 +593,7 @@ Nine shortcuts to carried items, and a second hotbar for blocks and prefabs.
 - Area: World
 - Needs: 3.1
 
-Prefabs that snap into place and obey gravity. Crafting and building use one shared store.
+Prefabs that snap into place and obey gravity. Crafting and building use one shared store. The forge makes fortified stone (3.17) from stone and a little iron.
 
 ### 3.4 Death and dropped items
 
@@ -704,9 +704,10 @@ Both brothers agreed on 2 January 2027. Players have a map from the start that o
 
 ### 3.17 Fortified stone
 
-- Status: In progress, Ben, 2027-01-01
+- Status: Ready to play, 2027-01-01
 - Area: World
 - Needs: 1.33, 3.11
+- Try: Build a wall two thick from stone and one from fortified stone, and set off one TNT against each. Is it worth having, and can you tell the two apart at a glance?
 
 Ben's request, 2 January 2027. Samuel agreed the same day, and is happy for Ben's Claude to build it. A harder stone for building, between stone and iron. Starting point: `toughness` 36 in `src/data/materials.json`, twice stone's, with the same span of 2 and slightly heavier. With 1.33 in, a measurement put the blast's reach at 1.6 blocks, and walls one, two and three blocks thick took one, two and three TNT to get through. It comes in every shape that stone does. Make it easy to tell from stone and iron at a glance, such as darker cut blocks with iron clamps. Its picture is in `src/render`, which is Ben's area. Players can place it freely at first, like everything else. Later it's made from stone and a little iron at the forge: add that recipe with the forge (3.3).
 
