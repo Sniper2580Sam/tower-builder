@@ -117,7 +117,7 @@
   "wind": 1,
   "stormEvery": 16,
   "stormMinutes": 3,
-  "stormChance": 0.4,
+  "stormChance": 0.46,
   "dayMinutes": 15,
   "nightMinutes": 5
 }

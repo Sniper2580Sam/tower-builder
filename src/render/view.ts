@@ -294,10 +294,11 @@ export function createView(canvas: HTMLCanvasElement, world: World, light: Light
       const gale = stormAir(weather.storm, weather.shares, clearTo);
       [air.near, air.far] = [gale.near, gale.far];
       setWind(effects.reduced ? 0 : tuning.wind * gale.wind, effects.reduced ? 0 : weather.storm.fall * weather.shares.sea, clock + ahead);
-      storm.draw(seen, time, moment.bright, effects.reduced);
       moveSun(eye);
       const from = follow.from(eye, clock + ahead);
-      lookThrough(isUnder(from.x, from.y, from.z, world.isWater) ? underwater : air);
+      const under = isUnder(from.x, from.y, from.z, world.isWater);
+      lookThrough(under ? underwater : air);
+      storm.draw(seen, time, moment.bright, effects.reduced, under);
       camera.position.set(from.x, from.y, from.z);
       // Shaking or jolting the view over and over makes the edge between white snow and dark trees flicker.
       const still = effects.reduced || clock < calmUntil;

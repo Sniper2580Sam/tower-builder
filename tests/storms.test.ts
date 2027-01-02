@@ -107,4 +107,12 @@ describe('what a storm does to the sky', () => {
     }
     expect(weather.shares.dust).toBe(1);
   });
+  it('shows a storm that was already on from the first look at a world', () => {
+    let at = 0;
+    while (stormAt(1, at, 0, 0, tuning).fall < 1) at += 5;
+    const weather = createWeather(1, () => BIOMES.badlands, tuning);
+    weather.step(0, at, 0, 0);
+    expect(weather.storm.fall).toBe(1);
+    expect(weather.shares.dust).toBe(1);
+  });
 });

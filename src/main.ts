@@ -95,6 +95,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   const light = createLight(world);
   // For playtesting: add ?storm=now to the address to start a storm straight away.
   const weather = createWeather(save.seed, (x, z) => land.column(x, z).biome, tuning, asked.get('storm') === 'now');
+  // So a world that's opened in a storm shows it from the start.
+  weather.step(0, time, start.x, start.z);
   const view = createView(canvas, world, light, collapses, tnt, heart, fight, ballistas, dummies.foes, raid.raiders, weather, effects, settings, start);
   const sound = createSound();
   const input = createInput(document.body, tuning.mouseSensitivity, settings, (playing) => {
@@ -104,6 +106,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       sound.wake();
       menu.forget();
     } else {
+      // Or it would rain on for as long as they're away.
+      sound.weather({ rain: 0, wind: 0, open: 0 }, time);
       title.say('Click to carry on');
       void saver.now();
       if (opened.store) askToKeep();
@@ -248,7 +252,8 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         sound.ballistas(volley);
         sound.raid(raided);
         sound.blast(dt, tnt.fuses, blasts);
-        const open = openSky(light, { x: player.x, y: player.y + 1.5, z: player.z });
+        // Water dulls it as much as a closed room.
+        const open = isUnder(player.x, player.y + 1.5, player.z, world.isWater) ? 0 : openSky(light, { x: player.x, y: player.y + 1.5, z: player.z });
         sound.weather({ ...weather.noise, open }, time);
         if (weather.thunder) sound.thunder(weather.thunder.far, open);
         saver.step(dt);

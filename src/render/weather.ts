@@ -33,6 +33,7 @@ export function createWeatherView(scene: Scene, addToSky: (thing: Mesh) => void,
   roofs.magFilter = roofs.minFilter = NearestFilter;
   roofs.unpackAlignment = 1;
   const eyes = { value: new Vector3() };
+  const shade = new Color();
 
   const sheets = FALLING.map(({ kinds, most, colour, solid, wide, long, blown, falls }, n) => {
     const flat = new PlaneGeometry(1, 1);
@@ -101,15 +102,17 @@ export function createWeatherView(scene: Scene, addToSky: (thing: Mesh) => void,
         for (const way of ['x', 'y', 'z'] as const) moved[way] %= BOX[way];
       }
     },
-    /** `bright` is how light it is outdoors, and `time` is the world's clock in seconds. */
-    draw(eye: { x: number; y: number; z: number }, time: number, bright: number, reduced: boolean): void {
+    /** `bright` is how light it is outdoors, and `time` is the world's clock in seconds. Nothing falls in sight of anyone who's `under` water. */
+    draw(eye: { x: number; y: number; z: number }, time: number, bright: number, reduced: boolean, under: boolean): void {
       const { storm, shares } = weather;
       eyes.value.set(eye.x, eye.y, eye.z);
       for (const { kinds, mesh, look, colour } of sheets) {
         const level = storm.fall * kinds.reduce((sum, kind) => sum + shares[kind], 0) * (reduced ? THIN : 1);
-        mesh.visible = level > 0;
+        mesh.visible = level > 0 && !under;
         look.uniforms.level!.value = level * 1.2;
-        (look.uniforms.tint!.value as Color).copy(colour).multiplyScalar(bright * bright);
+        // Bluer as it gets darker, like everything else at night.
+        const [r, g, b] = [2.3, 2.1, 1.7].map((power) => bright ** power) as [number, number, number];
+        (look.uniforms.tint!.value as Color).copy(colour).multiply(shade.setRGB(r, g, b));
       }
       if (storm.fall > 0) {
         const [x, z] = [Math.floor(eye.x), Math.floor(eye.z)];
