@@ -1,4 +1,5 @@
 import { type Body, createFalls, type Health, healthy, hurt } from '../players/health';
+import type { Wears } from '../players/damage';
 import { type Blast, throwPlayer } from '../players/tnt';
 import { createPlayer, hitsBlock, movePlayer, type Moves, type Player, STILL, type Tuning } from '../players/player';
 import type { Cell } from './collapse';
@@ -27,6 +28,9 @@ const LOST = 30;
 const UNSEEN = 26;
 
 interface Place { x: number; y: number; z: number }
+
+/** What raiders turn up in, taking turns, so that every raid has a mix. */
+export const DRESSED = ['leather', 'padding', 'mail'] as const satisfies readonly Wears[];
 
 /** What a raider is swinging at. People are known by their health, because everything else about them is new every step. */
 export type Mark = { what: 'block'; cell: Cell } | { what: 'heart' } | { what: 'player'; who: Health };
@@ -135,13 +139,13 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
       if (taken.length === coming) break;
       if (taken.some((one) => Math.hypot(one.x - spot.x, one.z - spot.z) < 1.5)) continue;
       taken.push(spot);
-      add(middle(spot));
+      add(middle(spot), DRESSED[(taken.length - 1) % DRESSED.length]);
     }
     coming = 0;
   }
 
-  function add(at: Place): Raider {
-    const raider: Raider = { ...at, wide: t.playerWidth, tall: t.playerHeight, health: healthy(t.raiderHealth), yaw: goal ? yawTo(at, middle(goal)) : 0, speed: 0, climbing: false, swing: null, beaten: null, leaving: false };
+  function add(at: Place, wears: Wears = 'mail'): Raider {
+    const raider: Raider = { ...at, wide: t.playerWidth, tall: t.playerHeight, health: healthy(t.raiderHealth), wears, yaw: goal ? yawTo(at, middle(goal)) : 0, speed: 0, climbing: false, swing: null, beaten: null, leaving: false };
     raiders.push(raider);
     minds.push({ raider, player: createPlayer(at), falls: createFalls(t), mark: null, landed: false, before: raider.health.now, up: null, from: at, stuck: 0, sidestep: 0, side: 1, gone: 0, moves: STILL, to: at, shuffled: 0, after: null, last: at, idle: 0, stranded: false, lost: 0, detour: null });
     return raider;
@@ -389,15 +393,15 @@ export function createRaiders({ world, toughness, strike, hitHeart }: RaidWorld,
     /** Puts one somewhere. */
     add,
     /** Everyone still fighting, for a saved world, or null if there's no raid. */
-    saved(): { coming: number; raiders: (Place & { yaw: number; health: number })[] } | null {
+    saved(): { coming: number; raiders: (Place & { yaw: number; health: number; wears: Wears })[] } | null {
       const fighting = raiders.filter(({ beaten, leaving, health }) => beaten === null && !leaving && health.now > 0);
-      return coming || fighting.length ? { coming, raiders: fighting.map(({ x, y, z, yaw, health }) => ({ x, y, z, yaw, health: health.now })) } : null;
+      return coming || fighting.length ? { coming, raiders: fighting.map(({ x, y, z, yaw, health, wears = 'mail' }) => ({ x, y, z, yaw, health: health.now, wears })) } : null;
     },
     /** Carries on from a saved world. */
-    resume(from: { coming: number; raiders: readonly (Place & { yaw: number; health: number })[] } | null): void {
+    resume(from: { coming: number; raiders: readonly (Place & { yaw: number; health: number; wears: Wears })[] } | null): void {
       coming += from?.coming ?? 0;
-      for (const { x, y, z, yaw, health } of from?.raiders ?? []) {
-        const raider = add({ x, y, z });
+      for (const { x, y, z, yaw, health, wears } of from?.raiders ?? []) {
+        const raider = add({ x, y, z }, wears);
         raider.yaw = yaw;
         raider.health.now = Math.min(raider.health.most, health);
       }

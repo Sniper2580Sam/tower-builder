@@ -1,8 +1,9 @@
 import { Color, DoubleSide, Group, Mesh, MeshLambertMaterial, type Scene } from 'three';
 import tuning from '../data/tuning.json';
-import type { Raider } from '../world/raiders';
-import { bake, type Limb } from './people/bake';
-import { PEOPLE, person } from './people/figures';
+import type { Wears } from '../players/damage';
+import { DRESSED, type Raider } from '../world/raiders';
+import { bake, type Limb, type Part } from './people/bake';
+import { person, RAIDERS } from './people/figures';
 import { STYLES } from './people/parts';
 import { fadeIntoSky } from './sky';
 
@@ -10,18 +11,19 @@ import { fadeIntoSky } from './sky';
 const DETAIL = 0.34;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
-interface Figure { all: Group; limbs: Record<Limb, Group>; light(bright: number): void; was: { x: number; y: number; z: number; yaw: number }; now: { x: number; y: number; z: number; yaw: number }; stride: number; rock: number; health: number; glow: number }
+interface Figure { all: Group; limbs: Record<Limb, Group>; parts: readonly Part[]; light(bright: number): void; was: { x: number; y: number; z: number; yaw: number }; now: { x: number; y: number; z: number; yaw: number }; stride: number; rock: number; health: number; glow: number }
 
 /** Draws raiders as Ben designed them. It only shows what the rules in src/world/raiders.ts decide. */
 export function createRaidersView(scene: Scene, raiders: readonly Raider[], brightAt: (x: number, y: number, z: number) => number) {
   // Made while the game loads, because it takes a moment, and nobody wants a hitch as a raid arrives.
-  const parts = bake(person({ ...STYLES.stout, detail: DETAIL }, PEOPLE.raider));
+  const dressed = new Map<Wears | undefined, Part[]>(DRESSED.map((wears) => [wears, bake(person({ ...STYLES.stout, detail: DETAIL }, RAIDERS[wears]))]));
   const figures = new Map<Raider, Figure>();
 
   function create(raider: Raider): Figure {
     const all = new Group();
     const materials: MeshLambertMaterial[] = [];
     const limbs = {} as Record<Limb, Group>;
+    const parts = dressed.get(raider.wears) ?? dressed.get('mail')!;
     for (const { limb, at, shapes } of parts) {
       const group = new Group();
       group.position.copy(at);
@@ -38,7 +40,7 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
     scene.add(all);
     const shade = new Color();
     const spot = { x: raider.x, y: raider.y, z: raider.z, yaw: raider.yaw };
-    return { all, limbs, light(bright) { shade.setScalar(bright); for (const material of materials) material.color.copy(shade); }, was: { ...spot }, now: { ...spot }, stride: 0, rock: 0, health: raider.health.now, glow: 1 };
+    return { all, limbs, parts, light(bright) { shade.setScalar(bright); for (const material of materials) material.color.copy(shade); }, was: { ...spot }, now: { ...spot }, stride: 0, rock: 0, health: raider.health.now, glow: 1 };
   }
 
   return {
@@ -67,7 +69,7 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
     },
     /** `between` runs from 0 to 1, from the last step to the next. */
     draw(between: number): void {
-      for (const [raider, { all, limbs, light, was, now, stride, rock, glow }] of figures) {
+      for (const [raider, { all, limbs, parts, light, was, now, stride, rock, glow }] of figures) {
         const mix = (a: number, b: number) => a + (b - a) * between;
         light(glow);
         all.position.set(mix(was.x, now.x), mix(was.y, now.y), mix(was.z, now.z));
@@ -85,13 +87,15 @@ export function createRaidersView(scene: Scene, raiders: readonly Raider[], brig
           limbs['right arm'].rotation.x = -2.2 - step * 0.45;
           limbs['left arm'].rotation.x = -1.9 + step * 0.45;
         } else if (raider.swing !== null) {
-          // Pulls back slowly enough to see coming, chops down fast, and recovers.
+          // Pulls the axe back over the shoulder slowly enough to see coming, chops down and forward fast, and recovers.
           const back = ease(Math.min(1, raider.swing / (tuning.raiderSwing * 0.8)));
           const chop = ease(Math.min(1, Math.max(0, (raider.swing - tuning.raiderSwing * 0.85) / (tuning.raiderSwing * 0.25))));
           const rest = ease(Math.min(1, Math.max(0, (raider.swing - tuning.raiderSwing * 1.3) / (tuning.raiderRest * 0.8))));
-          limbs['right arm'].rotation.x = (-2.3 * back + 2.5 * chop) * (1 - rest);
-          limbs.body.rotation.x = (-0.16 * back + 0.38 * chop) * (1 - rest) - rock * 0.3;
+          limbs['right arm'].rotation.x = (-2 * back + 2.35 * chop) * (1 - rest);
+          limbs.body.rotation.x = (-0.18 * back + 0.4 * chop) * (1 - rest) - rock * 0.3;
         }
+        // The body leans from the feet, so the shoulders go with it.
+        for (const { limb, at } of parts) if (limb.endsWith('arm')) limbs[limb].position.copy(at).applyEuler(limbs.body.rotation);
         if (raider.beaten !== null) {
           const down = ease(Math.min(1, raider.beaten / 0.45));
           all.rotation.x = -down * 1.5;

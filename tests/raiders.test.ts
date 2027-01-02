@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import tuning from '../src/data/tuning.json';
+import { harm } from '../src/players/damage';
 import { createFight } from '../src/players/fight';
 import { type Body, healthy } from '../src/players/health';
 import { BIOME_NAMES } from '../src/world/biomes';
@@ -83,7 +84,7 @@ describe('getting to the Heartstone', () => {
   it.each(Object.keys(bases))('gets past %s', (name) => {
     const world = field();
     bases[name]!((x, y, z, block, form = 0) => { if (x || z || y < 0 || y > 2) world.set(x, TOP + y, z, block, form); });
-    const one = raid(world, { seconds: name === 'holes everywhere' ? 160 : 90 });
+    const one = raid(world, { seconds: name === 'holes everywhere' || name === 'an iron wall' ? 160 : 90 });
     expect(one.run()).toBeGreaterThanOrEqual(20);
     expect(one.steps.flatMap(({ beaten }) => beaten)).toEqual([]);
   });
@@ -113,7 +114,7 @@ describe('getting to the Heartstone', () => {
   it('takes the quick way: round a short wall, and through a long one', () => {
     const through = (long: number) => {
       const world = field();
-      for (let x = -long; x <= long; x++) for (let y = 0; y < 4; y++) world.set(x, TOP + y, 8, stone);
+      for (let x = -long; x <= long; x++) for (let y = 0; y < 4; y++) world.set(x, TOP + y, 8, wood);
       const ways = findWays(world, HEART, 48, tuning, createCollapses(world, tuning).toughnessAt);
       while (!ways.work(5000));
       let at: { x: number; y: number; z: number } | null = { x: 0, y: TOP, z: 20 };
@@ -227,6 +228,11 @@ describe('fighting', () => {
     expect(raider.z).toBeLessThan(1);
     expect(walled.raider.z).toBe(0.5);
   });
+  it('turn up in a mix of leather, padding and mail', () => {
+    const one = raid(field(), { many: 5 });
+    for (let i = 0; i < 600 && !one.raiders.raiders.length; i++) one.step();
+    expect(one.raiders.raiders.map(({ wears }) => wears)).toEqual(['leather', 'padding', 'mail', 'leather', 'padding']);
+  });
   it('can be beaten with a sword, falls down and is gone a few seconds later', () => {
     const { one, raider } = alone([]);
     const fight = createFight(() => false, one.raiders.raiders, tuning);
@@ -236,7 +242,9 @@ describe('fighting', () => {
       if (fight.step({ x: raider.x + 2, y: raider.y + 1.5, z: raider.z, yaw: Math.PI / 2, pitch: 0 }, 'sword', { clicked: true, held: true }, DT).swung) swings++;
       one.step();
     }
-    expect(swings).toBe(tuning.raiderHealth / tuning.swordHurt);
+    // This one wears mail, which the sword is worst against.
+    expect(swings).toBe(Math.ceil(tuning.raiderHealth / harm(tuning.swordHurt, 'cutting', 'mail', tuning)));
+    expect(swings).toBeLessThanOrEqual(4);
     expect(one.raiders.about).toBe(false);
     for (let i = 0; i < 240; i++) one.step();
     expect(one.raiders.raiders).toHaveLength(0);
@@ -275,6 +283,17 @@ describe('fighting', () => {
 });
 
 describe('breaking blocks', () => {
+  // Five raiders against a wall one block thick, from the first blow to the Heartstone. Ben found 3 seconds for wood and 9 for iron far too quick.
+  it.each([['wood', wood, 5, 15], ['stone', stone, 15, 35], ['iron', iron, 50, 110]] as const)('takes five of them a while to get through %s', (_, block, least, most) => {
+    const world = field();
+    ring(6, 6, (x, z) => high((a, y, b, one) => world.set(a, TOP + y, b, one), x, z, 4, block));
+    const one = raid(world, { seconds: 200, until: 2 });
+    while (!one.step().blows.length);
+    const began = one.time();
+    one.run();
+    expect(one.time() - began).toBeGreaterThan(least);
+    expect(one.time() - began).toBeLessThan(most);
+  });
   it('takes as many hits as the block is tough, and shows the damage on the way', () => {
     const world = field();
     world.set(0, TOP, 0, stone);

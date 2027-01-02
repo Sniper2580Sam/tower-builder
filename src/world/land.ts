@@ -3,6 +3,8 @@ import { BLOCK } from './blocks';
 import { blockIndex, CHUNK, HALF, HEIGHT, type Land } from './generate';
 import { MATERIAL, SOLID } from './materials';
 import { hash, noise, ramp, randomFrom, rough } from './noise';
+import { createPlaces, inChunk, type Places } from './places';
+import { bedOf, growOn } from './seabed';
 import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH } from './trees';
 
 /**
@@ -10,7 +12,9 @@ import { CAN_BE_SLIM, growTree, TREE_HEIGHT, TREE_REACH, type Tree, WOOD_REACH }
  * changed, so if the land moves underneath it, parts of a base can end up buried or floating. Saves remember this
  * number, so the game can warn about it. tests/save.test.ts fails if the land changes and this doesn't.
  */
-export const LAND_VERSION = 1;
+export const LAND_VERSION = 4;
+/** What each version changed, if it couldn't bury or strand anything players have built. People opening an older world are told. */
+export const LAND_CHANGES: Readonly<Record<number, string>> = { 2: 'Plants, coral and rocks now grow under water.' };
 
 const [FROST, HIGH, HEART, WOOD, BAD, COAST] = ['frostlands', 'highlands', 'heartlands', 'forest', 'badlands', 'coast'] as const;
 /**
@@ -54,13 +58,18 @@ export interface WildLand extends Land {
   column(x: number, z: number): Column;
   /** A level, open spot to start from, in this biome or near this place. */
   start(biome?: BiomeName): Place;
+  /** The land as it would be with no places on it. */
+  wild(x: number, z: number): Column;
+  /** The landmarks. */
+  places: Places;
 }
 
 /** The real world: six biomes with rivers and lakes, in the middle of a sea. The seed decides everything. */
 export function wildLand(seed: number): WildLand {
   const regions = layOut(seed);
 
-  function column(x: number, z: number): Column {
+  /** The land before any places are put on it. */
+  function wild(x: number, z: number): Column {
     // Wobble the borders, so regions don't have straight edges.
     const wx = x + noise(seed + 101, x, z, 330) * 210 + noise(seed + 103, x, z, 90) * 45;
     const wz = z + noise(seed + 107, x, z, 330) * 210 + noise(seed + 109, x, z, 90) * 45;
@@ -115,6 +124,22 @@ export function wildLand(seed: number): WildLand {
 
     return { height: Math.round(Math.min(HIGHEST, Math.max(8, height))), biome };
   }
+
+  /** None until the start is known, because they keep clear of it. */
+  let places: Places | null = null;
+  function column(x: number, z: number): Column {
+    const place = places?.at(x, z);
+    if (!place) return wild(x, z);
+    const { ground, reach: [x0, z0, x1] } = places!.made(place);
+    return { height: ground[(z - z0) * (x1 - x0 + 1) + x - x0]!, biome: wild(x, z).biome };
+  }
+  /** What places say about a spot: 0 for nothing, 1 to keep trees off, and 2 to keep everything off. */
+  function bareness(x: number, z: number): number {
+    const place = places?.at(x, z);
+    if (!place) return 0;
+    const { bare, reach: [x0, z0, x1] } = places!.made(place);
+    return bare[(z - z0) * (x1 - x0 + 1) + x - x0]!;
+  }
   
 
   /** How much higher or lower the land is this far away, in the steepest direction. */
@@ -125,10 +150,7 @@ export function wildLand(seed: number): WildLand {
 
   /** The top block. `steep` is for the next column, and `steep2` for the one after. */
   function topOf(biome: Biome, x: number, z: number, height: number, steep: number, steep2: number): number {
-    if (height < SEA) {
-      if (biome === BIOMES.forest || biome === BIOMES.heartlands) return height < SEA - 3 ? BLOCK.rock : BLOCK.dirt;
-      return height < SEA - 7 ? biome.cliff : BLOCK.sand;
-    }
+    if (height < SEA) return bedOf(seed, biome, x, z, SEA - height);
     if (biome === BIOMES.badlands) {
       // Green beside the water, and dry grass in hollows.
       if (height <= SEA + 2) return BLOCK.grass;
@@ -155,7 +177,7 @@ export function wildLand(seed: number): WildLand {
   interface Planted extends Seedling { slim: boolean }
   const remembered = <T>(make: (px: number, pz: number) => T) => {
     const known = new Map<number, T>();
-    return (px: number, pz: number): T => {
+    const find = (px: number, pz: number): T => {
       const at = (px + 4096) * 8192 + pz + 4096;
       let found = known.get(at);
       if (found === undefined) {
@@ -164,6 +186,7 @@ export function wildLand(seed: number): WildLand {
       }
       return found;
     };
+    return Object.assign(find, { forget: () => known.clear() });
   };
   const seedlingIn = remembered(seedling);
   /** The tree growing in a 5 by 5 patch of ground, if there is one. */
@@ -177,7 +200,7 @@ export function wildLand(seed: number): WildLand {
     const x = px * PATCH + 1 + (roll % 3);
     const z = pz * PATCH + 1 + ((roll >>> 4) % 3);
     const { height, biome } = column(x, z);
-    if (height < SEA || height > TREE_LINE) return null;
+    if (height < SEA || height > TREE_LINE || bareness(x, z)) return null;
     const oasis = biome === BIOMES.badlands && height <= SEA + 2;
     const grove = oasis ? { tree: 'palm' as const, chance: 0.22 } : isWooded(biome, x, z) ? biome.woods : biome.open;
     if (luck >= grove.chance) return null;
@@ -242,9 +265,10 @@ export function wildLand(seed: number): WildLand {
         fill(cells, x, z, left + x, back + z, height, biome, top);
         if (height < SEA) {
           for (let y = height; y < SEA; y++) cells[blockIndex(x, y, z)] = BLOCK.water;
+          if (bareness(left + x, back + z) < 2) growOn(seed, biome, left + x, back + z, SEA - height, top).forEach((block, up) => { cells[blockIndex(x, height + up, z)] = block; });
           if (biome === BIOMES.frostlands) cells[blockIndex(x, SEA - 1, z)] = BLOCK.ice;
         } else {
-          const plant = plantOn(top, biome, left + x, back + z, height, beside(i, 1).map((at) => columns[at]!.height));
+          const plant = bareness(left + x, back + z) < 2 && plantOn(top, biome, left + x, back + z, height, beside(i, 1).map((at) => columns[at]!.height));
           if (plant) cells[blockIndex(x, height, z)] = plant;
         }
       }
@@ -273,7 +297,24 @@ export function wildLand(seed: number): WildLand {
         }
       }
     }
+    // Places go over the top of everything natural.
+    for (const place of places?.inChunk(cx, cz) ?? []) {
+      const own = inChunk(places!.made(place), cx, cz);
+      own?.at.forEach((at, i) => { cells[at] = own.block[i]!; });
+    }
     return cells;
+  }
+
+  /** The shapes of the blocks in a chunk. Only places have any. */
+  function forms(cx: number, cz: number): Uint8Array | undefined {
+    let found: Uint8Array | undefined;
+    for (const place of places?.inChunk(cx, cz) ?? []) {
+      const own = inChunk(places!.made(place), cx, cz);
+      if (!own?.form.some(Boolean)) continue;
+      const all = (found ??= new Uint8Array(CHUNK * CHUNK * HEIGHT));
+      own.at.forEach((at, i) => { all[at] = own.form[i]!; });
+    }
+    return found;
   }
 
   /** One column of ground, from the bottom of the world up to the top block. */
@@ -310,6 +351,7 @@ export function wildLand(seed: number): WildLand {
 
   /** Level ground with no trees, and a clear strip to the north to take the first steps on. */
   function isOpen(x: number, z: number, y: number): boolean {
+    if (places?.at(x, z)) return false;
     for (let dz = -10; dz <= 3; dz++) for (let dx = -2; dx <= 2; dx++) if (column(x + dx, z + dz).height !== y) return false;
     const near = TREE_REACH + 1;
     for (let px = Math.floor((x - near) / PATCH); px <= Math.floor((x + near) / PATCH); px++) {
@@ -345,7 +387,12 @@ export function wildLand(seed: number): WildLand {
     return spare ?? { x: 0.5, y: Math.max(SEA, column(0, 0).height), z: 0.5 };
   }
 
-  return { regions, column, chunk, start };
+  const home = start();
+  // Trees were worked out as if there were no places.
+  seedlingIn.forget();
+  treeIn.forget();
+  places = createPlaces(seed, wild, home);
+  return { regions, column, wild, chunk, forms, start: (name) => (name ? start(name) : { ...home }), places };
 }
 
 function layOut(seed: number): Region[] {

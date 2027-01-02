@@ -68,7 +68,8 @@ describe('a saved world', () => {
     const collapses = createCollapses(world, tuning);
     const tnt = createTnt(world, collapses, tuning);
     tnt.light({ x: 9, y: 1, z: 9 });
-    tnt.step(1, collapses.step(1));
+    collapses.step(1);
+    tnt.step(1);
     collapses.resume({ loose: [], air: [], hurt: [{ x: 20, y: 1, z: 20, force: 1 }] });
     world.set(0, 1, 0, BLOCK.air);
     collapses.changed([{ x: 0, y: 1, z: 0 }]);
@@ -85,7 +86,7 @@ describe('a saved world', () => {
     expect(falling.damaged()).toHaveLength(1);
     expect(fuses.fuses[0]!.left).toBeCloseTo(tuning.tntFuse - 1);
     let blasts = 0;
-    for (let t = 0; t < 4; t += 0.05) blasts += fuses.step(0.05, falling.step(0.05)).length;
+    for (let t = 0; t < 4; t += 0.05) blasts += (falling.step(0.05), fuses.step(0.05)).length;
     expect(blasts).toBe(1);
     expect([2, 3, 4].map((y) => copy.get(0, y, 0))).toEqual([BLOCK.air, BLOCK.air, BLOCK.air]);
   });
@@ -96,7 +97,7 @@ describe('a saved world', () => {
       const tnt = createTnt(world, collapses, tuning);
       collapses.resume(from);
       tnt.resume(from);
-      return { collapses, tnt, step: () => { const happened = collapses.step(0.05); return { ...happened, blasts: tnt.step(0.05, happened) }; } };
+      return { collapses, tnt, step: () => { const happened = collapses.step(0.05); return { ...happened, blasts: tnt.step(0.05) }; } };
     };
     const world = empty();
     for (let y = 1; y < 20; y++) world.set(0, y, 0, BLOCK.stone);
@@ -107,7 +108,7 @@ describe('a saved world', () => {
     first.collapses.changed([{ x: 0, y: 14, z: 0 }], 0);
     for (let i = 0; i < 6; i++) expect(first.step().landed).toHaveLength(0);
     const save: Save = { ...newWorld(1), unsettled: { ...first.collapses.unsettled(), ...first.tnt.unsettled() }, chunks: new Map(world.takeEdits().map(({ cx, cz, changes }) => [`${cx},${cz}`, packChunk(changes)])) };
-    expect([save.unsettled.air.length, save.unsettled.dropped]).toEqual([6, [{ x: 0, y: 20, z: 0 }]]);
+    expect([save.unsettled.air.length, save.unsettled.lit.length]).toEqual([5, 1]);
     const back = fromFile(toFile(save));
     const copy = empty();
     restoreInto(copy, back);
@@ -164,7 +165,7 @@ describe('a saved world', () => {
     expect([old.name, old.seed, old.player?.slot, old.time]).toEqual(['Ravenholt', 1234, 2, version === 1 ? null : 950.5]);
     expect([world.get(3, 90, -4), world.get(4, 90, -4), world.get(-200, 80, 999)]).toEqual([BLOCK.stone, BLOCK.wood, BLOCK.tnt]);
     expect([old.heart, old.condition, old.raid, old.shapes]).toEqual(version < 3 ? [null, null, null, []]
-      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25, air: 0.25 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15 }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
+      : [{ health: 120, calm: 3.5 }, { health: 0, calm: 6, down: 4.25, air: 0.25, safe: 0 }, { coming: 0, raiders: [{ x: 9.5, y: 91, z: 5.5, yaw: 1.5, health: 15, wears: 'leather' }] }, [[BLOCK.wood, SHAPE.stairs], [BLOCK.glass, SHAPE.pane]]]);
   });
   it('ignores health, raids and shapes that make no sense', () => {
     const open = (change: object) => { const { heart, condition, raid, shapes } = fromFile(JSON.stringify({ ...JSON.parse(toFile(newWorld(5))) as object, ...change })); return [heart, condition, raid, shapes]; };
@@ -179,20 +180,25 @@ describe('reloading the page', () => {
     const life = createLife(tuning);
     hurt(life.health, 8);
     life.step(1);
-    const again = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1 } }).condition);
+    const again = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1, safe: life.health.safe ?? 0 } }).condition);
     expect([again.health.now, again.health.calm, again.down]).toEqual([tuning.health - 8, 1, 0]);
 
     hurt(life.health, 99);
-    for (let i = 0; i < 4; i++) life.step(1);
-    const down = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1 } }).condition);
-    expect([down.health.now, down.down]).toEqual([0, tuning.downFor - 4]);
+    life.step(1);
+    const down = createLife(tuning, back({ condition: { health: life.health.now, calm: life.health.calm, down: life.down, air: 1, safe: life.health.safe ?? 0 } }).condition);
+    expect([down.health.now, down.down]).toEqual([0, tuning.downFor - 1]);
     let waited = 0;
     while (!down.step(1)) waited++;
-    expect(waited).toBe(tuning.downFor - 5);
+    expect(waited).toBe(tuning.downFor - 2);
     expect([down.health.now, down.down]).toEqual([tuning.health, 0]);
+
+    // Raiders still leave them alone for as long as they would have, and no longer.
+    down.step(0.5);
+    const safe = createLife(tuning, back({ condition: { health: down.health.now, calm: 1, down: down.down, air: 1, safe: down.health.safe! } }).condition);
+    expect(safe.health.safe).toBe(tuning.safeFor - 0.5);
   });
   it("doesn't fill their lungs", () => {
-    const condition = { health: tuning.health, calm: 99, down: 0, air: 0.4 };
+    const condition = { health: tuning.health, calm: 99, down: 0, air: 0.4, safe: 0 };
     expect(createBreath(tuning, tuning.air, back({ condition }).condition!.air).share).toBeCloseTo(0.4);
     for (const odd of [-3, 7]) expect(createBreath(tuning, tuning.air, odd).share).toBe(odd < 0 ? 0 : 1);
   });
@@ -223,7 +229,7 @@ describe('reloading the page', () => {
     first.raiders[0]!.health.now = 7;
     const second = raid();
     second.resume(back({ raid: first.saved() }).raid);
-    expect(second.raiders.map(({ x, y, z, health }) => [x, y, z, health.now])).toEqual(first.raiders.map(({ x, y, z, health }) => [x, y, z, health.now]));
+    expect(second.raiders.map(({ x, y, z, health, wears }) => [x, y, z, health.now, wears])).toEqual(first.raiders.map(({ x, y, z, health, wears }) => [x, y, z, health.now, wears]));
     expect(second.about).toBe(true);
     for (let i = 0; i < 60 * 40 && !hits; i++) second.step(1 / 60, foot, []);
     expect(hits).toBeGreaterThan(0);
@@ -313,9 +319,13 @@ it('notices if the land changes without LAND_VERSION going up', () => {
   for (const seed of [1, 42]) for (const [cx, cz] of [[0, 0], [60, 90], [-90, -100], [100, 20], [-60, 30], [10, 140], [-3, 12]] as const) {
     for (const block of wildLand(seed).chunk(cx, cz)) sum = Math.imul(sum ^ block, 16777619);
   }
+  // And one landmark of each kind.
+  const land = wildLand(1);
+  const places = new Map(land.places.near(0, 0, 2560).map((place) => [place.kind, place]));
+  for (const { x, z } of places.values()) for (const list of [land.chunk(x >> 4, z >> 4), land.forms?.(x >> 4, z >> 4) ?? []]) for (const one of list) sum = Math.imul(sum ^ one, 16777619);
   // If this fails, the same seed now gives different land, which matters to worlds people have saved. Add one to
   // LAND_VERSION in src/world/land.ts, then put the new pair here.
-  expect([LAND_VERSION, sum >>> 0]).toEqual([1, 1725696817]);
+  expect([LAND_VERSION, sum >>> 0]).toEqual([4, 2280859534]);
 });
 
 describe('what the menu says about saving', () => {

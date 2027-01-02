@@ -1,6 +1,6 @@
 // Which world is open, and the buttons on the start screen for making, switching, downloading and opening worlds.
 // Changing world reloads the page, so the new one always starts clean.
-import { LAND_VERSION } from '../world/land';
+import { LAND_CHANGES, LAND_VERSION } from '../world/land';
 import { type About, BadSave, fromFile, fromStore, newId, newWorld, type Save, seedFrom, toFile } from './save';
 import type { Saver } from './saver';
 import { openStore, type Store } from './store';
@@ -62,8 +62,15 @@ export async function openWorld(seed: number | null): Promise<Opened> {
     return { save: save ?? newWorld(seedFrom('')), store: null, trouble: "This browser isn't saving your world. Download it to keep it.", note: null, broken: null };
   }
   if (!mine) return { save, store: null, trouble: "This world is open in another tab, so nothing you do in this one is saved.", note: null, broken: null };
-  const moved = save.land !== LAND_VERSION;
-  return { save: { ...save, land: LAND_VERSION }, store, trouble: null, note: moved ? 'The land has changed in an update since you last played, so parts of what you built might be buried or floating.' : null, broken: null };
+  return { save: { ...save, land: LAND_VERSION }, store, trouble: null, note: landNews(save.land), broken: null };
+}
+
+/** What to tell someone whose world was last played on an older version of the land, or null if nothing has changed. */
+export function landNews(from: number, to = LAND_VERSION): string | null {
+  if (from === to) return null;
+  const news = Array.from({ length: Math.max(0, to - from) }, (_, i) => LAND_CHANGES[from + i + 1]);
+  return news.length && news.every(Boolean) ? `New since you last played: ${news.join(' ')} What you built hasn't moved.`
+    : 'The land has changed in an update since you last played, so parts of what you built might be buried or floating.';
 }
 
 /** Saves a whole world and makes it the one that opens next. */

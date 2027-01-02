@@ -1,9 +1,11 @@
 import type { Struck } from '../players/build';
+import type { Ballista } from '../players/ballista';
 import type { Blows } from '../players/fight';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import type { RaidStep } from '../world/raiders';
 import { MATERIAL } from '../world/materials';
+import { shareOf } from '../world/shapes';
 import { BUBBLES, bubblesFor } from './breath';
 
 interface Ear { x: number; y: number; z: number; yaw: number }
@@ -160,6 +162,14 @@ export function createSound() {
   };
   const weigh = (block: number) => MATERIAL[block]?.weight ?? 1;
 
+  /** How a block sounds: a knock for wood, a tick for stone and glass, and a soft thump for the ground. */
+  function ringOf(block: number): { wooden: boolean; hard: boolean; pitch: number } {
+    const { kind = 'terrain', weight = 1, clear, hits = 1 } = MATERIAL[block] ?? {};
+    const wooden = kind === 'log' || (kind === 'built' && weight < 2 && hits > 1);
+    const hard = !wooden && (!!clear || hits > 1);
+    return { wooden, hard, pitch: (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16) };
+  }
+
   return {
     /** Browsers only allow sound after a click, so call this when the game starts. */
     wake(): void {
@@ -189,6 +199,8 @@ export function createSound() {
       void audio.resume();
     },
     hear(from: Ear): void { ear = from; },
+    /** Timber that's carrying too much. */
+    creak({ x, y, z }: { x: number; y: number; z: number }): void { groan(x, y, z, 0.9, 0.9); },
     /** The Heartstone settling into the ground: a thud, then a deep bell that fades slowly. */
     heart({ x, y, z }: { x: number; y: number; z: number }): void {
       burst(x, y, z, 1.2, 300, 0.5);
@@ -234,13 +246,18 @@ export function createSound() {
     /** A block the player has just hit: a knock for wood, a tick for stone and a soft thump for the ground. Breaking it is deeper. */
     dig({ cell, block, done }: Struck): void {
       const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
-      const { kind = 'terrain', weight = 1, clear } = MATERIAL[block] ?? {};
       const last = done >= 1;
-      const wooden = kind === 'log' || (kind === 'built' && weight < 2 && (MATERIAL[block]?.hits ?? 1) > 1);
-      const hard = !wooden && (clear || (MATERIAL[block]?.hits ?? 1) > 1);
-      const pitch = (wooden ? 900 : hard ? 2300 : 480) * (0.92 + Math.random() * 0.16);
+      const { wooden, hard, pitch } = ringOf(block);
       burst(x, y, z, 0.45 + done * 0.15, pitch, wooden ? 0.08 : hard ? 0.05 : 0.11, 0, hard ? 4 : 2);
       if (last) burst(x, y, z, 0.5, pitch * 0.45, 0.16);
+    },
+    /** A block the player has just put down: a solid knock, lower and rounder than hitting one, with a little of what it's made of on top. Thin shapes are lighter. Nothing sounds if the block was taken away. */
+    build({ x, y, z }: { x: number; y: number; z: number }, block: number, form: number): void {
+      if (!block) return;
+      const { wooden, hard, pitch } = ringOf(block);
+      const size = 0.55 + 0.45 * shareOf(form);
+      burst(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, (wooden ? 320 : hard ? 260 : 210) / size, 0.11, 0, 1.6);
+      burst(x + 0.5, y + 0.5, z + 0.5, (wooden ? 0.4 : hard ? 0.28 : 0.3) * size, pitch * 0.7, wooden ? 0.06 : 0.04, 0.012, hard ? 4 : 2);
     },
     /** Raiders are coming: two long notes on a horn. */
     horn({ x, y, z }: { x: number; y: number; z: number }): void {
@@ -282,12 +299,23 @@ export function createSound() {
         burst(ear.x, ear.y, ear.z, 0.35 * shot, 3000, 0.12);
       }
       // A dull thud with a crack on top.
-      for (const { x, y, z, by } of hits.slice(0, 4)) {
+      for (const { x, y, z, by, foe } of hits.slice(0, 4)) {
         burst(x, y, z, 0.5 + by * 0.06, 260, 0.2);
         burst(x, y, z, 0.4, 1700, 0.06, 0, 2);
+        // Mail and plate ring.
+        if (foe.wears === 'mail' || foe.wears === 'plate') burst(x, y, z, 0.35, 4200, 0.22, 0, 9);
       }
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
+    },
+    /** Call every step, with the bolts that have just been shot and the ballistas that are now ready: a heavy twang with a thump, and a click. */
+    ballistas({ shots, loaded }: { shots: readonly { x: number; y: number; z: number }[]; loaded: readonly Ballista[] }): void {
+      for (const { x, y, z } of shots.slice(0, 4)) {
+        voice(x, y, z, 0.7, 92, 70, 0.4, 0, 4);
+        burst(x, y, z, 0.9, 420, 0.14, 0, 1.4);
+        burst(x, y, z, 0.5, 1900, 0.07, 0.03, 2);
+      }
+      for (const { x, y, z } of loaded.slice(0, 4)) for (const late of [0, 0.07]) burst(x + 0.5, y + 1, z + 0.5, 0.4, 1500 - late * 5000, 0.045, late, 5);
     },
     play({ warned, fell, landed, broken }: Happenings): void {
       if (warned.length) {

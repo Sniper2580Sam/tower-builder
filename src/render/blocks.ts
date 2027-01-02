@@ -2,7 +2,7 @@ import { BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, t
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
-import { isPlant, MATERIAL, SOLID } from '../world/materials';
+import { isPlant, MATERIAL, SOLID, WET } from '../world/materials';
 import { type Box, boxesAlone, boxesAt, SHAPE, shapeOf, stopsLight as formStopsLight, wayOf } from '../world/shapes';
 import { WATER_TOP } from '../players/breath';
 import type { World } from '../world/world';
@@ -30,9 +30,31 @@ const LOOKS: Record<Exclude<keyof typeof BLOCK, 'air' | 'heartstone'>, Look> = {
   wood: same('oakWood'), pineWood: same('pineWood'), oliveWood: same('oliveWood'), spruceWood: same('spruceWood'),
   acaciaWood: same('acaciaWood'), hardwood: same('hardwood'), stone: same('stone'),
   tnt: { side: 'tntSide', top: 'tntTop', bottom: 'tntSide' },
+  // Only seen while it falls. Standing, it's drawn by itself: see ballista.ts.
+  ballista: same('oakWood'),
   glass: same('glass'), iron: same('iron'), fortified: same('fortified'), lamp: { side: 'lampSide', top: 'lampTop', bottom: 'lampTop' },
   tallGrass: same('tallGrass'), flowers: same('flowers'), blueFlowers: same('blueFlowers'), reeds: same('reeds'), dryTuft: same('dryTuft'),
   scrub: same('scrub'), winterGrass: same('winterGrass'), fern: same('fern'), mushrooms: same('mushrooms'),
+  seaGrass: same('seaGrass'), kelp: same('kelp'), kelpTop: same('kelpTop'), redWeed: same('redWeed'), shells: same('shells'),
+  pinkCoral: same('pinkCoral'), purpleCoral: same('purpleCoral'), yellowCoral: same('yellowCoral'), coralRock: same('coralRock'),
+  // Everything that only comes in places the world makes. Their pictures are in kit-pictures.ts.
+  limestoneRough: same('limestoneRough'), limestoneBrick: same('limestoneBrick'), limestoneSmooth: same('limestoneSmooth'), limestoneSmall: same('limestoneSmall'),
+  graniteRough: same('graniteRough'), graniteBrick: same('graniteBrick'), graniteSmooth: same('graniteSmooth'), graniteSmall: same('graniteSmall'),
+  paleRough: same('paleRough'), paleBrick: same('paleBrick'), paleSmooth: same('paleSmooth'), paleSmall: same('paleSmall'), basaltRough: same('basaltRough'),
+  basaltBrick: same('basaltBrick'), basaltSmooth: same('basaltSmooth'), basaltSmall: same('basaltSmall'), sandstoneRough: same('sandstoneRough'),
+  sandstoneBrick: same('sandstoneBrick'), sandstoneSmooth: same('sandstoneSmooth'), sandstoneSmall: same('sandstoneSmall'), mossRough: same('mossRough'),
+  mossBrick: same('mossBrick'), mossSmooth: same('mossSmooth'), mossSmall: same('mossSmall'), limestoneRoughMoss: same('limestoneRoughMoss'),
+  graniteRoughMoss: same('graniteRoughMoss'), mossRoughMoss: same('mossRoughMoss'), oakTimber: log('oakBeam', 'oakBeamEnd'), oakPlankDark: same('oakPlankDark'),
+  pineTimber: log('pineBeam', 'pineBeamEnd'), pinePlankDark: same('pinePlankDark'), oliveTimber: log('oliveBeam', 'oliveBeamEnd'),
+  olivePlankDark: same('olivePlankDark'), spruceTimber: log('spruceBeam', 'spruceBeamEnd'), sprucePlankDark: same('sprucePlankDark'),
+  acaciaTimber: log('acaciaBeam', 'acaciaBeamEnd'), acaciaPlankDark: same('acaciaPlankDark'), hardwoodTimber: log('hardwoodBeam', 'hardwoodBeamEnd'),
+  hardwoodPlankDark: same('hardwoodPlankDark'), plasterCream: same('plasterCream'), plasterWhite: same('plasterWhite'), plasterOchre: same('plasterOchre'),
+  plasterRose: same('plasterRose'), thatch: same('thatch'), slate: same('slate'), terracotta: same('terracotta'), shakes: same('shakes'), clay: same('clay'),
+  barkRoof: same('barkRoof'), hideRoof: same('hideRoof'), redCloth: same('redCloth'), blueCloth: same('blueCloth'), greenCloth: same('greenCloth'),
+  goldCloth: same('goldCloth'), blackCloth: same('blackCloth'), creamCloth: same('creamCloth'), hide: same('hide'), lane: same('lane'), lanePale: same('lanePale'),
+  laneSnow: same('laneSnow'), gravel: same('gravel'), mud: same('mud'), hay: same('hay'), brass: same('brass'), coal: same('coal'), embers: same('embers'),
+  crate: same('crate'), barrel: log('barrel', 'barrelTop'), snowCover: same('snowCover'), lantern: same('lantern'), strappedTimber: same('strappedTimber'),
+  strappedStone: same('fortified'), crop: same('crop'), redFlowers: same('redFlowers'),
 };
 /**
  * Blocks that look different while they fall. Bands of snow streaming past would flash like a strobe light, so spruce
@@ -151,10 +173,13 @@ export function chunkShapes(world: World, cx: number, cz: number, light?: Light)
       for (let x = 0; x < CHUNK; x++) {
         const here = at(x, y, z);
         const block = nearby[here]!;
-        // The Heartstone is drawn by itself: see heartstone.ts.
-        if (block === BLOCK.air || block === BLOCK.heartstone || block >= THICK) continue;
-        if (block === BLOCK.water) addWater(water, x, y, z, here);
-        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms);
+        // The Heartstone and ballistas are drawn by themselves: see heartstone.ts and ballista.ts.
+        if (block === BLOCK.air || block === BLOCK.heartstone || block === BLOCK.ballista || block >= THICK) continue;
+        if (WET[block]) addWater(water, x, y, z, here);
+        if (block === BLOCK.water) continue;
+        if (block === BLOCK.shells) addFlat(plants, x, y, z, LAYERS[block * 3]!, bright[here]!);
+        // Mushrooms are too stiff for the wind, and it can't reach plants under water.
+        else if (isPlant(block)) addPlant(plants, x, y, z, LAYERS[block * 3]!, bright[here]!, block !== BLOCK.mushrooms && !WET[block]);
         // Glass is cut out like plants, so the gaps can be seen through.
         else addSides(HIDES[block] ? solid : plants, x, y, z, here, block);
       }
@@ -248,10 +273,16 @@ function addSides(shape: Shape, x: number, y: number, z: number, here: number, b
 /** Where a point on one side of a block is on its picture. Goes with CORNER_UV. */
 const onPicture = (side: number, x: number, y: number, z: number): [number, number] =>
   (side === 0 ? [1 - z, y] : side === 1 ? [z, y] : side === 2 ? [x, 1 - z] : side === 3 ? [x, z] : side === 4 ? [x, y] : [1 - x, y]);
+/** Which of a block's pictures shows on a side: 0 for the sides, 1 for the top and 2 for the bottom. A log on its side has its ends at the front and back. */
+function faceOf(form: number, side: number): number {
+  if (shapeOf(form) === SHAPE.lying) return side >> 1 === (wayOf(form) & 1 ? 0 : 2) ? 1 : 0;
+  return side === 2 ? 1 : side === 3 ? 2 : 0;
+}
 /** The corners of one side of a box, as places in the block and on its picture. Wood grain runs along posts and beams. */
 function corners(box: Box, side: number, form: number): { x: number; y: number; z: number; u: number; v: number }[] {
   const shape = shapeOf(form);
-  const turned = (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
+  // The bark of a log on its side runs along it.
+  const turned = (shape === SHAPE.lying && faceOf(form, side) === 0 && !((side === 2 || side === 3) && !(wayOf(form) & 1))) || (shape === SHAPE.post && side !== 2 && side !== 3) || (shape === SHAPE.beam && wayOf(form) === 0 && (side === 2 || side === 3));
   return SIDES[side]!.corners.map(([cx, cy, cz]) => {
     const [x, y, z] = [box[cx ? 3 : 0]! / 16, box[cy ? 4 : 1]! / 16, box[cz ? 5 : 2]! / 16];
     const [u, v] = onPicture(side, x, y, z);
@@ -259,18 +290,25 @@ function corners(box: Box, side: number, form: number): { x: number; y: number; 
   });
 }
 
+/** Shapes made of two materials: what each part after the first is made of, whatever the block is. */
+const PARTS: Partial<Record<number, (part: number) => Picture | null>> = {
+  ...Object.fromEntries([SHAPE.braceLeft, SHAPE.braceRight, SHAPE.cross, SHAPE.stud].map((shape) => [shape, (part: number) => (part ? 'oakBeam' : null)])),
+  [SHAPE.lantern]: (part) => (part ? 'kitIron' : null), [SHAPE.shelf]: (part) => (part > 5 ? 'books' : null), [SHAPE.bed]: (part) => (part ? 'redCloth' : null), [SHAPE.chest]: (part) => (part ? 'kitIron' : null),
+};
 /** A block that isn't a full one. */
 function addBoxes(shape: Shape, x: number, y: number, z: number, here: number, block: number, form: number, boxes: readonly Box[]): void {
   const fronts = SIDES.map(({ to }) => here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z);
   // The brightest place around it, for a side with no lit space in front.
   const nearest = Math.max(0, ...[here, ...fronts].filter((place) => !DIM[nearby[place]!]).map((place) => ((bright[place]! >> 4) << 8) | bright[place]!)) & 255;
-  for (const box of boxes) for (let side = 0; side < 6; side++) {
+  const parts = PARTS[shapeOf(form)];
+  for (const [part, box] of boxes.entries()) for (let side = 0; side < 6; side++) {
     const [axis, front] = [side >> 1, fronts[side]!];
     const atEdge = side & 1 ? box[axis]! <= 0 : box[axis + 3]! >= 16;
     if (atEdge && HIDES[nearby[front]!]) continue;
     const level = !atEdge && nearby[here] === THIN ? bright[here]! : DIM[nearby[front]!] ? nearest : bright[front]!;
-    const layer = LAYERS[block * 3 + (side === 2 ? 1 : side === 3 ? 2 : 0)]!;
-    const [a, b, c, d] = corners(box, side, form).map((at) => shape.corner(x + at.x, y + at.y, z + at.z, SIDES[side]!.to, at.u, at.v, layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+    const other = parts?.(part);
+    const layer = other ? LAYER[other] : LAYERS[block * 3 + faceOf(form, side)]!;
+    const [a, b, c, d] = corners(box, side, form).map((at) => shape.corner(x + at.x, y + at.y, z + at.z, SIDES[side]!.to, at.u, at.v, layer, 1, (level >> 4) / FULL, SHINES[block] && !other ? 2 : (level & 15) / FULL)) as [number, number, number, number];
     shape.join(a, b, c, d);
   }
 }
@@ -296,10 +334,10 @@ export function formShape(form: number): BufferGeometry {
 }
 
 function addWater(shape: Shape, x: number, y: number, z: number, here: number): void {
-  const top = nearby[here + STEP.y] === BLOCK.water ? 1 : WATER_TOP;
+  const top = WET[nearby[here + STEP.y]!] ? 1 : WATER_TOP;
   for (const { to, corners } of SIDES) {
     const next = nearby[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
-    if (next === BLOCK.water || (HIDES[next] && to[1] <= 0)) continue;
+    if (WET[next] || (HIDES[next] && to[1] <= 0)) continue;
     const level = bright[here + to[0] * STEP.x + to[1] * STEP.y + to[2] * STEP.z]!;
     const [a, b, c, d] = corners.map(([x1, y1, z1], i) =>
       shape.corner(x + x1, y + y1 * top, z + z1, to, CORNER_UV[i]![0], CORNER_UV[i]![1], LAYER.water, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
@@ -321,6 +359,13 @@ function addPlant(shape: Shape, x: number, y: number, z: number, layer: number, 
     shape.join(a, b, c, d);
     shape.join(d, c, b, a);
   }
+}
+
+/** A picture lying on the ground, turned one of four ways. */
+function addFlat(shape: Shape, x: number, y: number, z: number, layer: number, level: number): void {
+  const turn = (x * 7 + z * 11 + (x >> 1)) & 3;
+  const [a, b, c, d] = SIDES[2].corners.map(([cx, , cz], i) => shape.corner(x + cx, y + 0.03, z + cz, UP, CORNER_UV[(i + turn) & 3]![0], CORNER_UV[(i + turn) & 3]![1], layer, 1, (level >> 4) / FULL, (level & 15) / FULL)) as [number, number, number, number];
+  shape.join(a, b, c, d);
 }
 
 const SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
@@ -424,8 +469,11 @@ export interface LandView {
   readonly group: Group;
   /** The materials of one falling block, in the order Three.js uses for the sides of a box. */
   faces(block: number): MeshLambertMaterial[];
-  /** Draws up to `most` missing chunks around this place, nearest first, and drops the ones left behind. */
-  follow(x: number, z: number, most: number): void;
+  /**
+   * Draws up to `most` missing chunks within `distance` chunks of this place, nearest first, and drops the ones left
+   * behind. Returns how far the land is complete from here, in blocks.
+   */
+  follow(x: number, z: number, distance: number, most: number): number;
   /** Call after a block changes. It's redrawn at the next follow(). */
   changed(x: number, z: number): void;
   /** Call with the chunks whose light has changed. They're redrawn over the next few frames, nearest first. */
@@ -435,7 +483,7 @@ export interface LandView {
 }
 
 /** Draws the chunks around the player. */
-export function createLandView(world: World, light: Light, distance: number): LandView {
+export function createLandView(world: World, light: Light): LandView {
   const group = new Group();
   const pictures = { value: pictureStack() };
   const dull = (name: Picture) => pictureStack({ tntSide: name, tntTop: name });
@@ -446,7 +494,7 @@ export function createLandView(world: World, light: Light, distance: number): La
   const singles = new Map<Picture, MeshLambertMaterial>();
   /** Falling TNT's pictures, for each way of showing it. */
   const fallingTnt = new Map<MeshLambertMaterial, Record<Calm, Texture>>();
-  const wanted = nearbyChunks(distance);
+  let wanted = { distance: 0, chunks: nearbyChunks(0), certain: 0 };
   const drawn = new Map<string, { cx: number; cz: number; meshes: Mesh[] }>();
   const stale = new Set<string>();
   const relit = new Set<string>();
@@ -501,7 +549,8 @@ export function createLandView(world: World, light: Light, distance: number): La
       pictures.value = stacks[how];
       for (const [material, looks] of fallingTnt) material.map = looks[how];
     },
-    follow(x, z, most) {
+    follow(x, z, distance, most) {
+      if (wanted.distance !== distance) wanted = { distance, chunks: nearbyChunks(distance), certain: certainDistance(distance) };
       // Straight away, so a broken block never lingers.
       for (const key of stale) {
         const old = drawn.get(key);
@@ -520,15 +569,21 @@ export function createLandView(world: World, light: Light, distance: number): La
         add(cx, cz);
       }
       let left = most;
-      for (const { dx, dz } of wanted) {
-        if (left === 0) return;
+      let ready = wanted.certain;
+      for (const { dx, dz } of wanted.chunks) {
         const cx = px + dx;
         const cz = pz + dz;
         // The sea carries on past the edge of the world, so there's no edge to see.
         if (drawn.has(`${cx},${cz}`)) continue;
-        add(cx, cz);
-        left--;
+        if (left > 0) {
+          add(cx, cz);
+          left--;
+        } else {
+          // How far it is to the nearest edge of this missing chunk.
+          ready = Math.min(ready, Math.hypot(Math.max(0, cx * CHUNK - x, x - (cx + 1) * CHUNK), Math.max(0, cz * CHUNK - z, z - (cz + 1) * CHUNK)));
+        }
       }
+      return ready;
     },
   };
 }

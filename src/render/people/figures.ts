@@ -1,3 +1,4 @@
+import type { DRESSED } from '../../world/raiders';
 import { Group, Vector3 } from 'three';
 import { Body, Maker, type Paint, type Style } from './parts';
 
@@ -334,7 +335,10 @@ export function person(style: Style, who: Person): Group {
   if (who.head === 'hood' || who.head === 'cap' || who.head === 'scarf') {
     const cloth = who.head === 'cap' ? LINEN : main;
     const crown = who.head === 'hood' ? 0.62 : 0.6;
-    make.body(top, skull, cloth, [0, 0, 0], { low: crown, high: 1, out: h * 0.045, round: h * 0.02 });
+    // A little higher than the head, or the crown shows through the top.
+    make.body(top, skull, cloth, [0, h * 0.04, 0], { low: crown, high: 1, out: h * 0.045, round: h * 0.02 });
+    // The cloth is open at the very top, so this closes it.
+    { const [, y, z] = skull.at(1, 0); make.body(top, new Body([[-h * 0.03, h * 0.16, h * 0.16], [h * 0.008, h * 0.15, h * 0.15], [h * 0.022, h * 0.01, h * 0.01]]), cloth, [0, y + h * 0.04, z]); }
     make.body(top, skull, cloth, [0, 0, 0], { low: crown - 0.01, high: crown + 0.07, out: h * 0.04, round: h * 0.045 });
     if (who.head === 'hood') {
       make.body(top, skull, cloth, [0, 0, 0], { from: 1.02, to: Math.PI * 2 - 1.02, low: 0.04, high: 0.78, out: h * 0.055, round: h * 0.025 });
@@ -360,11 +364,15 @@ export function person(style: Style, who: Person): Group {
     make.ball(right, 0.03, BRASS, [0, -0.11, 0], [1, 1, 0.7]);
   }
   if (who.right === 'axe') {
-    make.rod(right, 0.017, 0.86, WOOD, [0, 0.16, 0]);
-    make.cut(right, [[0.03, 0.04], [0.03, 0.04], [-0.06, 0.06], [-0.17, 0.15], [-0.2, 0], [-0.17, -0.17], [-0.07, -0.055], [0.03, -0.04]], 0.008, DARK_IRON, [0, 0.5, 0], true, 0.008);
-    make.cut(right, [[-0.16, 0.14], [-0.16, 0.14], [-0.205, 0.07], [-0.217, 0], [-0.205, -0.08], [-0.16, -0.16], [-0.187, 0]], 0.003, STEEL, [0, 0.5, 0], true, 0.005);
-    make.rod(right, 0.028, 0.1, DARK_IRON, [0, 0.5, 0]);
-    for (const y of [-0.12, 0.3, 0.33]) make.rod(right, 0.021, 0.02, DARK_LEATHER, [0, y, 0]);
+    // The edge faces the way they're looking, and the axe leans forward, so that a chop lands with the edge and out in front.
+    const axe = new Group();
+    axe.rotation.set(0.6, 1.45, 0, 'XYZ');
+    right.add(axe);
+    make.rod(axe, 0.017, 0.86, WOOD, [0, 0.16, 0]);
+    make.cut(axe, [[0.03, 0.04], [0.03, 0.04], [-0.06, 0.06], [-0.17, 0.15], [-0.2, 0], [-0.17, -0.17], [-0.07, -0.055], [0.03, -0.04]], 0.008, DARK_IRON, [0, 0.5, 0], true, 0.008);
+    make.cut(axe, [[-0.16, 0.14], [-0.16, 0.14], [-0.205, 0.07], [-0.217, 0], [-0.205, -0.08], [-0.16, -0.16], [-0.187, 0]], 0.003, STEEL, [0, 0.5, 0], true, 0.005);
+    make.rod(axe, 0.028, 0.1, DARK_IRON, [0, 0.5, 0]);
+    for (const y of [-0.12, 0.3, 0.33]) make.rod(axe, 0.021, 0.02, DARK_LEATHER, [0, y, 0]);
   }
   if (who.right === 'spear') {
     make.rod(right, 0.0165, 2, WOOD, [0, -0.06, 0]);
@@ -484,3 +492,10 @@ export const PEOPLE = {
   raiderArcher: { side: 'raider', body: 'quilt', head: 'hood', mask: true, left: 'bow', back: 'quiver', tall: 0.95, broad: 0.95 },
   chief: { side: 'raider', body: 'mail', head: 'horned', hair: '#843c1f', beard: 'full', fur: true, cape: true, right: 'axe', left: 'shield', tall: 1.15, broad: 1.24 },
 } satisfies Record<string, Person>;
+
+/** The plain raiders, by what they wear. Each has a different outline as well, so that players can tell them apart from a distance. */
+export const RAIDERS: Record<(typeof DRESSED)[number], Person> = {
+  leather: { side: 'raider', body: 'leather', head: 'bald', skin: '#cc9370', hair: '#33221a', beard: 'full', right: 'axe', tall: 1.02, broad: 1.04 },
+  padding: { side: 'raider', body: 'quilt', head: 'scarf', skin: '#c28a65', mask: true, right: 'axe', tall: 0.96, broad: 1.12 },
+  mail: { side: 'raider', body: 'mail', head: 'spiked', beard: 'full', fur: true, right: 'axe', left: 'shield', broad: 1.1 },
+};

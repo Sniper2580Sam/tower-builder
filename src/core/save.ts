@@ -1,5 +1,6 @@
 // What a saved world is, and how it's written down. Plain functions, so a server can use the same format later.
 // Following "Worlds and saving" in DESIGN.md, a save is the seed plus everything that has changed.
+import { type Wears, WEARS } from '../players/damage';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HALF, HEIGHT } from '../world/generate';
 import { LAND_VERSION } from '../world/land';
@@ -21,10 +22,10 @@ export interface InAir extends Spot { block: number; form?: number; speed: numbe
  */
 export interface Unsettled { loose: Spot[]; air: InAir[]; lit: (Spot & { left: number })[]; dropped: Spot[]; hurt: (Spot & { force: number })[] }
 
-/** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. `air` is how much is left, from 0 to 1. */
-export interface Condition { health: number; calm: number; down: number; air: number }
+/** How the player is doing. `calm` is seconds since the last hit, and `down` is seconds until they're back up, or 0. `air` is how much is left, from 0 to 1. `safe` is how long raiders still can't hurt them. */
+export interface Condition { health: number; calm: number; down: number; air: number; safe: number }
 /** A raid that's going on: how many are still on their way, and everyone who has arrived. */
-export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number })[] }
+export interface Raid { coming: number; raiders: (Spot & { yaw: number; health: number; wears: Wears })[] }
 
 /** Everything about a world except its blocks. */
 export interface About {
@@ -163,7 +164,7 @@ function read(file: Record<string, unknown>): Save {
     time: typeof file.time === 'number' && file.time >= 0 && file.time < 1e10 ? file.time : null,
     heart: hasNumbers(file.heart, ['health', 'calm']) && file.heart.health! > 0 ? { health: file.heart.health!, calm: file.heart.calm! } : null,
     condition: hasNumbers(file.condition, ['health', 'calm', 'down']) && (file.condition.health! > 0 || file.condition.down! > 0)
-      ? { health: Math.max(0, file.condition.health!), calm: file.condition.calm!, down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1 } : null,
+      ? { health: Math.max(0, file.condition.health!), calm: file.condition.calm!, down: Math.max(0, file.condition.down!), air: hasNumbers(file.condition, ['air']) ? file.condition.air! : 1, safe: hasNumbers(file.condition, ['safe']) ? Math.max(0, file.condition.safe!) : 0 } : null,
     raid: readRaid(file.raid),
     shapes: (Array.isArray(file.shapes) ? file.shapes : []).filter((pair): pair is [number, number] => Array.isArray(pair) && known.has(pair[0]) && Object.values<unknown>(SHAPE).includes(pair[1])).slice(0, 256).map(([block, shape]) => [block, shape]),
     unsettled: {
@@ -193,7 +194,7 @@ function readRaid(value: unknown): Raid | null {
     coming: Math.max(0, Math.min(CROWD, Math.floor(coming))),
     raiders: (Array.isArray(raiders) ? raiders : []).slice(0, CROWD)
       .filter((one): one is Raid['raiders'][number] => hasNumbers(one, ['x', 'y', 'z', 'yaw', 'health']) && one.health! > 0 && Math.abs(one.x!) < HALF - 1 && Math.abs(one.z!) < HALF - 1 && one.y! >= 0 && one.y! < HEIGHT * 2)
-      .map(({ x, y, z, yaw, health }) => ({ x, y, z, yaw, health })),
+      .map(({ x, y, z, yaw, health, wears }) => ({ x, y, z, yaw, health, wears: WEARS.includes(wears) ? wears : 'mail' })),
   };
 }
 

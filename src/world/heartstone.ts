@@ -2,7 +2,7 @@ import type { Button } from '../players/build';
 import { BLOCK } from './blocks';
 import type { Blocks, Cell, EditableBlocks } from './collapse';
 import { HALF, HEIGHT } from './generate';
-import { isPlant, MATERIAL, SOLID } from './materials';
+import { isPlant, MATERIAL, SOLID, WET } from './materials';
 
 // The rules, from "Choosing a location" in DESIGN.md:
 // - The Heartstone goes on level natural ground, solid all the way down, with nothing above it but sky. So it's never
@@ -33,13 +33,13 @@ const REFUSALS: Record<Refusal, string> = {
 };
 
 const kindOf = (block: number) => MATERIAL[block]?.kind;
-const isEmpty = (block: number) => block === BLOCK.air || isPlant(block);
+const isEmpty = (block: number) => block === BLOCK.air || (isPlant(block) && !WET[block]);
 
 /** The height someone stands at on the land here, ignoring trees and anything built, or null where the water is too deep to wade. */
 export function landAt(world: Blocks, x: number, z: number): number | null {
   for (let y = HEIGHT - 1, water = 0; y >= 0; y--) {
     const block = world.get(x, y, z);
-    if (block === BLOCK.water && ++water > 1) return null;
+    if (WET[block] && ++water > 1) return null;
     if (kindOf(block) === 'terrain' && block !== BLOCK.heartstone) return y + 1;
   }
   return null;
@@ -90,7 +90,7 @@ export function beside(world: Blocks, { x, y, z }: Cell): { x: number; y: number
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let up = -DROP; up <= DROP; up++) {
     const [cx, cy, cz] = [x + dx, y + up, z + dz];
     if ((!dx && !dz) || cy < 1 || Math.max(Math.abs(cx), Math.abs(cz)) >= HALF - 1) continue;
-    if (open(cx, cy - 1, cz) || !open(cx, cy, cz) || !open(cx, cy + 1, cz) || world.get(cx, cy + 1, cz) === BLOCK.water) continue;
+    if (open(cx, cy - 1, cz) || !open(cx, cy, cz) || !open(cx, cy + 1, cz) || WET[world.get(cx, cy + 1, cz)]) continue;
     const far = Math.abs(up) * 2 + Math.hypot(dx, dz);
     if (far < least) [best, least] = [{ x: cx, y: cy, z: cz }, far];
   }
@@ -110,7 +110,7 @@ export function whyNot(world: Blocks, { x, y, z }: Cell, room: number, ground: n
   if (y < 1 || y + TALL > HEIGHT) return 'sky';
   for (let up = 0; up < TALL; up++) {
     const block = world.get(x, y + up, z);
-    if (!isEmpty(block)) return block === BLOCK.water ? 'water' : 'blocked';
+    if (!isEmpty(block)) return WET[block] ? 'water' : 'blocked';
   }
   for (let above = y + TALL; above < HEIGHT; above++) if (!isEmpty(world.get(x, above, z))) return 'sky';
   if (kindOf(world.get(x, y - 1, z)) !== 'terrain') return 'ground';
@@ -254,6 +254,11 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     get strength() { return at ? Math.max(0, health / t.heartHealth) : 1; },
     /** What a saved world needs to know about it, or null if it's whole. */
     get wounds() { return at && health > 0 && health < t.heartHealth ? { health, calm: Math.min(calm, LONG_AGO) } : null; },
+    /** How it's doing: being hit, left alone but not mending yet, mending, or whole. */
+    get state(): 'attacked' | 'hurt' | 'mending' | 'whole' {
+      if (!at || (health >= t.heartHealth && calm >= 4)) return 'whole';
+      return calm < 4 ? 'attacked' : calm <= t.healAfter ? 'hurt' : 'mending';
+    },
     /** True on the step it breaks or falls, but not when it's packed up. */
     get lost() { return lost; },
     /** Raiders are hitting it. It breaks at the next step() if that's too much. */
@@ -265,8 +270,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
-      if (at && calm < 4) return `The Heartstone is under attack: ${Math.ceil((health / t.heartHealth) * 100)}% left`;
-      if (at) return aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
+      // The bar at the top of the screen says so when it's being hit, and it can't be packed up then.
+      if (at) return calm >= 4 && aimed && world.get(aimed.x, aimed.y, aimed.z) === BLOCK.heartstone ? `Hold ${key} to pack up the Heartstone` : '';
       if (!held) return `${key}: take out the Heartstone`;
       if (!spot) return 'Point at the ground nearby to place the Heartstone';
       return refusal ? REFUSALS[refusal] : 'Right click to place the Heartstone';

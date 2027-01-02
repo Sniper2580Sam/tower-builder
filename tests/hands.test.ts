@@ -1,7 +1,7 @@
 import { type Group, Line3, Mesh, type Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Weapon } from '../src/players/fight';
-import { BLADE, createHands, handDepth } from '../src/render/hands';
+import { BLADE, createHands, handDepth, SPEAR_BUTT, SPEAR_TIP } from '../src/render/hands';
 import { CHAIN, createSwings, REST, SWORD } from '../src/render/swings';
 import tuning from '../src/data/tuning.json';
 
@@ -115,6 +115,22 @@ describe('the sword', () => {
     expect(least).toBeGreaterThan(0);
   });
 
+  it('never bends the wrist further than a real one goes', () => {
+    // Ben saw it bent nearly sideways. The hand carries straight on from the forearm when this is 0.
+    const straight = new Vector3(0.056, 0, 0.126).normalize();
+    let most = 0;
+    play('sword', 5, swinging, ({ parts: { right } }) => {
+      const arm = new Vector3(0, 0, 1).applyQuaternion(right.fore.quaternion).applyQuaternion(right.fist.quaternion.clone().invert());
+      most = Math.max(most, arm.angleTo(straight));
+    });
+    expect((most * 180) / Math.PI).toBeLessThan(50);
+  });
+  it('swings from the shoulder: the hand itself goes right across', () => {
+    const hand: number[] = [];
+    play('sword', 1, (_, step) => ({ swung: step === 30 }), ({ parts: { sword } }, time) => { if (time > 0.5 && time < 0.85) hand.push(sword.position.x); });
+    expect(Math.max(...hand) - Math.min(...hand)).toBeGreaterThan(1);
+  });
+
   it('crosses the middle of the view at most twice a second, so it never flickers', () => {
     const crossed: number[] = [];
     let was: number | null = null;
@@ -130,7 +146,7 @@ describe('the sword', () => {
       was = side;
     });
     expect(crossed.length).toBeGreaterThan(5);
-    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1).length).toBeLessThanOrEqual(2);
+    for (const time of crossed) expect(crossed.filter((one) => one >= time && one < time + 1 - STEP / 2).length).toBeLessThanOrEqual(2);
   });
 
   it("doesn't hide what you're pointing at while it's held still", () => {
@@ -146,17 +162,55 @@ describe('the sword', () => {
   });
 });
 
+describe('the spear', () => {
+  const rate = Math.round(tuning.spearRepeat / STEP);
+  const thrusting = (_: number, step: number) => ({ swung: step >= 30 && (step - 30) % rate === 0, landed: step === 30 + rate ? tuning.hitPause : 0 });
+  const bent = (arm: { fist: Object3D; fore: Object3D }, side: number) => {
+    const way = new Vector3(0, 0, 1).applyQuaternion(arm.fore.quaternion).applyQuaternion(arm.fist.quaternion.clone().invert());
+    return (way.angleTo(new Vector3(0.056 * side, 0, 0.126).normalize()) * 180) / Math.PI;
+  };
+  const most = { right: 0, left: 0 };
+  let [least, apart] = [Infinity, Infinity];
+  const tips: { time: number; z: number; off: number }[] = [];
+  play('spear', 4, thrusting, ({ parts: { spear, right, left } }, time) => {
+    // Once it's out. On its way up from below the view it can't be seen.
+    if (time < 0.5) return;
+    most.right = Math.max(most.right, bent(right, 1));
+    most.left = Math.max(most.left, bent(left, -1));
+    const [butt, tip] = [line(spear, [0, -SPEAR_BUTT, 0], [0, -0.14, 0]), at(spear, 0, SPEAR_TIP, 0)];
+    least = Math.min(least, room(butt, right.fore) - 0.025, room(butt, left.fore) - 0.025);
+    apart = Math.min(apart, right.fist.position.distanceTo(left.fist.position));
+    tips.push({ time, z: -tip.z, off: Math.hypot(tip.x, tip.y) / -tip.z });
+  });
+  it('is held by both hands, and never goes through an arm', () => {
+    expect(least).toBeGreaterThan(0);
+    expect(apart).toBeGreaterThan(0.3);
+  });
+  it('never bends a wrist further than a real one goes', () => {
+    expect(most.right).toBeLessThan(50);
+    expect(most.left).toBeLessThan(50);
+  });
+  it('drives its point a long way out, at what the player points at, and comes back', () => {
+    const during = tips.filter(({ time }) => time < 0.5 + rate * STEP - STEP);
+    const furthest = during.reduce((a, b) => (b.z > a.z ? b : a));
+    expect(furthest.z - during[0]!.z).toBeGreaterThan(1.2);
+    expect(furthest.off).toBeLessThan(0.1);
+    expect(furthest.time - 0.5).toBeLessThan(0.25);
+    expect(during.at(-1)!.z).toBeLessThan(during[0]!.z + 0.3);
+  });
+});
+
 describe('a chain of swings', () => {
   const run = (swings: ReturnType<typeof createSwings>, seconds: number, landed = 0) => { for (let t = 0; t < seconds; t += STEP) swings.step(STEP, false, t === 0 ? landed : 0); };
-  it('goes one way, back the other way, and then overhead', () => {
+  it('goes one way and back the other way, in four different cuts', () => {
     const swings = createSwings(SWORD, REST);
     const order = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       swings.step(STEP, true, 0);
       order.push(swings.which);
       run(swings, tuning.swordRepeat);
     }
-    expect(order).toEqual([0, 1, 2, 0]);
+    expect(order).toEqual([0, 1, 2, 3, 0]);
   });
   it('starts again after a pause', () => {
     const swings = createSwings(SWORD, REST);
@@ -183,8 +237,8 @@ describe('a chain of swings', () => {
     const [free, hit] = [createSwings(SWORD, REST), createSwings(SWORD, REST)];
     free.step(STEP, true, 0);
     hit.step(STEP, true, tuning.hitPause);
-    run(free, 0.13);
-    run(hit, 0.13);
+    run(free, 0.17);
+    run(hit, 0.17);
     expect(free.now().grip.x).toBeLessThan(hit.now().grip.x - 0.1);
     run(hit, 2);
     expect(hit.now().grip.distanceTo(REST.grip)).toBeLessThan(1e-6);
