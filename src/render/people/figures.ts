@@ -337,6 +337,8 @@ export function person(style: Style, who: Person): Group {
     const crown = who.head === 'hood' ? 0.62 : 0.6;
     // A little higher than the head, or the crown shows through the top.
     make.body(top, skull, cloth, [0, h * 0.04, 0], { low: crown, high: 1, out: h * 0.045, round: h * 0.02 });
+    // The cloth is open at the very top, so this closes it.
+    { const [, y, z] = skull.at(1, 0); make.body(top, new Body([[-h * 0.03, h * 0.16, h * 0.16], [h * 0.008, h * 0.15, h * 0.15], [h * 0.022, h * 0.01, h * 0.01]]), cloth, [0, y + h * 0.04, z]); }
     make.body(top, skull, cloth, [0, 0, 0], { low: crown - 0.01, high: crown + 0.07, out: h * 0.04, round: h * 0.045 });
     if (who.head === 'hood') {
       make.body(top, skull, cloth, [0, 0, 0], { from: 1.02, to: Math.PI * 2 - 1.02, low: 0.04, high: 0.78, out: h * 0.055, round: h * 0.025 });
