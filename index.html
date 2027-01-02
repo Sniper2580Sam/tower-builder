@@ -120,7 +120,7 @@
       .unsupported #menu a { display: inline; color: inherit; }
       /* Small windows: everything still has to fit. */
       @media (max-height: 600px) { #menu h1 { font-size: 40px; } #menu svg { width: 44px; } #menu .buttons { margin: 12px 0; } .in-settings header { display: none !important; } .in-settings header + .buttons { margin: 0 !important; } .in-settings #settings { margin: 0; } #key-note { min-height: 2em; padding-top: 6px; } #menu label { margin-top: 10px; } body { font-size: 14px; } }
-      @media (max-height: 760px) { .in-settings header { display: none !important; } .in-settings header + .buttons { margin: 0 !important; } .in-settings #settings { margin: 0; } }
+      @media (max-height: 760px) { #keys { gap: 3px 22px; } #keys button { padding: 1px 10px; } .in-settings header { display: none !important; } .in-settings header + .buttons { margin: 0 !important; } .in-settings #settings { margin: 0; } }
       .playing #menu { display: none; }
       .playing #aim { display: block; }
       .playing #hint.shown { display: block; }
@@ -159,8 +159,8 @@
         <dt>Left click</dt><dd>Break, or attack</dd>
         <dt>Right click</dt><dd>Place</dd>
         <dt>1 to 0 or scroll</dt><dd>Choose block</dd>
-        <dt data-keys="sword bow spear axe" data-between=", "></dt><dd>Sword, bow (hold to draw it), spear and battle axe</dd>
-        <dt data-keys="hammer"></dt><dd>Hammer: take down what you built, or mend it</dd>
+        <dt data-keys="sword bow spear axe maul" data-between=", "></dt><dd>Sword, bow (hold to draw it), spear, battle axe and war hammer</dd>
+        <dt data-keys="hammer"></dt><dd>Builder's hammer: take down what you built, or mend it</dd>
         <dt data-keys="light"></dt><dd>Light TNT</dd>
         <dt data-keys="shape"></dt><dd>Change shape</dd>
         <dt data-keys="ready"></dt><dd>Ready-made buildings</dd>

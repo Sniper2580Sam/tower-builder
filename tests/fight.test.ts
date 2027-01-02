@@ -16,7 +16,7 @@ const held = { clicked: false, held: true };
 
 /** Plays this many seconds and gathers up what happened. */
 function play(fight: ReturnType<typeof createFight>, weapon: Weapon | null, button: typeof up, seconds: number, from = eye): Blows {
-  const all: Blows = { swung: false, shot: null, hits: [], struck: [] };
+  const all: Blows = { swung: false, shot: null, hits: [], struck: [], smashed: null };
   for (let i = 0; i < Math.round(seconds / DT); i++) {
     const { swung, shot, hits, struck } = fight.step(from, weapon, button, DT);
     all.swung ||= swung;

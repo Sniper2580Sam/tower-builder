@@ -19,8 +19,9 @@ import { facing, findTarget } from './aim';
 // - It goes on the ground where the player points, far enough off that they're never inside it, and lines up with the grid.
 // - The ground under it is levelled a little: low spots are filled with foundations, and high ones dug away.
 // - Nothing anyone has built, no tree, no water and nobody can be in the way.
+// - It goes at the same height as the nearest wall, if the ground allows, so that the two can meet.
 // - Near the end of a wall, another piece turns and moves over to carry it on at the same height.
-// - A wall or a corner gets shorter to fit the space that's left, so that a ring of them closes. It never gets longer.
+// - A wall or a corner gets shorter to fit the space that's left, so that a ring of them closes, however far off the next wall is. It never gets longer.
 // - Once it's down, it's only blocks.
 
 /** What to call each one. */
@@ -70,7 +71,7 @@ export function kitFor(kind: Ready, biome: BiomeName, way: number, size: Size = 
 
 const REASONS = {
   built: 'Something is in the way', tree: 'A tree is in the way', water: "It can't stand in water", steep: 'The ground is too uneven here. Try somewhere flatter',
-  someone: "Someone's in the way", you: "You're standing in the way", edge: 'Too close to the edge of the world', heart: 'Too close to the Heartstone', high: 'Too high up', nowhere: 'Point at the ground', narrow: 'This gap is too short for it. A wall will fit',
+  someone: "Someone's in the way", you: "You're standing in the way", edge: 'Too close to the edge of the world', heart: 'Too close to the Heartstone', high: 'Too high up', nowhere: 'Point at the ground', narrow: 'This gap is too short for it. A wall will fit', tower: "There's no room for a corner this close to the tower",
 };
 export type Why = keyof typeof REASONS;
 export const whyWords = (why: Why): string => REASONS[why];
@@ -78,13 +79,19 @@ export const whyWords = (why: Why): string => REASONS[why];
 /**
  * Where one would go: its middle, and the height of its first layer. `why` is what's wrong with that place, if anything is.
  * `joined` says which end of which wall it carries on, if it does, and `closes` if it meets another one at its far end too.
- * `over` is the size a corner would be if it could be that small: see takes().
+ * `over` is the size a corner would be if it could be that small: see takes(). `next` is what should go here next or instead for it to meet
+ * the next wall along, and `above` is how much higher it is than the nearest wall, if they can't be at the same height.
  */
-export interface Spot extends Cell { kind: Ready; biome: BiomeName; way: number; size: Size; joined: string | null; closes: boolean; why: Why | null; over: Size | null }
+export interface Spot extends Cell { kind: Ready; biome: BiomeName; way: number; size: Size; joined: string | null; closes: boolean; why: Why | null; over: Size | null; next?: Next; above?: number }
+/** After a wall, a corner that will meet the next wall, and the other way round. Or a wall first, because a corner here would miss it. */
+type Next = 'corner' | 'wall' | 'wallFirst' | null;
 /** What to say about a spot. `turn` is the name of the key that turns a building. */
-export function spotWords({ kind, size: [long, other], joined, closes, why }: Spot, turn: string): string {
+export function spotWords({ kind, size: [long, other], joined, closes, why, next, above = 0 }: Spot, turn: string): string {
   if (why) return whyWords(why);
-  if (!joined) return '';
+  if (!joined) return above ? `${Math.abs(above)} ${Math.abs(above) > 1 ? 'blocks' : 'block'} ${above > 0 ? 'higher' : 'lower'} than the nearest wall, so they can't meet` : '';
+  if (next === 'wallFirst') return 'A wall should go here first, or this corner will miss the next wall';
+  if (next === 'wall') return 'In line with the next wall. Another wall will close the gap';
+  if (next === 'corner') return `Joins the end of the wall, ${long} long. A corner goes next`;
   if (kind === 'corner') return `${closes ? 'Closes the corner' : 'Joins the end of the wall'}${Math.max(long, other) < CLIMB ? '. Too short for steps' : ''}`;
   if (closes) return `Fits the gap, ${long} long`;
   return kind === 'wall' ? `Joins the end of the wall, ${long} long. ${turn} makes it shorter` : 'Joins the end of the wall';
@@ -175,6 +182,14 @@ function isWalling(world: World, { x, y, z }: Cell): boolean {
   const block = world.get(x, y, z);
   return MATERIAL[block]?.kind === 'built' && !PLACEABLE.some((name) => BLOCK[name] === block);
 }
+/** True if anything stands on top of the last few blocks of this wall, or right beside them: a tower, which would fall if they were taken away. */
+function underTower(world: World, { x, y, z, way, out }: End & { y: number }, deep: number): boolean {
+  const [[wx, wz], [fx, fz]] = [WAYS[way]!, WAYS[out]!];
+  for (let along = 1; deep > 0 && along <= deep + 1; along++) for (let front = -3; front <= 3; front++) for (let up = WALK + 5; up < WALK + 10; up++) {
+    if (isWalling(world, { x: x + wx * along + fx * front, y: y + up, z: z + wz * along + fz * front })) return true;
+  }
+  return false;
+}
 /**
  * The blocks a corner can take the place of: the ends of the walls it joins, where those were put down too close together.
  * `over` is the size it would have been if it could be that small. Its steps need the rail open one block further along.
@@ -182,21 +197,68 @@ function isWalling(world: World, { x, y, z }: Cell): boolean {
 function takes(world: World, way: number, { x, y, z }: Cell, over: Size | null): ((cell: Cell) => boolean) | undefined {
   if (!over) return undefined;
   const ends = endsAt('corner', way, over).map((end) => ({ ...end, x: end.x + x, z: end.z + z }));
-  const walls = ends.filter((end, i) => carriesOn(world, end, y, inWall(ends[1 - i]!, LEAST.corner + 1))).map((end) => inWall(end, LEAST.corner + 1 - over[ends.indexOf(end)]!));
+  const walls = ends.filter((end, i) => carriesOn(world, end, y, inWall(ends[1 - i]!, LEAST.corner + 1)) && !underTower(world, { ...end, y }, LEAST.corner - over[i]!)).map((end) => inWall(end, LEAST.corner + 1 - over[ends.indexOf(end)]!));
   return (cell) => walls.some((within) => within(cell.x, cell.z)) && isWalling(world, cell);
 }
-/** The biggest corner on from this end that meets another wall too, or null. `fits` says which sizes of its two sides will do: the one on this wall, and the other. */
-function cornerTo(world: World, end: End & { y: number }, fits: (here: number, there: number) => boolean): Size | null {
+/** The biggest corner on from this end that meets another wall too, or null. */
+function cornerTo(world: World, end: End & { y: number }): Size | null {
   const { other, side } = against('corner', FULL, end)!;
   const [[hx, hz], [ox, oz]] = [WAYS[end.way]!, WAYS[other.way]!];
   const wall = inWall(end, LEAST.corner + 1);
   return CORNER_SIZES.find((size) => {
     const [here, there] = [size[side]!, size[1 - side]!];
-    if (!fits(here, there)) return false;
     // A shorter side brings the far end back by that much.
     const [less, lessThere] = [FULL[0] - here, FULL[1] - there];
     return carriesOn(world, { ...other, x: other.x + hx * less - ox * lessThere, z: other.z + hz * less - oz * lessThere }, end.y, wall);
   }) ?? null;
+}
+
+/** How far ahead to look for the next wall of a ring, and how far round a building to look for the nearest wall. */
+const AHEAD = 40;
+/** How much higher or lower the nearest wall can be before it's left out of it. */
+const LEVELS = 9;
+/**
+ * The next wall round from this end, if one corner could join the two once the space between is filled: how far along this wall the
+ * middle of that corner would be, and how far from there the other wall ends. Both count the corner, as its sides do.
+ */
+function nextWall(world: World, end: End & { y: number }): { here: number; there: number } | null {
+  const { other } = against('corner', FULL, end)!;
+  const [[hx, hz], [ox, oz]] = [WAYS[end.way]!, WAYS[other.way]!];
+  const wall = inWall(end, LEAST.corner + 1);
+  for (let sum = 0; sum <= AHEAD * 2; sum++) for (let here = Math.max(0, sum - AHEAD); here <= Math.min(AHEAD, sum); here++) {
+    const there = sum - here;
+    const [less, lessThere] = [FULL[0] - here, FULL[1] - there];
+    if (carriesOn(world, { ...other, x: other.x + hx * less - ox * lessThere, z: other.z + hz * less - oz * lessThere }, end.y, wall)) return { here, there };
+  }
+  return null;
+}
+
+/** The height of the first layer of the nearest wall to here, or null if there isn't one. `y` is about how high it should be. */
+function wallNear(world: World, { x, y, z }: Cell): number | null {
+  let [nearest, found]: [number, number | null] = [Infinity, null];
+  const built = (px: number, py: number, pz: number) => { const block = world.get(px, py, pz); return SOLID[block] === 1 && !isLoose(block) && !isLand(block); };
+  const [low, high] = [Math.max(1, y - LEVELS), Math.min(HEIGHT - WALK - 1, y + LEVELS)];
+  for (let cx = (x - AHEAD) >> 4; cx <= (x + AHEAD) >> 4; cx++) for (let cz = (z - AHEAD) >> 4; cz <= (z + AHEAD) >> 4; cz++) {
+    const cells = world.chunk(cx, cz);
+    // A walkway is two wide, so looking at every other block never misses one.
+    for (let i = 0; i < 256; i += (i & 15) === 14 ? 18 : 2) {
+      const px = (cx << 4) + (i & 15);
+      const pz = (cz << 4) + (i >> 4);
+      const far = (px - x) ** 2 + (pz - z) ** 2;
+      if (far >= nearest || Math.abs(px - x) > AHEAD || Math.abs(pz - z) > AHEAD) continue;
+      for (let at = low; at <= high; at++) {
+        // Most places are nowhere near a wall, and this finds that out quickly.
+        if (MATERIAL[cells[i + ((at + WALK - 1) << 8)]!]?.kind !== 'built' || built(px, at + WALK, pz)) continue;
+        // It has a front that stands up higher, with a foot that sticks out, and it's a wall all the way down.
+        const isWall = WAYS.some(([fx, fz]) => [0, 1].some((by) => {
+          const there = (front: number, up: number) => built(px + fx * (front + by), at + up, pz + fz * (front + by));
+          return there(1, WALK) && there(1, WALK + 1) && there(1, 0) && !there(1, WALK - 3) && !there(2, WALK) && [0, -1].every((front) => !there(front, WALK) && !there(front, WALK + 1) && there(front, WALK - 1) && there(front, 0) && there(front, WALK - 3)) && there(-2, 0) && !there(-3, WALK);
+        }));
+        if (isWall) { [nearest, found] = [far, at]; break; }
+      }
+    }
+  }
+  return found;
 }
 
 /** True if something already built is where the walls of this corner would go. A quick look, before the corner itself is worked out. */
@@ -218,28 +280,39 @@ function blocked(world: World, size: Size, way: number, at: Cell): boolean {
  * if two walls end that close to each other: then the corner takes the place of the end of the wall as well. If it can meet another wall that's in line with its far end, it's
  * made to. Otherwise it only gets shorter if something built is in the way. `most` is the longest wall the player wants.
  */
-function sizeAt(world: World, kind: Ready, end: End & { y: number }, most: number): { size: Size; closes: boolean } {
+function sizeAt(world: World, kind: Ready, end: End & { y: number }, most: number): { size: Size; closes: boolean; next: Next } {
   const meets = (size: Size) => { const to = against(kind, size, end); return to !== null && carriesOn(world, to.other, end.y); };
   if (kind === 'corner') {
-    const size = cornerTo(world, end, () => true);
-    if (size) return { size, closes: true };
-    return { size: USUAL_SIZES.find((one) => { const to = against(kind, one, end)!; return !blocked(world, one, to.way, to.at); }) ?? FULL, closes: false };
+    const size = cornerTo(world, end);
+    if (size) return { size, closes: true, next: null };
+    const clear = (one: Size) => { const to = against(kind, one, end)!; return !blocked(world, one, to.way, to.at); };
+    const ahead = nextWall(world, end);
+    if (ahead && ahead.here <= FULL[0]) {
+      // Its far end comes out in line with the next wall, which is too far off to reach.
+      const { side } = against(kind, FULL, end)!;
+      for (let there = FULL[1]; there >= LEAST.corner; there--) {
+        const one: Size = side ? [there, ahead.here] : [ahead.here, there];
+        if (ahead.here < LEAST.corner || clear(one)) return { size: one, closes: false, next: 'wall' };
+      }
+    }
+    return { size: USUAL_SIZES.find(clear) ?? FULL, closes: false, next: ahead && ahead.here > FULL[0] ? 'wallFirst' : null };
   }
   let gap = 1;
   while (gap <= FULL[0] && !meets([gap, FULL[1]])) gap++;
-  if (kind !== 'wall') return { size: FULL, closes: gap === FULL[0] };
-  if (gap <= most) return { size: [gap, FULL[1]], closes: true };
+  if (kind !== 'wall') return { size: FULL, closes: gap === FULL[0], next: null };
+  if (gap <= most) return { size: [gap, FULL[1]], closes: true, next: null };
   // Up to the first thing that's in the way. Walking along it is the same as looking at ever longer walls.
   const [[dx, dz], [fx, fz]] = [WAYS[(end.way + 2) & 3]!, WAYS[end.out]!];
   const clear = (along: number) => [-2, -1, 0, 1].every((front) => Array.from({ length: WALK + 2 }, (_, y) => world.get(end.x + dx * along + fx * front, end.y + y, end.z + dz * along + fz * front)).every((block) => isLoose(block) || isLand(block)));
   let long = 0;
   while (long < most && clear(long)) long++;
-  // If it would go past another wall that it should meet at a corner, it stops where the corner begins.
-  for (let less = long - 1; less >= LEAST.wall; less--) {
-    if (cornerTo(world, { ...end, x: end.x + dx * less, z: end.z + dz * less }, (here) => here === LEAST.corner)) { long = less; break; }
-  }
-  return { size: [long || most, FULL[1]], closes: false };
+  // If it should meet another wall at a corner, it leaves enough room for one.
+  const ahead = gap > FULL[0] ? nextWall(world, end) : null;
+  if (ahead && ahead.here > LEAST.corner) long = Math.min(long, ahead.here - LEAST.corner);
+  return { size: [long || most, FULL[1]], closes: false, next: ahead && long && ahead.here - long <= FULL[0] ? 'corner' : null };
 }
+/** How far down one can be dug in, and how high its foundations can be. Walls go further than houses, so that a ring can close on bumpy land. */
+const limitsFor = (kind: Ready, t: Tuning) => (kind === 'house' ? { digs: t.readyDigs, fills: t.readyFills } : { digs: t.wallDigs, fills: t.wallFills });
 /** Ground further above the aim than this is a cliff or a roof, not where it would stand. */
 const ABOVE = 6;
 /** How much room to leave between the player and the building. */
@@ -257,8 +330,9 @@ export interface Aim { eye: Cell & { yaw: number; pitch: number }; player: Stand
 /** Works out where one would go, or null if the player isn't pointing at anything near enough. `turns` is how many times they've turned it. */
 export function spotFor(world: World, kind: Ready, turns: number, { eye, player, people, keeps, biomeAt, ahead = null, most = FULL[0] }: Aim, t: Tuning): Spot | null {
   const look = facing(eye.yaw, eye.pitch);
-  const plants = allFull((x, y, z) => world.get(x, y, z) !== BLOCK.air);
-  const target = findTarget(eye, look, t.readyReach, (x, y, z) => (SOLID[world.get(x, y, z)] ? world.boxes(x, y, z) : plants(x, y, z)));
+  // Grass and flowers are never in the way of what someone is pointing at, but the top of the water is.
+  const inWay = allFull((x, y, z) => { const block = world.get(x, y, z); return block !== BLOCK.air && !(isPlant(block) && !WET[block]); });
+  const target = findTarget(eye, look, t.readyReach, (x, y, z) => (SOLID[world.get(x, y, z)] ? world.boxes(x, y, z) : inWay(x, y, z)));
   if (!target) return null;
   // The way the player is looking, along the ground.
   const flat = { x: -Math.sin(eye.yaw), z: -Math.cos(eye.yaw) };
@@ -269,21 +343,26 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
   // At the end of a wall there's only one way round that fits, so that's the way it goes.
   const end = kind === 'house' ? null : endNear(world, target.front);
   if (end) {
-    let { size, closes } = sizeAt(world, kind, end, most);
+    const { closes, ...first } = sizeAt(world, kind, end, most);
+    let { size, next } = first;
     let { way, at } = against(kind, size, end)!;
     const over = kind === 'corner' ? size : null;
     const mine = takes(world, way, { ...at }, over);
     if (kind === 'corner') size = [Math.max(LEAST.corner, size[0]), Math.max(LEAST.corner, size[1])];
-    const check = () => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, t, mine);
+    const check = () => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, limitsFor(kind, t), mine);
     let why = check();
-    // Something small can still be in the way, beside the wall and not in line with it.
-    while (why === 'built' && kind === 'wall' && !closes && size[0] > LEAST.wall) {
+    // Something can still be in the way, such as a tree, or something small beside the wall and not in line with it.
+    const whole = { size, way, at, why };
+    while ((why === 'built' || why === 'tree' || why === 'water' || why === 'steep') && kind === 'wall' && !closes && size[0] > LEAST.wall) {
       size = [size[0] - 1, size[1]];
       ({ way, at } = against(kind, size, end)!);
       why = check();
+      next = null;
     }
+    if (why) ({ size, way, at, why } = whole);
+    if (why === 'built' && over && endsAt(kind, way, over).some((one, i) => underTower(world, { ...one, x: one.x + at.x, y: at.y, z: one.z + at.z }, LEAST.corner - over[i]!))) why = 'tower';
     const narrow = why === 'built' && (kind === 'gate' || kind === 'tower') && sizeAt(world, 'wall', end, FULL[0]).closes;
-    return { kind, biome, way, size, ...at, joined: `${end.x} ${end.y} ${end.z} ${end.way}`, closes, why: narrow ? 'narrow' : why, over };
+    return { kind, biome, way, size, ...at, joined: `${end.x} ${end.y} ${end.z} ${end.way}`, closes, why: narrow ? 'narrow' : why, over, next };
   }
   const kit = kitFor(kind, biome, way);
   // Further off if it would be on top of them.
@@ -293,11 +372,16 @@ export function spotFor(world: World, kind: Ready, turns: number, { eye, player,
   const from = Math.max(target.front.y, Math.floor(player.y)) + ABOVE;
   const floors = kit.feet.map((foot) => floorAt(world, x + foot.x, z + foot.z, from)).sort((a, b) => a - b);
   const at = { x, y: floors[floors.length >> 1]!, z };
-  return { kind, biome, way, size: FULL, ...at, joined: null, closes: false, why: whyNot(world, kit, at, player, people, keeps, t), over: null };
+  const spot = { kind, biome, way, size: FULL, joined: null, closes: false, over: null };
+  const wrong = (one: Cell) => whyNot(world, kit, one, player, people, keeps, limitsFor(kind, t));
+  const level = kind === 'house' ? null : wallNear(world, at);
+  if (level === null || level === at.y) return { ...spot, ...at, why: wrong(at) };
+  // At the same height as the nearest wall if it can be, or the two could never meet.
+  return wrong({ ...at, y: level }) ? { ...spot, ...at, why: wrong(at), above: at.y - level } : { ...spot, ...at, y: level, why: null };
 }
 
 /** What's wrong with putting one here, or null if nothing is. `mine` says which blocks it can take the place of. */
-function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning, mine?: (cell: Cell) => boolean): Why | null {
+function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], { digs, fills }: { digs: number; fills: number }, mine?: (cell: Cell) => boolean): Why | null {
   if (at.x + reach[0] <= -HALF || at.z + reach[1] <= -HALF || at.x + reach[2] >= HALF - 1 || at.z + reach[3] >= HALF - 1) return 'edge';
   const filled = (cell: Cell, { x, y, z, wide, tall }: Standing) => Math.abs(at.x + cell.x + 0.5 - x) < (1 + wide) / 2 && Math.abs(at.z + cell.z + 0.5 - z) < (1 + wide) / 2 && at.y + cell.y < y + tall && at.y + cell.y + 1 > y;
   const whoIn = (some: readonly Cell[]) => (some.some((cell) => filled(cell, player)) ? 'you' : people.some((one) => some.some((cell) => filled(cell, one))) ? 'someone' : null);
@@ -313,7 +397,7 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
     if (isTree(block)) return 'tree';
     if (block === BLOCK.heartstone) return 'heart';
     if (!isLand(block)) return 'built';
-    if (cell.y >= t.readyDigs) return 'steep';
+    if (cell.y >= digs) return 'steep';
     if (keeps(spot)) return 'heart';
   }
   for (const { x, z } of feet) for (let down = 1; ; down++) {
@@ -321,7 +405,7 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
     if (WET[block]) return 'water';
     if (isTree(block)) return 'tree';
     if (!isLoose(block)) break;
-    if (down > t.readyFills || at.y - down < 1) return 'steep';
+    if (down > fills || at.y - down < 1) return 'steep';
     under.push({ x, y: -down, z });
   }
   // Nobody can be standing where the foundations go either.
@@ -329,7 +413,7 @@ function whyNot(world: World, { cells, hollow, feet, reach }: Kit, at: Cell, pla
 }
 
 /** Checks a place again with what's there now: what's wrong with it, or null if nothing is. It's for a server, which can't take a player's word for it. */
-export const stillWrong = (world: World, { kind, biome, way, size, over, ...at }: Spot, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning): Why | null => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, t, takes(world, way, at, over));
+export const stillWrong = (world: World, { kind, biome, way, size, over, ...at }: Spot, player: Standing, people: readonly Standing[], keeps: Aim['keeps'], t: Tuning): Why | null => whyNot(world, kitFor(kind, biome, way, size), at, player, people, keeps, limitsFor(kind, t), takes(world, way, at, over));
 
 /** True if one of these can come in this size. `over` is the size a corner would have been, before making it big enough to stand. */
 export function isSize(kind: Ready, size: unknown, over: unknown): boolean {

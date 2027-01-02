@@ -365,7 +365,7 @@ export function createSound() {
       burst(nearest.x, nearest.y, nearest.z, 0.2, 9000, 0.1);
     },
     /** Call every step, with how far the bow is drawn and how much the player was hurt. Something `heavy` swings lower and slower. */
-    fight({ swung, shot, hits, struck }: Blows, drawn: number, hurt: number, heavy = false): void {
+    fight({ swung, shot, hits, struck, smashed }: Blows, drawn: number, hurt: number, heavy = false): void {
       if (swung) hit(ear.x, ear.y, ear.z, heavy ? 0.42 : 0.34, SWISH, heavy ? 0.66 : 1);
       if (drawn > 0 && !drawing) groan(ear.x, ear.y, ear.z, 0.35, 0.5);
       drawing = drawn > 0;
@@ -378,6 +378,9 @@ export function createSound() {
         if (foe.wears === 'mail' || foe.wears === 'plate') hit(x, y, z, 0.4, CLINK);
         else if (foe.wears === 'padding') hit(x, y, z, 0.4, STRAW);
       }
+      // A war hammer lands with a thud you can feel.
+      const thud = smashed?.at ?? hits.find((one) => one.with === 'maul');
+      if (thud) burst(thud.x, thud.y, thud.z, 1, 150, 0.28, 0, 1);
       for (const { x, y, z } of struck.slice(0, 4)) burst(x, y, z, 0.7, 1300, 0.08, 0, 3);
       if (hurt > 0) burst(ear.x, ear.y, ear.z, Math.min(1.1, 0.4 + hurt * 0.05), 330, 0.26);
     },

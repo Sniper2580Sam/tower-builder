@@ -1,11 +1,11 @@
 import tuning from '../data/tuning.json';
 import { BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { Weapon } from '../players/fight';
+import { MAUL_LANDS, type Weapon } from '../players/fight';
 import type { TOOLS } from '../players/build';
 import { USUAL_VIEW } from '../players/view';
 import { ARROW, arrowShape, CUFF, FEATHER, GLOVE, GROOVE, IRON, LEATHER, part, ROPE, SLEEVE, STEEL, WOOD } from './pieces';
-import { AXE, AXE_REST, createSwings, HAMMER, HAMMER_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
+import { AXE, AXE_REST, createSwings, HAMMER, HAMMER_REST, MAUL, MAUL_REST, type Pose, REST, SPEAR, SPEAR_REST, SWORD } from './swings';
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -149,6 +149,25 @@ function makeAxe(): Group {
     part(new SphereGeometry(0.036, 8, 6), IRON, 0, -0.22),
   );
   return axe;
+}
+
+/** How far the top of the war hammer is from the right hand, and how far below it the left one holds on. */
+export const [MAUL_TOP, MAUL_LEFT] = [0.84, 0.34];
+/** Points up: a long shaft with an iron head across the top. A heavy square face in front, and a blunt spike behind. */
+function makeMaul(): Group {
+  const maul = new Group();
+  const across = (shape: BufferGeometry, z: number, steel = false) => part(shape.rotateX(Math.PI / 2), steel ? STEEL : IRON, 0, 0.7, z);
+  const low = -MAUL_LEFT - 0.14;
+  maul.add(
+    part(new CylinderGeometry(0.024, 0.029, MAUL_TOP - low, 8), WOOD, 0, (MAUL_TOP + low) / 2),
+    ...[0.46, 0.53].map((y) => part(new CylinderGeometry(0.034, 0.034, 0.022, 8), IRON, 0, y)),
+    ...[0, -MAUL_LEFT].map((y) => part(new CylinderGeometry(0.031, 0.031, 0.22, 8), LEATHER, 0, y)),
+    part(new RoundedBoxGeometry(0.13, 0.19, 0.14, 1, 0.018), IRON, 0, 0.7),
+    part(new RoundedBoxGeometry(0.17, 0.17, 0.15, 1, 0.022), IRON, 0, 0.7, -0.14), part(new RoundedBoxGeometry(0.2, 0.2, 0.06, 1, 0.016), STEEL, 0, 0.7, -0.235),
+    across(new CylinderGeometry(0.028, 0.062, 0.17, 4).rotateY(Math.PI / 4), 0.145),
+    part(new ConeGeometry(0.03, 0.09, 6), IRON, 0, MAUL_TOP + 0.03), part(new SphereGeometry(0.036, 8, 6), IRON, 0, low),
+  );
+  return maul;
 }
 
 /** A square iron head on a short handle, held near the end. The flat face strikes, and the other end is a wedge. */
@@ -323,6 +342,9 @@ const [BOW_SHOULDER, BOW_ELBOW] = [new Vector3(0.5, -0.92, 0.12), new Vector3(0.
 /** With a spear, both arms come up from below, so that the wrists stay nearly straight along the shaft. */
 const [SPEAR_SHOULDER, SPEAR_ELBOW] = [new Vector3(0.6, -1.65, -0.75), new Vector3(0.5, -1, 0.3)];
 const [LEFT_SHOULDER, LEFT_ELBOW] = [new Vector3(0.42, -1.5, -0.7), new Vector3(0.7, -1, 0.3)];
+/** With a war hammer, each arm has one place to come from while it's upright, and another for when it points ahead. */
+const MAUL_LEFT_ARM = { shoulder: [new Vector3(0.66, -0.79, -0.21), new Vector3(0.7, -1.7, -0.8)], elbow: [new Vector3(0.94, -0.35, 0.01), new Vector3(0.48, -0.54, -0.69)] } as const;
+const MAUL_RIGHT_ARM = { shoulder: [new Vector3(0.55, -0.87, 0.08), new Vector3(0.67, -0.87, -0.8)], elbow: [new Vector3(0.86, -0.35, 0.5), new Vector3(0.37, -0.78, 0.51)] } as const;
 /** Where the left hand likes to be, and how near to and far from the right hand it can hold the shaft. */
 const [STEADY, NEAR_HAND, FAR_HAND] = [new Vector3(0.1, -0.46, -1.2), 0.4, 0.85];
 /** Where the hand goes for an arrow: down to the right, out of view. */
@@ -345,13 +367,15 @@ export function createHands() {
   const sword = makeSword();
   const spear = makeSpear();
   const axe = makeAxe();
+  const maul = makeMaul();
   const hammer = makeHammer();
   const streak = makeStreak();
   const { bow, arrow, strings, pull } = makeBow();
   const [right, left] = [makeArm(1), makeArm(-1)];
-  all.add(sword, axe, spear, hammer, bow, right.all, left.all, streak.mesh);
+  all.add(sword, axe, maul, spear, hammer, bow, right.all, left.all, streak.mesh);
   const swings = createSwings(SWORD, REST, tuning.swordRepeat);
   const chops = createSwings(AXE, AXE_REST, tuning.axeRepeat);
+  const smashes = createSwings(MAUL, MAUL_REST, tuning.maulRepeat, MAUL_LANDS);
   const thrusts = createSwings(SPEAR, SPEAR_REST, tuning.spearRepeat);
   const taps = createSwings(HAMMER, HAMMER_REST, tuning.hammerRepeat);
   let held: Held | null = null;
@@ -372,6 +396,21 @@ export function createHands() {
     sword.quaternion.setFromRotationMatrix(basis);
     sword.position.y -= low;
     right.hold(sword.position, blade, back);
+  };
+  const placeMaul = ({ grip, blade, edge }: Pose, low: number) => {
+    maul.position.copy(grip);
+    // The arms follow it round: in from behind while it's upright, and from below once it points ahead.
+    const over = ease(clamp(-blade.z * 1.15 - 0.15));
+    const between = ([from, to]: readonly [Vector3, Vector3], out: Vector3) => out.copy(from).lerp(to, over);
+    right.stand(between(MAUL_RIGHT_ARM.shoulder, spot), between(MAUL_RIGHT_ARM.elbow, string));
+    right.ease(maul.position, blade);
+    back.copy(edge).addScaledVector(blade, -edge.dot(blade)).normalize().negate();
+    basis.makeBasis(side.crossVectors(blade, back), blade, back);
+    maul.quaternion.setFromRotationMatrix(basis);
+    maul.position.y -= low;
+    right.hold(maul.position, blade, back);
+    left.stand(between(MAUL_LEFT_ARM.shoulder, spot), between(MAUL_LEFT_ARM.elbow, string));
+    left.hold(spot.copy(maul.position).addScaledVector(blade, -MAUL_LEFT), blade, string.set(-0.5, 0, 0.8));
   };
   const placeSpear = ({ grip, blade, edge }: Pose, low: number) => {
     spear.position.copy(grip);
@@ -422,7 +461,7 @@ export function createHands() {
   return {
     all,
     /** For checking that nothing goes through anything else. */
-    parts: { sword, axe, spear, hammer, bow, arrow, strings, right, left },
+    parts: { sword, axe, maul, spear, hammer, bow, arrow, strings, right, left },
     /** Call every step, with the weapon or tool that's out. `landed` is how long the blade sticks in what it just hit. */
     step(dt: number, weapon: Held | null, did: { swung: boolean; landed: number; drawn: number; shot: boolean }): void {
       if (weapon !== held) {
@@ -431,11 +470,12 @@ export function createHands() {
         shot = Infinity;
         swings.reset();
         chops.reset();
+        smashes.reset();
         thrusts.reset();
         taps.reset();
       }
       out = Math.min(1, out + dt * 3.2);
-      (held === 'spear' ? thrusts : held === 'axe' ? chops : held === 'hammer' ? taps : swings).step(dt, did.swung, did.landed);
+      (held === 'spear' ? thrusts : held === 'axe' ? chops : held === 'maul' ? smashes : held === 'hammer' ? taps : swings).step(dt, did.swung, did.landed);
       if (did.shot) shot = 0;
       shot += dt;
       const drawing = did.drawn > 0;
@@ -449,10 +489,11 @@ export function createHands() {
       streak.mesh.visible = false;
       sword.visible = held === 'sword';
       axe.visible = held === 'axe';
+      maul.visible = held === 'maul';
       spear.visible = held === 'spear';
       hammer.visible = held === 'hammer';
       bow.visible = held === 'bow';
-      left.all.visible = bow.visible || spear.visible;
+      left.all.visible = bow.visible || spear.visible || maul.visible;
       right.all.visible = held !== null;
       const low = (1 - ease(out)) * 0.95;
       if (held === 'sword' || held === 'axe') {
@@ -467,10 +508,11 @@ export function createHands() {
         placeSword(cuts.now(later), low, held === 'axe' ? axe : sword);
       }
       if (held === 'hammer') placeSword(taps.now(later), low, hammer);
+      if (held === 'maul') placeMaul(smashes.now(later), low);
       if (held === 'spear') placeSpear(thrusts.now(later), low);
       if (held === 'bow') placeBow(drawn, clock, low);
     },
     /** How far the view leans into a cut, in radians. */
-    get lean(): number { return held === 'sword' ? swings.lean : held === 'axe' ? chops.lean : 0; },
+    get lean(): number { return held === 'sword' ? swings.lean : held === 'axe' ? chops.lean : held === 'maul' ? smashes.lean : 0; },
   };
 }

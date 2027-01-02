@@ -298,6 +298,104 @@ describe('putting down a ready-made building', () => {
     }
     throw new Error('It never closed');
   });
+  /** Two walls at right angles, one ending `here` and the other `there` from where the corner's outside lines cross. */
+  const pair = (here: number, there: number, up = 0) => {
+    const world = new World(flat);
+    const middle = { x: 30, y: FLOOR, z: -30 };
+    const wall = { ...first, x: middle.x - here, z: middle.z + 5 };
+    putDown(world, wall);
+    putDown(world, { ...wall, way: 1, x: middle.x + 5, y: FLOOR + up, z: middle.z - there - 1 });
+    return { world, middle };
+  };
+  /** Joins them the way a player would, doing what the words say, starting with a wall or a corner from the end of the first. Returns false if they never meet. */
+  const close = (here: number, there: number, start: 'wall' | 'corner'): boolean => {
+    const { world, middle } = pair(here, there);
+    const put = (kind: Ready, x: number, z: number): Spot => { const spot = spotFor(world, kind, 0, towards(x, z), tuning)!; if (!spot.why) putDown(world, spot); return spot; };
+    let kind: Ready = start;
+    for (let i = 0, left = here; i < 8; i++) {
+      const [x, z] = [middle.x + 6 - left, middle.z + 5];
+      const look = spotFor(world, kind, 0, towards(x, z), tuning)!;
+      if (look.next === 'wallFirst') { kind = 'wall'; continue; }
+      if (kind === 'wall') { const { size, next, why } = put('wall', x, z); if (why) return false; left -= size[0]; kind = next === 'corner' ? 'corner' : 'wall'; continue; }
+      const { closes, why, size } = put('corner', x, z);
+      if (why || closes) return !why;
+      for (let n = 0, far = size[1]; n < 4; n++) { const wall = put('wall', middle.x + 5, middle.z + 6 - far - 1); if (wall.why) return false; if (wall.closes) return true; far += wall.size[0]; }
+      return false;
+    }
+    return false;
+  };
+  it('closes two walls however far apart they are, starting with a corner', () => {
+    const missed = [];
+    // Any nearer than this, and the two walls are already inside each other.
+    for (let here = 0; here <= 30; here += 1) for (const there of [0, 1, 3, 5, 9, 12, 13, 14, 20, 27]) if ((here > 2 || there > 2) && !close(here, there, 'corner')) missed.push([here, there]);
+    expect(missed).toEqual([]);
+  });
+  it('and starting with a wall, if there is room for one', () => {
+    const missed = [];
+    for (let here = 5; here <= 30; here += 1) for (const there of [0, 1, 3, 5, 9, 12, 13, 14, 20, 27]) if (!close(here, there, 'wall')) missed.push([here, there]);
+    expect(missed).toEqual([]);
+  });
+  it('says when a corner would miss the next wall, and what goes next', () => {
+    const { world, middle } = pair(20, 15);
+    const end = towards(middle.x - 14, middle.z + 5);
+    expect(spotWords(spotFor(world, 'corner', 0, end, tuning)!, 'R')).toContain('A wall should go here first');
+    const wall = spotFor(world, 'wall', 0, end, tuning)!;
+    expect(spotWords(wall, 'R')).toBe('Joins the end of the wall, 12 long. A corner goes next');
+    putDown(world, wall);
+    expect(spotWords(spotFor(world, 'corner', 0, towards(middle.x - 2, middle.z + 5), tuning)!, 'R')).toContain('In line with the next wall');
+  });
+  it('puts a building at the same height as the nearest wall, or says how far out it is', () => {
+    for (const up of [-7, -5, -1, 1, 5, 6]) {
+      const world = new World(flat);
+      putDown(world, { ...first, x: 0, z: -44, y: FLOOR - up });
+      for (const [kind, turns] of [['wall', 1], ['tower', 0], ['corner', 2]] as const) {
+        const spot = at(world, kind, looking(20), turns)!;
+        // Five blocks of digging and nine of filling are allowed.
+        if (up <= 5) { expect([up, kind, spot.y, spot.why]).toEqual([up, kind, FLOOR - up, null]); expect(spotWords(spot, 'R')).toBe(''); }
+        else { expect(spot).toMatchObject({ y: FLOOR, why: null, above: up }); expect(spotWords(spot, 'R')).toBe("6 blocks higher than the nearest wall, so they can't meet"); }
+      }
+      expect(at(world, 'house')!.y).toBe(FLOOR);
+    }
+    // Only walls count: not a tower's roof, a house or anything else that's tall.
+    for (const kind of ['tower', 'house'] as const) {
+      const world = new World(flat);
+      putDown(world, { ...first, kind, x: 0, z: -44 });
+      expect(at(world, 'wall')!.y, kind).toBe(FLOOR);
+    }
+    const world = new World(flat);
+    for (let x = -10; x < 10; x++) for (let y = 0; y < 9; y++) for (let z = -48; z < -44; z++) world.set(x, FLOOR - 2 + y, z, BLOCK.stone);
+    expect(at(world, 'wall')!.y).toBe(FLOOR);
+  });
+  it("points through grass and flowers at what's behind them", () => {
+    const world = new World(flat);
+    const [x, z] = [0, -14];
+    putDown(world, { ...first, x: x - 6, z });
+    const eye = { x: 1.5, y: FLOOR + 1.6, z: 0.5 };
+    const to = { x: x + 1 + 0.5, y: FLOOR + 0.05, z: z + 0.5 };
+    const aim = looking(1, 0, { eye: { ...eye, yaw: Math.atan2(eye.x - to.x, eye.z - to.z), pitch: Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z)) }, player: { ...me, ...eye, y: FLOOR } });
+    expect(spotFor(world, 'wall', 0, aim, tuning)!.joined).not.toBeNull();
+    for (let px = -6; px < 10; px++) for (let pz = -13; pz < -1; pz++) world.set(px, FLOOR, pz, BLOCK.tallGrass);
+    expect(spotFor(world, 'wall', 0, aim, tuning)).toMatchObject({ why: null });
+    expect(spotFor(world, 'wall', 0, aim, tuning)!.joined).not.toBeNull();
+  });
+  it('never knocks a tower down to make room for a corner', () => {
+    for (let here = 0; here <= 6; here++) for (const there of [1, 5, 12, 15]) for (const swap of [false, true]) {
+      const world = new World(flat);
+      const middle = { x: 30, y: FLOOR, z: -30 };
+      putDown(world, { ...first, kind: swap ? 'wall' : 'tower', x: middle.x - here, z: middle.z + 5 });
+      putDown(world, { ...first, kind: swap ? 'tower' : 'wall', way: 1, x: middle.x + 5, z: middle.z - there - 1 });
+      const spot = spotFor(world, 'corner', 0, towards(middle.x + 6 - here, middle.z + 5), tuning)!;
+      if ((swap ? there : here) < 4) { expect([here, there, swap, spot.why]).toEqual([here, there, swap, Math.max(here, there) > 4 ? 'tower' : spot.why ?? 'something']); continue; }
+      if (spot.why) { expect([here, there, swap, spot.why]).toEqual([here, there, swap, null]); continue; }
+      expect(falls(world, putDown(world, spot))).toBe(0);
+    }
+  });
+  it('makes a wall shorter to stop before a tree', () => {
+    const world = new World(flat);
+    putDown(world, first);
+    for (let y = 0; y < 6; y++) world.set(43, FLOOR + y, -30, BLOCK.oakLog);
+    expect(spotFor(world, 'wall', 0, towards(38, -30), tuning)).toMatchObject({ size: [7, 12], why: null });
+  });
   it('says what it will do', () => {
     const spot: Spot = { kind: 'wall', biome: 'heartlands', way: 0, size: [7, 12], x: 0, y: FLOOR, z: 0, joined: 'here', closes: true, why: null, over: null };
     expect(spotWords(spot, 'R')).toBe('Fits the gap, 7 long');

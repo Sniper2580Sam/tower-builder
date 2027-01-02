@@ -69,7 +69,7 @@ function drawBallista(icon: HTMLCanvasElement): void {
 
 /** Everything that isn't a block: weapons, then tools. */
 const OTHERS = [...WEAPONS, ...TOOLS] as const;
-const OTHER_NAMES: Record<(typeof OTHERS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear', axe: 'Battle axe', hammer: 'Hammer: left click takes down what you built, right click mends' };
+const OTHER_NAMES: Record<(typeof OTHERS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear', axe: 'Battle axe', maul: 'War hammer', hammer: "Builder's hammer: left click takes down what you built, right click mends" };
 /** One of them, drawn corner to corner. */
 function iconOf(weapon: (typeof OTHERS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
@@ -115,6 +115,11 @@ function iconOf(weapon: (typeof OTHERS)[number]): HTMLCanvasElement {
     ctx.fill();
     line('#eef2f5', 4, () => { ctx.moveTo(-30, -51); ctx.quadraticCurveTo(-41, -28, -28, -5); });
     shape('#6d6a6b', [-4, -42], [12, -38], [12, -20], [-4, -16]);
+  } else if (weapon === 'maul') {
+    line('#8a5a33', 8, () => { ctx.moveTo(0, 50); ctx.lineTo(0, -40); });
+    shape('#6d6a6b', [-8, -56], [8, -56], [10, -46], [34, -36], [34, -32], [10, -20], [-8, -20]);
+    shape('#a9b2ba', [-34, -58], [-20, -58], [-20, -18], [-34, -18]);
+    shape('#55535a', [-20, -52], [-8, -52], [-8, -24], [-20, -24]);
   } else if (weapon === 'hammer') {
     line('#8a5a33', 8, () => { ctx.moveTo(0, 46); ctx.lineTo(0, -30); });
     shape('#6d6a6b', [-20, -44], [14, -44], [30, -33], [30, -29], [14, -18], [-20, -18]);
@@ -176,7 +181,7 @@ export function createHotbar(box: HTMLElement) {
       if (!now !== !building) box.replaceChildren(...(kind ? others : slots).map(({ slot }) => slot), label);
       building = now;
       others.forEach(({ slot }, i) => slot.classList.toggle('chosen', READY[i] === kind));
-      label.textContent = kind ? `${others[READY.indexOf(kind)]!.name}. Right click to place, ${turn} to turn, ${away} to put away` : slots[shown]?.name ?? '';
+      label.textContent = kind ? `${others[READY.indexOf(kind)]!.name}. Right click to place, ${turn} to turn${kind === 'wall' ? ' or make it shorter' : ''}, ${away} to put away` : slots[shown]?.name ?? '';
     },
     /** Marks the chosen one, and shows its name and shape. `key` is the name of the key that changes the shape. */
     choose(slot: number, shape: ShapeName, key: string): void {

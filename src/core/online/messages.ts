@@ -6,7 +6,7 @@ import { LAND_VERSION } from '../../world/land';
 import { isForm } from '../../world/shapes';
 
 /** Add one whenever any of this changes, so an old page and a new server never talk past each other. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 /** As many as DESIGN.md allows in one world. */
 export const MOST_PLAYERS = 8;
 /** The longest message a player can send, in letters. Real ones are far shorter. */
