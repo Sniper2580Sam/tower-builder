@@ -472,7 +472,7 @@ Ben's question, 2 January 2027: "how hard would it be to smooth the terrain so i
 1. **Soft edges.** The land is still steps, with its corners and lips rounded and worn. Only how it looks changes.
 2. **Real slopes.** Steps one block high become ramps that people walk up without jumping, and cliffs stay cliffs. This changes walking, raiders' ways, digging, building on a slope, water and saving.
 
-What players build stays square in both. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
+What players build stays square in these pictures: softer buildings are 1.50. Fully smooth land like Enshrouded would mean rewriting digging, collapses, light and land generation, so it isn't one of the choices. Ben chose a blocky look before, so this is a change of mind to settle first.
 
 ### 1.47 Smoke, turning sails and lit beacons
 
