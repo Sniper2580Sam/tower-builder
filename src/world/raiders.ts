@@ -580,10 +580,10 @@ export function createRaiders({ world, toughness, strike, hitHeart, sapping }: R
       const mind = minds.find(({ raider }) => raider === body);
       if (!mind) return;
       const { player, raider } = mind;
-      mind.player = { ...player, vx: player.vx + x, vy: Math.max(player.vy, 0) + y, vz: player.vz + z, onGround: false };
+      mind.player = { ...player, vx: x, vy: Math.max(player.vy, 0) + y, vz: z, onGround: false };
       mind.up = raider.swing = raider.planting = mind.mark = null;
-      // It's carried the way it was hit, instead of running on through the air.
-      mind.to = { x: raider.x, y: raider.y, z: raider.z };
+      // It's carried the way it was hit, as far whether it was running or not, instead of running on through the air.
+      mind.moves = STILL;
     },
     /** Call when the Heartstone breaks: they've got what they came for. */
     leave(): void {
