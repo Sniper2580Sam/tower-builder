@@ -360,7 +360,7 @@ A few basic ready-made buildings come first, free to place until materials arriv
 - **The first five:** a length of wall with a walkway, a corner with steps, a gate, a tower and a house. Each is built in the biome's own stone and timber.
 - **Placing:** B swaps the hotbar to the buildings. A see-through copy shows where one will go, up to 40 blocks away. R turns it, and right click puts it down. The copy turns red, with the reason in words, if it can't go there. *(details proposed)*
 - **Uneven ground:** low spots are filled with up to five blocks of foundations, and up to three blocks of ground are dug away. Anything steeper is refused. So are trees, water, people, things already built, and the ground round the Heartstone.
-- **Walls join up:** near the end of a wall, the next piece moves over to carry it on at the same height.
+- **Walls join up:** point near the end of a wall, and the next piece moves over to carry it on at the same height. Words say when it will.
 - **Then it's ordinary blocks.** Nothing remembers that it was a building, so it can be changed, damaged and knocked down like anything else.
 - The gate stands open until doors work (3.13).
 

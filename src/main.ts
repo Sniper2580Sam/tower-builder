@@ -213,7 +213,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
       const plan = held && !heart.held && input.playing() ? planFor(world, held, hands.slot, hands.shape, yaw) : null;
       hint?.classList.toggle('shown', tnt.canLight(aimed));
       const spot = life.down ? null : ready.spot;
-      heartWords.textContent = steadyWords(life.down ? '' : hands.ready ? (spot ? (spot.why ? whyWords(spot.why) : '') : ready.resting ? '' : 'Point at the ground') : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
+      heartWords.textContent = steadyWords(life.down ? '' : hands.ready ? (spot ? (spot.why ? whyWords(spot.why) : spot.joined ? 'Joins the end of the wall' : '') : ready.resting ? '' : 'Point at the ground') : heart.words(pointed?.block ?? null, nameOf(settings.keys.heart)), time);
       view.offer(input.playing() ? spot : null, time);
       view.draw({ x: between(before.x, player.x), y, z: between(before.z, player.z) }, yaw, pitch, aimed, plan?.form && fits(world, plan, player, tuning) ? plan : null, input.playing() ? blend * STEP : 0, life.down === 0, time, look.tip);
       healthView.draw(life.health, heart, raid.about);
