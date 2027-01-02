@@ -125,13 +125,13 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
         figure.down = Math.max(0, Math.min(1, figure.down + (beaten ? 3.2 : -1.6) * dt));
       }
     },
-    /** `clock` is in seconds, and `later` is how far we are towards the next step. `up` is false while the player is down. */
-    draw(clock: number, later: number, up: boolean, sees: number): void {
+    /** `clock` is in seconds, and `later` is how far we are towards the next step. `up` is false while the player is down, and `streaks` with effects reduced. */
+    draw(clock: number, later: number, up: boolean, sees: number, streaks: boolean): void {
       hands.all.scale.z = SMALL * handDepth(sees);
       hands.all.visible = up;
       lightHands(glow);
       hands.all.rotation.set(trail.pitch, trail.yaw, 0);
-      hands.draw(clock, fight.drawn, later);
+      hands.draw(clock, fight.drawn, later, streaks);
       const arrows = fight.arrows.filter(({ x, y, z, stuck }) => stuck !== null || camera.position.distanceTo(way.set(x, y, z)) > CLEAR);
       arrows.forEach((arrow, i) => fly(arrow, i, arrow.stuck === null ? later : 0));
       for (const mesh of flying) {
