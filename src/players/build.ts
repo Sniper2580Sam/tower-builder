@@ -20,7 +20,7 @@ const SHAPES: Partial<Record<(typeof PLACEABLE)[number], readonly ShapeName[]>> 
 export const shapesFor = (slot: number): readonly ShapeName[] => SHAPES[PLACEABLE[slot]!] ?? ['full'];
 
 /** What comes after the blocks on the hotbar, each with its own key. */
-export const WEAPONS = ['sword', 'bow'] as const;
+export const WEAPONS = ['sword', 'bow', 'spear'] as const;
 /** The weapon in this slot, or null if it's a block. */
 export const weaponIn = (slot: number): (typeof WEAPONS)[number] | null => WEAPONS[slot - PLACEABLE.length] ?? null;
 

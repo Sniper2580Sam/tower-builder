@@ -41,7 +41,9 @@ function drawIcon(icon: HTMLCanvasElement, block: number, boxes: readonly Box[])
   }
 }
 
-/** A sword or a bow, drawn corner to corner. */
+/** What each weapon is called. */
+const WEAPON_NAMES: Record<(typeof WEAPONS)[number], string> = { sword: 'Sword', bow: 'Bow', spear: 'Spear' };
+/** A weapon, drawn corner to corner. */
 function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
   const icon = document.createElement('canvas');
   icon.width = icon.height = SIZE;
@@ -70,6 +72,11 @@ function weaponIcon(weapon: (typeof WEAPONS)[number]): HTMLCanvasElement {
     line('#5b3a22', 8, () => { ctx.moveTo(0, 22); ctx.lineTo(0, 38); });
     line('#6d6a6b', 8, () => { ctx.moveTo(-15, 19); ctx.lineTo(15, 19); });
     shape('#6d6a6b', [-6, 42], [0, 36], [6, 42], [0, 48]);
+  } else if (weapon === 'spear') {
+    line('#8a5a33', 6, () => { ctx.moveTo(0, 48); ctx.lineTo(0, -18); });
+    line('#6d6a6b', 9, () => { ctx.moveTo(0, -14); ctx.lineTo(0, -20); });
+    shape('#dfe5ea', [0, -20], [-9, -32], [0, -56]);
+    shape('#a9b2ba', [0, -20], [0, -56], [9, -32]);
   } else {
     line('#e9e2d2', 2, () => { ctx.moveTo(14, -42); ctx.lineTo(14, 42); });
     line('#8a5a33', 7, () => { ctx.moveTo(14, -42); ctx.bezierCurveTo(-26, -26, -26, 26, 14, 42); });
@@ -104,7 +111,7 @@ export function createHotbar(box: HTMLElement) {
     } });
   });
   for (const { draw } of blocks) draw('full', '');
-  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), weapon === 'sword' ? 'Sword' : 'Bow'))];
+  const slots = [...blocks, ...WEAPONS.map((weapon) => make(corner('', weapon), weaponIcon(weapon), WEAPON_NAMES[weapon]))];
   // In the middle, so a long name is never cut off at the edge of the window.
   const label = document.createElement('span');
   box.style.setProperty('--slots', String(slots.length));

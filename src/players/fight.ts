@@ -1,14 +1,18 @@
 import { allFull, type BoxesAt, type IsSolid } from '../world/solid';
 import { facing, findTarget } from './aim';
+import { type Damage, harm } from './damage';
 import { type Body, hurt } from './health';
 import type { Tuning } from './player';
 
 interface Place { x: number; y: number; z: number }
 
-/** Anyone who can be fought. The sword and arrows pass through teammates, so they're never in this list. */
+/** Anyone who can be fought. Weapons pass through teammates, so they're never in this list. */
 export type Foe = Body;
 
-export type Weapon = 'sword' | 'bow';
+export type Weapon = 'sword' | 'bow' | 'spear';
+export const DAMAGE: Record<Weapon, Damage> = { sword: 'cutting', bow: 'piercing', spear: 'piercing' };
+/** Weapons that hit someone within reach, straight away. The rest shoot something. */
+export const isHandheld = (weapon: Weapon | null): boolean => weapon === 'sword' || weapon === 'spear';
 
 /** `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. */
 export interface Arrow extends Place { vx: number; vy: number; vz: number; hurt: number; stuck: number | null; block: Place | null }
@@ -68,15 +72,36 @@ function firstAlong(from: Place, way: Place, reach: number, foes: readonly Foe[]
   return { far, foe, block: foe ? null : block };
 }
 
+/** Where else a thrust tries to get past something thin that's in its way: a little to each side, and a little up and down. */
+const AROUND = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
+
 /**
- * One player's sword and bow. Holding the button keeps swinging the sword. With the bow, holding draws it and letting
- * go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
+ * One player's weapons. Holding the button keeps swinging the sword, or thrusting the spear. With the bow, holding draws
+ * it and letting go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
  */
 export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, boxes: BoxesAt = allFull(isSolid)): Fight {
   let arrows: Arrow[] = [];
   let wait = 0;
   let drawing = 0;
   const along = (from: Place, way: Place, far: number): Place => ({ x: from.x + way.x * far, y: from.y + way.y * far, z: from.z + way.z * far });
+
+  /** Hits someone, and returns how much they really lost. */
+  const strike = (foe: Foe, by: number, weapon: Weapon) => hurt(foe.health, harm(by, DAMAGE[weapon], foe.wears, t));
+
+  /**
+   * A spear goes where the player points. If a bar or a rail is in the way, it slides past it. It only does that when
+   * it's blocked, so it never finds someone that the player wasn't pointing at in the open.
+   */
+  function thrust(from: Place & { yaw: number }, way: Place): { at: Place; foe: Foe } | null {
+    for (const [side, up] of AROUND) {
+      const [aside, above] = [side * t.spearSlides, up * t.spearSlides];
+      const start = { x: from.x + Math.cos(from.yaw) * aside, y: from.y + above, z: from.z - Math.sin(from.yaw) * aside };
+      const { far, foe, block } = firstAlong(start, way, t.spearReach, foes, boxes);
+      if (foe) return { at: along(start, way, far), foe };
+      if (!side && !up && !block) return null;
+    }
+    return null;
+  }
 
   function fly(arrow: Arrow, dt: number, blows: Blows): boolean {
     if (arrow.stuck !== null) {
@@ -90,7 +115,7 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
     Object.assign(arrow, along(arrow, way, far));
     arrow.vy -= (t.arrowDrop * dt) / 2;
     if (foe) {
-      blows.hits.push({ x: arrow.x, y: arrow.y, z: arrow.z, foe, by: hurt(foe.health, arrow.hurt), with: 'bow' });
+      blows.hits.push({ x: arrow.x, y: arrow.y, z: arrow.z, foe, by: strike(foe, arrow.hurt, 'bow'), with: 'bow' });
       return false;
     }
     if (block) {
@@ -110,7 +135,13 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
         wait = t.swordRepeat;
         blows.swung = true;
         const { far, foe } = firstAlong(from, way, t.swordReach, foes, boxes);
-        if (foe) blows.hits.push({ ...along(from, way, far), foe, by: hurt(foe.health, t.swordHurt), with: 'sword' });
+        if (foe) blows.hits.push({ ...along(from, way, far), foe, by: strike(foe, t.swordHurt, 'sword'), with: 'sword' });
+      }
+      if (weapon === 'spear' && wait === 0 && (button.clicked || button.held)) {
+        wait = t.spearRepeat;
+        blows.swung = true;
+        const met = thrust(from, way);
+        if (met) blows.hits.push({ ...met.at, foe: met.foe, by: strike(met.foe, t.spearHurt, 'spear'), with: 'spear' });
       }
       if (weapon !== 'bow') drawing = 0;
       else if (button.held) drawing = Math.min(t.bowDraw, drawing + dt);
