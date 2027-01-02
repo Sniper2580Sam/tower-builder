@@ -113,9 +113,6 @@ export const AXE: readonly Swing[] = [
     stay: 0.42, back: [pose([0.46, -1.5, -0.95], [-0.1, 0.8, -0.58], [-0.3, -0.4, -0.85])], backIn: 0.34, lean: 0.012,
   },
 ];
-/** When the axe reaches what it hits. That's later than with the sword, because it's lifted first. */
-export const AXE_MEETS = 0.145;
-
 /** How the spear is carried: low on the right, with its point up and ahead, clear of the middle of the view. */
 export const SPEAR_REST = pose([0.66, -0.62, -0.5], [-0.2, 0.42, -0.88], [1, 0, 0]);
 
@@ -161,8 +158,8 @@ export const HAMMER: readonly Swing[] = [{
 /** Seconds into a cut when the blade has just gone past straight ahead, and sticks for a moment in whatever it hit. */
 const MEETS = 0.145;
 
-/** A click this long after the last one starts again from the first cut. */
-export const CHAIN = 0.85;
+/** A click this long after a weapon is ready again starts from the first cut. Any sooner, and it's the next one's turn. */
+export const CHAIN = 0.5;
 
 const between = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: number, ends: readonly [number, number, number, number], out: Vector3) => {
   // A smooth curve through b and c, allowing for how long each part takes.
@@ -196,8 +193,8 @@ function copy(from: Pose, to: Pose): void {
 }
 const blank = (): Pose => pose([0, 0, 0], [0, 1, 0], [0, 0, -1]);
 
-/** One weapon's swings. */
-export function createSwings(swings: readonly Swing[], rest: Pose, meets = MEETS) {
+/** One weapon's swings. `repeat` is how soon it can be swung again. */
+export function createSwings(swings: readonly Swing[], rest: Pose, repeat: number, meets = MEETS) {
   let which = -1;
   /** Seconds since the last swing began, not counting time stuck in something. */
   let since = Infinity;
@@ -218,7 +215,7 @@ export function createSwings(swings: readonly Swing[], rest: Pose, meets = MEETS
       if (swung) {
         const from = blank();
         at(since, from);
-        which = wait <= CHAIN ? (which + 1) % swings.length : 0;
+        which = wait <= repeat + CHAIN ? (which + 1) % swings.length : 0;
         const { cut, stay, back, backIn } = swings[which]!;
         const home = [...back, rest].map((one, i, all) => [stay + (backIn * (i + 1)) / all.length, one] as const);
         path = [[0, from], ...cut, [stay, cut[cut.length - 1]![1]], ...home];
