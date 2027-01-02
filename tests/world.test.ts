@@ -145,10 +145,12 @@ describe('generated land', () => {
     }
   });
   it('has solid ground with no holes, a solid bottom, and nothing above the top', () => {
-    const { column } = wildLand(1);
+    const { column, places } = wildLand(1);
     const world = new World(wildLand(1));
     for (let i = 0; i < 1500; i++) {
       const [x, z] = [((i * 7919) % 2500) - 1250, ((i * 104729) % 2500) - 1250];
+      // Landmarks dig ponds, graves and furrows. See places.test.ts.
+      if (places.at(x, z)) continue;
       const { height } = column(x, z);
       for (let y = 0; y < height; y++) if (!world.isSolid(x, y, z)) throw new Error(`Hole at ${x}, ${y}, ${z}`);
       if (height < SEA) expect([BLOCK.water, BLOCK.ice] as number[]).toContain(world.get(x, SEA - 1, z));

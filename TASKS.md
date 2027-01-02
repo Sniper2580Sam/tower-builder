@@ -22,7 +22,6 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
-- **Ben:** Samuel chose soft edges for smoother land (1.46), where only the look changes, not real slopes. Is that all right with you?
 
 ## Stage 1, step 1: collapse
 
@@ -228,17 +227,18 @@ This item only makes concepts for the brothers to look at and choose from, in `c
 
 ### 1.22 Small landmarks
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: World
 - Needs: 1.12, 1.26
+- Try: Start a new world, pick a direction and walk. There's a landmark every few minutes. Go up to one, walk in through the door, and knock a wall out. Would you change direction to go and look at one? Do any look out of place where they stand? Ladders, beds, chests and banners don't do anything yet.
 
 Ben's request, 1 January 2027. Follow "Small landmarks" in DESIGN.md. Start with ten kinds, scattered from the seed: a campsite, a graveyard, a little church, a trading post, and one special to each biome from the list there. The brothers choose which. Each must stand up under the collapse rule, sit on suitable ground, and be easy to recognise from as far as the haze allows. No loot yet: that's 3.10.
 
-Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: use `landmark` from `concepts/bases/landmarks.ts`. They come with level ground round their buildings, so blend that into the land. Add smoke to the campfires and chimneys, turn the windmill's sails, and light the lighthouse and the beacon at night.
+Samuel's picks, 1 January 2027: campsite, graveyard, little church, trading post, windmill (Heartlands), signal beacon (Highlands), lighthouse (Southern Coast), hunting lodge (Frostlands), natural stone arch (Badlands) and treehouse (Ancient Forest). Ben can swap any of them. 1.26 has designs for them: `landmark` in `src/world/kit/landmarks.ts`. Smoke, turning sails and big lights come in 1.47.
 
 Samuel's decision, 2 January 2027: build this before he plays 1.7. If that changes how collapsing works, check that these still stand up.
 
-Where it's at: built on branch `1.22-landmarks`, with 1.36 merged in. All 602 tests passed. Its second agent was stopped partway on 2 January 2027, so it still needs that check, then pictures in `public/built/1.22/`. Merge 1.36 first.
+How it works: `src/world/places.ts` chooses where each one goes from the seed and makes it, `src/world/kit/` has the designs, and `convert.ts` in there turns a design into game blocks, with something similar standing in for what isn't built yet. They're made in the background before anyone can see them. Enemy bases (1.48) and villages (1.49) use the same parts.
 
 ### 1.23 Storms: how they look and sound
 
@@ -375,7 +375,7 @@ Where it's at: built on branch `1.36-sea-bed`, with its recording. The second ag
 
 ### 1.37 Wilder TNT
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 1.33
 - Try: Light a row of TNT, then a pile of it on a hill. Do the holes look natural now, and is it fun watching lit TNT get thrown about?
@@ -686,7 +686,7 @@ Since 2 January 2027 the limit is 75% (see DESIGN.md), and the figures here are 
 
 ### 2.19 Fix: raiders get in too fast and hit too hard
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Players
 - Needs: 2.3
 - Try: Place the Heartstone, build a closed wall round it and press G. Do the raiders take long enough to get in, do three sword hits feel right, and is 4 seconds right for getting back up?
@@ -695,7 +695,7 @@ Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get im
 
 ### 2.20 Damage that stays, and tougher blocks
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.6, 2.19, 3.17
 
@@ -721,7 +721,7 @@ Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a too
 
 ### 2.23 Health shown over enemies, and on the Heartstone
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.3
 - Try: Place the Heartstone and press G. Hit a raider with the sword and the bow. Can you read how hurt they are, and how the Heartstone is doing?
@@ -745,7 +745,7 @@ Three small things Ben found while playing, 2 January 2027:
 
 ### 2.25 Fix: the sword looks like a dagger stab
 
-- Status: Ready to play, 2027-01-02
+- Status: Done, 2027-01-02
 - Area: Art and sound
 - Needs: 2.8
 - Try: Press Q and swing at a practice dummy, first one click at a time and then holding the button. Does it look like a real sword swing, and does the wrist look right?
@@ -754,7 +754,7 @@ Found by Ben playing 2.8, 2 January 2027: "the sword animation still isn't quite
 
 ### 2.26 Ready-made walls, towers and houses
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: World
 - Needs: 1.14, 1.22, 3.11
 
@@ -769,6 +769,14 @@ Samuel agreed on 2 January 2027 that Ben's Claude builds this.
 - Needs: 2.19
 
 Found by the playtester in 2.19: raiders can hit you while the screen is still clearing after you get back up. Ben agreed on 2 January 2027 to about two seconds when raiders can't hurt you, ending early if you attack. Blasts, falls and falling blocks still hurt *(proposed)*.
+
+### 2.28 Fix: ugly sword sounds, and blocks that all sound alike
+
+- Status: In progress, Ben, 2027-01-02
+- Area: Art and sound
+- Needs: 2.8, 2.24
+
+Ben played on 2 January 2027. Sword swings, three hits and the walls all feel right now, but "the sound of them is awful though", meaning the sword. And "all the blocks make a sound but can it vary slightly depending on the block. ie glass shouldn't sound the same as iron, or dirt". Each kind of material should be recognisable with your eyes shut, both hitting it and placing it: glass, iron, stone, wood, earth, sand, snow, leaves and cloth. Nobody here can listen to them, so check their pitch and length by measuring, and have Ben listen.
 
 ## Stage 1, step 3: the loop
 
@@ -822,7 +830,7 @@ Carried as a kit, built on site, used on gates and walls.
 - Area: World
 - Needs: 1.14, 2.7, 3.13
 
-A fort with a banner core and defenders. Build it with `grow` from `concepts/bases/`, so every one is different, following "What enemy bases look like" in DESIGN.md. Move the parts it needs into `src/world`. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
+A fort with a banner core and defenders. 1.48 puts the buildings in the world, built with `grow` from `src/world/kit/`, following "What enemy bases look like" in DESIGN.md. Get its walls from `outline`, and give them to `mostlyIn` to choose its blocks. The older, rougher parts should break more easily: see "Weak spots" in DESIGN.md. Walls and towers also need ways up, such as ladders and doors, because the designs don't have them yet and defenders have to get up there. Making a big one takes a few seconds, so do it in the background, never in one go while someone is playing. The ground around it can't be dug. Its place comes from the world's seed, following "Wild land and enemy bases" in DESIGN.md, so a different seed puts it somewhere else. Write the placing rule as a plain function for the whole map, even if only the nearest fort is built for now, and test it with many seeds: spacing, distance from the start, suitable ground, and how much of the map stays wild.
 
 ### 3.7 Raid camp and respawns
 
@@ -881,7 +889,7 @@ Samuel's request, 1 January 2027. Follow "Furniture" in DESIGN.md. Recipes for e
 - Area: World
 - Needs: 3.11
 
-The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `concepts/bases/kit/shapes.ts` has each one as boxes. Raiders should open or break doors, and villagers only open them.
+The rest of "Block shapes" in DESIGN.md, split off from 3.11 to keep that one small. Doors that open, ladders to climb, and torches, banners and flags. They hold on to what they're fixed to, carry nothing, and come down when it goes. Also plaster and the roof coverings. `src/world/kit/shapes.ts` has each one as boxes. Landmarks (1.22) already have stand-ins for them: change `convert.ts` in the same folder to use the real ones. Raiders should open or break doors, and villagers only open them.
 
 ### 3.14 Thatch from wheat, and tiles from river clay
 

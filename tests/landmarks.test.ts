@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Build } from '../concepts/bases/kit/grid';
-import { type Region, REGIONS } from '../concepts/bases/kit/style';
-import { landmark, landmarkNames, LANDMARKS } from '../concepts/bases/landmarks';
-import { floating, steady } from '../concepts/bases/stands';
+import { Build } from '../src/world/kit/grid';
+import { type Region, REGIONS } from '../src/world/kit/style';
+import { landmark, landmarkNames, LANDMARKS } from '../src/world/kit/landmarks';
+import { floating, steady } from '../src/world/kit/stands';
 import { shutOut } from './walk';
 
 const regions = Object.keys(REGIONS) as Region[];

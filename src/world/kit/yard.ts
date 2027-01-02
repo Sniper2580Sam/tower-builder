@@ -177,7 +177,7 @@ export const windmill = (s: Style): Build => make((b) => {
   for (const c of rim(5)) b.put(c.x, 4, c.z, s.timber, 'stairsTop', facing(c.x, c.z)).put(c.x, 5, c.z, s.plank).put(c.x, 6, c.z, s.timber, 'fence');
   for (const c of rim(4)) b.put(c.x, 5, c.z, s.plank);
   for (let w = 0; w < 4; w++) { const [dx, dz] = WAYS[w]!; for (const [y, n] of [[8, 4], [12, 3]] as const) if (w || y < 10) b.put(dx * n, y, dz * n, 'window', 'pane').put(dx * n, y + 1, dz * n, 'window', 'pane'); }
-  for (let y = 0; y < 3; y++) b.put(0, y, 4, s.plankDark, 'panel', 0);
+  for (let y = 0; y < 3; y++) b.put(0, y, 4, s.plankDark, 'door', 0);
   for (const c of disc(4)) b.put(c.x, tall, c.z, c.d > 3.1 ? s.timber : s.plank);
   roof(b, [-5, -5], [5, 5], (x, z) => { const d = Math.hypot(x, z); return d > 4.5 ? null : tall + 1 + (1 - d / 4.6) ** 0.75 * 6.5; }, (x, z) => (Math.hypot(x, z) > 3.9 ? s.edge : s.tiles(x, z)), { snow: s.snow });
   for (let z = 1; z <= 6; z++) b.put(0, tall - 1, z, s.timber, 'lying', 0);
@@ -202,7 +202,7 @@ export const bellTower = (s: Style): Build => make((b) => {
   for (let x = -2; x <= 2; x++) b.put(x, 20, 0, 'iron', 'lying', 1).put(0, 20, x, 'iron', 'lying', 0);
   hip(b, 0, 20, 0, 4, 4, s, 2.1, true, 21);
   for (const [x, z] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) b.add(x, 21, z, s.timber).add(x, 22, z, s.timber);
-  for (let y = 0; y < 3; y++) b.put(0, y, 2, s.plankDark, 'panel', 0);
+  for (let y = 0; y < 3; y++) b.put(0, y, 2, s.plankDark, 'door', 0);
   bracket(b, [2, 3, 2], 0);
 });
 export const field = (s: Style, w = 7, d = 9, crop = 'crop'): Build => make((b) => { for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) { const edge = x === 0 || z === 0 || x === w - 1 || z === d - 1; b.put(x, -1, z, edge ? s.grass : x === (w >> 1) ? (s.region === 'frostlands' ? 'iceBlock' : 'water') : 'mud'); if (edge) { if (!(z === d - 1 && x === 2)) b.put(x, 0, z, s.timber, 'fence'); } else if (x !== w >> 1) b.put(x, 0, z, crop, crop === 'crop' ? 'plant' : 'small'); } });
