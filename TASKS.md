@@ -23,7 +23,6 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Samuel:** The enemy clans (2.30): which do you want? Ben has answered (2 January 2027): he's happy with how the clans look, wants them to hold the enemy bases too, and would build 4 (archer), 2 (shield-bearer) and 8 (ram crew) first. Is that a good place to start, and is there anything you'd change? Once you've said yes, add an item for each.
-- **Ben:** Samuel would like to start on playing together now, before the playtests and the gathering (2 January 2027). The plan you both agreed proved the solo game first, so are you happy with the change? Only the first step is being built, 5.1, and it stays out of the normal game: nothing changes for you unless you open a special address. Samuel's Claude suggests it because every rule added later is harder to share if it wasn't built that way. If you'd rather wait, say so, and 5.1 stops at that.
 
 ## Stage 1, step 1: collapse
 
@@ -1130,7 +1129,7 @@ Passes if you go back to the village without being told to.
 
 ## Stage 3, step 1: playing together
 
-Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben still has to say what he thinks: see the questions at the top. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
+Samuel chose on 2 January 2027 to start this now, before stage 1 has passed its playtests, because everything added after it gets harder to fit in. Ben agreed the same day that Samuel can start on the first step, 5.1. Ask them both again before building any more of it, because it takes time away from raids and gathering. The server will run on a PC of Samuel's that's always on, so there's nothing to pay for.
 
 ### 5.1 Two players in one world
 
