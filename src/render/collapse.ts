@@ -210,7 +210,14 @@ export function createCollapseView(scene: Scene, faces: FaceMaterials, formShape
 
     /** A little dust that trickles from the top of a block, as a hint. */
     trickle({ x, y, z, block }: { x: number; y: number; z: number; block: number }): void {
-      for (let i = 0; i < 7; i++) puff(x + 0.5 + random(-0.5, 0.5), y + 0.95, z + 0.5 + random(-0.5, 0.5), block, random(0.3, 0.6), 0.12).vy = -random(0.5, 1.6);
+      for (let i = 0; i < 18; i++) {
+        // All round the outside of the post. Inside it, they'd be hidden and in the dark.
+        const [way, far] = [random(0, Math.PI * 2), random(0.72, 0.95)];
+        const made = puff(x + 0.5 + Math.cos(way) * far, y + random(0.3, 0.95), z + 0.5 + Math.sin(way) * far, block, random(0.35, 0.7), 0.12);
+        made.vy = -random(0.3, 1.1);
+        // Paler than other dust, so it shows in the shade. There's too little of it to flicker.
+        made.colour.lerp(new Color('#d8cdb8'), 0.6);
+      }
     },
 
     /** A few chips from a block that someone hit, and more when it breaks. */

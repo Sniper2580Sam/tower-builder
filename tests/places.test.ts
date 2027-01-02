@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { restoreInto } from '../src/core/saver';
 import { fromFile, newWorld, packChunk, toFile } from '../src/core/save';
 import tuning from '../src/data/tuning.json';
+import { createDummies } from '../src/players/dummies';
 import { createDangers, createLife } from '../src/players/health';
 import { createPlayer, hitsBlock } from '../src/players/player';
 import { BIOMES, type Biome, SEA } from '../src/world/biomes';
@@ -72,6 +73,24 @@ describe('where landmarks stand', () => {
 });
 
 describe('the ruined tower at the start', () => {
+  it('is there even when the start is surrounded by water, and never far above or below it', () => {
+    // 1171, 1175, 1444 and 1499 start beside a lot of water, and 19, 1075 and 1138 on steep hills.
+    for (const seed of [1171, 1175, 1444, 1499, 19, 1075, 1138]) {
+      const own = wildLand(seed);
+      const [start, ruin] = [own.start(), own.places.ruin!];
+      expect(ruin, `seed ${seed}`).toBeTruthy();
+      expect(ruin.base, `seed ${seed}`).toBeGreaterThan(SEA);
+      expect(Math.abs(ruin.base - start.y), `seed ${seed}`).toBeLessThan(10);
+    }
+  });
+  it('keeps practice dummies out', () => {
+    for (const seed of [32, 1028, 1114, 1229, 1360]) {
+      const own = wildLand(seed);
+      const { foes } = createDummies(new World(own), own.start(), tuning, own.places.byRuin);
+      expect(foes.length).toBeGreaterThan(1);
+      for (const { x, z } of foes) expect(own.places.byRuin(Math.floor(x), Math.floor(z)), `seed ${seed}`).toBe(false);
+    }
+  });
   const seeds = [1, 2, 3, 4, 5, 6, 7, 42, 99, 1234];
   it('is in every world, close to where players start, without changing the ground they start on', () => {
     for (const seed of seeds) {

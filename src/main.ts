@@ -73,13 +73,13 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
   tnt.resume(save.unsettled);
   const life = createLife(tuning);
   const breath = createBreath(tuning);
-  const dummies = createDummies(world, home, tuning);
+  const dummies = createDummies(world, home, tuning, land.places.byRuin);
   const raid = createRaiders({ world, toughness: collapses.toughnessAt, strike: collapses.strike, hitHeart: heart.hit }, tuning);
   /** Everyone the sword and the bow can hit. */
   const foes: Foe[] = [];
   const fight = createFight(world.isSolid, foes, tuning, world.boxes);
-  const post = land.places.ruin && postOf(land.places.ruin);
-  const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) !== BLOCK.air, tuning);
+  const post = land.places.ruin && postOf(land.places.ruin, land.places.made(land.places.ruin));
+  const nudge = post && createNudge(post, () => world.get(post.x, post.y, post.z) === post.block, tuning);
   const dangers = createDangers(tuning);
   const falls = createFalls(tuning);
   const light = createLight(world);
@@ -177,7 +177,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         if (built) sound.build(built, world.get(built.x, built.y, built.z), world.form(built.x, built.y, built.z));
         view.step(dt, happened, blasts);
         if (post && settings.shows.hints && nudge?.step(dt, player, builder.struck !== null || raid.raiders.length > 0)) {
-          view.hint({ ...post, block: world.get(post.x, post.y, post.z) });
+          view.hint(post);
           sound.creak(post);
         }
         const loosened = tnt.loosened();

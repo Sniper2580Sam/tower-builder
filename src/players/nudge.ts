@@ -12,7 +12,7 @@ export interface NudgeTuning {
   nudgeEvery: number;
 }
 
-/** `standing` is false once it's been knocked down, and then there's nothing left to hint at. */
+/** `standing` is false once it's been knocked down or swapped for something else, and then there's nothing left to hint at. */
 export function createNudge(at: { x: number; y: number; z: number }, standing: () => boolean, t: NudgeTuning) {
   let wait = t.nudgeAfter;
   let given = 0;
@@ -21,12 +21,13 @@ export function createNudge(at: { x: number; y: number; z: number }, standing: (
     /** True when it's time for a hint. `busy` is for when they're already hitting it, or there's a raid on. */
     step(dt: number, player: { x: number; y: number; z: number }, busy: boolean): boolean {
       if (over || Math.hypot(player.x - at.x, player.z - at.z) > NEAR || Math.abs(player.y - at.y) > NEAR) return false;
+      if (!standing()) { over = true; return false; }
       if (busy) wait = Math.max(wait, t.nudgeEvery);
       wait -= dt;
       if (wait > 0) return false;
       wait = t.nudgeEvery;
-      over = !standing() || ++given >= MOST;
-      return given > 0 && standing();
+      over = ++given >= MOST;
+      return true;
     },
   };
 }

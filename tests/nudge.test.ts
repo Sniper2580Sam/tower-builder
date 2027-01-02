@@ -24,6 +24,15 @@ describe('a nudge', () => {
     expect(wait(createNudge(post, () => true, tuning), 300, { far: 30 }).hints).toBe(0);
     expect(wait(createNudge(post, () => true, tuning), 300, { busy: true }).hints).toBe(0);
   });
+  it('stops for good if the post is swapped for something else between hints', () => {
+    let standing = true;
+    const nudge = createNudge(post, () => standing, tuning);
+    expect(wait(nudge, tuning.nudgeAfter + 1).hints).toBe(1);
+    standing = false;
+    wait(nudge, 1);
+    standing = true;
+    expect(wait(nudge, 300).hints).toBe(0);
+  });
   it('stops for good once the post has gone', () => {
     let standing = true;
     const nudge = createNudge(post, () => standing, tuning);
