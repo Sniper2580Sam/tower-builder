@@ -531,6 +531,16 @@ Both brothers chose soft edges on 2 January 2027, and Ben wants them "a slightly
 
 Ben chose the softest version in `public/built/1.50/` on 2 January 2027: "we'll see how that goes". Samuel agreed the same day, and Ben's Claude builds it after the land (1.51). Sloped roofs, rounded towers and arches, and worn edges on stone and timber, for every block that's built. Only how blocks are drawn changes: the grid, the shapes, aiming, placing and the collapse rules stay as they are. Use what 1.51 builds, so the land and the buildings match. The rough code on `1.50-mockup-code` draws about 25 times too much, and leaves small tears round some windows and in snow. Cracks, falling pieces and the see-through copy while placing have to match.
 
+### 1.53 Concepts: doors, windows and gatehouses
+
+- Status: In progress, Samuel, 2027-01-02
+- Area: World
+- Needs: 1.14
+
+Samuel's request, 2 January 2027: "Maybe we should do doors and windows. Can we do some more complex ones as well, so we can do things like gate houses, or windows that have curves in them where it fill in the space around it with the blocks next to it or similar." He isn't sure how that could look, so draft what the different things could look like, for both brothers to review before anything is built.
+
+This item only makes concepts for the brothers to look at and choose from, in `concepts/doors/`. It doesn't change the game. The chosen ones go in with 3.13.
+
 ## Stage 1, step 2: raiders
 
 ### 2.1 Place the Heartstone
@@ -604,6 +614,13 @@ G used to send five raiders straight away. Older items that say "press G" still 
 - Needs: 2.6
 
 Passes if attackers can reach and break into a base built anywhere reasonable.
+
+Ben plays this one, because Samuel has no PC at the moment (2 January 2027). Put the Heartstone down with H, build round it, then press G. Things to look for:
+
+- **Getting in:** can raiders break into any sensible base, including one with a moat, on a hill, or built solid?
+- **Too easy?** Eight ballistas won easily in a test.
+- **Sappers:** are three lots of TNT each too many?
+- **Warning:** is a minute enough, and can you tell where to look?
 
 ### 2.8 Better hands, sword and bow
 
