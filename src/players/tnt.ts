@@ -1,13 +1,19 @@
 import { BLOCK } from '../world/blocks';
-import type { Cell, EditableBlocks } from '../world/collapse';
-import type { Collapses, Happenings } from '../world/falling';
-import { MATERIAL } from '../world/materials';
-import { shareOf } from '../world/shapes';
+import type { Cell, Changed, EditableBlocks } from '../world/collapse';
+import type { Collapses } from '../world/falling';
+import { MATERIAL, SOLID } from '../world/materials';
+import { hash, lumps } from '../world/noise';
+import { shareOf, SIDE } from '../world/shapes';
+import { allFull, type BoxesAt, type IsSolid } from '../world/solid';
 import { canBreak } from './build';
-import { type Player, tallOf, type Tuning } from './player';
+import { reachBox } from './fight';
+import { createPlayer, movePlayer, type Player, STILL, tallOf, type Tuning } from './player';
 
-/** Lit TNT, the seconds it has left, and how long it has been lit. */
-export interface Fuse extends Cell { left: number; lit: number }
+/**
+ * Lit TNT. It isn't a block any more but a loose thing that falls and gets thrown. x, y and z are its lowest corner, and
+ * `was` is where that was a step ago. `left` is the seconds until it goes off, and `lit` how long it has been lit.
+ */
+export interface Fuse { readonly x: number; readonly y: number; readonly z: number; readonly was: Cell; left: number; lit: number }
 
 export interface Blast {
   /** The block that went off. */
@@ -17,14 +23,18 @@ export interface Blast {
 }
 
 export interface Tnt {
-  /** Lights the TNT here. Returns false if there isn't any, or it's already lit. */
+  /** Lights the TNT here, which comes loose. Returns false if there isn't any. */
   light(cell: Cell): boolean;
-  /** True if this is TNT that isn't lit yet. */
+  /** True if this is TNT that can be lit. */
   canLight(cell: Cell | null): boolean;
-  /** Call every step, after the collapses, with what just fell. Blasts change the world and can start collapses. */
-  step(dt: number, happened: Happenings): Blast[];
+  /** Puts out the first lit TNT along this line, up to `reach` away. Returns where it was hit, or null if there isn't any. */
+  douse(eye: Cell, way: Cell, reach: number): Cell | null;
+  /** Call every step, after the collapses. Blasts change the world and can start collapses. */
+  step(dt: number): Blast[];
   readonly fuses: readonly Fuse[];
-  /** What's burning, for saving: lit TNT, and where any that's falling fell from. */
+  /** The blocks that have come loose since this was last called. These need redrawing. */
+  loosened(): Cell[];
+  /** What's burning, for saving: the block it's in, and how long it has left. How fast it was moving is forgotten. */
   unsettled(): { lit: (Cell & { left: number })[]; dropped: Cell[] };
   /** Carries on with what was burning when the world was saved. */
   resume(from: ReturnType<Tnt['unsettled']>): void;
@@ -32,36 +42,85 @@ export interface Tnt {
 
 /**
  * How far away a blast destroys a block. Anything up to `blastBreaks` tough, such as wood, goes at the full
- * `blastRadius`. Something four times as tough has to be twice as close. Thin shapes are weaker than full blocks.
+ * `blastRadius`. Something four times as tough has to be twice as close. Thin shapes are weaker than full blocks. Soil,
+ * sand and snow are dug out further than rock. The edge of a blast is ragged, so this is only about right: see `raggedness`.
  */
 export function blastReach(block: number, form: number, t: Tuning): number {
   const material = MATERIAL[block];
-  if (material?.kind === 'terrain') return t.blastDigs;
+  if (material?.kind === 'terrain') return (material.hits ?? 1) > 2 ? t.blastDigsRock : t.blastDigs;
   const tough = (material?.toughness ?? 0) * shareOf(form);
   return tough > t.blastBreaks ? t.blastRadius * Math.sqrt(t.blastBreaks / tough) : t.blastRadius;
 }
 
-const keyOf = ({ x, y, z }: Cell) => `${x},${y},${z}`;
+/** How much smaller a blast's lumps are than a block is, when everything is one block from the middle. */
+const LUMPS = 1.5;
+/** How much of the raggedness differs from one block to the next, instead of bulging a whole side out or in. */
+const LOOSE = 0.35;
+/** What players build breaks less raggedly than land does, so that they can still tell how much TNT a wall needs. */
+const BUILT = 0.5;
 
 /**
- * Lit TNT goes off when its fuse runs out. Breaking it first puts it out. If it loses its support while lit, it goes
- * off where it lands. A blast destroys what was built within `blastRadius`, or closer for tougher blocks, digs a smaller hole in the
- * ground, and sets off other TNT a moment later. Unlit TNT is an ordinary block, and just shatters if it falls. `keeps` says which
- * blocks nothing can destroy: see heartstone.ts.
+ * How much further or less far than usual a blast here reaches towards each block, as a share: 1 is usual. It bulges on
+ * some sides and falls short on others, and no two are alike. It comes from the place and the world's seed, so everyone
+ * sees the same hole.
  */
-export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning, keeps: (cell: Cell) => boolean = () => false): Tnt {
-  const fuses = new Map<string, Fuse>();
-  /** Lit TNT in the air, by where it fell from. */
-  const dropped = new Map<string, Cell>();
+export function raggedness(seed: number, at: Cell, t: Tuning): (x: number, y: number, z: number) => number {
+  const own = hash(hash(seed, at.x, at.z), at.y, 37);
+  return (x, y, z) => {
+    const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
+    const far = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const bulge = lumps(own, (dx / far) * LUMPS, (dy / far) * LUMPS, (dz / far) * LUMPS) * 1.6;
+    const loose = hash(hash(own, x, z), y, 41) / 2147483648 - 1;
+    return 1 + t.blastRagged * Math.max(-1, Math.min(1, bulge * (1 - LOOSE) + loose * LOOSE));
+  };
+}
 
-  function light(cell: Cell, left = t.tntFuse): boolean {
-    if (world.get(cell.x, cell.y, cell.z) !== BLOCK.tnt) return false;
-    const key = keyOf(cell);
-    const old = fuses.get(key);
-    if (old && old.left <= left) return false;
-    fuses.set(key, { x: cell.x, y: cell.y, z: cell.z, left, lit: old?.lit ?? 0 });
-    return true;
+/** How wide and tall lit TNT is for bumping into things, in blocks. A little less than a block, so it never jams in a gap. */
+const SIZE = 0.9;
+/** How much of its speed it keeps when it bounces, and the slowest it bounces at, in blocks a second. */
+const [BOUNCE, SETTLES] = [0.35, 2.5];
+
+interface World extends EditableBlocks { boxes?: BoxesAt; isWater?: IsSolid }
+
+/**
+ * Lit TNT comes loose from whatever it was part of. It falls, bounces a little, stops against walls, and goes off when its
+ * fuse runs out, wherever that is. Hitting it puts it out. A blast destroys what was built within `blastRadius`, or closer
+ * for tougher blocks, digs a smaller hole in the ground, and lights and throws other TNT. Unlit TNT is an ordinary block,
+ * and just shatters if it falls. `keeps` says which blocks nothing can destroy: see heartstone.ts. `seed` is the world's.
+ */
+export function createTnt(world: World, collapses: Collapses, t: Tuning, keeps: (cell: Cell) => boolean = () => false, seed = 0): Tnt {
+  /** It moves by the same rules as a player who isn't trying to go anywhere. */
+  const sized = { ...t, playerWidth: SIZE, playerHeight: SIZE, crouchHeight: SIZE };
+  const isSolid: IsSolid = (x, y, z) => y < 0 || SOLID[world.get(x, y, z)] === 1;
+  const boxes = world.boxes ?? allFull(isSolid);
+  const cornerOf = ({ x, y, z }: Cell): Cell => ({ x: x - 0.5, y, z: z - 0.5 });
+  interface Charge extends Fuse { body: Player; was: Cell }
+  let charges: Charge[] = [];
+  let loose: Cell[] = [];
+
+  function start({ x, y, z }: Cell, left: number): void {
+    charges.push({ body: createPlayer({ x: x + 0.5, y, z: z + 0.5 }), was: { x, y, z }, left, lit: 0, get x() { return this.body.x - 0.5; }, get y() { return this.body.y; }, get z() { return this.body.z - 0.5; } });
   }
+  /** Turns TNT into a loose charge. Whatever it was holding up still has to be told. */
+  function loosen(cell: Cell, left: number): (Cell & { block: number }) | null {
+    const { x, y, z } = cell;
+    if (world.get(x, y, z) !== BLOCK.tnt) return null;
+    world.set(x, y, z, BLOCK.air);
+    loose.push({ x, y, z });
+    start(cell, left);
+    return { x, y, z, block: BLOCK.tnt };
+  }
+  function move(charge: Charge, dt: number): void {
+    const before = charge.body;
+    charge.was = cornerOf(before);
+    const after = movePlayer(before, STILL, isSolid, sized, dt, world.isWater, boxes);
+    if (after.onGround && before.vy < -SETTLES) Object.assign(after, { vy: -before.vy * BOUNCE, onGround: false });
+    for (const way of ['vx', 'vz'] as const) if (after[way] === 0 && Math.abs(before[way]) > 1) after[way] = -before[way] * BOUNCE;
+    charge.body = after;
+  }
+  /** Something has come down hard enough on this to set it off. Whatever was resting on it isn't enough. */
+  const crushed = ({ body }: Charge) => collapses.pieces.some(({ x, y, z, block, from }) => Math.abs(x + 0.5 - body.x) < (1 + SIZE) / 2 && Math.abs(z + 0.5 - body.z) < (1 + SIZE) / 2
+    && y < body.y + SIZE && y + 1 > body.y && (MATERIAL[block]?.weight ?? 1) * (from - body.y - SIZE) >= (MATERIAL[BLOCK.tnt]?.toughness ?? 0));
 
   function goOff(at: Cell): Blast {
     const gone: Blast['gone'] = [];
@@ -69,55 +128,95 @@ export function createTnt(world: EditableBlocks, collapses: Collapses, t: Tuning
       gone.push({ x, y, z, block: world.get(x, y, z) });
       world.set(x, y, z, BLOCK.air);
     };
-    fuses.delete(keyOf(at));
-    if (world.get(at.x, at.y, at.z) === BLOCK.tnt) remove(at.x, at.y, at.z);
-    const wide = Math.ceil(t.blastRadius);
+    const freed: Changed[] = [];
+    const wide = Math.ceil(t.blastRadius * (1 + t.blastRagged));
+    const ragged = raggedness(seed, at, t);
     for (let y = at.y - wide; y <= at.y + wide; y++) {
       for (let z = at.z - wide; z <= at.z + wide; z++) {
         for (let x = at.x - wide; x <= at.x + wide; x++) {
           const block = world.get(x, y, z);
+          if (block === BLOCK.air || block === BLOCK.water) continue;
           const far = Math.hypot(x - at.x, y - at.y, z - at.z);
-          if (block === BLOCK.air || block === BLOCK.water || far > blastReach(block, world.form?.(x, y, z) ?? 0, t)) continue;
-          // The further away, the later, so that a row of TNT goes off in a wave.
-          if (block === BLOCK.tnt) light({ x, y, z }, 0.06 + far * 0.05);
-          else if (canBreak({ x, y, z }) && !keeps({ x, y, z })) remove(x, y, z);
+          const reach = blastReach(block, world.form?.(x, y, z) ?? 0, t);
+          // TNT always sets off TNT, and always breaks what it touches if it can, so that players can count on it.
+          const rough = block === BLOCK.tnt || far <= 1 ? 0 : MATERIAL[block]?.kind === 'terrain' ? 1 : BUILT;
+          if (far > reach * (1 + rough * (ragged(x, y, z) - 1))) continue;
+          if (block === BLOCK.tnt) {
+            // Long enough to be thrown somewhere else first, and a little different for each.
+            const [soonest, latest] = t.tntCatches as [number, number];
+            const caught = loosen({ x, y, z }, soonest + (latest - soonest) * (hash(hash(seed, x, z), y, 53) / 4294967296));
+            if (caught) freed.push(caught);
+          } else if (canBreak({ x, y, z }) && !keeps({ x, y, z })) remove(x, y, z);
         }
       }
     }
+    // Specks of land left hanging in the hole go too. Land never falls, so they would stay there for good.
+    for (const { x, y, z } of [...gone]) {
+      for (const [dx, dy, dz] of SIDE) {
+        const speck = { x: x + dx, y: y + dy, z: z + dz };
+        if (MATERIAL[world.get(speck.x, speck.y, speck.z)]?.kind !== 'terrain' || !canBreak(speck) || keeps(speck)) continue;
+        if (SIDE.every(([a, b, c]) => !SOLID[world.get(speck.x + a, speck.y + b, speck.z + c)])) remove(speck.x, speck.y, speck.z);
+      }
+    }
     // No warning: whatever was standing on this comes down at once.
-    collapses.changed(gone, 0);
+    collapses.changed([...gone, ...freed], 0);
+    // Its own pieces fly too.
+    gone.push({ ...at, block: BLOCK.tnt });
+    for (const charge of charges) charge.body = throwPlayer(charge.body, { at }, sized);
     return { at, gone };
   }
 
   return {
-    light: (cell) => light(cell),
-    canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt && !fuses.has(keyOf(cell)),
-    step(dt, { fell, landed, broken }) {
-      const blasts: Blast[] = [];
-      for (const cell of fell) if (fuses.delete(keyOf(cell))) dropped.set(keyOf(cell), { x: cell.x, y: cell.y, z: cell.z });
-      for (const { x, y, z, block, from } of landed) {
-        if (block === BLOCK.tnt && dropped.delete(keyOf({ x, y: from, z }))) blasts.push(goOff({ x, y, z }));
-      }
-      // Something heavy landed on lit TNT.
-      for (const { x, y, z } of broken) if (fuses.has(keyOf({ x, y, z }))) blasts.push(goOff({ x, y, z }));
-      for (const [key, fuse] of [...fuses]) {
-        fuse.lit += dt;
-        if (world.get(fuse.x, fuse.y, fuse.z) !== BLOCK.tnt) fuses.delete(key);
-        else if ((fuse.left -= dt) <= 0) blasts.push(goOff({ x: fuse.x, y: fuse.y, z: fuse.z }));
-      }
-      return blasts;
+    light(cell) {
+      const freed = loosen(cell, t.tntFuse);
+      if (freed) collapses.changed([freed]);
+      return freed !== null;
     },
-    get fuses() { return [...fuses.values()]; },
-    unsettled: () => ({ lit: [...fuses.values()].map(({ x, y, z, left }) => ({ x, y, z, left })), dropped: [...dropped.values()] }),
+    canLight: (cell) => cell !== null && world.get(cell.x, cell.y, cell.z) === BLOCK.tnt,
+    douse(eye, way, reach) {
+      let [best, far] = [null as Charge | null, reach];
+      for (const charge of charges) {
+        const { x, y, z } = charge.body;
+        const hit = reachBox(eye, way, { x: x - 0.5, y, z: z - 0.5 }, { x: x + 0.5, y: y + 1, z: z + 0.5 });
+        if (hit < far) [best, far] = [charge, hit];
+      }
+      if (!best) return null;
+      charges = charges.filter((one) => one !== best);
+      return { x: eye.x + way.x * far, y: eye.y + way.y * far, z: eye.z + way.z * far };
+    },
+    step(dt) {
+      const due: Charge[] = [];
+      for (const charge of charges) {
+        charge.lit += dt;
+        charge.left -= dt;
+        move(charge, dt);
+        if (charge.left <= 0 || crushed(charge)) due.push(charge);
+      }
+      charges = charges.filter((charge) => !due.includes(charge));
+      return due.map(({ body }) => goOff({ x: Math.floor(body.x), y: Math.floor(body.y + SIZE / 2), z: Math.floor(body.z) }));
+    },
+    get fuses() { return charges; },
+    loosened() {
+      const cells = loose;
+      loose = [];
+      return cells;
+    },
+    unsettled: () => ({ lit: charges.map(({ body, left }) => ({ x: Math.floor(body.x), y: Math.floor(body.y + SIZE / 2), z: Math.floor(body.z), left })), dropped: [] }),
     resume(from) {
-      for (const { left, ...cell } of from.lit) light(cell, Math.min(Math.max(left, 0.1), t.tntFuse));
-      for (const cell of from.dropped) dropped.set(keyOf(cell), cell);
+      // In saves from before lit TNT came loose, it's still a block.
+      const freed = from.lit.flatMap(({ left, ...cell }) => {
+        const burns = Math.min(Math.max(left, 0.1), t.tntFuse);
+        const was = loosen(cell, burns);
+        if (!was) start(cell, burns);
+        return was ?? [];
+      });
+      collapses.changed(freed);
     },
   };
 }
 
 /** Throws a player away from a blast. Returns a new player, or the same one if they were too far off to feel it. */
-export function throwPlayer(player: Player, { at }: Blast, t: Tuning): Player {
+export function throwPlayer(player: Player, { at }: Pick<Blast, 'at'>, t: Tuning): Player {
   const [dx, dy, dz] = [player.x - at.x - 0.5, player.y + tallOf(player, t) / 2 - at.y - 0.5, player.z - at.z - 0.5];
   const far = Math.hypot(dx, dy, dz);
   const push = t.blastPush * (1 - far / (t.blastRadius * 2));
