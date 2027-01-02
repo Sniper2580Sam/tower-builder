@@ -1,6 +1,7 @@
 import { Box3, type BufferGeometry, Ray, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { chunkShapes, roundSides } from '../src/render/blocks';
+import tuning from '../src/data/tuning.json';
 import { MOST } from '../src/render/soften';
 import { BLOCK } from '../src/world/blocks';
 import { CHUNK, HEIGHT, type Land } from '../src/world/generate';
@@ -70,6 +71,31 @@ describe('softer buildings', () => {
     const world = built(0, (put) => { for (let x = 12; x < 20; x++) for (let y = 5; y < 10; y++) for (let z = 12; z < 20; z++) if (random() < 0.6) put(x, y, z, pick(MATERIALS), anyForm()); });
     const all = [0, 1].flatMap((cx) => [0, 1].flatMap((cz) => triangles(chunkShapes(world, cx, cz, undefined, true).solid).map((one) => { const by = new Vector3(cx * CHUNK, 0, cz * CHUNK); one.a.add(by); one.b.add(by); one.c.add(by); return one; })));
     expect(holes(all, 800, new Vector3(16, 7, 16), 8)).toBe(0);
+  });
+  it('never comes close enough to the eye to see through, even on a jump in the corner of a room', () => {
+    for (const tall of [2, 3, 4]) for (const block of [BLOCK.stone, BLOCK.terracotta]) {
+      const ceiling = 5 + tall;
+      const room = built(5, (put) => { for (let x = 4; x < 9; x++) for (let z = 4; z < 9; z++) { for (let y = 5; y < ceiling; y++) if (x === 4 || x === 8 || z === 4 || z === 8) put(x, y, z, block); put(x, ceiling, z, block); } });
+      const all = triangles(chunkShapes(room, 0, 0, undefined, true).solid);
+      // Right in the corner, as high as a jump goes or the head fits.
+      const edge = tuning.playerWidth / 2;
+      for (let up = 0; up <= tuning.jumpHeight + 0.1; up += 0.1) {
+        const eye = new Vector3(5 + edge, Math.min(5 + up, ceiling - tuning.playerHeight) + tuning.eyeHeight, 5 + edge);
+        const near = Math.min(...all.map((one) => one.closestPointToPoint(eye, new Vector3()).distanceTo(eye)));
+        expect(near, `${tall} high, ${up.toFixed(1)} up`).toBeGreaterThan(0.1);
+      }
+    }
+  });
+  it('keeps flights of steps as steps, and slopes a roof made of wooden ones', () => {
+    const steep = (wide: number, block: number) => {
+      const world = built(5, (put) => { for (let i = 0; i < 6; i++) for (let z = 6; z < 6 + wide; z++) put(4 + i, 5 + i, z, block, formOf(SHAPE.stairs, 3)); });
+      // How much of it is neither level nor upright.
+      const [all, sloped] = triangles(chunkShapes(world, 0, 0, undefined, true).solid).filter((one) => one.getMidpoint(new Vector3()).y > 5.5).reduce(([a, b], one) => { const { x, y } = one.getNormal(new Vector3()); return [a + one.getArea(), b + (y > 0.5 && y < 0.9 && Math.abs(x) > 0.4 ? one.getArea() : 0)]; }, [0, 0]);
+      return sloped! / all!;
+    };
+    expect(steep(4, BLOCK.wood)).toBeGreaterThan(0.25);
+    expect(steep(1, BLOCK.wood)).toBeLessThan(0.15);
+    expect(steep(4, BLOCK.stone)).toBeLessThan(0.15);
   });
   it('meets the ground, trees and fine things squarely', () => {
     const world = built(5, (put) => { for (let y = 5; y < 9; y++) { put(5, y, 5, BLOCK.stone); put(6, y, 5, BLOCK.oakLog); put(5, y, 6, BLOCK.wood, formOf(SHAPE.fence)); } });

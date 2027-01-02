@@ -18,23 +18,26 @@ export const SIDES = [
 ] as const;
 const FRAMES = SIDES.map(({ to, corners: [a, b, , d] }) => ({ to, from: a, u: b.map((n, i) => n - a[i]!), v: d.map((n, i) => n - a[i]!) }));
 
-/** How a block wears: not at all, so whatever touches it stays square too, or like timber, stone or a roof. */
-export const WEARS = { no: 0, timber: 1, stone: 2, roof: 3, square: 4 } as const;
+/**
+ * How a block wears: not at all, so whatever touches it stays square too, or like timber, stone or a roof. Steps to walk up
+ * only lose their sharp edges, like timber, whatever they meet, so they still look like steps.
+ */
+export const WEARS = { no: 0, timber: 1, stone: 2, roof: 3, square: 4, steps: 5 } as const;
 /**
  * What the corners need to know about a block, in one number: which eighths of it are full, which of them hide whatever is
  * behind them, how it wears, and whether someone's head could be right under it.
  */
 export const cellOf = (full: number, hides: number, wears: number, low = false) => full | (hides << 8) | (wears << 16) | (low ? LOW : 0);
 export const LOW = 1 << 19;
-const wearOf = (cell: number) => (cell >> 16) & 7;
+export const wearOf = (cell: number) => (cell >> 16) & 7;
 /** Which eighth a place in a block is in. `x`, `y` and `z` are 0 for the near half and 1 for the far one. */
 export const eighth = (x: number, y: number, z: number) => 1 << (x + y * 2 + z * 4);
 
 /**
- * Half the width and height of the box for timber, stone and roofs. A box one block wide turns a flight of steps into very
+ * Half the width and height of the box for timber, stone, roofs and steps, by their numbers in WEARS. A box one block wide turns a flight of steps into very
  * nearly a straight slope. A hair less, because the edge of the box must never line up with the edge of a block.
  */
-const REACH = [[0, 0], [0.12, 0.12], [0.49, 0.24], [0.49, 0.49]] as const;
+const REACH = [[0, 0], [0.12, 0.12], [0.49, 0.24], [0.49, 0.49], [0, 0], [0.12, 0.12]] as const;
 /** The most anything moves along each axis, which is just enough for a straight slope. Any more, and the two sides of half a block could pass through each other. */
 const FURTHEST = Math.min(0.25, MOST);
 /** How far inside corners fill in sideways, other than on a roof. Any more, and players could see into a wall they stand against. */
@@ -71,48 +74,67 @@ function cutUp(cells: Cells): void {
 
 /** 1 for the open halves that lead to the one a point is seen from. */
 const open = new Uint8Array(ACROSS ** 3);
-const WAYS = [1, -1, ACROSS, -ACROSS, ACROSS ** 2, -(ACROSS ** 2)];
-const inside = new Uint8Array(ACROSS ** 3);
+/** The first and last halves that can matter along each axis, and room for a list of halves. */
+const [ends, todo] = [new Int32Array(6), new Int32Array(ACROSS ** 3)];
 /**
  * Finds the open space on this side of something thin. What's on its other side counts as full, or a roof one step thick
  * would be pinched in wherever two steps only touch at an edge.
  */
 function openFrom(at: readonly number[], seen: number): void {
   open.fill(0);
-  inside.fill(0);
-  const ends = at.map((v) => [Math.floor((v - SEES) * 2), Math.ceil((v + SEES) * 2)] as const);
-  for (let y = ends[1]![0]; y < ends[1]![1]; y++) for (let z = ends[2]![0]; z < ends[2]![1]; z++) for (let x = ends[0]![0]; x < ends[0]![1]; x++) inside[half(x, y, z)] = 1;
-  const next = [seen];
+  for (let axis = 0; axis < 3; axis++) {
+    ends[axis * 2] = Math.floor((at[axis]! - SEES) * 2) + 2;
+    ends[axis * 2 + 1] = Math.ceil((at[axis]! + SEES) * 2) + 1;
+  }
+  todo[0] = seen;
   open[seen] = 1;
-  for (let place = next.pop(); place !== undefined; place = next.pop()) for (const way of WAYS) {
-    const to = place + way;
-    if (!inside[to] || open[to] || full[to]) continue;
-    open[to] = 1;
-    next.push(to);
+  const visit = (to: number, many: number) => { if (open[to] || full[to]) return many; open[to] = 1; todo[many] = to; return many + 1; };
+  for (let many = 1; many > 0;) {
+    const place = todo[--many]!;
+    const [x, z, y] = [place % ACROSS, Math.floor(place / ACROSS) % ACROSS, Math.floor(place / ACROSS ** 2)];
+    if (x > ends[0]!) many = visit(place - 1, many);
+    if (x < ends[1]!) many = visit(place + 1, many);
+    if (y > ends[2]!) many = visit(place - ACROSS ** 2, many);
+    if (y < ends[3]!) many = visit(place + ACROSS ** 2, many);
+    if (z > ends[4]!) many = visit(place - ACROSS, many);
+    if (z < ends[5]!) many = visit(place + ACROSS, many);
   }
 }
 
-/** How much of the box at `at` each half block covers along one axis, and how fast that changes. */
-function shares(at: number, reach: number): [number, number, number][] {
-  const found: [number, number, number][] = [];
-  for (let one = Math.floor((at - reach) * 2); one < (at + reach) * 2; one++) {
-    const [low, high] = [Math.max(at - reach, one / 2), Math.min(at + reach, (one + 1) / 2)];
-    if (high - low > HAIR) found.push([one, (high - low) / (2 * reach), (Number(at + reach < (one + 1) / 2 - HAIR) - Number(at - reach > one / 2 + HAIR)) / (2 * reach)]);
+/** For each axis: how much of the box each half block covers, how fast that changes, and the first and last halves it touches. */
+const [covers, changes, touches] = [new Float64Array(3 * ACROSS), new Float64Array(3 * ACROSS), new Int32Array(6)];
+function share(axis: number, at: number, reach: number): void {
+  const [from, to] = [at - reach, at + reach];
+  let [first, last] = [-1, -2];
+  for (let one = Math.floor(from * 2); one < to * 2; one++) {
+    const [low, high] = [Math.max(from, one / 2), Math.min(to, (one + 1) / 2)];
+    if (high - low <= HAIR) continue;
+    const place = one + 2;
+    if (first < 0) first = place;
+    last = place;
+    covers[axis * ACROSS + place] = (high - low) / (2 * reach);
+    changes[axis * ACROSS + place] = (Number(to < (one + 1) / 2 - HAIR) - Number(from > one / 2 + HAIR)) / (2 * reach);
   }
-  return found;
+  touches[axis * 2] = first;
+  touches[axis * 2 + 1] = last;
 }
 /** How full the box is, and which way it gets fuller. */
 function fullness(at: readonly number[], [wide, tall]: readonly [number, number]): [number, number, number, number] {
-  const sum: [number, number, number, number] = [0, 0, 0, 0];
-  const [along, up, across] = [shares(at[0]!, wide), shares(at[1]!, tall), shares(at[2]!, wide)];
-  for (const [y, b, db] of up) for (const [z, c, dc] of across) for (const [x, a, da] of along) {
-    if (open[half(x, y, z)]) continue;
-    sum[0] += a * b * c;
-    sum[1] += da * b * c;
-    sum[2] += a * db * c;
-    sum[3] += a * b * dc;
+  share(0, at[0]!, wide);
+  share(1, at[1]!, tall);
+  share(2, at[2]!, wide);
+  let [sum, dx, dy, dz] = [0, 0, 0, 0];
+  for (let y = touches[2]!; y <= touches[3]!; y++) for (let z = touches[4]!; z <= touches[5]!; z++) {
+    let [row, slope] = [0, 0];
+    const start = (y * ACROSS + z) * ACROSS;
+    for (let x = touches[0]!; x <= touches[1]!; x++) if (!open[start + x]) { row += covers[x]!; slope += changes[x]!; }
+    const [b, c] = [covers[ACROSS + y]!, covers[2 * ACROSS + z]!];
+    sum += row * b * c;
+    dx += slope * b * c;
+    dy += row * changes[ACROSS + y]! * c;
+    dz += row * b * changes[2 * ACROSS + z]!;
   }
-  return sum;
+  return [sum, dx, dy, dz];
 }
 
 /** Where a point on the surface goes, and which way it faces there, or null if it stays as it is. `seen` is the open half in front of it. Every block that shares the point works out the same. */
@@ -224,11 +246,23 @@ const skins = new Map<string, readonly Face[]>();
 /** More arrangements than this are forgotten, so a long game doesn't fill up with them. */
 const KEPT = 20_000;
 const around = new Uint32Array(27);
+/** The same numbers in halves, which make a short key. */
+const pairs = new Uint16Array(around.buffer);
+const NOTHING: readonly Face[] = [];
 const AROUND = [-1, 0, 1].flatMap((y) => [-1, 0, 1].flatMap((z) => [-1, 0, 1].map((x) => [x, y, z] as const)));
 /** The surface of the block at `here`, which has to be one that wears. `cells` has what cellOf says about each, and `steps` is how far apart they are in it along x, y and z. */
 export function skinAt(cells: Uint32Array, here: number, steps: { x: number; y: number; z: number }): readonly Face[] {
-  for (let i = 0; i < 27; i++) { const [x, y, z] = AROUND[i]!; around[i] = cells[here + x * steps.x + y * steps.y + z * steps.z]!; }
-  const key = around.join();
+  let buried = (cells[here]! & 255) === 255;
+  for (let i = 0; i < 27; i++) {
+    const [x, y, z] = AROUND[i]!;
+    const cell = cells[here + x * steps.x + y * steps.y + z * steps.z]!;
+    const beside = Math.abs(x) + Math.abs(y) + Math.abs(z) < 2;
+    if (beside && ((cell >> 8) & 255) !== 255) buried = false;
+    // What the others hide makes no difference, so it isn't part of the arrangement.
+    around[i] = beside ? cell : cell & ~(255 << 8);
+  }
+  if (buried) return NOTHING;
+  const key = String.fromCharCode(...pairs);
   let found = skins.get(key);
   if (!found) {
     if (skins.size >= KEPT) skins.clear();

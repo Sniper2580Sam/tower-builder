@@ -1,4 +1,4 @@
-import { BufferGeometry, type DataArrayTexture, Int8BufferAttribute, Float32BufferAttribute, Group, type Material, Mesh, MeshDepthMaterial, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, type DataArrayTexture, Float32BufferAttribute, Group, type Material, Mesh, MeshDepthMaterial, MeshLambertMaterial, type MeshLambertMaterialParameters, ShaderChunk, type Texture } from 'three';
 import { BLOCK } from '../world/blocks';
 import { CHUNK, HEIGHT } from '../world/generate';
 import { FULL, type Light, SHINES, stopsLight } from '../world/light';
@@ -10,7 +10,7 @@ import { fadeIntoSky } from './sky';
 import { type Bend, bendFor, bitFor, CUTS, fillFor, isNearEnough, MOST, roughAt, roundOff, softenFrom } from './soften';
 import { LAYER, type Picture, pictureStack, singlePicture } from './textures';
 import { blow, SWAYS } from './wind';
-import { cellOf, eighth, type Face, LOW, SIDES, skinAt, WEARS } from './worn';
+import { cellOf, eighth, type Face, LOW, SIDES, skinAt, wearOf, WEARS } from './worn';
 
 interface Look { side: Picture; top: Picture; bottom: Picture }
 const same = (picture: Picture): Look => ({ side: picture, top: picture, bottom: picture });
@@ -104,8 +104,19 @@ const wearsOf = (name: string) => (/^(terracotta|thatch|slate|shakes|clay|barkRo
   : /(Rough|Brick|Smooth|Small|Moss)$|^(stone|fortified|strappedStone)$/.test(name) ? WEARS.stone : WEARS.timber);
 const WORN = new Uint8Array(256);
 for (const [name, block] of Object.entries(BLOCK)) if (MATERIAL[block]?.kind === 'built' && HIDES[block] && block !== BLOCK.ballista) WORN[block] = wearsOf(name);
-/** Flights of wooden steps slope like a roof. */
-const wornFor = (block: number, form: number) => (WORN[block] === WEARS.timber && shapeOf(form) === SHAPE.stairs ? WEARS.roof : WORN[block]!);
+/**
+ * How this one wears. Stairs and slabs are for walking on, and stay crisp enough to show where to step. But a row of wooden
+ * stairs side by side is a roof, and slopes like one. Upside down, both hold up arches and eaves.
+ */
+function wornFor(world: Formed, x: number, y: number, z: number, block: number, form: number): number {
+  const [how, shape] = [WORN[block]!, shapeOf(form)];
+  if (how === WEARS.roof || (shape !== SHAPE.stairs && shape !== SHAPE.slab)) return how;
+  if (isFlipped(form)) return how;
+  if (shape === SHAPE.slab || how !== WEARS.timber) return WEARS.steps;
+  const [dx, dz] = wayOf(form) & 1 ? [0, 1] : [1, 0];
+  const row = [-1, 1].some((by) => { const beside = world.form(x + dx * by, y, z + dz * by); return shapeOf(beside) === SHAPE.stairs && !isFlipped(beside); });
+  return row ? WEARS.roof : WEARS.steps;
+}
 /** The shapes that wear. Anything finer stays crisp. */
 const PLUMP: readonly number[] = [SHAPE.full, SHAPE.lying, SHAPE.slab, SHAPE.stairs, SHAPE.half];
 /** True if this block is worn. */
@@ -129,7 +140,7 @@ function eighthsOf(boxes: readonly Box[]): number {
 function cellFor(world: Formed, x: number, y: number, z: number, block: number, form: number): number {
   if (!form) return WHOLE[block]!;
   const full = eighthsOf(boxesAt(world, x, y, z, form));
-  return isWorn(block, form) ? cellOf(full, full, wornFor(block, form)) : cellOf(full, 0, WEARS.square);
+  return isWorn(block, form) ? cellOf(full, full, wornFor(world, x, y, z, block, form)) : cellOf(full, 0, WEARS.square);
 }
 /** Snow lying on something worn is painted on to it, or it would hang over the slope in steps. */
 const isPainted = (block: number, form: number, below: number, belowForm: number) => block === BLOCK.snowCover && shapeOf(form) === SHAPE.layer && !isFlipped(form) && isWorn(below, belowForm);
@@ -166,27 +177,41 @@ const CROWDED = [1, 0.86, 0.72, 0.58] as const;
  * it sways in the wind: see wind.ts.
  */
 class Shape {
-  private position: number[] = [];
-  private normal: number[] = [];
-  private look: number[] = [];
-  private lit: number[] = [];
-  private soft: number[] = [];
+  private room = 1024;
+  private position = new Float32Array(this.room * 3);
+  private normal = new Float32Array(this.room * 3);
+  private look = new Float32Array(this.room * 4);
+  private lit = new Float32Array(this.room * 3);
+  private soft = new Int8Array(this.room * 4);
+  private corners = 0;
   private index: number[] = [];
   /** How many quarter turns to give the pictures that corners are added with. */
   turn = 0;
+  private grow(): void {
+    this.room *= 2;
+    const bigger = <T extends Float32Array | Int8Array>(old: T, next: T): T => { next.set(old); return next; };
+    this.position = bigger(this.position, new Float32Array(this.room * 3));
+    this.normal = bigger(this.normal, new Float32Array(this.room * 3));
+    this.look = bigger(this.look, new Float32Array(this.room * 4));
+    this.lit = bigger(this.lit, new Float32Array(this.room * 3));
+    this.soft = bigger(this.soft, new Int8Array(this.room * 4));
+  }
   /** Adds a corner, and returns its number. */
   corner(x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number, layer: number, light: number, sky: number, lamp: number, sways = 0): number {
-    this.position.push(x, y, z);
-    this.normal.push(n[0], n[1], n[2]);
+    const number = this.corners++;
+    if (number === this.room) this.grow();
+    const { position, normal, look, lit } = this;
+    const [three, four] = [number * 3, number * 4];
+    position[three] = x; position[three + 1] = y; position[three + 2] = z;
+    normal[three] = n[0]; normal[three + 1] = n[1]; normal[three + 2] = n[2];
     for (let i = 0; i < this.turn; i++) [u, v] = [v, 1 - u];
-    this.look.push(u, v, layer, light);
-    this.lit.push(sky, lamp, sways);
-    this.soft.push(0, 0, 0, 0);
-    return this.position.length / 3 - 1;
+    look[four] = u; look[four + 1] = v; look[four + 2] = layer; look[four + 3] = light;
+    lit[three] = sky; lit[three + 1] = lamp; lit[three + 2] = sways;
+    return number;
   }
   /** Moves the last corner added by this much: see soften.ts. `side` is the side of the block it's on. Only near the player, unless it's `always`. */
   bend(x: number, y: number, z: number, side: number, always = false): void {
-    const from = this.soft.length - 4;
+    const from = this.corners * 4 - 4;
     const share = (by: number) => Math.round(Math.max(-1, Math.min(1, by / MOST)) * 127);
     this.soft[from] = share(x);
     this.soft[from + 1] = share(y);
@@ -204,11 +229,12 @@ class Shape {
   finish(): BufferGeometry | null {
     if (!this.index.length) return null;
     const shape = new BufferGeometry();
-    shape.setAttribute('position', new Float32BufferAttribute(this.position, 3));
-    shape.setAttribute('normal', new Float32BufferAttribute(this.normal, 3));
-    shape.setAttribute('look', new Float32BufferAttribute(this.look, 4));
-    shape.setAttribute('lit', new Float32BufferAttribute(this.lit, 3));
-    shape.setAttribute('soft', new Int8BufferAttribute(this.soft, 4, true));
+    const upTo = (each: number) => this.corners * each;
+    shape.setAttribute('position', new BufferAttribute(this.position.slice(0, upTo(3)), 3));
+    shape.setAttribute('normal', new BufferAttribute(this.normal.slice(0, upTo(3)), 3));
+    shape.setAttribute('look', new BufferAttribute(this.look.slice(0, upTo(4)), 4));
+    shape.setAttribute('lit', new BufferAttribute(this.lit.slice(0, upTo(3)), 3));
+    shape.setAttribute('soft', new BufferAttribute(this.soft.slice(0, upTo(4)), 4, true));
     shape.setIndex(this.index);
     return shape;
   }
@@ -313,9 +339,12 @@ function copyWorn(world: World, cx: number, cz: number, highest: number): boolea
   markLow(top);
   return true;
 }
-/** Marks the spaces where somebody's head could be up against the ceiling. */
+/** Marks the spaces where the head of somebody who jumps could be up against the ceiling: up to three blocks above something they could stand on. */
 function markLow(top: number): void {
-  for (let y = 1; y < top; y++) for (let i = (y + 1) * STEP.y; i < (y + 2) * STEP.y; i++) if (!worn[i] && ((worn[i - STEP.y]! | (y > 1 ? worn[i - 2 * STEP.y]! : 0)) & 255)) worn[i] = LOW;
+  const stands = (i: number) => (worn[i]! & ~LOW) !== 0;
+  for (let y = 1; y < top; y++) for (let i = (y + 1) * STEP.y; i < (y + 2) * STEP.y; i++) {
+    if ((worn[i]! & 255) !== 255 && (stands(i - STEP.y) || (y > 1 && stands(i - 2 * STEP.y)) || (y > 2 && stands(i - 3 * STEP.y)))) worn[i] = worn[i]! | LOW;
+  }
 }
 
 const light = [0, 0, 0, 0];
@@ -379,7 +408,8 @@ function copyAround(world: Places, x: number, y: number, z: number): boolean {
     nearby[spot] = form ? (formStopsLight(form) ? THICK : THIN) : block;
     if (!built) continue;
     worn[spot] = snowsOver(world, bx, by, bz) ? 0 : cellFor(world, bx, by, bz, block, form);
-    if (!worn[spot] && ((by > 0 && SOLID[world.get(bx, by - 1, bz)]) || (by > 1 && SOLID[world.get(bx, by - 2, bz)]))) worn[spot] = LOW;
+    // The same as markLow.
+    if ((worn[spot]! & 255) !== 255 && [1, 2, 3].some((down) => by >= down && SOLID[world.get(bx, by - down, bz)] && !snowsOver(world, bx, by - down, bz))) worn[spot] = worn[spot]! | LOW;
   }
   return built;
 }
@@ -484,7 +514,7 @@ const paintOn = (world: Places, x: number, y: number, z: number) => (snowsOver(w
 const ROOF_LIGHT = 0.93;
 /** Something that's built, with its edges worn: see worn.ts. */
 function addWorn(shape: Shape, x: number, y: number, z: number, here: number, block: number, form: number, paint = -1): void {
-  const roof = wornFor(block, form) === WEARS.roof;
+  const roof = wearOf(worn[here]!) === WEARS.roof;
   const turned = isTurned(form);
   for (const { side, atEdge, points, fill } of skinAt(worn, here, STEP)) {
     lightSide(here, side);
@@ -585,8 +615,14 @@ function addWater(shape: Shape, x: number, y: number, z: number, here: number): 
   }
 }
 
+/** The steps to the blocks beside one. */
+const BANKS = [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => dx * STEP.x + dz * STEP.z)).filter((step) => step);
 /** The water's surface carries on half a block into a rounded bank, which hides all of it but the part over its sunken edge. */
 function addShore(shape: Shape, x: number, y: number, z: number, here: number): void {
+  // Hardly any block is beside water.
+  let wet = false;
+  for (const step of BANKS) if (WET[nearby[here + step]!]) { wet = true; break; }
+  if (!wet) return;
   for (const dz of [-1, 1]) for (const dx of [-1, 1]) {
     const beside = [here + dx * STEP.x, here + dz * STEP.z, here + dx * STEP.x + dz * STEP.z].find((place) => WET[nearby[place]!] && !WET[nearby[place + STEP.y]!]);
     if (beside === undefined) continue;
@@ -806,8 +842,10 @@ export function createLandView(world: World, light: Light): LandView {
     changed(x, z) {
       changes++;
       // A block on the edge of a chunk also changes the sides and shading of its neighbours, corners included.
-      for (let nx = x - 1; nx <= x + 1; nx++) {
-        for (let nz = z - 1; nz <= z + 1; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
+      // Stairs turn to suit the ones beside them, and then whatever's beside those changes too.
+      const reach = world.forms(Math.floor(x / CHUNK), Math.floor(z / CHUNK)) ? 2 : 1;
+      for (let nx = x - reach; nx <= x + reach; nx++) {
+        for (let nz = z - reach; nz <= z + reach; nz++) stale.add(`${Math.floor(nx / CHUNK)},${Math.floor(nz / CHUNK)}`);
       }
     },
     relit(chunks) {
