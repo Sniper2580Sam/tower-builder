@@ -24,6 +24,8 @@ One brother has answered these, and the other still needs to. Claude: ask your o
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
 - **Ben:** Which doors, gatehouses and windows do you want in the game? Please look at https://sniper2580sam.github.io/tower-builder/concepts/doors/ and pick by number, as many as you like. Looks are Ben's area and blocks are Samuel's, so 3.13 needs both answers. Samuel's Claude suggests starting with 3 (round-topped door), 8 (portcullis), 11 (round-topped window) and 16 (curved windows cut their shape out of the wall you've built).
 - **Samuel:** The same for doors, gatehouses and windows (1.53): which do you want? His Claude asked him on 2 January 2027.
+- **Ben:** Which enemies do you want in raids? Please look at https://sniper2580sam.github.io/tower-builder/concepts/clans/ and pick by number, as many as you like: three clans, each with an attacker, a shooter and a wall breaker, and stronger versions of each. Looks are your area and how they behave is Samuel's, so both of you pick. Say what should change about how they look, too. Samuel's Claude suggests starting with 4 (archer), 2 (shield-bearer) and 8 (ram crew), because they finish the clan that's already in the game.
+- **Samuel:** The same for the enemy clans (2.30): which do you want? His Claude asked him on 2 January 2027.
 - **Ben:** Should undermined rock fall? Samuel is happy with whatever you want (2 January 2027), so this only needs your answer. Ben dug out one leg of a stone arch in the Badlands, and the rest stood on the other leg until he took that out too. That's what DESIGN.md says: natural ground only falls once nothing joins it to the ground. Ben's Claude suggests giving natural rock a long reach, about 12 blocks, and only checking it where someone has dug or blown something up. Half an arch would then come down, and overhangs nobody has touched would stay as they are. Tunnels and mines wider than that would need props. It's in Samuel's area, so once you've answered, add it as an item for him. Yes, no, or a different distance?
 
 ## Stage 1, step 1: collapse
@@ -845,11 +847,12 @@ Found while checking 2.5. On a ballista the view stops where the bow does, but t
 
 ### 2.30 Concepts: enemy clans, with stronger versions
 
-- Status: In progress, Samuel, 2027-01-02
+- Status: Ready to play, 2027-01-02
 - Area: Core
 - Needs: 1.21, 2.4, 2.6
+- Try: On your phone, open https://sniper2580sam.github.io/tower-builder/concepts/clans/ and look through the 27 enemies. Which do you want, by number, and do raids grow at the right pace?
 
-Samuel's request, 2 January 2027: "I think to make the game interesting and fun there will need to be more variety in what you are facing." There could be more than one faction: other clans, a different civilisation, or even wildlife. Each clan has different units, but keeps an attack unit, a siege unit and a ranged one. Each of those has stronger versions: "rather than just spamming more units to scale difficulty, we add in more variety where there are stronger enemies with different attack patterns".
+Samuel's request, 2 January 2027: "I think to make the game interesting and fun there will need to be more variety in what you are facing." There could be more than one faction: other clans, a different civilisation, or even wildlife. Each clan has different units, but keeps an attack unit, a siege unit and a ranged one. Each of those has stronger versions: "rather than just spamming more units to scale difficulty, we add in more variety where there are stronger enemies with different attack patterns". Later the same day: numbers can go up too, "still keeping some of the weaker units in as well, then just slowly transition to having a mix".
 
 This item only makes concepts for both brothers to look at and choose from, in `concepts/clans/`. It doesn't change the game. Building waits for their picks.
 
@@ -1071,7 +1074,7 @@ Passes if you go back to the village without being told to.
 
 Not ready to claim. Each stage is split into items when the one before it passes its playtest.
 
-**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles, more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
+**Stage 2, full raids:** enemy bases spread across the whole map, random raids and their timing, the team's minimum players, modifiers, more attacker roles (the designs to choose from are in `concepts/clans/`, 2.30), more turrets, guards, the defence cap, Heartstone levels, outpost capture, fort regeneration, the after-raid report, and storms that change a fight (stage 2 of "Storms" in DESIGN.md).
 
 **Stage 3, online:** a game server and its hosting, invite-only worlds for up to eight, a new random seed for each new world, invites that the owner approves, backups and rolling back, saved progress, shared unlocks, and raids that scale to the number of players.
 
