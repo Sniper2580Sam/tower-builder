@@ -1,6 +1,7 @@
 import type { Struck } from '../players/build';
 import type { Ballista } from '../players/ballista';
 import type { Blows } from '../players/fight';
+import type { Hammered } from '../players/hammer';
 import type { Blast, Fuse } from '../players/tnt';
 import type { Happenings } from '../world/falling';
 import type { RaidStep } from '../world/raiders';
@@ -279,10 +280,26 @@ export function createSound() {
       hit(x + 0.5, y + 0.5, z + 0.5, 0.75 * size, RINGS[ringOf(block)], 0.82 / Math.sqrt(size), 0.55);
       burst(x + 0.5, y + 0.5, z + 0.5, 0.2 * size, 190 / size, 0.09, 0, 1.2);
     },
+    /** The hammer on something cracked: a clean knock, higher the more whole it is, and brighter when it's as good as new. */
+    mend({ cell, block, left }: NonNullable<Hammered['mended']>): void {
+      const [x, y, z] = [cell.x + 0.5, cell.y + 0.5, cell.z + 0.5];
+      hit(x, y, z, 0.5, RINGS[ringOf(block)], 1.25 - left * 0.3, 0.8);
+      if (!left) hit(x, y, z, 0.3, RINGS[ringOf(block)], 1.6, 1, 0.09);
+    },
+    /** A whole building going down: a few heavy knocks, one after another, and a deep thump under them. */
+    readyMade({ x, y, z }: { x: number; y: number; z: number }): void {
+      for (let i = 0; i < 5; i++) burst(x + Math.random() * 6 - 3, y + 1 + i, z + Math.random() * 6 - 3, 0.9, 1500 - i * 160, 0.09, i * 0.075, 2);
+      burst(x, y, z, 1.6, 150, 0.5);
+    },
     /** Raiders are coming: two long notes on a horn. */
     horn({ x, y, z }: { x: number; y: number; z: number }): void {
       voice(x, y + 20, z, 0.9, 98, 98, 0.9);
       voice(x, y + 20, z, 1, 131, 128, 1.8, 0.8);
+    },
+    /** The end of a raid: three notes going up if it was won, and two going down if it was lost. */
+    raidOver({ x, y, z }: { x: number; y: number; z: number }, won: boolean): void {
+      if (won) [196, 247, 294].forEach((note, i) => voice(x, y + 4, z, 0.8, note, note, i === 2 ? 1.6 : 0.5, i * 0.35));
+      else [131, 87].forEach((note, i) => voice(x, y + 4, z, 0.9, note, note * 0.96, i ? 2 : 0.9, i * 0.8));
     },
     /** Call every step, with what the raiders did. They always grunt before they swing. */
     raid({ grunts, blows, beaten }: RaidStep): void {

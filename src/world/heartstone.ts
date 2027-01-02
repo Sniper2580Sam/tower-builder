@@ -267,6 +267,8 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
     tell,
     /** How close it is to being packed up, from 0 to 1. */
     get packing() { return packing / t.packUpTime; },
+    /** Something that has just happened, if there's anything to say about it. */
+    get news(): string { return news.left > 0 ? news.words : ''; },
     /** What to tell the player about it, or nothing. `key` is the name of the key that takes it out. */
     words(aimed: Cell | null, key: string): string {
       if (news.left > 0) return news.words;
@@ -299,7 +301,7 @@ export function createHeartstone(world: EditableBlocks, t: HeartTuning, placed: 
         if (digging && target && keeps(target.block) && world.get(target.block.x, target.block.y, target.block.z) !== BLOCK.heartstone) tell('The Heartstone protects this ground', 1.5);
         const aimed = target && world.get(target.block.x, target.block.y, target.block.z) === BLOCK.heartstone;
         packing = key.held && aimed && !raid ? packing + dt : 0;
-        if (key.clicked && aimed && raid) tell("You can't move it while there are raiders about");
+        if (key.clicked && aimed && raid) tell("You can't move it with raiders about or on their way");
         if (packing < t.packUpTime) return [];
         const gone = fill(at, BLOCK.air);
         at = null;

@@ -1,7 +1,7 @@
 import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, type MeshLambertMaterial, type PerspectiveCamera, Quaternion, type Scene, SphereGeometry, Vector3 } from 'three';
-import { type Arrow, type Blows, type Fight, type Foe, isHandheld, type Weapon } from '../players/fight';
+import { type Arrow, type Blows, type Fight, type Foe, isHandheld } from '../players/fight';
 import tuning from '../data/tuning.json';
-import { createHands, handDepth } from './hands';
+import { createHands, handDepth, type Held } from './hands';
 import { arrowShape, FEATHER, IRON, LEATHER, part, ROPE, STRAW, WOOD } from './pieces';
 
 /** A straw body on a post, with a wooden shield. Its foot is at 0. */
@@ -101,7 +101,7 @@ export function createFightView(scene: Scene, camera: PerspectiveCamera, fight: 
     /** How far the view leans into a cut, in radians. */
     get lean(): number { return hands.lean; },
     /** Call every step, with the weapon that's out. */
-    step(dt: number, weapon: Weapon | null, { swung, shot, hits }: Blows): void {
+    step(dt: number, weapon: Held | null, { swung, shot, hits }: Pick<Blows, 'swung' | 'shot' | 'hits'>): void {
       glow += (brightOn(camera.position) - glow) * (1 - Math.exp(-8 * dt));
       // The blade sticks for a moment when it lands, which is what makes a hit feel heavy. Nothing else stops.
       const landed = hits.some((hit) => isHandheld(hit.with)) ? tuning.hitPause : 0;
