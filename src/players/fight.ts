@@ -9,12 +9,12 @@ interface Place { x: number; y: number; z: number }
 /** Anyone who can be fought. Weapons pass through teammates, so they're never in this list. */
 export type Foe = Body;
 
-export type Weapon = 'sword' | 'bow' | 'spear';
+export type Weapon = 'sword' | 'bow' | 'spear' | 'axe';
 /** Anything that hits people. */
 export type Hitter = Weapon | 'ballista';
-export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
+export const DAMAGE: Record<Hitter, Damage> = { sword: 'cutting', axe: 'cutting', bow: 'piercing', spear: 'piercing', ballista: 'piercing' };
 /** Weapons that hit someone within reach, straight away. The rest shoot something. */
-export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'spear';
+export const isHandheld = (weapon: Hitter | null): boolean => weapon === 'sword' || weapon === 'axe' || weapon === 'spear';
 
 /**
  * `stuck` is how long it's been in something, or null while it's flying. `block` is what it's stuck in. A ballista's bolt
@@ -86,7 +86,7 @@ export function firstAlong(from: Place, way: Place, reach: number, foes: readonl
 const AROUND = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 
 /**
- * One player's weapons. Holding the button keeps swinging the sword, or thrusting the spear. With the bow, holding draws
+ * One player's weapons. Holding the button keeps swinging the sword or the axe, or thrusting the spear. With the bow, holding draws
  * it and letting go shoots: the longer the draw, the further and harder the arrow flies. Nothing goes through walls.
  */
 export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, boxes: BoxesAt = allFull(isSolid)): Fight {
@@ -150,11 +150,12 @@ export function createFight(isSolid: IsSolid, foes: readonly Foe[], t: Tuning, b
       const blows: Blows = { swung: false, shot: null, hits: [], struck: [] };
       const way = facing(from.yaw, from.pitch);
       wait = Math.max(0, wait - dt);
-      if (weapon === 'sword' && wait === 0 && (button.clicked || button.held)) {
-        wait = t.swordRepeat;
+      if ((weapon === 'sword' || weapon === 'axe') && wait === 0 && (button.clicked || button.held)) {
+        const [repeat, reach, by] = weapon === 'axe' ? [t.axeRepeat, t.axeReach, t.axeHurt] : [t.swordRepeat, t.swordReach, t.swordHurt];
+        wait = repeat;
         blows.swung = true;
-        const { far, foe } = firstAlong(from, way, t.swordReach, foes, boxes);
-        if (foe) blows.hits.push({ ...along(from, way, far), foe, by: strike(foe, t.swordHurt, 'sword'), with: 'sword' });
+        const { far, foe } = firstAlong(from, way, reach, foes, boxes);
+        if (foe) blows.hits.push({ ...along(from, way, far), foe, by: strike(foe, by, weapon), with: weapon });
       }
       if (weapon === 'spear' && wait === 0 && (button.clicked || button.held)) {
         wait = t.spearRepeat;
