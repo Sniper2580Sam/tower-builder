@@ -367,7 +367,7 @@ Found by Ben while swimming, 2 January 2027: it's "a barren wasteland". Follow "
 
 ### 1.37 Wilder TNT
 
-- Status: To do
+- Status: In progress, Ben, 2027-01-02
 - Area: Players
 - Needs: 1.33
 
