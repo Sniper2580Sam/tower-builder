@@ -159,7 +159,7 @@ const leafy = (code: string): SolidPaint => {
   return (x, y) => shade(colour, leavesAt(x, y));
 };
 /** Blades growing up from the ground, as [x at the bottom, x at the tip, height], from 0 to 16. */
-const blades = (code: string, list: readonly (readonly [number, number, number])[], tip?: string): Paint => {
+const blades = (code: string, list: readonly (readonly [number, number, number])[], tip?: string, root = 0.72, range = 0.4, wide = 1): Paint => {
   const colour = hex(code);
   const end = hex(tip ?? code);
   return (x, y) => {
@@ -170,7 +170,7 @@ const blades = (code: string, list: readonly (readonly [number, number, number])
       const off = x - (from + 0.7 + (to - from) * along ** 1.6);
       if (tip && up > tall - 4.5) {
         if (Math.abs(off) < 0.95) return shade(end, 1 - off * 0.12);
-      } else if (Math.abs(off) < 0.2 + 0.75 * (1 - along)) return shade(colour, 0.72 + along * 0.4 - off * 0.1);
+      } else if (Math.abs(off) < (0.2 + 0.75 * (1 - along)) * wide) return shade(colour, root + along * range - off * 0.1 / wide);
     }
     return null;
   };
@@ -285,6 +285,75 @@ const ironPlate: SolidPaint = (x, y) => {
   return shade(mix(hex('#6d6f76'), hex('#9a9ca3'), ease(1.1, 0.5, rivet)), beaten * rim(x, y));
 };
 
+/** A strand of kelp: a wavy stalk with long leaves on both sides. It carries on into the block above, or ends in a point. */
+const strand = (code: string, top: boolean): Paint => {
+  const colour = hex(code);
+  return (x, y) => {
+    const up = 16 - y;
+    const thin = top ? 1 - ease(6, 14.5, up) : 1;
+    if (!thin) return null;
+    const stalk = 8 + Math.sin((up / 16) * Math.PI * 2) * 1.1;
+    for (const way of [1, -1]) {
+      // Two leaves a block on each side, rising and then drooping at the tip.
+      const at = wrap(up - (way > 0 ? 0 : 4), 8);
+      const out = (x - stalk) * way;
+      if (out < 0 || out > 6.6 * thin) continue;
+      const along = out / (6.6 * thin);
+      const middle = 1.6 + along * 4.6 - along * along * 1.6;
+      const off = Math.abs(at - middle);
+      const wide = 1.15 * Math.sqrt(along + 0.05) * (1.05 - along) * 2;
+      if (off < wide) return shade(colour, 0.95 + along * 0.16 - 0.1 * ease(0.25, 0, off) + (cloud(x, y, 5, 5, 41) - 0.5) * 0.1);
+    }
+    return Math.abs(x - stalk) < 0.55 * (0.4 + 0.6 * thin) ? shade(colour, 0.92) : null;
+  };
+};
+/** Coral with round stubby branches, as [x, height, x at the top, height at the top, how thick]. */
+const branches = (code: string, tips: string, list: readonly (readonly [number, number, number, number, number])[]): Paint => {
+  const [colour, end] = [hex(code), hex(tips)];
+  return (x, y) => {
+    const up = 16 - y;
+    let best: Colour | null = null;
+    let nearest = 1;
+    for (const [x0, y0, x1, y1, thick] of list) {
+      const [dx, dy] = [x1 - x0, y1 - y0];
+      const along = Math.min(1, Math.max(0, ((x - x0) * dx + (up - y0) * dy) / (dx * dx + dy * dy)));
+      const off = Math.hypot(x - x0 - dx * along, up - y0 - dy * along) / thick;
+      if (off >= nearest) continue;
+      nearest = off;
+      // Rounder in the middle, with pale growing tips and little bumps.
+      best = shade(mix(colour, end, ease(9, 14, up)), (1.03 - off * off * 0.14) * (0.97 + 0.06 * ease(0.5, 0.8, cloud(x, y, 9, 9, 43))));
+    }
+    return best;
+  };
+};
+const BRANCHES = [[8, 0, 8, 6, 2.5], [8, 4, 4.4, 9.5, 2], [8, 5, 11.6, 10.4, 2], [4.4, 9.5, 2.6, 12.6, 1.6], [4.4, 9.5, 6.4, 13.2, 1.6], [11.6, 10.4, 10.2, 13.8, 1.6], [11.6, 10.4, 13.8, 12.8, 1.6], [7, 2, 2.8, 5.6, 1.7], [9, 2, 13.4, 6, 1.7]] as const;
+const TUBES = [[7.6, 0, 7.4, 13, 2.1], [4.6, 0, 3.8, 8.6, 1.9], [11, 0, 11.6, 10.4, 2], [1.9, 0, 1.8, 4.6, 1.6], [13.8, 0, 14, 6.2, 1.7]] as const;
+/** A sea fan: ribs spreading from one foot, joined into a lacy net. */
+const fan = (code: string): Paint => {
+  const colour = hex(code);
+  return (x, y) => {
+    const [dx, up] = [x - 8, 16 - y];
+    const out = Math.hypot(dx, up - 1);
+    const turn = Math.atan2(dx, up - 1);
+    if (up < 3.5 && Math.abs(dx) < 0.9) return shade(colour, 0.9);
+    if (out > 13.4 + Math.sin(turn * 9) * 0.8 || Math.abs(turn) > 1.22) return null;
+    const rib = Math.abs(wrap(turn * 5.2 + Math.sin(out * 0.5) * 0.15, 1) - 0.5) * out * 0.19;
+    const ring = Math.abs(wrap(out * 0.52 + Math.cos(turn * 16) * 0.16, 1) - 0.5);
+    // No holes in the net: bright rock flashing past behind them flickers.
+    return shade(colour, rib < 0.26 ? 0.9 : ring < 0.2 ? 1.03 : 0.96);
+  };
+};
+/** Scallop shells lying on the sand, seen from above, as [x, y, size, which way they point, colour]. */
+const scallops = (list: readonly (readonly [number, number, number, number, string])[]): Paint => (x, y) => {
+  for (const [cx, cy, size, way, code] of list) {
+    const [dx, dy] = [(x - cx) * Math.cos(way) + (y - cy) * Math.sin(way), (y - cy) * Math.cos(way) - (x - cx) * Math.sin(way)];
+    const turn = Math.atan2(dx, dy + size * 0.55);
+    const out = Math.hypot(dx, dy + size * 0.55) / size;
+    const edge = 1.32 - 0.05 * Math.abs(Math.sin(turn * 7)) - turn * turn * 0.24;
+    if (Math.abs(turn) < 1.1 && out < edge) return shade(hex(code), (0.8 + 0.24 * Math.abs(Math.cos(turn * 7))) * (0.86 + out * 0.16) * (1 - 0.12 * ease(0.1, 0, Math.abs(wrap(out * 3.4, 1) - 0.5))));
+  }
+  return null;
+};
 /** Darker cut stone than usual, with an iron clamp across each upright joint, so it's easy to tell from stone and iron. */
 const clampedStone: SolidPaint = (() => {
   const stones = masonry('#7c7e88');
@@ -331,6 +400,11 @@ const PICTURES = {
   reeds: blades('#8a9a4c', [[3, 3, 14], [6, 7, 16], [10, 10, 13], [13, 12, 15]], '#7a5233'),
   dryTuft: blades('#cdb25f', GRASSY), scrub: bushy('#77744a'), winterGrass: blades('#b3ab8c', [[4, 2, 6], [7, 7, 8], [11, 13, 6]]),
   fern: fern(), mushrooms: mushroom(),
+  seaGrass: blades('#86a56b', [[7.4, 7.8, 14], [4.4, 3.4, 12], [10.6, 11.8, 12.6], [1.6, 0.8, 9.5], [13.4, 14.4, 10]], undefined, 0.94, 0.08, 2.5),
+  kelp: strand('#8d9b52', false), kelpTop: strand('#949f56', true), redWeed: bushy('#a24b4e'),
+  pinkCoral: branches('#cf7484', '#d98a92', BRANCHES), purpleCoral: fan('#a983c8'), yellowCoral: branches('#cf9048', '#d9a45c', TUBES),
+  shells: scallops([[4.6, 5, 2.5, 0.5, '#f3ddc8'], [11.4, 10.6, 2.1, 2.6, '#e9b6a4'], [5.6, 12.6, 1.5, 4.4, '#cfc3d6']]),
+  coralRock: rocky('#c99a8b', 0.1),
   tntSide, tntTop, tntCalm, tntDull,
   glass: pane, lampSide, lampTop, iron: ironPlate, fortified: clampedStone,
 } satisfies Record<string, Paint>;
