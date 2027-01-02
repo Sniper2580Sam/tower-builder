@@ -54,6 +54,7 @@
   "cracksHeal": 4,
   "heartGround": 3,
   "heartRoom": 32,
+  "heartNudge": 4,
   "packUpTime": 2.5,
   "heartAgain": 0.35,
   "heartHealth": 200,

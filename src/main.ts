@@ -140,7 +140,7 @@ function play(canvas: HTMLCanvasElement, effects: Effects, opened: Opened, title
         hands = input.hands();
         const aimed = up ? target() : null;
         if (hands.lighting && aimed) tnt.light(aimed.block);
-        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
+        const moved = heart.step({ key: hands.heart, placing: hands.placing, slot: hands.slot, target: aimed, eye: { x: player.x, y: player.y + eyeOf(player, tuning), z: player.z, ...input.look() }, touches: (cell) => touchesPlayer(cell, player, tuning), digging: !weaponIn(hands.slot) && (hands.breaking.clicked || hands.breaking.held), raid: raid.about }, dt);
         if (moved.length && heart.at) sound.heart(heart.at);
         if (heart.lost) raid.leave();
         if (hands.raid && heart.at) { raid.send(RAIDERS); sound.horn(heart.at); } else if (hands.raid) heart.tell('Place the Heartstone first. That is what raiders come for');
