@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import page from '../index.html?raw';
 
-const page = readFileSync('index.html', 'utf8');
+
 const [style, body] = [page.slice(page.indexOf('<style>'), page.indexOf('</style>')), page.slice(page.indexOf('<body>'))];
 
 // Two branches that both change the styles can lose some when they're joined, and nothing else would notice.
