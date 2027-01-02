@@ -372,6 +372,8 @@ Later in the game, workshops automatically craft lower-tier items such as arrows
 
 - No decay over time. Only damage needs repair.
 - A repair hammer rebuilds damaged sections from the saved blueprint, using stored materials.
+- Damage stays until it's repaired, so a wall that has been through a few blasts is weaker than it was. (Ben's request, 2 January 2027)
+- The same hammer mends one cracked block at a time, and quickly takes down any block that players placed. It does nothing to the land or to enemy buildings.
 
 ## 5. Gear and combat
 
@@ -549,13 +551,13 @@ The outpost keeps any damage caused in the fight. Captured outposts also provide
 
 - Players place a portable raid camp outside the enemy base and respawn there.
 - Each player gets **three respawns per raid**.
-- Respawning takes 10 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
+- Respawning takes 4 seconds, with a choice of camp, main base or captured outpost. *(proposed)*
 - Defenders can destroy the camp. Players then respawn at the nearest outpost or home. *(proposed)*
 - The raid fails when everyone is out of respawns. *(proposed)*
 
 ### When defending *(proposed)*
 
-Players respawn at the Heartstone after 10 seconds, with no limit. Losing the Heartstone is the penalty.
+Players respawn at the Heartstone after 4 seconds, with no limit. Ben asked for 3 to 5 after playing it, because a lot can happen in 10. (2 January 2027. Samuel hasn't seen it yet.) Losing the Heartstone is the penalty.
 
 ## 8. Defending the base
 

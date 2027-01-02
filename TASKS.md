@@ -22,6 +22,7 @@ If an item has been in progress for more than three days, ask the brothers befor
 One brother has answered these, and the other still needs to. Claude: ask your own brother his before you build your next item, straight after claiming it. Ask them all at once, in plain words, and let him skip any. Put each answer in DESIGN.md, then remove the question here. To ask the other brother something, add it here with his name.
 
 - **Samuel:** Next time you're at a PC, please play 1.7. Is knocking buildings down fun? Ben says it passes. Small landmarks (1.22) and the ruined tower (1.25) are no longer waiting for it.
+- **Samuel:** Ben played the raids and wants to change some things you agreed to. Breaking wood and stone by hand gets much slower than 3 and 5 hits, and iron can't be broken by hand at all. To make up for it, there's a hammer that quickly takes back any block players placed. Getting back up takes 4 seconds instead of 10. Is that all right with you? See 2.19 to 2.22.
 
 ## Stage 1, step 1: collapse
 
@@ -586,6 +587,46 @@ Samuel's request, 2 January 2027, and Ben agreed the same day. A flat, hard shot
 - Try: Take out the Heartstone and move it around. Does it still keep up with you?
 
 Found by the playtester in 2.9, and in 2.1 before it. Waggling the mouse across the edge of a block at your feet, about five times a second, while holding the Heartstone makes the copy jump back and forth: 59 to 72% of the worst part of the screen flashes, and the limit in "No strobing" is 25%. Ordinary movement is fine. One idea is to ease the copy's colour and place over about a fifth of a second. Check that it still feels quick to aim. Everything is in `src/render/heartstone.ts`.
+
+### 2.19 Fix: raiders get in too fast and hit too hard
+
+- Status: To do
+- Area: Players
+- Needs: 2.3
+
+Found by Ben playing 2.3, 2 January 2027: "they destroy a small step then get immediately in, swords barely hurt them yet they insta break wood, 4-5 hit iron", and "I also got killed after only 3 hits". One blow does 6 damage, which is all that wood can take. Make their axes much weaker against walls, the sword and bow stronger against them, and their hits on players lighter. Check how long five of them take to get through one thickness of each material, and that they still get in everywhere in the end. Also make getting back up quicker: Ben asked for 3 to 5 seconds instead of 10. The numbers are in `src/data/tuning.json`.
+
+### 2.20 Damage that stays, and tougher blocks
+
+- Status: To do
+- Area: World
+- Needs: 1.6, 2.19, 3.17
+
+Ben's request after playing, 2 January 2027: "the durability of the more developed/harder blocks needs to be tougher too, its still a bit light. even if the blast radius is the same but blocks slowly deteriorate with each blast and instead of resetting they stay at that durability unless repaired". A blast now either destroys a block or leaves it untouched. Instead, every built block within the blast radius takes damage, more the closer it is, and the damage adds up and stays. Starting point: one TNT right beside it still breaks stone, fortified stone takes two and iron three. The cracks show how much is left. The damage is kept in `src/world/falling.ts` already, for landings and raiders' axes, and is saved. Check 1.7's collapses still feel the same, because toughness also decides what a landing smashes.
+
+### 2.21 A builder's hammer
+
+- Status: To do
+- Area: Players
+- Needs: 2.20
+
+Ben's request, 2 January 2027: a way to take out a misplaced block without TNT once hard blocks can't be broken by hand, and a way to repair damage. One hammer does both: one button mends a cracked block, and the other takes down a block that players placed, quickly, whatever it's made of. It does nothing to the land, or to anything players didn't place, so it's no use for breaking into a fort. Free for now, until materials (3.1). This is the repair hammer under "Maintenance and repair" in DESIGN.md. Rebuilding from a blueprint comes later. *(details proposed)*
+
+### 2.22 Bare hands are slow
+
+- Status: To do
+- Area: Players
+- Needs: 1.35, 2.21
+
+Found by Ben playing 1.35, 2 January 2027: breaking stone and wood without a tool "feels too quick. defeats the purpose of grinding for the tools", and "idealy iron should only be breakable by tnt or higher level tools". Ben chose 3 hits for wood and 5 for stone earlier the same day, so this replaces that. Make wood take a couple of seconds and stone several. Iron can't be broken by hand at all: the hammer (2.21) takes back a misplaced one. Soft ground and leaves stay quick. 3.15 adds the tools.
+
+### 2.23 Health shown over enemies
+
+- Status: To do
+- Area: Art and sound
+- Needs: 2.3
+
+Ben's request, 2 January 2027: "a togglable setting to view an enemies health when they're damaged". A small bar over the head of anyone who's been hurt, which fades away after a few seconds without a hit. A switch in the settings turns it off, and the game remembers it on that computer.
 
 ## Stage 1, step 3: the loop
 
